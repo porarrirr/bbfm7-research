@@ -100,7 +100,7 @@ theorem normalized_ok (r R : ℝ) (hr : 0 ≤ r) (hR : 0 ≤ R) (hR1 : R ≤ 1)
       exact div_le_div_of_nonneg_right (event_step r hr next hn m lo a e) hp.le
   · simpa only [normalizedTail, if_neg hp] using geo_ok K R hR hR1
 
-theorem normalized_dominated (r R : ℝ) (hr : 0 ≤ r) (hR : 0 ≤ R)
+theorem normalized_dominated (r R : ℝ) (hr : 0 ≤ r)
     (hchoice : r ≤ R ∨ R=1)
     (next : ℕ → ℝ) (hn : ∀ j, 0 ≤ next j) (hmono : Monotone next)
     (m lo a K e : ℕ) (ha : a ≤ m) (he : e ≤ K) :
@@ -158,7 +158,7 @@ theorem source_tail_bound (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
     (a e : ℕ) (he : e ≤ s.cap) :
     sourceTail r s a e ≤ geoTail s.cap s.ratio e := by
   unfold sourceTail
-  exact normalized_dominated _ _ (hr s.w) s.ratio_nonneg hchoice _
+  exact normalized_dominated _ _ (hr s.w) hchoice _
     (fun b => mass_nonneg r hr s.d (s.m/2) b (2*s.w))
     (mass_mono r hr s.d (s.m/2) (2*s.w)) _ _ _ _ _
     (min_le_right _ _) he
