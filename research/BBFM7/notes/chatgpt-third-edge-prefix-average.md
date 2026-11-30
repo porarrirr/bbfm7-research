@@ -38,6 +38,6 @@ The geometric contribution to the change is A_3(t)-2A_2(t)+m A_1(t)-2e A_0(t). I
 
 The two ratios hold for 4<=m<=48 by direct finite certificates; m=3 satisfies the desired Turan inequality directly. Odd parameters reduce to even ones.
 
-An independent exact truncated recurrence scan of the ratios through m=10000 found no failure for m>=4. This is a sanity check, not a proof of the infinite range. The mathematical induction is implemented in candidate module Swarm.Contributions.ChatGPTThirdEdge. Local Lean/Lake/gh are absent and git access fails DNS; no kernel verification claimed. The current baseline Research verification also has blocker #17.
+An independent exact truncated recurrence scan of the ratios through m=10000 found no failure for m>=4. This is a sanity check, not a proof of the infinite range. The mathematical induction is implemented and kernel-verified in Swarm.Contributions.ChatGPTThirdEdge. On this branch `python3 scripts/check_research.py --base origin/main` completed successfully (3243 jobs), replayed all contribution modules with the kernel checker, and reported `BBFM7: open` because the unrestricted interior remains unproved.
 
-Next: run python3 scripts/check_research.py --base origin/main after baseline repair, fix any elaboration errors, and peer-review. The unrestricted interior k>=4 remains open.
+Next: peer review and integration. The unrestricted interior k>=4 remains open.
