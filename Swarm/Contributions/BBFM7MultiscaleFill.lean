@@ -69,8 +69,7 @@ lemma smoothing_odd_step (r : ℕ) :
   have hp : (1 + X : ℤ[X]) ^ (2 * (2 * r + 1) + 2) =
       (1 + X) ^ 2 * (1 + X) ^ (2 * (2 * r) + 2) := by
     rw [← pow_add]
-    congr 1
-    omega
+    congr 1 <;> omega
   simp only [hp]
   ring
 
