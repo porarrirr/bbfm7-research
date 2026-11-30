@@ -70,7 +70,8 @@ theorem variance_kernel (x : ℝ) (hx : 0<x) (h1 : x<1) :
   have hC : 1-x^2≠0 := by
     have h := mul_pos (show 0<1-x by linarith) (show 0<1+x by linarith)
     nlinarith only [h]
-  field_simp [hA,hB,hC] <;> ring
+  field_simp [hA,hB,hC]
+  ring
 
 def potential (z : ℝ) (i : ℕ) : ℝ :=
   ((2:ℝ)^i)^2 * z^((2:ℕ)^i)/(1-z^((2:ℕ)^i))^2
@@ -113,7 +114,7 @@ theorem pc_of_tilted_ratios (p a b c z u v : ℝ)
     p*(b^2-a*c)≥(b-a)*(c-b) := by
   have he : a*c=b^2*(u*v) := by
     rw [ha,hc]
-    field_simp [ne_of_gt hz] <;> ring
+    field_simp [ne_of_gt hz]
   have he' : (b-a)*(c-b)=b^2*((1-z*u)*(v/z-1)) := by
     rw [ha,hc]
     ring
