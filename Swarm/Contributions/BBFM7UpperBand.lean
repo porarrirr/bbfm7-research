@@ -15,7 +15,7 @@ lemma paired_jumps (I : Finset ℕ) :
   induction I using Finset.induction_on with
   | empty => simp
   | @insert i I hi ih =>
-    rw [card_insert_of_notMem hi,prod_insert hi,prod_insert hi,pow_succ,jump_uniform]
+    rw [card_insert_of_notMem hi,prod_insert hi,prod_insert hi,pow_succ,← jump_uniform i]
     rw [← ih]
     ring
 
@@ -78,9 +78,7 @@ theorem upper_block_band (m r s : ℕ) (hm : 64 ≤ m) (hrlo : m/2 < r)
     binomial_comp_square_shape _ _ _ hu (numB_shape r (by omega))
   have hP0 : 0 < P.coeff 0 := by
     dsimp [P]
-    rw [mul_coeff_zero,coeff_one_add_X_pow,comp_square_coeff]
-    simp
-    rw [numB_coeff_zero]
+    rw [minimal_refinement_coeff_zero,numB_coeff_zero]
     exact b_pos r
   have hQ := (uniform_products_shape P _ hP hP0 I).1
   have hd := degree_sum I
