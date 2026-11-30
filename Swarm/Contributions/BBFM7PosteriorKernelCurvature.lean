@@ -133,11 +133,41 @@ theorem filled_kernel_budget (n t a b c d e : ℤ)
     dsimp [x,S]
     nlinarith only [hcU,haU,hcb,hab]
 
+/-- Reflection gives the same budget over the entire open support,
+not just the lower half. No polynomial symmetry hypothesis is required. -/
+theorem filled_kernel_budget_full (n t a b c d e : ℤ)
+    (hn : 100 ≤ n) (ht : 1 ≤ t) (htop : t < n)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d) (he : 0 ≤ e)
+    (haL : (n-t+1)*a ≤ (t-1)*b)
+    (haU : (t-2)*b ≤ (n-t+2)*a)
+    (hbL : (n-t)*b ≤ t*c)
+    (hbU : (t-1)*c ≤ (n-t+1)*b)
+    (hcL : (n-t-1)*c ≤ (t+1)*d)
+    (hcU : t*d ≤ (n-t)*c)
+    (hdL : (n-t-2)*d ≤ (t+2)*e)
+    (hdU : (t+1)*e ≤ (n-t-1)*d) :
+    2*((n+1-t)*(a+c)-t*(b+d))*
+      ((n-t)*(b+d)-(t+1)*(c+e)) ≤ n*(b+d)^2 := by
+  by_cases hhalf : 2*t ≤ n
+  · exact filled_kernel_budget n t a b c d e hn ht hhalf ha hb hc hd he
+      haL haU hbL hbU hcL hcU hdL hdU
+  · have h := filled_kernel_budget n (n-t) e d c b a hn (by omega) (by omega)
+      he hd hc hb ha
+      (by nlinarith only [hdU])
+      (by nlinarith only [hdL])
+      (by nlinarith only [hcU])
+      (by nlinarith only [hcL])
+      (by nlinarith only [hbU])
+      (by nlinarith only [hbL])
+      (by nlinarith only [haU])
+      (by nlinarith only [haL])
+    nlinarith only [h]
+
 /-- Remove the two binomial denominators by exact identities. The
 output is strictly stronger (factor n/(n+1)) than the terminal
 mixed-slope inequality for this conditional slice. -/
 theorem binomial_budget (n t a b c u v w : ℤ)
-    (hn : 100 ≤ n) (ht : 1 ≤ t) (hhalf : 2*t ≤ n)
+    (hn : 100 ≤ n) (ht : 1 ≤ t) (htop : t < n)
     (hl : (n+1-t)*u=t*v) (hr : (t+1)*w=(n-t)*v)
     (h : 2*((n+1-t)*a-t*b)*((n-t)*b-(t+1)*c) ≤ n*b^2) :
     2*(n+1)*(a*v-u*b)*(w*b-c*v) ≤ n*b^2*(v^2-u*w) := by
@@ -265,9 +295,9 @@ private lemma choose_right (N t : ℕ) (hN : t ≤ N) :
 
 /-- The literal lower-coefficient slice of the two-level recurrence
 satisfies the mixed-slope inequality with uniform slack, for every
-m≥50, every lower coefficient u, and every outer lower-half index t.
+m≥50, every lower coefficient u, and every outer interior index t.
 No log-concavity assumption on the lower blocks is used. -/
-theorem source_slice_budget (m u t : ℕ) (hm : 50 ≤ m) (ht : 1 ≤ t) (hmid : t ≤ m) :
+theorem source_slice_budget (m u t : ℕ) (hm : 50 ≤ m) (ht : 1 ≤ t) (htop : t < 2*m) :
     2*(2*(m:ℤ)+1)*
       (sliceA m u ((t:ℤ)-1)*sliceB m u t-sliceB m u (t-1)*sliceA m u t)*
       (sliceB m u (t+1)*sliceA m u t-sliceA m u ((t:ℤ)+1)*sliceB m u t) ≤
@@ -291,7 +321,7 @@ theorem source_slice_budget (m u t : ℕ) (hm : 50 ≤ m) (ht : 1 ≤ t) (hmid :
     rw [show (t:ℤ)-3+1=(t:ℤ)-2 by ring] at h0
     rw [show (t:ℤ)-2+1=(t:ℤ)-1 by ring] at h1
     rw [show (t:ℤ)-1+1=(t:ℤ) by ring] at h2
-    have hb := filled_kernel_budget (2*(m:ℤ)) (t:ℤ)
+    have hb := filled_kernel_budget_full (2*(m:ℤ)) (t:ℤ)
       (f ((t:ℤ)-3)) (f ((t:ℤ)-2)) (f ((t:ℤ)-1)) (f t) (f ((t:ℤ)+1))
       (by omega) (by omega) (by omega) (hf _) (hf _) (hf _) (hf _) (hf _)
       (by dsimp [f]; nlinarith only [h0.1])
