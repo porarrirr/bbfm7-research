@@ -77,11 +77,11 @@ theorem mean_gap (m : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y �
     rw [p_diff x y hx hy0]
     apply (le_div_iff₀ (by positivity : 0 < (1+x)*(1+y))).2
     have hh := mul_le_mul_of_nonneg_left hden (show 0 ≤ (y-x)/4 by linarith)
-    linarith only [hh]
+    nlinarith only [hh]
   have hsingle : (m:ℝ)*(y-x)/2 ≤ term m 0 y - term m 0 x := by
     simp only [term,pow_zero,Nat.div_one,Nat.cast_one,pow_one,mul_one]
     have hh := mul_le_mul_of_nonneg_left hgap (show 0 ≤ 2*(m:ℝ) by positivity)
-    linarith only [hh]
+    nlinarith only [hh]
   unfold mean
   rw [← Finset.sum_sub_distrib]
   exact hsingle.trans (Finset.single_le_sum
@@ -162,10 +162,9 @@ theorem mean_upper (m : ℕ) (z : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
       apply Finset.sum_le_sum
       intro i _
       let w : ℕ := 2^i
-      have hw : 0 < w := by dsimp [w]; positivity
       have hfloor : (m/w)*w ≤ m := by
-        have hd := Nat.div_add_mod m w
-        rw [Nat.mul_comm w (m/w)] at hd
+        have hd : (m/w)*w+m%w=m := by
+          simpa [Nat.mul_comm] using Nat.div_add_mod m w
         omega
       have hfloorR : ((m/w:ℕ):ℝ)*(w:ℝ) ≤ (m:ℝ) := by exact_mod_cast hfloor
       have hweight : 2*((m/w:ℕ):ℝ)*(w:ℝ) ≤ 2*(m:ℝ) := by linarith
@@ -211,7 +210,7 @@ theorem large_switch (m : ℕ) (hm : 8192 ≤ m)
     (show 65538/(m:ℝ) ≤ 1 by linarith)
   have he : (m:ℝ)*(65538/(m:ℝ)-65536/(m:ℝ))/2 = 1 := by
     field_simp [ne_of_gt hm0]
-    <;> ring
+    all_goals ring
   unfold largeShift
   linarith only [hg,he]
 
@@ -222,8 +221,8 @@ theorem moderate_shift_join (m : ℕ) :
   have hz : Real.exp (-(1/8:ℝ)) ≤ 8/9 := exp_eighth_upper.trans (by norm_num)
   have hg := mean_mono m (Real.exp_pos _).le hz
   unfold smallShift moderateShift meanL
-  norm_num at *
-  linarith
+  norm_num
+  linarith only [hg]
 
 /-- For m >= 65536 the unshifted N=m/8 endpoint also lies below
 the moderate endpoint: the explicit unit secant pays the whole shift 36. -/
@@ -238,8 +237,8 @@ theorem moderate_unshifted_join (m : ℕ) (hm : 65536 ≤ m) :
     (show (8/9:ℝ)-256/289 ≤ 8/9-Real.exp (-(1/8:ℝ)) by linarith)
     (show 0 ≤ (m:ℝ) by positivity)
   unfold meanL moderateShift
-  norm_num at *
-  linarith only [hg,hh,hmR]
+  norm_num
+  nlinarith only [hg,hh,hmR]
 
 private lemma continuousOn_mean (m : ℕ) (a b : ℝ) (ha : 0 ≤ a) :
     ContinuousOn (mean m) (Set.Icc a b) := by
@@ -346,7 +345,7 @@ private lemma from_large (m : ℕ) (hm : 8192 ≤ m) (b : ℝ)
   apply base_inc m (largeShift m) (15/(m:ℝ)) b hab
     (continuousOn_large m _ _ (by positivity)) (edge_join m hm)
   intro t ht
-  exact Admissible.shiftedLarge t ((by positivity : 0 < 15/(m:ℝ)).trans_le ht.1)
+  exact @Admissible.shiftedLarge m t ((by positivity : 0 < 15/(m:ℝ)).trans_le ht.1)
     (ht.2.trans hb)
     (by simpa only [mul_comm] using (div_le_iff₀ hm0).mp ht.1)
     ((mul_le_mul_of_nonneg_left ht.2 hm0.le).trans hbN)
@@ -371,7 +370,7 @@ private lemma large_cover (m : ℕ) (hm : 8192 ≤ m) :
         ((div_le_div_of_nonneg_right (by norm_num : (65536:ℝ) ≤ 65538) hm0.le).trans hb)
         (continuousOn_mean m _ _ (by positivity)) hcov (large_switch m hm hb)
       intro t ht
-      exact Admissible.aggregateLarge t ((by positivity : 0 < 65536/(m:ℝ)).trans_le ht.1)
+      exact @Admissible.aggregateLarge m t ((by positivity : 0 < 65536/(m:ℝ)).trans_le ht.1)
         (ht.2.trans exp_neg_one_lower)
         (by simpa only [mul_comm] using (div_le_iff₀ hm0).mp ht.1)
     exact ⟨covers_le hcov' (by unfold largeShift; linarith),fun _ => hcov'⟩
@@ -384,7 +383,7 @@ private lemma moderate_cover (m : ℕ) (hm : 8192 ≤ m) (hm' : m ≤ 1048576) :
   · unfold moderateShift largeShift
     norm_num
   · intro t ht
-    exact Admissible.moderate t hm' ht.1 ht.2
+    exact @Admissible.moderate m t hm' ht.1 ht.2
 
 private lemma high_rows_cover (m : ℕ) (hm : 8192 ≤ m) (hh : 1048576 < m) :
     Covers m (meanL m (1/8)) := by
@@ -396,13 +395,13 @@ private lemma high_rows_cover (m : ℕ) (hm : 8192 ≤ m) (hh : 1048576 < m) :
       (continuousOn_mean m _ _ (by norm_num)) hcov le_rfl
     intro t ht
     have hmt := mul_le_mul_of_nonneg_left ht.1 (show 0 ≤ (m:ℝ) by positivity)
-    exact Admissible.aggregateLarge t ((by norm_num : 0 < (1/3:ℝ)).trans_le ht.1)
+    exact @Admissible.aggregateLarge m t ((by norm_num : 0 < (1/3:ℝ)).trans_le ht.1)
       ht.2 (by linarith)
   apply extend_dec m (meanL m) (1/8) 1 _ (by norm_num)
     (continuous_meanL m).continuousOn hmid le_rfl
   intro t ht
   have hmt := mul_le_mul_of_nonneg_left ht.1 (show 0 ≤ (m:ℝ) by positivity)
-  exact Admissible.aggregateSmall t ((by norm_num : (0:ℝ)<1/8).trans_le ht.1)
+  exact @Admissible.aggregateSmall m t ((by norm_num : (0:ℝ)<1/8).trans_le ht.1)
     ht.2 (by linarith)
 
 private lemma unshifted_extension (m : ℕ) (hm : 65536 ≤ m)
@@ -416,7 +415,7 @@ private lemma unshifted_extension (m : ℕ) (hm : 65536 ≤ m)
       (continuous_meanL m).continuousOn h le_rfl
     intro t ht
     have htN := mul_le_mul_of_nonneg_left ht.2 hm0.le
-    exact Admissible.unshiftedSmall t ((by positivity : 0 < 4096/(m:ℝ)).trans_le ht.1)
+    exact @Admissible.unshiftedSmall m t ((by positivity : 0 < 4096/(m:ℝ)).trans_le ht.1)
       ht.2 (by simpa only [mul_comm] using (div_le_iff₀ hm0).mp ht.1) (by linarith)
   · have hmR' : (524288:ℝ) < m := by exact_mod_cast (lt_of_not_ge hm')
     have hb : 65536/(m:ℝ) ≤ 1/8 := (div_le_iff₀ hm0).2 (by linarith)
@@ -424,14 +423,14 @@ private lemma unshifted_extension (m : ℕ) (hm : 65536 ≤ m)
       apply extend_dec m (meanL m) (65536/(m:ℝ)) (1/8) _ hb
         (continuous_meanL m).continuousOn h le_rfl
       intro t ht
-      exact Admissible.aggregateSmall t ((by positivity : 0 < 65536/(m:ℝ)).trans_le ht.1)
+      exact @Admissible.aggregateSmall m t ((by positivity : 0 < 65536/(m:ℝ)).trans_le ht.1)
         (ht.2.trans (by norm_num)) (by simpa only [mul_comm] using (div_le_iff₀ hm0).mp ht.1)
     apply extend_dec m (meanL m) (4096/(m:ℝ)) (65536/(m:ℝ)) _
       (div_le_div_of_nonneg_right (by norm_num) hm0.le)
       (continuous_meanL m).continuousOn hmid le_rfl
     intro t ht
     have htN : t*(m:ℝ) ≤ 65536 := (le_div_iff₀ hm0).mp ht.2
-    exact Admissible.unshiftedSmall t ((by positivity : 0 < 4096/(m:ℝ)).trans_le ht.1)
+    exact @Admissible.unshiftedSmall m t ((by positivity : 0 < 4096/(m:ℝ)).trans_le ht.1)
       (ht.2.trans hb) (by simpa only [mul_comm] using (div_le_iff₀ hm0).mp ht.1) (by nlinarith)
 
 private lemma shifted_extension (m : ℕ) (hm : 8192 ≤ m) (b u : ℝ)
@@ -442,7 +441,7 @@ private lemma shifted_extension (m : ℕ) (hm : 8192 ≤ m) (b u : ℝ)
   apply extend_dec m (smallShift m) (384/(m:ℝ)) b u hab
     (continuousOn_small m _ _ (by positivity)) h hjoin
   intro t ht
-  exact Admissible.shiftedSmall t ((by positivity : 0 < 384/(m:ℝ)).trans_le ht.1)
+  exact @Admissible.shiftedSmall m t ((by positivity : 0 < 384/(m:ℝ)).trans_le ht.1)
     (ht.2.trans hb) (by simpa only [mul_comm] using (div_le_iff₀ hm0).mp ht.1)
     ((mul_le_mul_of_nonneg_left ht.2 hm0.le).trans hbN)
 
