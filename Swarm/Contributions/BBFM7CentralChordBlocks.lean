@@ -182,7 +182,7 @@ lemma chord_uniform_product (P : ℤ[X]) (lo hi : ℤ)
     have hq := jumpLength_pos r
     have hh := uniform_chord _ _ _ ih (2*jumpLength r-1)
     rw [show 2*jumpLength r-1+1=2*jumpLength r by omega] at hh
-    rw [prod_insert hr,sum_insert hr]
+    rw [prod_insert hr,sum_insert hr,mul_assoc]
     convert hh using 1 <;> push_cast <;> ring
 
 lemma filled_tail (m j : ℕ) (hjm : j≤m) :
@@ -217,8 +217,13 @@ lemma upper_block_chord (m j W : ℕ) (hjm : j≤m) (hr : m-j+2≤2*j)
   have hU := chord_uniform_product _ _ _ hB (Ico j m)
   have he : sourceBlock m j=(∏ r ∈ Ico j m, uniform (2*jumpLength r))*((1+X)^R*Q) := by
     rw [sourceBlock,← filled_tail m j hjm]
-    dsimp [R,Q]
-    rw [show 2*j=(m-j)+(2*j-(m-j)-2)+2 by omega,pow_add,pow_add]
+    have hp : (1+X : ℤ[X])^(2*j)=(1+X)^(m-j)*(1+X)^R*(1+X)^2 := by
+      rw [←pow_add,←pow_add]
+      congr 1
+      dsimp [R]
+      omega
+    rw [hp]
+    dsimp [Q]
     ring
   rw [he]
   have hsum := uniform_tail_sum m j
