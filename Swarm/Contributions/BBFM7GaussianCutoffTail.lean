@@ -81,7 +81,9 @@ theorem finite_recurrence (d a b : ℝ) (n : ℕ) :
 
 private theorem moment_integrable (d a : ℝ) (n : ℕ) (hd : 0 < d)
     (ha : 0 ≤ a) : IntegrableOn (integrand d n) (Ioi a) := by
-  have hn : (-1 : ℝ) < (n : ℝ) := by positivity
+  have hn : (-1 : ℝ) < (n : ℝ) := by
+    have hn0 : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    linarith
   have h : IntegrableOn (integrand d n) (Ioi (0 : ℝ)) := by
     simpa only [integrand, Real.rpow_natCast] using
       (integrableOn_rpow_mul_exp_neg_mul_sq hd hn)
@@ -168,7 +170,7 @@ theorem tail_even_bound (d a : ℝ) (hd : 0 < d) (ha : 0 < a) (n : ℕ) :
     have hmul := mul_le_mul_of_nonneg_left ih
       (show 0 ≤ 2 * (n : ℝ) + 1 by positivity)
     rw [show 2 * (n + 1) = 2 * n + 2 by omega, evenBudget]
-    rw [mul_div_assoc]
+    rw [← mul_div_assoc]
     apply (le_div_iff₀ (show 0 < 2 * d by positivity)).2
     simp only [integrand, Nat.cast_mul, Nat.cast_ofNat] at h
     nlinarith only [h, hmul]
