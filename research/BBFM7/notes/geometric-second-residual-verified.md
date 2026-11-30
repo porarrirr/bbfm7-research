@@ -16,6 +16,7 @@ Local verification in this session:
 ```sh
 lake env lean -M12288 /tmp/geomfix.lean  # exit 0 before installation under Swarm/Contributions
 lake build +Swarm.Contributions.BBFM7GeometricSecondResidual  # exit 0 after installation
+python3 scripts/check_research.py --base origin/main  # exit 0 after rebase onto the verification-maintenance merge; audit result BBFM7: open
 ```
 
 The file was then copied unchanged into `Swarm/Contributions/BBFM7GeometricSecondResidual.lean`.
