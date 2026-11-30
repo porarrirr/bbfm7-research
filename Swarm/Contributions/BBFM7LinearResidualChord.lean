@@ -64,7 +64,9 @@ theorem centered_layers (H : ℤ[X]) (d : ℕ) (hH : HasShape H d) :
       apply sum_subset hs
       intro a ha hn
       have ham := mem_range.mp ha
-      have hna : ¬ a≤q := by simpa only [mem_range] using hn
+      have hna : ¬ a≤q := by
+        simp only [mem_range] at hn
+        omega
       rw [layer_coeff H d a k (by omega),if_neg (fun h => hna ((hqa a).mpr h))]
     rw [← he]
     have hsum : (∑ a ∈ range (q+1),(layer H d a).coeff k)=
@@ -258,12 +260,12 @@ theorem topWeight_large (m : ℕ) (hm : 4≤m) :
     norm_num
     ring
   rw [hp]
-  exact (mul_le_mul_of_nonneg_left hbound (by norm_num : (0:ℤ)≤8)).trans (by ring_nf; exact le_rfl)
+  exact (mul_le_mul_of_nonneg_left hbound (by norm_num : (0:ℤ)≤8)).trans (by ring_nf <;> exact le_rfl)
 
 /-- The top residual block supplies the full four-point-layer margin.
 The source chord is the already verified strict invariant, not residual PC. -/
 theorem top_residual_margin (m W u : ℕ) (hm : 49≤m)
-    (hu : 2≤u) (huW : u<W)
+    (hu : 1≤u) (huW : u<W)
     (h : StrictCentral (numB m) (center m) W ((2:ℤ)^(2*(m/2)))) :
     topWeight m*(2:ℤ)^(2*(m/2)) ≤
       curvature (residualBlock m m) ((center (2*m):ℤ)-1-u) := by
@@ -288,10 +290,38 @@ theorem top_residual_margin (m W u : ℕ) (hm : 49≤m)
   have hout : (2:ℤ)^(2*(m/2))≤firstDifference Q (z+a-d)-firstDifference Q (z-a+1) := by
     dsimp only [Q]
     rw [dyadic_twice_firstDifference,dyadic_twice_firstDifference]
-    apply h
-    · dsimp [z,a,d]; omega
-    · dsimp [z,a,d]; omega
-    · dsimp [z,a,d]; omega
+    by_cases hu2 : 2≤u
+    · apply h
+      · dsimp [z,a,d]; omega
+      · dsimp [z,a,d]; omega
+      · dsimp [z,a,d]; omega
+    · have hu1 : u=1 := by omega
+      have hleft : (z+(a:ℤ)-(d:ℤ))/2=(center m:ℤ)-1 := by
+        dsimp [z,a,d]
+        omega
+      have hright : (z-(a:ℤ)+1)/2=(center m:ℤ)+1 := by
+        dsimp [z,a,d]
+        omega
+      rw [hleft,hright]
+      have hcen := center_window (2*(m/2)) (by omega)
+      have hce := center_even_part m
+      have hs := (strong_even (m/2) (by omega)).slopes (center m-1) (by omega) (by omega)
+      rw [← numB_even_part m] at hs
+      have hδ : firstDifference (numB m) ((center m:ℤ)-1)=
+          (numB m).coeff (center m-1)-(numB m).coeff (center m-1-1) := by
+        unfold firstDifference
+        rw [show (center m:ℤ)-1=((center m-1:ℕ):ℤ) by omega,
+          show ((center m-1:ℕ):ℤ)-1=((center m-1-1:ℕ):ℤ) by omega,
+          intCoeff_nat,intCoeff_nat]
+      have hn := intCoeff_upper_mono (numB m) (2*center m) (numB_shape m (by omega))
+        (center m:ℤ) (by omega)
+      have hn' : firstDifference (numB m) ((center m:ℤ)+1)≤0 := by
+        unfold firstDifference
+        rw [show (center m:ℤ)+1-1=center m by ring]
+        omega
+      rw [hδ]
+      have hp := two_pow_le_three_pow (2*(m/2))
+      omega
   rw [he]
   have hh := mul_le_mul_of_nonneg_left hout (layer_weight_nonneg H d a hH (by dsimp [a,d]; omega))
   exact hh.trans hmargin
