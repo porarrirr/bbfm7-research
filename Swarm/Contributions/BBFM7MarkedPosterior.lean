@@ -52,7 +52,7 @@ lemma euler (r l : ℕ) :
       C ((r:ℤ)+1+2*((l:ℤ)+1))*mask (r+1) (l+1) =
       C (2*((l:ℤ)+1))*((X-1)*mask (r+1) l) := by
   simp only [mask, derivative_mul, derivative_pow_succ, derivative_add,
-    derivative_one, derivative_X, derivative_X_sq, zero_add, mul_one,
+    derivative_one, derivative_X, zero_add, mul_one, Nat.cast_zero,
     Nat.cast_succ]
   rw [pow_succ (1+X : ℤ[X]) r, pow_succ (1+X^2 : ℤ[X]) l]
   simp only [map_add, map_mul, map_one, map_ofNat]
@@ -119,7 +119,7 @@ theorem charge_upper (r l t : ℕ) (ht : 2*t < r+1+2*(l+1)) :
   have hinner : (N-t-1)*(M.coeff t-intCoeff M ((t:ℤ)-1)) ≤
       (N-2*t-1)*M.coeff t := by
     cases t with
-    | zero => simp [intCoeff]; ring_nf
+    | zero => simp [intCoeff]
     | succ t =>
       have h := charge_nonneg r l t (by omega)
       unfold charge at h

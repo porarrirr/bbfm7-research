@@ -28,7 +28,7 @@ theorem step2_free (r l t : ℕ) (ht : 2*t+2 < r+1+2*(l+1)) :
   let N : ℕ := r+1+2*(l+1)
   let P := mask (r+1) (l+1)
   let U := mask (r+1) l
-  have hn : (N:ℤ) = ((r+1+2*l:ℕ):ℤ)+2 := by dsimp [N]; push_cast; ring
+  have hn : (N:ℤ) = ((r+1+2*l:ℕ):ℤ)+2 := by dsimp [N]; ring
   have h1 := charge_nonneg r (l+1) t (by omega)
   have h2 := charge_nonneg r (l+1) (t+1) (by omega)
   have hnt : 0 ≤ (N:ℤ)-t-1 := by dsimp [N]; omega
@@ -85,12 +85,12 @@ lemma all_mark_comp (m : ℕ) :
 
 lemma all_mark_even (m j : ℕ) :
     (mask 0 m).coeff (2*j) = (m.choose j:ℤ) := by
-  rw [all_mark_comp,comp_square_coeff,if_pos (dvd_mul_right 2 j),
+  rw [all_mark_comp,comp_square_coeff,ite_eq_left (dvd_mul_right 2 j),
     show 2*j/2=j by omega,coeff_one_add_X_pow]
 
 lemma all_mark_odd (m j : ℕ) :
     (mask 0 m).coeff (2*j+1) = 0 := by
-  rw [all_mark_comp,comp_square_coeff,if_neg (by omega : ¬ 2 ∣ 2*j+1)]
+  rw [all_mark_comp,comp_square_coeff,ite_eq_right (by omega : ¬ 2 ∣ 2*j+1)]
 
 /-- The exceptional all-marked mask is no longer an exception for a
 two-step comparison. Its exact determinant has a closed formula. -/
@@ -191,7 +191,7 @@ theorem two_step_suffices (a b c d e f : ℤ) (hd : 0<d) (hf : 0<f)
         _ = _ := by ring
     omega
   have hc : 0 < 2*d*f := mul_pos (mul_pos (by norm_num) hd) hf
-  apply (mul_le_mul_left₀ hc).mp
+  apply (mul_le_mul_iff_right₀ hc).mp
   change (2*d*f)*(2*x*y) ≤ (2*d*f)*(b^2*(e^2-d*f))
   calc
     _ = 4*d*f*x*y := by ring

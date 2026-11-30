@@ -10,7 +10,7 @@ noncomputable section
 
 lemma binomial_pos (L : ℕ) (z : ℤ) (hz : 0 ≤ z) (hL : z ≤ (L : ℤ)) :
     0 < intBinomial L z := by
-  rw [intBinomial, if_pos hz]
+  rw [intBinomial, ite_eq_left hz]
   exact_mod_cast Nat.choose_pos (show z.toNat ≤ L by omega)
 
 /-- Stride two has the same likelihood-ratio order as stride one, including
@@ -32,15 +32,15 @@ theorem binomial_two_minor (L : ℕ) (a b : ℤ) (hab : a ≤ b) :
           intBinomial L (a+2)*intBinomial L b *
             (intBinomial L (a+1)*intBinomial L (b+1)) := by
         rw [show a+1+1=a+2 by ring, show b+1+1=b+2 by ring] at hh
-        convert hh using 1 <;> ring
-      exact (mul_le_mul_iff_right₀ (mul_pos ha' hb')).mp hh'
+        nlinarith only [hh]
+      exact (mul_le_mul_iff_left₀ (mul_pos ha' hb')).mp hh'
     · have hpos : 0 ≤ b+2 := by omega
       have hzero : intBinomial L (b+2)=0 := by
-        rw [intBinomial, if_pos hpos, Nat.choose_eq_zero_of_lt (by omega)]
+        rw [intBinomial, ite_eq_left hpos, Nat.choose_eq_zero_of_lt (by omega)]
         norm_num
       rw [hzero, mul_zero]
       exact mul_nonneg (intBinomial_nonneg _ _) (intBinomial_nonneg _ _)
-  · rw [intBinomial, if_neg ha, zero_mul]
+  · rw [intBinomial, ite_eq_right ha, zero_mul]
     exact mul_nonneg (intBinomial_nonneg _ _) (intBinomial_nonneg _ _)
 
 lemma kernel_two_minor (L k i j : ℕ) (hij : i ≤ j) :
@@ -82,11 +82,8 @@ lemma cdf_succ (f : ℕ → ℝ) (L k u : ℕ) :
 
 lemma sum_shift (g : ℕ → ℝ) (u : ℕ) :
     (∑ i ∈ range (u+1), g i)=g 0+∑ i ∈ range u,g (i+1) := by
-  induction u with
-  | zero => simp
-  | succ u ih =>
-    rw [sum_range_succ, sum_range_succ, ih]
-    ring
+  rw [sum_range_succ']
+  ring
 
 lemma sum_cut (g : ℕ → ℝ) (N u : ℕ) (hu : u ≤ N) :
     (∑ i ∈ range u,g i)+(∑ j ∈ (range N).filter (fun j => ¬ j<u),g j)=
@@ -155,7 +152,8 @@ theorem stay_source_minors (f : ℕ → ℝ) (L k N u : ℕ)
   calc
     _ = E*(∑ j ∈ t,W j)+∑ i ∈ range u,∑ j ∈ t,(V i*W j-W i*V j) := by
       have h := cut_identity (range u) t W V E
-      convert h using 1 <;> ring
+      convert h using 1
+      ring
     _ = _ := by
       congr 1
       apply sum_congr rfl

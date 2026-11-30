@@ -100,7 +100,7 @@ lemma mark_step (m i : ℕ) (hi : i < m) :
     (1+X)^2 * mark m (i+1) = (1+X^2)*mark m i := by
   unfold mark mask
   have he : 2*(m-i)=2*(m-(i+1))+2 := by omega
-  rw [he,pow_add,pow_succ (1+X^2 : ℤ[X]) i]
+  rw [he,pow_add (1+X : ℤ[X]) (2*(m-(i+1))) 2,pow_succ (1+X^2 : ℤ[X]) i]
   ring
 
 lemma mark_nonneg (m i t : ℕ) : 0 ≤ (mark m i).coeff t :=
@@ -200,7 +200,7 @@ theorem weighted_midpoint_charge (m L t : ℕ) (hL : L<m) (ht : t<m)
     _ ≤ d*(5*u*S.coeff t) :=
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hsize hs) hd
     _ = _ := by ring
-  exact ⟨hc,(mul_le_mul_left₀ hu).mp hfinal⟩
+  exact ⟨hc,(mul_le_mul_iff_right₀ hu).mp hfinal⟩
 
 end
 end Swarm.BBFM7.MarkedPosterior
