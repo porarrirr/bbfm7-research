@@ -1,14 +1,14 @@
 # BBFM7: actual-saddle centered Gaussian mixture and averaged damping
 
-**Status:** mathematical partial-proof candidate with an executed exact-arithmetic scalar certificate. Not a Lean theorem, not an audited proof/refutation of the registered target. Dependencies: actual positive-core/path identities from #86/#101/#105/#126 and the Fourier approach of #139/#142/#143. Concurrent #149 is a different Gaussian-mixture argument, centered at a prescribed shifted reference saddle, rather than the actual tilted mean. #150 uses exact uniform masks. Do not close #1.
+**Status:** mathematical partial-proof candidate with an executed exact-arithmetic scalar certificate. Not a Lean theorem, not an audited proof/refutation of the registered target. Dependencies: actual positive-core/path identities from #86/#101/#105/#126 and the Fourier approach of #139/#142/#143. Concurrent #149 centers at a prescribed shifted reference saddle, #150 uses exact uniform masks, and #151 uses reweighting at a reference saddle. Here the mean is the actual tilted mean and the errors use centered tail-ratio moments. Do not close #1.
 
 ## 1. Statement and scope
 
-Write `P_m = numB (2*m) = T_(2*m) + (1+X)^2 C_m`, where `C_m` is the literal nonnegative core of #86/#101. Take `F` to be `P_m`, `(1+X) C_m`, or `C_m`. Put `q=0,1,2` respectively. For `0 < lambda <= 1/8`, `N=m*lambda` in `[288,8192]`, let `h(s)=[X^s]F * exp(-lambda*s) / F(exp(-lambda))`, and let `k` be its **actual** mean, if integral. Define `V` as the variance of the full unmerged reference Bernoulli path (defined below). The proposed mathematical result is
+Write `P_m = numB (2*m) = T_(2*m) + (1+X)^2 C_m`, where `C_m` is the literal nonnegative core of #86/#101. Take `F` to be `P_m`, `(1+X) C_m`, or `C_m`. Put `q=0,1,2` respectively. For `0 < lambda <= 1/8`, `N=m*lambda` in `[272,8192]`, let `h(s)=[X^s]F * exp(-lambda*s) / F(exp(-lambda))`, and let `k` be its **actual** mean, if integral. Define `V` as the variance of the full unmerged reference Bernoulli path (defined below). The proposed mathematical result is
 
-    1 - h(k-1)*h(k+1)/h(k)^2 >= 1/(200*V) >= 1/(200*m^2).
+    1 - h(k-1)*h(k+1)/h(k)^2 >= 1/(128*V) >= 1/(128*m^2).
 
-The tilt cancels in this ratio. No previous-row LC/PC, mixed-slope or reverse-variation premise is used. At `lambda=288/m`, the actual mean is at least `center(2*m)-9*m`. For `m>=65536` this band overlaps #142's reference-saddle band; combined at the paper level with the latter and the outer estimates of #143/#147, the lower prefix reaches `c-9*m` for their shared sufficiently-large-row threshold. That combination is **not** established in Lean. The central shoulder and finite bridge remain open.
+The tilt cancels in this ratio. No previous-row LC/PC, mixed-slope or reverse-variation premise is used. At `lambda=272/m`, the actual mean is at least `center(2*m)-(881/100)*m`. For `m>=65536` this band overlaps #142's reference-saddle band; combined at the paper level with the latter and the outer estimates of #143/#147, the lower prefix reaches `c-(881/100)*m` for their shared sufficiently-large-row threshold. That combination is **not** established in Lean. The central shoulder and finite bridge remain open.
 
 ## 2. Exact path moments
 
@@ -23,16 +23,21 @@ This remains true after averaging over the past. In particular `E e_i <= r_i/(1-
     E[e_i(e_i-1)]/2 = sum_(a,b>=1) Pr(e_i>=a+b)
                          <= r_i/(1-r_i) E e_i.
 
-Let `X_i=p_i*l_i`, `Y_i=p_i*e_i` and `rho_i=p_i/(2*p_(i-1)) <= 1/2`. Then `E Y_i<=1/2` (since `r_i<=1-p_i`) and
+Let `X_i=p_i*l_i`, `Y_i=p_i*e_i` and `rho_i=p_i/(2*p_(i-1)) <= 1/2`. Write `eta=E Y_i`. The tail bound gives `eta<=mu_i=r_i/(2*(1-p_i))<=1/2`. The factorial moment bound gives
 
-    E Y_i^2 <= 2*A_i E Y_i,
-    A_i=(1+r_i)/(4*(1-p_i))=1/2+p_i^2/(2*(1-p_i)).
+    E Y_i^2 <= 2*A_i*eta,
+    A_i=(1+r_i)/(4*(1-p_i)).
 
-Consequently `Var(Y_i)<=A_i^2` by completing the square. This centered estimate uses the tail *ratio* property, not merely stochastic domination or an independent-lag approximation. The rounding correction `a_i-l_(i-1)/2` takes values in an interval of length `1/2` for fixed `b_i`. Its centered L2 norm is at most `1/4`. The triangle inequality in centered L2 therefore gives
+Since `mu_i<=A_i`, the quadratic `2*A_i*eta-eta^2` is increasing on `[0,mu_i]`, hence
 
-    sd(X_i) <= rho_i sd(X_(i-1)) + p_i/4 + A_i.
+    Var(Y_i)<=2*A_i*mu_i-mu_i^2=r_i/(4*(1-p_i)^2).
+    sd(Y_i)<=R_i=1/2*sqrt(1+(p_i/(1-p_i))^2).
 
-Also `E X_i<=rho_i E X_(i-1)+p_i/2+1/2`. Induction gives global bounds `sd(X_i)<=2`, `E X_i<=3/2`. The deterministic interval `0<=X_i<=m_i*p_i` supplies the further bounds `sd(X_i)<=m_i*p_i/2`, `E X_i<=m_i*p_i`. All three bounds are used together. No independence of lag coordinates is assumed.
+The last equality uses `r_i=(1-p_i)^2+p_i^2`. The code uses the increasing bound for R_i at the upper p endpoint and the maximum of the convex function `mu_i=1/(2*(1-p_i))-p_i` at the p interval endpoints. This centered estimate uses the tail *ratio* property, not merely stochastic domination or an independent-lag approximation. The rounding correction `a_i-l_(i-1)/2` takes values in an interval of length `1/2` for fixed `b_i`. Its centered L2 norm is at most `1/4`. The triangle inequality in centered L2 therefore gives
+
+    sd(X_i) <= rho_i sd(X_(i-1)) + p_i/4 + R_i.
+
+Also `E X_i<=rho_i E X_(i-1)+p_i/2+mu_i`. Induction gives global bounds `sd(X_i)<=5/3` (use `1/sqrt(2)<=17/24`), `E X_i<=3/2`. The deterministic interval `0<=X_i<=m_i*p_i` supplies the further bounds `sd(X_i)<=m_i*p_i/2`, `E X_i<=m_i*p_i`. All three bounds are used together. No independence of lag coordinates is assumed.
 
 For later averaged damping, the conditional excess tail also gives `Pr(Y_i>y|past)<=exp(-2*(1-p_i)*y)` for real `y>=0`; integrate this tail to obtain
 
@@ -103,19 +108,19 @@ This inequality follows directly by subtracting the merged group exponent from t
 
 The companion C++17 source uses signed 128-bit fixed-point arithmetic at scale `2^44`. Every nonnegative multiplication is checked for overflow; directed rounding is explicit. The exponential enclosure follows from `(1-x/2^16)_+^(2^16)<=exp(-x)<=(1+x/2^16)^(-2^16)`; repeated squaring is rounded outwards. No floating point is used for a decision. Decimal output is for display only.
 
-Use 64 closed u-boxes, dyadic N-boxes with 16 subdivisions per octave clipped at 288, and frequency boxes of width 1/16 on `[0,16]`. All parameter boxes enclose continuous intervals, not sampled m or k. For sums over all j, compute j=-12..6. At smaller j, `sum t<=1/4096`, `sum t^2<=1/4096^2`, `sum t^3<=1/4096^3`; the global mean/sd and `p<=1/2` give the low-tail constants in the code. At j>6, t>=64; `p(t)<=exp(-t)` and `X_i<=N*p(t)/t`, N<=8192, bound each omitted sum by `10^-8` (the successive dyadic terms decay geometrically even after multiplication by t^3). Fictitious levels below the first actual level only enlarge the upper bounds; the actual first-level excess obeys the same estimates. For lower variance sums use only the guaranteed levels j=-3..6 and `m_i>= (N/t_i)*(1-t_i/N)`. The code verifies the normalized variance bounds, Jensen prerequisite, and the deterministic retained-variance fraction from j=-3..0 >=3/10 after omissions. Integrate the error from section 4 times s^2 on `[0,16]` by upper rectangles; every parameter box satisfies `G-E>3/50`.
+Use 128 closed u-boxes, dyadic N-boxes with 32 subdivisions per octave clipped at 272, and frequency boxes of width 1/32 on `[0,16]`. All parameter boxes enclose continuous intervals, not sampled m or k. For sums over all j, compute j=-12..6. At smaller j, `sum t<=1/4096`, `sum t^2<=1/4096^2`, `sum t^3<=1/4096^3`; the global mean/sd and `p<=1/2` give the low-tail constants in the code. At j>6, t>=64; `p(t)<=exp(-t)` and `X_i<=N*p(t)/t`, N<=8192, bound each omitted sum by `10^-8` (the successive dyadic terms decay geometrically even after multiplication by t^3). Fictitious levels below the first actual level only enlarge the upper bounds; the actual first-level excess obeys the same estimates. For lower variance sums use only the guaranteed levels j=-3..6 and `m_i>= (N/t_i)*(1-t_i/N)`. The code verifies the normalized variance bounds, Jensen prerequisite, and the deterministic retained-variance fraction from j=-3..0 >=3/10 after omissions. Integrate the error from section 4 times s^2 on `[0,16]` by upper rectangles; every parameter box satisfies `G-E>1/15`.
 
-Tails: for `16<=s<=sqrt(V)/w*`, the j=-3..0 bound and `sin(x)>=5*x/6` for `0<=x<=1` give `|psi(s)|<=exp(-5*s^2/48)`. The Gaussian mixture is bounded by `exp(-3*s^2/10)` at all s. These two tails together cost at most `2 exp(-25) integral_0^infty (16+t)^2 exp(-3*t)dt`.
+Tails: for `16<=s<=sqrt(V)/w*`, the j=-3..0 bound and `sin(x/2)>=5*x/12` for `0<=x<=2` give `|psi(s)|<=exp(-s^2/10)`. The Gaussian mixture is bounded by `exp(-3*s^2/10)` at all s. These two tails together cost at most `2 exp(-25) integral_0^infty (16+t)^2 exp(-3*t)dt`.
 
-For `1/w*<=|theta|<=1`, choose the largest dyadic w<=1/|theta|; `w<=w*` and `1/2<w|theta|<=1`. At this level `p(w)(1-p(w))>=3/16`, `v(2*w)>=1/10` (probabilities evaluated at lambda times stride). Each pair or merged group damps by at least `exp(-(w theta)^2/8)` and `m_i-2>= (1-3/N)*m/w`. Consequently the characteristic modulus is at most `exp(-m*|theta|/20)`. Since `m*|theta|>=sqrt(N/(3/2))*s`, `N>=288`, this part starts at s>=16 and costs at most `exp(-11) integral_0^infty (16+t)^2 exp(-2*t/3)dt`.
+For `1/w*<=|theta|<=1`, choose the largest dyadic w<=1/|theta|; `w<=w*` and `1/2<w|theta|<=1`. At this level `p(w)(1-p(w))>=3/16`, `v(2*w)>=8/81` (probabilities evaluated at lambda times stride). Each pair or merged group damps by at least `exp(-(w theta)^2/8)` and `m_i-2>= (1-3/N)*m/w`. Consequently the characteristic modulus is at most `exp(-m*|theta|/17)`. Since `m*|theta|>=sqrt(N/(3/2))*s`, `N>=272`, this part starts at s>=16 and costs at most `exp(-12) integral_0^infty (16+t)^2 exp(-3*t/4)dt`.
 
-For `1<=|theta|<=pi`, except on `l_0>m/2` at least `m-2` unit bits remain. Their individual damping and `Pr(l_0>m/2)<=(5/8)^(m/2)` imply averaged modulus <=`2 exp(-m*|theta|/64)`. This part starts at `s>=8*sqrt(288)>135`, so costs at most `2 exp(-28) integral_0^infty (135+t)^2 exp(-t/5)dt`. The exact integral of `(a+t)^2 exp(-b*t)` is `a^2/b+2*a/b^2+2/b^3`. The summed tail budget is <1/100 as checked by the reproducer.
+For `1<=|theta|<=pi`, except on `l_0>m/2` at least `m-2>=3*m/4` unit bits remain. Their individual damping, using `v(lambda)>=3/16` and `sin(theta/2)^2>=1/5`, gives `exp(-m/20)`. The exceptional mass is <=`(5/8)^(m/2)<=exp(-3*m/16)`. Since `pi<4`, averaged modulus is <=`2 exp(-m*|theta|/80)`. This part starts at `s>=8*sqrt(272)>128`, so costs at most `2 exp(-20) integral_0^infty (128+t)^2 exp(-4*t/25)dt`. The exact integral of `(a+t)^2 exp(-b*t)` is `a^2/b+2*a/b^2+2/b^3`. The summed tail budget is <1/100 as checked by the reproducer.
 
-The exact discrete second-difference multiplier is `2V(1-cos(s/sqrt(V)))`, not s^2; it lies between 0 and s^2, and differs by at most `s^4/(12V)`. Apply the upper s^2 multiplier to the absolute comparison error, and the correction separately to the Gaussian mixture. Since `V>=288*64` and `a>=3/5`, the Gaussian correction is at most `4*(5/3)^3/(12*288*64)<1/1000`, also checked. Fourier inversion at the actual integral mean gives normalized density `b'=pi*sqrt(V)*h(k)>0` and normalized discrete curvature `d'=pi*V^(3/2)*(2h(k)-h(k-1)-h(k+1))`. The above lower bound is `d'>3/50-1/100-1/1000=49/1000`. Also `b'<4`, by integrating `exp(-s^2/10)` on the low region and the preceding absolute tails (the latter only decrease when the s^2 weight is removed). Put `x=d'/(V*b')`; nonnegative neighboring coefficients imply `0<x<=2`, and AM-GM gives normalized Turan margin >=`x-x^2/4>=x/2>1/(200V)`. Finally `V<=m^2` follows from `v<=1/4` and the dyadic sum `sum w_i<2m`.
+The exact discrete second-difference multiplier is `2V(1-cos(s/sqrt(V)))`, not s^2; it lies between 0 and s^2, and differs by at most `s^4/(12V)`. Apply the upper s^2 multiplier to the absolute comparison error, and the correction separately to the Gaussian mixture. Since `V>=272*64` and `a>=3/5`, the Gaussian correction is at most `4*(5/3)^3/(12*272*64)<1/1000`, also checked. Fourier inversion at the actual integral mean gives normalized density `b'=pi*sqrt(V)*h(k)>0` and normalized discrete curvature `d'=pi*V^(3/2)*(2h(k)-h(k-1)-h(k+1))`. The above lower bound is `d'>1/15-1/100-1/1000>1/20`. Also `b'<3`, by integrating `exp(-s^2/10)` on the low region and the preceding absolute tails (the latter only decrease when the s^2 weight is removed). Put `x=d'/(V*b')`; nonnegative neighboring coefficients imply `0<x<=2`, and AM-GM gives normalized Turan margin >=`x-x^2/4>=x/2>1/(128V)`. Finally `V<=m^2` follows from `v<=1/4` and the dyadic sum `sum w_i<2m`.
 
 ## 7. Coverage and reproducibility
 
-At N=288, the unmerged reference deficit from `c=center(2*m)` is at most `m*sum_{j>=0} tanh(288*2^(-j)/2)`. This uses `m_i*w_i<=m` and monotonicity of tanh. The code bounds that infinite sum using 18 terms and the geometric tail `288/2^18`; reference deficit <=8.85119*m. The mean lag deficit divided by m is bounded by the same sum as A with E X in place of sd X, divided by N. Its exact upper bound at N=288 is 0.037075. The sum is checked <=8.9, and the deletion costs at most 1, so the actual saddle is >=c-9m for m>=2304. The actual mean is continuous strictly decreasing in lambda (derivative is minus the actual tilted variance). At lambda=8192/m, it is <=mu_ref(8192/m) by the exact mean identity. For m>=65536 this provides overlap with the N>=4096 reference-saddle estimates. No claim is made about the unsolved central shoulder between existing central certificates and this outer region, or the finite-row bridge.
+At N=272, the unmerged reference deficit from `c=center(2*m)` is at most `m*sum_{j>=0} tanh(272*2^(-j)/2)`. This uses `m_i*w_i<=m` and monotonicity of tanh. The code bounds that infinite sum using 18 terms and the geometric tail `272/2^18`; reference deficit <8.76873*m. The mean lag deficit divided by m is bounded by the same sum as A with E X in place of sd X, divided by N. Its exact upper bound at N=272 is <0.036423. The sum plus 1/2176 for unit deletions is checked <=8.81, so the actual saddle is >=c-8.81*m for m>=2176. The actual mean is continuous strictly decreasing in lambda (derivative is minus the actual tilted variance). At lambda=8192/m, it is <=mu_ref(8192/m) by the exact mean identity. For m>=65536 this provides overlap with the N>=4096 reference-saddle estimates. No claim is made about the unsolved central shoulder between existing central certificates and this outer region, or the finite-row bridge.
 
 Reproduction (assertions must be enabled):
 
@@ -124,8 +129,8 @@ Reproduction (assertions must be enabled):
 
 Executed output:
 
-    Fourier tail <= 0.007736 grid error <= 8.37245e-05
-    reference deficit <= 8.85119 lag deficit <= 0.037075
-    PASS cells=4992 frequency cells=1277952 Gaussian minus error >=0.0603975 min a=0.640594 min low variance=0.304582
+    Fourier tail <= 0.00294541 grid error <= 8.86495e-05
+    reference deficit <= 8.76872 lag deficit <= 0.036422
+    PASS cells=20224 frequency cells=10354688 Gaussian minus error >=0.0726712 min a=0.64674 min low variance=0.306935
 
-A coarser certificate at N=272 failed its sufficient 1/100 budget (not a counterexample to the coefficient inequality). The 288 certificate passed with UBSan and overflow assertions. The analytical reductions from literal Lean polynomials to Fourier inversion, the continuous interval arithmetic and all analytic lemmas still require independent review and kernel formalization. No local Lean, Lake or gh; direct git access failed. Do not interpret an external certificate or a note-only CI run as a kernel proof. Next: formalize centered geometric-tail variance and the retained-product comparison; then reduce the 5H-to-9m shoulder and certify the finite bridge, or find a different unconditional argument.
+The 272 certificate passed with UBSan and overflow assertions. The 256 trial with the same mesh failed the sufficient 1/20 budget (not a counterexample to the coefficient inequality). The analytical reductions from literal Lean polynomials to Fourier inversion, the continuous interval arithmetic and all analytic lemmas still require independent review and kernel formalization. No local Lean, Lake or gh; direct git access failed. Do not interpret an external certificate or a note-only CI run as a kernel proof. Next: formalize centered geometric-tail variance and the retained-product comparison; then reduce the 5H-to-8.81m shoulder and certify the finite bridge, or find a different unconditional argument.
