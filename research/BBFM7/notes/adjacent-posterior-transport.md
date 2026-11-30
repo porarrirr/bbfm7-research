@@ -152,7 +152,7 @@ separate rather than using an absolute change bound.
 
 ## 4. Exact finite validation
 
-The accompanying Python script constructs both sides of the exact
+The Python reproducer below constructs both sides of the exact
 source decomposition from the recurrence, checks normalization and
 the numerator identity, computes the coupling using integer
 numerators, and bounds each directional charge outward on a grid
@@ -161,9 +161,8 @@ positive integer denominators. No floating-point comparisons
 enter the pass/fail decisions. The decimal maximum is printed for
 interpretation only.
 
-Run from the repository root:
-
-    python3 research/BBFM7/notes/check_adjacent_posterior_transport.py 64
+Save the following fenced Python code to a temporary file and run it
+with argument 64. No third-party packages are required.
 
 Observed result:
 
@@ -178,3 +177,124 @@ The exact tests include indices beyond the hypotheses needed by the
 existing induction (m>=50). The universal SIGNED inequality,
 the source-specific formal bridge, and the reverse-Bernoulli
 variation budget remain open. The terminal theorem is absent.
+
+## Reproducer
+
+```python
+from math import comb
+import sys
+
+SCALE = 1 << 80
+
+def conv(a, b):
+    c = [0] * (len(a) + len(b) - 1)
+    for i, x in enumerate(a):
+        if x:
+            for j, y in enumerate(b):
+                if y:
+                    c[i+j] += x*y
+    return c
+
+def geom(L):
+    return [int(i % 2 == 0) for i in range(2*L-1)]
+
+def even(a):
+    r = [0] * (2*len(a)-1)
+    r[::2] = a
+    return r
+
+def build_blocks(P, h):
+    tail, blocks = [1], []
+    for r in range(h, -1, -1):
+        b = conv(conv(tail, [comb(2*r,i) for i in range(2*r+1)]),
+                 even(P[r//2]))
+        blocks.append(b)
+        if r:
+            tail = conv(tail, geom(2*(r & -r)))
+    return blocks[::-1]
+
+def run(N):
+    P = [[1]]
+    cnt = bad = strict = flows = absolutefail = 0
+    maxrat, pt = 0, None
+    for m in range(1, N+1):
+        s, h = 2*m, m//2
+        q = P[h]
+        A = conv(P[-1], geom(2*(m & -m)))
+        B = conv([comb(s,j) for j in range(s+1)], even(q))
+        assert len(A) == len(B)
+        P.append([a+b for a,b in zip(A,B)])
+        if m < 10:
+            continue
+        D = build_blocks(P,h)
+        assert [sum(a) for a in zip(*D)] == q
+        K = [[0]*(s+1) for _ in range(h+1)]
+        T = [0]*(s+1)
+        for j in range(m-1,-1,-1):
+            y = m-j
+            a = conv([comb(2*j,i) for i in range(2*j+1)],
+                     even([comb(y,i) for i in range(y+1)]))
+            T = [x+z for x,z in zip(T,a)]
+            if j % 2 == 0:
+                K[j//2] = T[:]
+        binom = [comb(s,t) for t in range(s+1)]
+        G = [[sum(D[r][u]*K[r][t] for r in range(h+1))
+              for t in range(s+1)] for u in range(len(q))]
+        prev = prior = None
+        for k in range(len(B)//2+1):
+            lo, hi = max(0,(k-s+1)//2), min(k//2,len(q)-1)
+            w = {u:q[u]*binom[k-2*u] for u in range(lo,hi+1)}
+            assert sum(w.values()) == B[k]
+            assert sum(G[u][k-2*u] for u in w) == A[k]
+            if prev is not None:
+                C = pos = neg = pl = nl = 0
+                den0 = B[k-1]*B[k]
+                for u in range(min(min(w),min(prev)),
+                               max(max(w),max(prev))+1):
+                    wu = prev.get(u,0)
+                    C += wu*B[k] - w.get(u,0)*B[k-1]
+                    assert 0 <= C <= wu*B[k]
+                    flows += 1
+                    for v,mass in ((u,wu*B[k]-C),(u+1,C)):
+                        if not mass:
+                            continue
+                        wv = w[v]
+                        assert wu > 0 and wv > 0
+                        d = G[v][k-2*v]*wu - G[u][k-1-2*u]*wv
+                        den = den0*wu*wv
+                        quot,rem = divmod(abs(d)*mass*SCALE,den)
+                        upper = quot+bool(rem)
+                        if d >= 0:
+                            pos += upper
+                            pl += quot
+                        else:
+                            neg += upper
+                            nl += quot
+                assert C == 0
+                if prior is not None:
+                    j = k-1
+                    Pp,Np,Pl,Nl = prior
+                    fac = 2*B[j]**2*B[j-1]*B[j+1]
+                    rhs = SCALE**2*A[j]**2*(B[j]**2-B[j-1]*B[j+1])
+                    lhs = fac*max(Pp*pos,Np*neg)
+                    assert rhs > 0
+                    cnt += 1
+                    strict += lhs < rhs
+                    bad += lhs > rhs
+                    rat = lhs/rhs  # display only
+                    if rat > maxrat:
+                        maxrat,pt = rat,(m,j,rat)
+                    if fac*(Pl+Nl)*(pl+nl) > rhs:
+                        absolutefail += 1
+                    if lhs > rhs:
+                        print('FAIL',m,j,rat,flush=True)
+                prior = (pos,neg,pl,nl)
+            prev = w
+        if m % 10 == 0:
+            print(m,cnt,bad,pt,'absfail',absolutefail,'flows',flows,flush=True)
+    print('RESULT',N,cnt,bad,strict,pt,'absfail',absolutefail,'flows',flows,
+          flush=True)
+
+if __name__ == '__main__':
+    run(int(sys.argv[1]) if len(sys.argv)>1 else 64)
+```
