@@ -37,8 +37,9 @@ lemma fall_top_curvature (r d : ℕ) :
   have h₀ := fall_top_difference r (d + 1)
   have h₁ := fall_top_difference (r + 1) (d + 1)
   have h₂ := congrArg (fun x : ℚ => ((d : ℚ) + 2) * x) (fall_top_difference r d)
-  simp only [Nat.add_assoc, Nat.cast_add, Nat.cast_one] at h₀ h₁
-  dsimp at h₂
+  rw [show d + 1 + 1 = d + 2 by omega] at h₀ h₁
+  rw [show r + 1 + 1 = r + 2 by omega] at h₁
+  push_cast at h₀ h₁
   nlinarith only [h₀, h₁, h₂]
 
 /-- Falling factorial divided by a fixed population size to its order. -/
@@ -53,7 +54,6 @@ lemma fallNorm_step (n N r : ℕ) (hn : 0 < n) :
   have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
   simp only [fallNorm, Nat.descFactorial_succ, Nat.cast_mul, pow_succ]
   field_simp [hnq]
-  <;> ring
 
 lemma fallNorm_zero (n N r : ℕ) (hr : N < r) : fallNorm n N r = 0 := by
   simp [fallNorm, Nat.descFactorial_eq_zero_iff_lt.mpr hr]
@@ -90,7 +90,7 @@ theorem fallNorm_curvature (n N s : ℕ) (hn : 0 < n) (hN : N ≤ n) :
           fallNorm n N s * (((n : ℚ) - N + s) / (n : ℚ))^2 -
             fallNorm n N s * ((N : ℚ) - s) / (n : ℚ)^2 := by
       field_simp [hnq]
-      <;> ring
+      ring
     rw [he]
     exact sub_le_self _ (by
       apply div_nonneg
@@ -213,7 +213,7 @@ theorem scaled_curvature_margin (k a b c u v : ℚ)
   have hcompare := mul_nonneg (show 0 ≤ 14*k-3 by linarith) (sq_nonneg b)
   have hscaled : (98*k)*(6*k*(u*v)) ≤ (98*k)*((6*k+1)*b^2) := by
     nlinarith only [hsquare, hamgm, hcompare]
-  have hnorm := (mul_le_mul_left₀ (show 0 < 98*k by positivity)).mp hscaled
+  have hnorm := le_of_mul_le_mul_left hscaled (show 0 < 98*k by positivity)
   nlinarith only [hnorm, hscale]
 
 lemma scaled_right_margin (n k b c v : ℚ) (hn : 0 < n) (hk : 1 ≤ k)
@@ -223,7 +223,7 @@ lemma scaled_right_margin (n k b c v : ℚ) (hn : 0 < n) (hk : 1 ≤ k)
   have hk0 : 0 < k := by linarith
   have hkb := mul_nonneg (show 0 ≤ k-1 by linarith) hb
   have h : k*(100*v) ≤ k*(101*b) := by nlinarith only [hinc, hkb]
-  have hh := (mul_le_mul_left₀ hk0).mp h
+  have hh := le_of_mul_le_mul_left h hk0
   have hn' := mul_le_mul_of_nonneg_left hh hn.le
   nlinarith only [hn', hscale]
 
@@ -255,7 +255,7 @@ theorem large_edge_transfer (n k a b c u v : ℚ)
     have hscaled : (600*(k+1))*(b*c) ≤ (600*(k+1))*((2*n-1)*(b^2-a*c)) := by
       nlinarith only [hg, hr, hbudget]
     exact (slope_product_le a b c ha hc hab).trans
-      ((mul_le_mul_left₀ (show 0 < 600*(k+1) by positivity)).mp hscaled)
+      (le_of_mul_le_mul_left hscaled (show 0 < 600*(k+1) by positivity))
 
 /-- Small-index transfer, using the leading binomial moment margin. -/
 theorem small_edge_transfer (n k a b c : ℚ)
@@ -283,7 +283,7 @@ theorem small_edge_transfer (n k a b c : ℚ)
         (380*(k+1)*(k+2))*((2*n-1)*(b^2-a*c)) := by
       nlinarith only [hg, hr, hbudget']
     exact (slope_product_le a b c ha hc hab).trans
-      ((mul_le_mul_left₀ (show 0 < 380*(k+1)*(k+2) by positivity)).mp hscaled)
+      (le_of_mul_le_mul_left hscaled (show 0 < 380*(k+1)*(k+2) by positivity))
 
 end Swarm.BBFM7.QuadraticEdge
 

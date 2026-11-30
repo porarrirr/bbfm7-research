@@ -73,11 +73,11 @@ lemma evenMoment_pos (m r : ℕ) (hm : 0 < m) (hr : r ≤ 2*m) :
 
 lemma evenMoment_le_all (m r : ℕ) :
     evenMoment m r ≤ allMoment (2*m) r :=
-  evenGrid_le_allGrid m _ fun i => fallNorm_nonneg _ _ _
+  evenGrid_le_allGrid m _ fun _ => fallNorm_nonneg _ _ _
 
 lemma allMoment_le_two_even (m r : ℕ) :
     allMoment (2*m) r ≤ 2*evenMoment m r :=
-  allGrid_le_two_evenGrid m _ (fun i => fallNorm_nonneg _ _ _) (fallNorm_top_mono _ _)
+  allGrid_le_two_evenGrid m _ (fun _ => fallNorm_nonneg _ _ _) (fallNorm_top_mono _ _)
 
 lemma allMoment_eq (n r : ℕ) :
     allMoment n r = ((r.factorial : ℚ)/(n : ℚ)^r) * ((n+1).choose (r+1) : ℚ) := by
@@ -98,7 +98,6 @@ lemma allMoment_scaled (n r : ℕ) (hn : 0 < n) :
   rw [allMoment_eq, fallNorm, Nat.descFactorial_eq_factorial_mul_choose,
     Nat.factorial_succ, Nat.cast_mul, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
   field_simp [hnq]
-  <;> ring
 
 lemma allMoment_step (n r : ℕ) (hn : 0 < n) (hr : r ≤ n) :
     ((r : ℚ)+2)*allMoment n (r+1) =
@@ -112,7 +111,6 @@ lemma allMoment_step (n r : ℕ) (hn : 0 < n) (hr : r ≤ n) :
     _ = ((n : ℚ)*fallNorm n (n+1) (r+1))*(1-(r : ℚ)/(n : ℚ)) := by
       rw [fallNorm_step n (n+1) (r+1) hn, hs, Nat.cast_sub hr]
       field_simp [hnq]
-      <;> ring
     _ = _ := by rw [← allMoment_scaled n r hn]
 
 /-- A quantitative finite-product lower bound, with no asymptotic argument. -/
@@ -208,7 +206,7 @@ theorem weightedMoment_drop (m s k : ℕ) (w : ℕ → ℚ)
   have hscaled : evenMoment m k * (((s : ℚ)+1)*weightedMoment m s w) ≤
       evenMoment m k * (4*((k : ℚ)+1)*weightedMoment m k w) := by
     nlinarith only [h₁, h₂]
-  exact (mul_le_mul_left₀ (evenMoment_pos m k hm hkn)).mp hscaled
+  exact le_of_mul_le_mul_left hscaled (evenMoment_pos m k hm hkn)
 
 def missingSquare (n N : ℕ) : ℚ := (((n-N : ℕ) : ℚ)/(n : ℚ))^2
 def allDeficit (n r : ℕ) : ℚ :=
@@ -262,8 +260,9 @@ lemma allDeficit_budget (n r : ℕ) (hn : 0 < n) :
   have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
   have h₁ : C₂*((r : ℚ)+2) ≤ (n : ℚ)*C₁ := choose_next_bound n r
   have h₂ : C₃*((r : ℚ)+3) ≤ (n : ℚ)*C₂ := by
-    simpa only [C₃, C₂, Nat.cast_add, Nat.cast_one, add_assoc, one_add_one_eq_two] using
-      choose_next_bound n (r+1)
+    have h := choose_next_bound n (r+1)
+    rw [show r + 1 + 2 = r + 3 by omega, show r + 1 + 1 = r + 2 by omega] at h
+    simpa only [C₃, C₂, Nat.cast_add, Nat.cast_one, add_assoc, show (1 : ℚ) + 2 = 3 by norm_num] using h
   have hh₁ := mul_le_mul_of_nonneg_right h₁ (show 0 ≤ (n : ℚ) by positivity)
   have hh₂ := mul_le_mul_of_nonneg_right h₂ (show 0 ≤ (r : ℚ)+2 by positivity)
   have hh₃ := mul_le_mul_of_nonneg_right h₁ (show 0 ≤ (r : ℚ)+3 by positivity)
@@ -278,12 +277,11 @@ lemma allDeficit_budget (n r : ℕ) (hn : 0 < n) :
   calc
     _ = (z/(n : ℚ))*(((r : ℚ)+2)*((r : ℚ)+3)*(2*C₃+C₂)) := by
       field_simp [hnq]
-      <;> ring
     _ ≤ _ := hm
-    _ = _ := by field_simp [hnq] <;> ring
+    _ = _ := by field_simp [hnq]
 
 lemma evenDeficit_le_all (m r : ℕ) : evenDeficit m r ≤ allDeficit (2*m) r :=
-  evenGrid_le_allGrid m _ fun i => mul_nonneg (fallNorm_nonneg _ _ _) (sq_nonneg _)
+  evenGrid_le_allGrid m _ fun _ => mul_nonneg (fallNorm_nonneg _ _ _) (sq_nonneg _)
 
 lemma evenDeficit_budget (m r : ℕ) (hm : 0 < m) :
     ((2*m : ℕ) : ℚ)*((r : ℚ)+2)*((r : ℚ)+3)*evenDeficit m r ≤
@@ -330,7 +328,7 @@ theorem weightedDeficit_budget (m r : ℕ) (w : ℕ → ℚ)
   have hscaled : evenMoment m r*(t*weightedDeficit m r w) ≤
       evenMoment m r*(u*weightedMoment m r w) := by
     nlinarith only [h₁, h₂]
-  exact (mul_le_mul_left₀ (evenMoment_pos m r hm hr)).mp hscaled
+  exact le_of_mul_le_mul_left hscaled (evenMoment_pos m r hm hr)
 
 end Swarm.BBFM7.QuadraticEdge
 

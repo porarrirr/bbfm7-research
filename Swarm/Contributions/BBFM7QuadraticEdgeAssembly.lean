@@ -75,7 +75,7 @@ theorem shiftedDeficit_budget (m s k : ℕ) (w : ℕ → ℚ)
   have hD' := mul_le_mul_of_nonneg_left hD (sq_nonneg t)
   have hcmp' := mul_le_mul_of_nonneg_right hcmp hz
   have hscaled : A*(t^2*D) ≤ A*(6*z) := by nlinarith only [hD',hcmp']
-  have hD6 := (mul_le_mul_left₀ hA).mp hscaled
+  have hD6 := le_of_mul_le_mul_left hscaled hA
   have hts : (s+1)*s ≤ 2*m :=
     (Nat.mul_le_mul hs (by omega : s ≤ k)).trans hsize
   have htrn : t*r ≤ n := by
@@ -134,7 +134,6 @@ theorem finite_shift_assembly (k x M : ℚ) (L : ℕ) (a b c : ℕ → ℚ)
       _ = ∑ l ∈ range (L+1), k^2*(a l+c l-2*b l) := by
         dsimp [A,B,C]
         simp only [mul_add,mul_sub,sum_add_distrib,sum_sub_distrib,← mul_sum]
-        ring
       _ ≤ ∑ l ∈ range (L+1), 128*M*(27*x)^l := sum_le_sum hcurv
       _ = 128*M*(∑ l ∈ range (L+1), (27*x)^l) := by rw [mul_sum]
       _ ≤ _ := by nlinarith only [mul_le_mul_of_nonneg_left hgeom (show 0 ≤ 128*M by positivity)]
@@ -142,7 +141,7 @@ theorem finite_shift_assembly (k x M : ℚ) (L : ℕ) (a b c : ℕ → ℚ)
   have hbudget := mul_nonneg (show 0 ≤ k-903 by linarith) hM
   have hscaled : k*(7*k*(A+C-2*B)) ≤ k*B := by
     nlinarith only [hC,hB',hbudget]
-  have hcurv' := (mul_le_mul_left₀ hk0).mp hscaled
+  have hcurv' := le_of_mul_le_mul_left hscaled hk0
   have hgeom' := geometric_sum_supersolution (9*x) 2 L
     (by positivity) (by norm_num) (by linarith only [hsmall])
   have htail : (∑ l ∈ range L, (9*x)^(l+1)) ≤ 1/800 := by
@@ -194,16 +193,14 @@ theorem source_edge_of_scaled_budgets (n k : ℕ) (hn : 48 ≤ n) (hk : 1 ≤ k)
     exact_mod_cast h
   have hnq : 0 < (n : ℚ) := by exact_mod_cast (show 0<n by omega)
   have hkq : 0 < (k : ℚ) := by exact_mod_cast (show 0<k by omega)
-  have hu : 0 ≤ u := by dsimp [u]; positivity
-  have hv : 0 ≤ v := by dsimp [v]; positivity
+  have hu : 0 ≤ u := div_nonneg (mul_nonneg hnq.le ha) hkq.le
+  have hv : 0 ≤ v := div_nonneg (mul_nonneg (by linarith) hc) hnq.le
   have hprod : (k : ℚ)*(u*v)=((k : ℚ)+1)*(a*c) := by
     dsimp [u,v]
     field_simp [hnq.ne',hkq.ne']
-    <;> ring
   have hright : (n : ℚ)*v=((k : ℚ)+1)*c := by
     dsimp [v]
     field_simp [hnq.ne']
-    <;> ring
   have h := large_edge_transfer (n : ℚ) (k : ℚ) a b c u v
     (by exact_mod_cast (show 2≤n by omega)) (by exact_mod_cast hk)
     ha hb hc hab hu hv hprod hright hcurv hinc
