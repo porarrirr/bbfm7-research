@@ -14,10 +14,8 @@ lemma split_blocks (m j l : ℕ) (hj : j ≤ l) :
     (∑ i ∈ range (l+1), sourceBlock m i) =
       (∑ i ∈ range (j+1), sourceBlock m i) +
         ∑ i ∈ Ico (j+1) (l+1), sourceBlock m i := by
-  induction l, hj using Nat.le_induction with
-  | base => simp
-  | succ l hl ih =>
-    rw [sum_range_succ, ih, sum_Ico_succ_top (by omega : j+1 ≤ l+1), add_assoc]
+  exact (sum_range_add_sum_Ico (sourceBlock m)
+    (show j+1≤l+1 by omega)).symm
 
 lemma prefixError_mul (m j : ℕ) (hj : j ≤ m) :
     (1+X)*prefixError m j = prefixNumerator m j -
@@ -83,7 +81,7 @@ lemma prefixError_partial_bound (m j k : ℕ) (hj : j ≤ m)
     obtain ⟨hlo,hhi⟩ := ih (by omega)
     have h := prefixError_coeff_step m j (k+1) hj hk
     rw [show ((k+1:ℕ):ℤ)-1=(k:ℤ) by omega, intCoeff_nat] at h
-    rw [show k+1+1=(k+1)+1 by rfl, sum_range_succ]
+    rw [sum_range_succ]
     have hn := prefix_nonneg m j (k+1)
     omega
 
@@ -135,7 +133,7 @@ theorem residual_central_of_margin (m u : ℕ) (hm : 1024 ≤ m) (hu : 1 ≤ u)
     (hmargin : 4*A m*5^(m/2) ≤ curvature (residualBlock m m) ((center (2*m):ℤ)-1-u)) :
     0 ≤ curvature (residual (2*m)) ((center (2*m):ℤ)-1-u) := by
   have hwindow := center_window (2*m) (by omega)
-  have hlow : u+1 ≤ (u+1)^2 := by nlinarith
+  have hlow : u+1 ≤ (u+1)^2 := by nlinarith [Nat.zero_le u]
   have hsmall : u+1 ≤ m := by omega
   let k := center (2*m)-1-u
   have hk : 1 ≤ k := by dsimp [k]; omega
