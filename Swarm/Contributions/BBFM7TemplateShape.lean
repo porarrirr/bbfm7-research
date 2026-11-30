@@ -30,17 +30,17 @@ lemma symAt_coeff_symm {P : ℤ[X]} {d : ℕ} (h : SymAt P d) (k : ℕ) (hk : k 
 
 lemma symAt_mul {P Q : ℤ[X]} {d e : ℕ} (hP : SymAt P d) (hQ : SymAt Q e) :
     SymAt (P*Q) (d+e) := by
-  refine ⟨natDegree_mul_le.trans (Nat.add_le_add hP.1 hQ.1),?_⟩
+  refine ⟨(natDegree_mul_le _ _).trans (Nat.add_le_add hP.1 hQ.1),?_⟩
   rw [reflect_mul P Q hP.1 hQ.1,hP.2,hQ.2]
 
 lemma symAt_add {P Q : ℤ[X]} {d : ℕ} (hP : SymAt P d) (hQ : SymAt Q d) :
     SymAt (P+Q) d := by
-  refine ⟨natDegree_add_le.trans (max_le hP.1 hQ.1),?_⟩
+  refine ⟨(natDegree_add_le _ _).trans (max_le hP.1 hQ.1),?_⟩
   rw [reflect_add,hP.2,hQ.2]
 
 lemma symAt_sub {P Q : ℤ[X]} {d : ℕ} (hP : SymAt P d) (hQ : SymAt Q d) :
     SymAt (P-Q) d := by
-  refine ⟨natDegree_sub_le.trans (max_le hP.1 hQ.1),?_⟩
+  refine ⟨(natDegree_sub_le _ _).trans (max_le hP.1 hQ.1),?_⟩
   rw [reflect_sub,hP.2,hQ.2]
 
 lemma symAt_centerMonomial (a : ℤ) (r : ℕ) :
@@ -67,10 +67,25 @@ lemma one_shape : HasShape (1:ℤ[X]) 0 := by
 
 lemma symAt_jump (i : ℕ) : SymAt (jump i) (2*(jumpLength i-1)) := by
   have hq := jumpLength_pos i
-  have hd : 2*(jumpLength i-1)=2*jumpLength i-2 := by omega
-  rw [hd]
-  refine ⟨by rw [jump_natDegree],?_⟩
-  simpa only [reverse,jump_natDegree] using jump_reverse i
+  have hdeg := jump_degree i
+  have hd : (jump i).natDegree ≤ 2*(jumpLength i-1) := by omega
+  have hbern : HasShape (1+X : ℤ[X]) 1 := by
+    simpa using one_add_X_mul_shape (1:ℤ[X]) 0 one_shape
+  have hs := odd_geom_shape (1+X) 0 (jumpLength i) (by omega) hbern
+  have he : evenGeometric (jumpLength i) = jump i := by
+    rw [evenGeometric,jump_geometric]
+  rw [he] at hs
+  have hsym := (symAt_of_shape _ _ hs).2
+  have hD : (1+(X:ℤ[X])).natDegree ≤ 1 := by
+    rw [add_comm,← C_1,natDegree_X_add_C]
+  have hm := reflect_mul (1+X) (jump i) hD hd
+  have hdegree : 1+2*(jumpLength i-1)=2*(0+jumpLength i-1)+1 := by omega
+  rw [hdegree] at hm
+  have hf : (1+(X:ℤ[X])).reflect 1 = 1+X := by
+    rw [reflect_add,reflect_one,reflect_one_X]
+    simp [add_comm]
+  rw [hf,hsym] at hm
+  exact ⟨hd,mul_left_cancel₀ one_add_X_ne_zero hm.symm⟩
 
 lemma symAt_jumps (I : Finset ℕ) :
     SymAt (∏ i ∈ I, jump i) (2*(∑ i ∈ I, (jumpLength i-1))) := by
