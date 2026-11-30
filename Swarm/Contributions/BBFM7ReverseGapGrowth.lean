@@ -103,7 +103,11 @@ theorem localGap_unit_lower (n K u v : ℝ)
     have h := mul_le_mul (show 1+u≤65/64 by linarith) hvbound
       (show 0≤1+v by linarith) (by norm_num : (0:ℝ)≤65/64)
     have hN : 0≤n/(K-1) := div_nonneg hn.le hK1.le
-    linarith only [h,hN]
+    have hcoef : 65/64*(33/32*n/(K-1)) ≤ 17/16*n/(K-1) := by
+      rw [show 65/64*(33/32*n/(K-1)) = (2145/2048)*(n/(K-1)) by ring,
+        show 17/16*n/(K-1) = (17/16)*(n/(K-1)) by ring]
+      exact mul_le_mul_of_nonneg_right (by norm_num) hN
+    exact h.trans hcoef
   have hsmall : 5/(8*(K-1))≤15/(16*K) := by
     apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
     linarith only [hK]
