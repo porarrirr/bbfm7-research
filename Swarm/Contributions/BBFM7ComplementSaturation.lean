@@ -16,17 +16,22 @@ lemma capacitySummand_step_of_fits (n a : ℕ) (p : BinaryResearch.Part a)
     capacitySummand (n + 1) p = capacitySummand n p * capacityFactor (n + 1) n := by
   classical
   have hp' := fits_mono p (Nat.le_succ n) hp
+  unfold Fits at hp' hp
   unfold capacitySummand capacityFactor
-  rw [if_pos hp', if_pos hp]
+  rw [ite_eq_left hp', ite_eq_left hp]
   have he :
       (∏ j ∈ range (n + 1), (1 + X ^ (2 ^ j) : ℤ[X]) ^
         (n / 2 ^ j - p.val.parts.count (2 ^ j))) =
       ∏ j ∈ range (n + 2), (1 + X ^ (2 ^ j) : ℤ[X]) ^
         (n / 2 ^ j - p.val.parts.count (2 ^ j)) := by
-    rw [prod_range_succ]
+    conv_rhs => rw [prod_range_succ]
     have hz : n / 2 ^ (n + 1) = 0 :=
       Nat.div_eq_of_lt (lt_trans (Nat.lt_succ_self n) (n + 1).lt_two_pow_self)
-    simp [hz]
+    have hc0 : p.val.parts.count (2 ^ (n + 1)) = 0 := by
+      have hzero := hp (n + 1)
+      rw [hz] at hzero
+      exact Nat.eq_zero_of_le_zero hzero
+    simp [hz,hc0]
   rw [he, ← Finset.prod_mul_distrib]
   apply prod_congr rfl
   intro j hj
@@ -56,13 +61,13 @@ theorem capacityRow_step (n a : ℕ) :
   intro p hp
   by_cases hf : Fits n p
   · unfold newCapacitySummand
-    rw [if_pos hf, add_zero, ← capacityFactor_step_uniform]
+    rw [ite_eq_left hf, add_zero, ← capacityFactor_step_uniform]
     exact capacitySummand_step_of_fits n a p hf
   · unfold newCapacitySummand
-    rw [if_neg hf]
+    rw [ite_eq_right hf]
     have hzero : capacitySummand n p = 0 := by
       unfold capacitySummand
-      exact if_neg hf
+      exact ite_eq_right hf
     rw [hzero, zero_mul, zero_add]
 
 lemma count_pair_weight_le (s : Multiset ℕ) (u v : ℕ) (hne : u ≠ v) :
@@ -72,11 +77,17 @@ lemma count_pair_weight_le (s : Multiset ℕ) (u v : ℕ) (hne : u ≠ v) :
   | cons i s ih =>
     by_cases hu : i = u
     · subst i
-      simp [Multiset.count_cons, hne, Ne.symm hne, Nat.add_mul] <;> omega
+      rw [Multiset.count_cons_self, Multiset.count_cons_of_ne (Ne.symm hne),
+        Multiset.sum_cons, Nat.add_mul, one_mul]
+      omega
     · by_cases hv : i = v
       · subst i
-        simp [Multiset.count_cons, hne, Ne.symm hne, Nat.add_mul] <;> omega
-      · simp [Multiset.count_cons, hu, Ne.symm hu, hv, Ne.symm hv] <;> omega
+        rw [Multiset.count_cons_of_ne hne, Multiset.count_cons_self,
+          Multiset.sum_cons, Nat.add_mul, one_mul]
+        omega
+      · rw [Multiset.count_cons_of_ne (Ne.symm hu),
+          Multiset.count_cons_of_ne (Ne.symm hv), Multiset.sum_cons]
+        omega
 
 /-- A partition becoming admissible at the next capacity must saturate a
 carry level; the total occupied weight at that single level is n+1. -/
@@ -86,15 +97,15 @@ theorem new_capacity_saturates (n a : ℕ) (p : BinaryResearch.Part a)
       p.val.parts.count d * d = n + 1 := by
   classical
   unfold Fits at hold
-  push_neg at hold
+  push Not at hold
   obtain ⟨j, hj⟩ := hold
   have hbound := hnew j
   have hs := capacity_floor_step n j
   have hd : 2 ^ j ∣ n + 1 := by
     by_contra h
-    rw [if_neg h] at hs
+    rw [ite_eq_right h] at hs
     omega
-  rw [if_pos hd] at hs
+  rw [ite_eq_left hd] at hs
   have he : p.val.parts.count (2 ^ j) = (n + 1) / 2 ^ j := by omega
   refine ⟨2 ^ j, ⟨j, rfl, hd⟩, ?_⟩
   rw [he, Nat.div_mul_cancel hd]

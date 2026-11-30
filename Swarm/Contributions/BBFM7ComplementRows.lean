@@ -32,7 +32,7 @@ theorem capacityRow_factor (n a : ℕ) (ha : a ≤ n) :
   unfold capacitySummand capacityFactor
   have hbound (j : ℕ) := multiplicity_bound a p.val j
   have hmono (j : ℕ) : a / 2 ^ j ≤ n / 2 ^ j := Nat.div_le_div_right ha
-  rw [if_pos (fun j => (hbound j).trans (hmono j)), hBPartition_extend a n p.val ha,
+  rw [ite_eq_left (fun j => (hbound j).trans (hmono j)), hBPartition_extend a n p.val ha,
     ← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
   intro j hj
@@ -54,10 +54,13 @@ lemma capacityFactor_succ (n a : ℕ) (ha : a ≤ n) :
   have he :
       (∏ j ∈ range (n + 1), (1 + X ^ (2 ^ j) : ℤ[X]) ^ (n / 2 ^ j - a / 2 ^ j)) =
       ∏ j ∈ range (n + 2), (1 + X ^ (2 ^ j) : ℤ[X]) ^ (n / 2 ^ j - a / 2 ^ j) := by
-    rw [prod_range_succ]
+    conv_rhs => rw [prod_range_succ]
     have hz : n / 2 ^ (n + 1) = 0 :=
       Nat.div_eq_of_lt (lt_trans (Nat.lt_succ_self n) (n + 1).lt_two_pow_self)
-    simp [hz]
+    have haz : a / 2 ^ (n + 1) = 0 :=
+      Nat.div_eq_of_lt (lt_of_le_of_lt ha
+        (lt_trans (Nat.lt_succ_self n) (n + 1).lt_two_pow_self))
+    simp [hz,haz]
   rw [he, ← Finset.prod_mul_distrib]
   apply Finset.prod_congr rfl
   intro j hj
@@ -182,7 +185,7 @@ theorem capacityRow_logConcave (n a : ℕ) (ha : a ≤ n) (ha2 : 2 ≤ a)
         ring
       rw [he]
       refine ⟨d + jumpLength i - 1, uniform_product_shape Q d _ (jumpLength_pos i) hs hz, ?_, ?_⟩
-      · rw [mul_coeff_zero, uniform_coeff, if_pos (jumpLength_pos i), mul_one]
+      · rw [mul_coeff_zero, uniform_coeff, ite_eq_left (jumpLength_pos i), mul_one]
         exact hz
       · intro k hk
         exact BinaryLC.logconcave_mul_uniform Q d (jumpLength i) hs.support
