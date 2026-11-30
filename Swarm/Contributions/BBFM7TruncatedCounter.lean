@@ -15,7 +15,7 @@ lemma jump_coeff_exact (m k : ℕ) :
     · simp [coeff_X_pow,he]
     · intro i hi hne
       have hn : 2*i≠k := by omega
-      simp [coeff_X_pow,hn,Ne.symm hn]
+      simp [coeff_X_pow,Ne.symm hn]
     · intro hn
       exact (hn (mem_range.mpr h.2)).elim
   · rw [ite_eq_right h]
@@ -26,7 +26,7 @@ lemma jump_coeff_exact (m k : ℕ) :
       apply h
       have hi' := mem_range.mp hi
       omega
-    simp [coeff_X_pow,hn,Ne.symm hn]
+    simp [coeff_X_pow,Ne.symm hn]
 
 lemma geometric_coeff (P : ℤ[X]) (m k : ℕ) :
     (jump m*P).coeff k =
@@ -67,8 +67,9 @@ def nextRow (R m : ℕ) (P Q : List ℤ) : List ℤ :=
 
 lemma nextRow_coeff (R m k : ℕ) (hk : k≤R) (P Q : List ℤ) :
     getCoeff (nextRow R m P Q) k=geometric m k P+smooth (2*m+2) k Q := by
-  have h : k<R+1 := by omega
-  simp [nextRow,getCoeff,h]
+  cases k with
+  | zero => simp [nextRow,getCoeff]
+  | succ k => simp [nextRow,getCoeff,show k<R by omega]
 
 /-- Newest row first. All arithmetic is on the first R+1 coefficients;
 no enumeration of binary partitions or evaluation of huge-degree polynomials. -/
@@ -87,11 +88,13 @@ theorem table_correct (R m h k : ℕ) (hh : h≤m) (hk : k≤R) :
     have he : h=0 := by omega
     subst h
     rw [numB_zero]
-    have h' : k<R+1 := by omega
-    simp [table,initialRow,getRow,getCoeff,h',coeff_one]
+    cases k with
+    | zero => simp [table,initialRow,getRow,getCoeff,coeff_one]
+    | succ k => simp [table,initialRow,getRow,getCoeff,coeff_one,show k<R by omega]
   | succ m ih =>
     by_cases he : h=m+1
     · subst h
+      rw [Nat.sub_self]
       change getCoeff (nextRow R m (getRow (table R m) 0)
         (getRow (table R m) (m-(m+1)/2))) k=(numB (2*(m+1))).coeff k
       rw [nextRow_coeff R m k hk,show 2*(m+1)=2*m+2 by omega,
@@ -193,13 +196,15 @@ lemma residualGeom_mul (m : ℕ) :
 theorem residualGeom_coeff (R m k : ℕ) (hk : k≤R) (hc : k<m+1) :
     (residualGeom m).coeff k=alt (computedGeom R m) k := by
   have hcenter := center_double (m+1)
-  have hct : k<center (2*m+2) := by omega
+  have hct : k<center (2*m+2) := by
+    rw [show 2*m+2=2*(m+1) by omega]
+    omega
   rw [alt_quotient (jump m*numB (2*m)) (residualGeom m) k]
   · exact alt_congr _ _ k (fun i hi => (computedGeom_eq R m i (by omega)).symm)
   · intro i hi
     rw [residualGeom_mul,coeff_sub,coeff_C_mul,coeff_X_pow]
     have hne : i≠center (2*m+2) := by omega
-    simp [hne,Ne.symm hne]
+    simp [hne]
 
 theorem residualSmooth_coeff (R m k : ℕ) (hk : k≤R) :
     (residualSmooth m).coeff k=alt (computedSmooth R m) k := by
