@@ -80,10 +80,10 @@ theorem strict_turan_of_bounds
     (hmargin : X*Z ≤ rho*Y^2) : A*C < B^2 := by
   have hm := mul_le_mul hA hC (mul_nonneg hq.le hC0) hX0
   have hleft : q^2*(A*C) ≤ X*Z := by nlinarith only [hm]
-  have hright := mul_lt_mul_of_pos_right hrho (sq_pos_of_pos hY)
+  have hright := mul_lt_mul_of_pos_right hrho (show 0 < Y^2 by positivity)
   have hB2 : Y^2 ≤ B^2 := by
     nlinarith only [mul_nonneg (sub_nonneg.mpr hB) (show 0 ≤ B+Y by linarith)]
-  have hq2 : 0 < q^2 := sq_pos_of_pos hq
+  have hq2 : 0 < q^2 := by positivity
   have hcmp : q^2*(A*C) < q^2*Y^2 := lt_of_le_of_lt
     (hleft.trans hmargin) hright
   have hlt : A*C < Y^2 := (mul_lt_mul_iff_right₀ hq2).mp hcmp
