@@ -38,9 +38,7 @@ lemma C_step (n r : ℕ) (h : r ≤ n) :
 
 lemma C_pascal (n r : ℕ) : C (n+1) (r+1) = C n r + C n (r+1) := by
   unfold C
-  rw [Nat.choose_succ_succ']
-  push_cast
-  rfl
+  exact_mod_cast Nat.choose_succ_succ' n r
 
 /-- Uniform shift cross-product, including the zero binomial tails. -/
 theorem choose_shift_cross (a b h r : ℕ) (hab : a ≤ b) :
@@ -266,9 +264,10 @@ theorem second_bound (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmono : Monotone
     nlinarith only [hp,he,hB]
   · rw [C_zero (2*M) (r+1) (by omega), C_zero (2*M) (r+2) (by omega)] at h
     have hG : mom2 (mass w r) M ≤ 0 := by
-      apply (mul_le_mul_left₀ (show 0 < 4*C (2*M) r by positivity)).mp
+      apply (mul_le_mul_left₀ (show 0 < 4*C (2*M) r from mul_pos (by norm_num) hc)).mp
       simpa using h
-    exact (mul_nonpos_of_nonneg_of_nonpos (by positivity) hG).trans (by positivity)
+    exact (mul_nonpos_of_nonneg_of_nonpos (by positivity) hG).trans
+      (mul_nonneg (by positivity) hL)
 
 /-- The zero-index leading law has mean gap at most M/2 by reflection. -/
 theorem first_zero (w : ℕ → ℚ) (hmono : Monotone w) (M : ℕ) :
@@ -278,7 +277,6 @@ theorem first_zero (w : ℕ → ℚ) (hmono : Monotone w) (M : ℕ) :
   unfold leading
   rw [hm]
   unfold mom1 psum
-  rw [two_mul, mul_sum, ← sum_add_distrib]
   have hf : (∑ i ∈ range (M+1), ((M : ℚ)-i)*w i) =
       ∑ i ∈ range (M+1), (i : ℚ)*w (M-i) := by
     rw [← sum_flip (fun i => ((M : ℚ)-i)*w i)]
@@ -291,8 +289,8 @@ theorem first_zero (w : ℕ → ℚ) (hmono : Monotone w) (M : ℕ) :
       ∑ i ∈ range (M+1), (M : ℚ)*w i :=
     sum_flip (fun i => (M : ℚ)*w i)
   have hp : ∀ i ∈ range (M+1),
-      ((M : ℚ)-i)*w i+(i : ℚ)*w (M-i) ≤
-        ((M : ℚ)*w i+(M : ℚ)*w (M-i))/2 := by
+      2*(((M : ℚ)-i)*w i+(i : ℚ)*w (M-i)) ≤
+        (M : ℚ)*w i+(M : ℚ)*w (M-i) := by
     intro i hi
     have hi' : i ≤ M := by have := mem_range.mp hi; omega
     by_cases h : i ≤ M-i
@@ -305,17 +303,19 @@ theorem first_zero (w : ℕ → ℚ) (hmono : Monotone w) (M : ℕ) :
       rw [Nat.cast_sub hi'] at hq
       nlinarith only [mul_nonneg (show 0 ≤ 2*(i : ℚ)-M by linarith)
         (sub_nonneg.mpr (hmono h'))]
-  have hsum := sum_le_sum hp
-  rw [sum_add_distrib, ← hf] at hsum
-  have he : (∑ i ∈ range (M+1), ((M : ℚ)*w i+(M : ℚ)*w (M-i))/2) =
-      ∑ i ∈ range (M+1), (M : ℚ)*w i := by
+  have hsum : 2*((∑ i ∈ range (M+1), ((M : ℚ)-i)*w i) +
+      (∑ i ∈ range (M+1), (i : ℚ)*w (M-i))) ≤
+        (∑ i ∈ range (M+1), (M : ℚ)*w i) +
+        (∑ i ∈ range (M+1), (M : ℚ)*w (M-i)) := by
     calc
-      _ = (∑ i ∈ range (M+1), (M : ℚ)*w i+(M : ℚ)*w (M-i))/2 := by
-        rw [Finset.sum_div]
-      _ = _ := by rw [sum_add_distrib, hwflip]; ring
-  rw [he] at hsum
-  rw [sum_add_distrib]
-  exact hsum
+      _ = ∑ i ∈ range (M+1), 2*(((M : ℚ)-i)*w i+(i : ℚ)*w (M-i)) := by
+        rw [← sum_add_distrib, mul_sum]
+      _ ≤ ∑ i ∈ range (M+1), ((M : ℚ)*w i+(M : ℚ)*w (M-i)) :=
+        sum_le_sum hp
+      _ = _ := sum_add_distrib
+  rw [← hf, hwflip] at hsum
+  rw [mul_sum]
+  linarith only [hsum]
 
 /-- The next leading coefficient is exactly the first gap payment. -/
 theorem leading_step (w : ℕ → ℚ) (M r : ℕ) :
