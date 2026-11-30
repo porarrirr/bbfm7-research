@@ -214,3 +214,30 @@ to exactly two independent remaining families:
 2. the exact odd-position zero-block budget.
 
 No relative-margin hypothesis or even-position core LC hypothesis remains.
+
+## Cubic-edge hybrid reduction
+
+The exact odd-position budget is literally a rearrangement of ordinary source
+log-concavity at that odd index: the zero block vanishes at the odd center,
+while it is the perturbation at the two even neighbors.  Therefore the already
+kernel-verified cubic edge theorem applies directly.  The module
+`Swarm/Contributions/BBFM7PositiveCoreHybrid.lean` proves
+
+```lean
+Swarm.BBFM7.PositiveCoreHybrid.correctedBinaryLogConcavity_of_coreLC_and_interiorOddBudget
+```
+
+with remaining hypotheses only:
+
+1. ordinary log-concavity of `core m` for `50 ≤ m`; and
+2. the exact odd zero-block budget in the cubic-interior region
+   `m < 8*(2*u+3)^3`.
+
+The cubic edge region is no longer part of the obstruction.
+
+Corrected exact scans through `m=100` (using `numB(2q+1)=numB(2q)`) found no
+positive-core LC violations for `5 ≤ m ≤ 100`, no even-position violations for
+`(1+X)^2 core m`, and no odd exact-budget violations.  For `m=10,20,50,100`,
+the largest odd cross/curvature ratio occurs at `k=1` and is approximately
+`0.0227`, `0.00313`, `0.000114`, and `5.26e-6`, respectively.  These scans are
+only directional evidence, not part of the proof.
