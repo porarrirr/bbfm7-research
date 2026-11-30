@@ -116,7 +116,7 @@ theorem fineMean_gap (m s : ℕ) {z z' : ℝ}
           _ ≤ C * (gap a b / 4) :=
             mul_le_mul_of_nonneg_left (prob_gap hb hab) (by dsimp [C]; positivity)
           _ ≤ (2 * (m : ℝ)) * (gap a b / 4) :=
-            mul_le_mul_of_nonneg_right hC (by positivity)
+            mul_le_mul_of_nonneg_right hC (div_nonneg hg (by norm_num))
           _ = _ := by ring
       have hscale := mul_le_mul_of_nonneg_left (gap_square a b)
         (show 0 ≤ (m : ℝ) / 2 by positivity)
@@ -236,6 +236,99 @@ theorem final_tilt_of_power (M : ℕ) (hM : 256 ≤ M) (y : ℝ)
     _ ≤ (Real.exp (-(4:ℝ)/(M:ℝ)))^32 := pow_le_pow_left₀ hb hexp _
     _ = _ := by rw [exp_pow_nat]; congr 1 <;> norm_num <;> ring
 
+
+/-- The precise scaled integer inequality in the C++ reproducer implies
+the real certificate check, without evaluating a fine root. -/
+theorem rational_overlap_test (M n n' q c c' h8 h8' : ℝ)
+    (hq : 0 < q) (hn' : 0 < n')
+    (hcheck : 8 * |c-c'| * n' + 4*(M+1)*(n-n') ≤ (h8+h8')*n') :
+    |c-c'| + (M+1)/2 * gap (n/q) (n'/q) ≤ h8/8+h8'/8 := by
+  have heq : gap (n/q) (n'/q) = (n-n')/n' := by
+    unfold gap
+    field_simp [ne_of_gt hq, ne_of_gt hn'] <;> ring
+  rw [heq]
+  calc
+    _ = (8 * |c-c'| * n' + 4*(M+1)*(n-n'))/(8*n') := by
+      field_simp [ne_of_gt hn'] <;> ring
+    _ ≤ ((h8+h8')*n')/(8*n') :=
+      div_le_div_of_nonneg_right hcheck (by positivity)
+    _ = _ := by field_simp [ne_of_gt hn'] <;> ring
+
+/-- The last coarse tilt comparison can be checked using Nat powers. -/
+theorem final_grid_of_cross (M n q : ℕ) (hM : 256 ≤ M) (hq : 0 < q)
+    (hcheck : n*M^32 ≤ q*(M-4)^32) :
+    (n:ℝ)/(q:ℝ) ≤ (1-4/(M:ℝ))^32 := by
+  have hm : 0 < (M:ℝ) := by exact_mod_cast (show 0 < M by omega)
+  have hq' : 0 < (q:ℝ) := by exact_mod_cast hq
+  have hsub : ((M-4:ℕ):ℝ) = (M:ℝ)-4 := by
+    rw [Nat.cast_sub (show 4 ≤ M by omega)]
+    norm_num
+  have hc : (n:ℝ)*(M:ℝ)^32 ≤ (q:ℝ)*(((M-4:ℕ):ℝ))^32 := by
+    exact_mod_cast hcheck
+  rw [hsub] at hc
+  rw [show 1-4/(M:ℝ) = ((M:ℝ)-4)/(M:ℝ) by
+    field_simp [ne_of_gt hm] <;> ring, div_pow]
+  exact (div_le_div_iff₀ hq' (pow_pos hm _)).2 (by
+    simpa only [mul_comm] using hc)
+
+/-- Transfer the last coarse tilt to the original unbounded row. -/
+theorem final_root_bound (m M W : ℕ) (hM : 256 ≤ M) (hW : 0 < W)
+    (hMW : M*W ≤ m) (z : ℝ)
+    (hy : z^W ≤ (1-4/(M:ℝ))^32) :
+    z ≤ Real.exp (-(128:ℝ)/(m:ℝ)) := by
+  have hMn : 0 < M := by omega
+  have hmn : 0 < m := (Nat.mul_pos hMn hW).trans_le hMW
+  have hMr : 0 < (M:ℝ) := by exact_mod_cast hMn
+  have hmr : 0 < (m:ℝ) := by exact_mod_cast hmn
+  have hmul : (M:ℝ)*(W:ℝ) ≤ (m:ℝ) := by exact_mod_cast hMW
+  have harg : -(128:ℝ)/(M:ℝ) ≤ (-(128:ℝ)*(W:ℝ))/(m:ℝ) := by
+    apply (div_le_div_iff₀ hMr hmr).2
+    nlinarith only [hmul]
+  let zref := Real.exp (-(128:ℝ)/(m:ℝ))
+  have href : 0 < zref := by dsimp [zref]; positivity
+  have hbound : z^W ≤ zref^W := by
+    calc
+      _ ≤ Real.exp (-(128:ℝ)/(M:ℝ)) := final_tilt_of_power M hM _ hy
+      _ ≤ Real.exp ((-(128:ℝ)*(W:ℝ))/(m:ℝ)) := Real.exp_le_exp.mpr harg
+      _ = _ := by dsimp [zref]; rw [exp_pow_nat]; congr 1 <;> ring
+  change z ≤ zref
+  by_contra! h
+  have hW1 : W-1+1 = W := by omega
+  have hlt : zref^W < z^W := by
+    calc
+      _ = zref^(W-1)*zref := by rw [← pow_succ, hW1]
+      _ < zref^(W-1)*z := mul_lt_mul_of_pos_left h (pow_pos href _)
+      _ ≤ z^(W-1)*z :=
+        mul_le_mul_of_nonneg_right (pow_le_pow_left₀ href.le h.le _)
+          (href.trans h).le
+      _ = _ := by rw [← pow_succ, hW1]
+  exact (not_lt_of_ge hbound) hlt
+
+/-- The exact shoulder comparison of the last certificate implies the
+desired original-row left endpoint after transferring the tilt. -/
+theorem final_left_endpoint (m s t : ℕ) (z zref c h : ℝ)
+    (hz : 0 < z) (href : z ≤ zref)
+    (hcheck : c-h ≤ fineMean (m/(2:ℕ)^s) t (z^((2:ℕ)^s)) -
+      5*(((m/(2:ℕ)^s:ℕ):ℝ)+1)/128) :
+    fineMean m s z + (((2:ℕ)^s:ℕ):ℝ)*(c-h) ≤
+      fineMean m (s+t) zref - 5*(m:ℝ)/128 := by
+  let W : ℝ := (((2:ℕ)^s:ℕ):ℝ)
+  let M : ℝ := ((m/(2:ℕ)^s:ℕ):ℝ)
+  have hW : 0 ≤ W := by dsimp [W]; positivity
+  have hm : (m:ℝ) ≤ (M+1)*W := by
+    dsimp [M,W]
+    exact_mod_cast row_lt_next_coarse m s
+  have hmono := fineMean_mono m (s+t) hz href
+  change fineMean m s z + W*(c-h) ≤ _
+  calc
+    _ ≤ fineMean m s z + W*(fineMean (m/(2:ℕ)^s) t (z^((2:ℕ)^s)) -
+        5*(M+1)/128) := add_le_add_left (mul_le_mul_of_nonneg_left hcheck hW) _
+    _ = fineMean m (s+t) z - W*(5*(M+1)/128) := by
+      rw [fineMean_split]
+      dsimp [W]
+      ring
+    _ ≤ _ := by nlinarith only [hm, hmono]
+
 end Swarm.BBFM7.CentralContiguousCover
 
 #print axioms Swarm.BBFM7.CentralContiguousCover.fineMean_gap
@@ -243,3 +336,8 @@ end Swarm.BBFM7.CentralContiguousCover
 #print axioms Swarm.BBFM7.CentralContiguousCover.interval_overlap
 #print axioms Swarm.BBFM7.CentralContiguousCover.chain_covers
 #print axioms Swarm.BBFM7.CentralContiguousCover.final_tilt_of_power
+
+#print axioms Swarm.BBFM7.CentralContiguousCover.rational_overlap_test
+#print axioms Swarm.BBFM7.CentralContiguousCover.final_grid_of_cross
+#print axioms Swarm.BBFM7.CentralContiguousCover.final_root_bound
+#print axioms Swarm.BBFM7.CentralContiguousCover.final_left_endpoint
