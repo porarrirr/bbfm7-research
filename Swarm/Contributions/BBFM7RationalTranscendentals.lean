@@ -40,8 +40,7 @@ theorem exp_poly_positive (q : ℚ) (n : ℕ) (hn : 0 < n) (hq : 0 ≤ q) :
     unfold expPoly
     exact Finset.single_le_sum (f := fun i : ℕ => q ^ i / (i.factorial : ℚ))
       (fun i _ => by positivity) h
-  simpa using lt_of_lt_of_le (show (0 : ℚ) < 1 by norm_num)
-    (show 1 ≤ expPoly q n by simpa using hsum)
+  exact zero_lt_one.trans_le (show 1 ≤ expPoly q n by simpa using hsum)
 
 -- An ordinary rational power provides exact argument reduction. In a replay
 -- of large boxes it can be replaced by the checked squaring step below.
@@ -230,6 +229,48 @@ theorem trig_box_sound (q : ℚ) (n : ℕ) (x radius : ℝ)
           |Real.sin q - ((trigPoly q n).2 : ℝ)| := abs_sub_le _ _ _
       _ ≤ _ := by linarith [(Real.abs_sin_sub_sin_le x q).trans hx]
 
+-- Exact range reduction by repeated angle doubling. The certificate can
+-- clamp approximate centers to [-1,1] and round them outward at each
+-- step; the 4e bound is uniform in the original angle.
+private theorem product_error (a b c d e : ℝ)
+    (ha : |a| ≤ 1) (hd : |d| ≤ 1)
+    (h1 : |a-c| ≤ e) (h2 : |b-d| ≤ e) :
+    |a*b-c*d| ≤ 2*e := by
+  have hA : |a|*|b-d| ≤ e := by
+    calc
+      _ ≤ 1*|b-d| := mul_le_mul_of_nonneg_right ha (abs_nonneg _)
+      _ ≤ e := by simpa using h2
+  have hB : |a-c|*|d| ≤ e := by
+    calc
+      _ ≤ |a-c|*1 := mul_le_mul_of_nonneg_left hd (abs_nonneg _)
+      _ ≤ e := by simpa using h1
+  calc
+    |a*b-c*d| = |a*(b-d)+(a-c)*d| := by congr 1 <;> ring
+    _ ≤ |a*(b-d)|+|(a-c)*d| := abs_add_le _ _
+    _ = |a|*|b-d|+|a-c|*|d| := by rw [abs_mul, abs_mul]
+    _ ≤ 2*e := by linarith
+
+theorem trig_double_step (x c s e : ℝ)
+    (hc : |Real.cos x-c| ≤ e) (hs : |Real.sin x-s| ≤ e)
+    (hcb : |c| ≤ 1) :
+    |Real.cos (2*x)-(2*c^2-1)| ≤ 4*e ∧
+      |Real.sin (2*x)-2*s*c| ≤ 4*e := by
+  have hcc := product_error (Real.cos x) (Real.cos x) c c e
+    (Real.abs_cos_le_one x) hcb hc hc
+  have hsc := product_error (Real.sin x) (Real.cos x) s c e
+    (Real.abs_sin_le_one x) hcb hs hc
+  constructor
+  · rw [Real.cos_two_mul]
+    calc
+      _ = |2*(Real.cos x*Real.cos x-c*c)| := by congr 1 <;> ring
+      _ = 2*|Real.cos x*Real.cos x-c*c| := by rw [abs_mul]; norm_num
+      _ ≤ _ := by linarith
+  · rw [Real.sin_two_mul]
+    calc
+      _ = |2*(Real.sin x*Real.cos x-s*c)| := by congr 1 <;> ring
+      _ = 2*|Real.sin x*Real.cos x-s*c| := by rw [abs_mul]; norm_num
+      _ ≤ _ := by linarith
+
 -- Principal branch test using only a coarse angle bound and positivity of
 -- its certified cosine. This permits endpoint atan checks near pi/2.
 theorem principal_of_cos_pos (a : ℝ) (ha : |a| ≤ 2) (hc : 0 < Real.cos a) :
@@ -332,5 +373,15 @@ theorem atan_upper_check_sound (x a : ℚ) (n : ℕ)
       exact_mod_cast htest
     exact (mul_le_mul_of_nonpos_left (by linarith) hxR).trans
       (ht.trans (by linarith))
+
+-- Small closed, kernel-reducible acceptance checks. These are examples,
+-- not the large #160 certificate.
+example : sqrtCheck 2 (1414213/1000000) (1414214/1000000) = true := by decide
+example : logCheck 2 (6931/10000) (6932/10000) 12 1 = true := by decide
+example : logCheck (1/2) (-6932/10000) (-6931/10000) 12 1 = true := by decide
+example : atanLowerCheck 1 (7853/10000) 12 = true := by decide
+example : atanUpperCheck 1 (7854/10000) 12 = true := by decide
+example : atanLowerCheck (-1) (-7854/10000) 12 = true := by decide
+example : atanUpperCheck (-1) (-7853/10000) 12 = true := by decide
 
 end Swarm.BBFM7.RationalTranscendentals
