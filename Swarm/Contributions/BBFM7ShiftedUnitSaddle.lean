@@ -34,7 +34,10 @@ theorem shifted_second_moment (a r M₁ M₂ : ℝ)
   have he : (1-r)*(a^2*M₂) ≤ (1-r)*(2*a*M₁) := by
     nlinarith only [h, h']
   have hpos : 0 < 1-r := by linarith
-  have hf := (mul_le_mul_left hpos).mp he
+  have hf : a^2*M₂ ≤ 2*a*M₁ := by
+    by_contra! hn
+    have hp := mul_lt_mul_of_pos_left hn hpos
+    exact (not_lt_of_ge he) hp
   linarith
 
 /-- Pay the relative Turan margin from the two real Fourier integrals. -/
