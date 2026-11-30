@@ -53,3 +53,23 @@ unconditional central residual band (`m-1 >= 144`, `u = center(2*(m-1))-1-k`,
 `residual_central_pc_at_index`; reverse-Bernoulli negative variation is required
 only when `m-1 < 144`, when the central-band distance is zero, or when the
 quadratic band inequality fails.  The growing-slope complement is unchanged.
+
+## Central chord bypass
+
+This branch now also includes the verified linear midpoint-chord modules from
+PR #103 (preserving their commits) and bridges them to power-concavity in
+`Swarm.BBFM7CentralPower`.  In particular:
+
+- `CentralPower.powerConcaveAt_center_of_shape` proves power-concavity at the
+  exact center of every symmetric unimodal polynomial, with no slope input;
+- `CentralPower.linear_band_powerConcaveAt` proves power-concavity at interior
+  lower-half indices in the dyadic linear central chord band;
+- `CentralTerminalReduction.correctedBinaryLogConcavity_of_outsideCentralNegativeVariation_and_centralAwareSlope`
+  threads that bypass through the strong double-PC induction.
+
+The remaining slope input is now `CentralAwareGrowingSlopeComplement`: the
+previously isolated low/cube/boundary positions, but only outside the dyadic
+linear central band.  Exact integer checks through `m=128` show the mixed-slope
+ratio below one in the sampled range, including dyadic centers; an earlier
+manual scan using the wrong `jumpLength(m-1)` index was discarded after the
+exact recurrence decomposition was checked against `numB`.
