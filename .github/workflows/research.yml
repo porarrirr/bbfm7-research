@@ -45,8 +45,9 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
           if [[ -n "$BASE" ]]; then
-            git show "$BASE:scripts/check_research.py" > .research-policy.py
-            python3 -c 'import sys; from pathlib import Path; p=Path("scripts/check_research.py").resolve(); exec(compile(Path(".research-policy.py").read_text(), str(p), "exec"), {"__file__":str(p),"__name__":"__main__"})' --base "$BASE" --source-only
+            policy="$(mktemp)"
+            git show "$BASE:scripts/check_research.py" > "$policy"
+            python3 -c 'import sys; from pathlib import Path; p=Path("scripts/check_research.py").resolve(); exec(compile(Path(sys.argv.pop(1)).read_text(), str(p), "exec"), {"__file__":str(p),"__name__":"__main__"})' "$policy" --base "$BASE" --source-only
           else
             python3 scripts/check_research.py --source-only
           fi
