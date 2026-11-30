@@ -86,10 +86,9 @@ theorem scaled_bernoulli {s p lo hi : ℤ} {f : ℤ → ℤ}
     have hd' := (hshape.2.2 (z+1)).mp hd
     exact ⟨(hshape.2.2 (z-1)).mpr (by omega), (hshape.2.2 z).mpr (by omega)⟩
   simp only [bernoulli, show z+1-1=z by ring]
-  change (3*s)*(c+b)^2 ≤ (3*p+s)*((c+b)^2-(b+a)*(d+c))
-  have hh := scaled_step s p a b c d hs hsp
+  change (3*s)*(b+c)^2 ≤ (3*p+s)*((b+c)^2-(a+b)*(c+d))
+  exact scaled_step s p a b c d hs hsp
     (hshape.2.1 _) (hshape.2.1 _) (hshape.2.1 _) (hshape.2.1 _) hL hR hconn
-  simpa only [add_comm] using hh
 
 /-- Two factors cost one unit in an integer margin parameter, instead
 of multiplying that parameter by four. -/
@@ -198,19 +197,19 @@ lemma core_coeff_digit (m B k : ℕ) (hm : 2 ≤ m) (hB : packedCore m 1 < B) :
 
 lemma core50_274 : (core 50).coeff 274 =
     444024791907819254778729220698691704142932389446525967280 := by
-  rw [core_coeff_digit 50 (2^256) 274 (by decide) (by decide +kernel)]
+  rw [core_coeff_digit 50 (2^256) 274 (by decide) (by decide +kernel)] <;>
   exact_mod_cast (show packedCore 50 (2^256) / (2^256)^274 % (2^256) =
     444024791907819254778729220698691704142932389446525967280 by decide +kernel)
 
 lemma core50_275 : (core 50).coeff 275 =
     444119807392097352606497658197160547966577352995639588976 := by
-  rw [core_coeff_digit 50 (2^256) 275 (by decide) (by decide +kernel)]
+  rw [core_coeff_digit 50 (2^256) 275 (by decide) (by decide +kernel)] <;>
   exact_mod_cast (show packedCore 50 (2^256) / (2^256)^275 % (2^256) =
     444119807392097352606497658197160547966577352995639588976 by decide +kernel)
 
 lemma core50_276 : (core 50).coeff 276 =
     444024791907819254778729220698691704142932389446525967280 := by
-  rw [core_coeff_digit 50 (2^256) 276 (by decide) (by decide +kernel)]
+  rw [core_coeff_digit 50 (2^256) 276 (by decide) (by decide +kernel)] <;>
   exact_mod_cast (show packedCore 50 (2^256) / (2^256)^276 % (2^256) =
     444024791907819254778729220698691704142932389446525967280 by decide +kernel)
 
@@ -219,7 +218,7 @@ lemma partition_count100 : b 100 = 9828 := by
   have h : (numB 100).eval (0:ℤ) = (packedEven 50 0:ℤ) :=
     numB_eval_packed 50 0
   rw [eval_zero] at h
-  rw [h]
+  rw [h] <;>
   exact_mod_cast (show packedEven 50 0 = 9828 by decide +kernel)
 
 /-- Exact obstruction to the *sufficient condition* in #86, not to
@@ -229,10 +228,10 @@ theorem old_margin_at_50_impossible :
   rintro ⟨M,hM,hB,hmargin⟩
   rw [partition_count100] at hB
   have hlim : M ≤ 1228 := by omega
-  have h := hmargin 275
-  rw [show (275:ℤ)=(275:ℕ) by norm_num,
-    show ((275:ℕ):ℤ)-1=(274:ℕ) by norm_num,
-    show ((275:ℕ):ℤ)+1=(276:ℕ) by norm_num,
+  have h := hmargin (275:ℤ)
+  rw [show (275:ℤ)-1=((274:ℕ):ℤ) by norm_num,
+    show (275:ℤ)+1=((276:ℕ):ℤ) by norm_num,
+    show (275:ℤ)=((275:ℕ):ℤ) by norm_num,
     intCoeff_nat,intCoeff_nat,intCoeff_nat,core50_274,core50_275,core50_276] at h
   norm_num at h
   omega
