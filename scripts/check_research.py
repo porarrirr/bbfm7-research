@@ -47,7 +47,7 @@ def main():
     if args.base:
         check_scope(args.base)
     problems = json.loads((ROOT / "research/problems.json").read_text())
-    imports = {"Lean.Util.CollectAxioms"}
+    imports = {"Lean", "Lean.Util.CollectAxioms"}
     endpoints = []
     for key, problem in sorted(problems.items()):
         module, target = problem["module"], problem["target"]
