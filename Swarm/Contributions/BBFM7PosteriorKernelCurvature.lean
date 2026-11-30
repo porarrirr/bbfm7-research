@@ -30,28 +30,28 @@ theorem envelope_budget (n t S x y : ℤ)
         have hL1 := mul_le_mul_of_nonneg_right hL0 hS
         have hL2 : (4*x)*(n-t-1) ≤ (5*S)*(n-t-1) := by
           nlinarith only [hxU,hL1]
-        have hL := (mul_le_mul_iff_right₀ (show 0 < n-t-1 by omega)).mp hL2
+        have hL := (mul_le_mul_iff_left₀ (show 0 < n-t-1 by omega)).mp hL2
         have hR0 : 5*(n+t+2) ≤ (2*n)*(t+2) := by
           have hp := mul_nonneg (show 0 ≤ 2*n by omega) (show 0 ≤ t-1 by omega)
           nlinarith only [hp,hn,h10]
         have hR1 := mul_le_mul_of_nonneg_right hR0 hS
         have hR2 : (5*y)*(t+2) ≤ (2*n*S)*(t+2) := by
           nlinarith only [hyU,hR1]
-        have hR := (mul_le_mul_iff_right₀ (show 0 < t+2 by omega)).mp hR2
+        have hR := (mul_le_mul_iff_left₀ (show 0 < t+2 by omega)).mp hR2
         have hp := mul_le_mul hL hR (show 0 ≤ 5*y by omega) (show 0 ≤ 5*S by omega)
         nlinarith only [hp]
       · have hL0 : 2*(n+t+1) ≤ 7*(n-t-1) := by omega
         have hL1 := mul_le_mul_of_nonneg_right hL0 hS
         have hL2 : (2*x)*(n-t-1) ≤ (7*S)*(n-t-1) := by
           nlinarith only [hxU,hL1]
-        have hL := (mul_le_mul_iff_right₀ (show 0 < n-t-1 by omega)).mp hL2
+        have hL := (mul_le_mul_iff_left₀ (show 0 < n-t-1 by omega)).mp hL2
         have hR0 : 7*(n+t+2) ≤ n*(t+2) := by
           have hp := mul_nonneg (show 0 ≤ n by omega) (show 0 ≤ t-11 by omega)
           nlinarith only [hp,hn,hhalf]
         have hR1 := mul_le_mul_of_nonneg_right hR0 hS
         have hR2 : (7*y)*(t+2) ≤ (n*S)*(t+2) := by
           nlinarith only [hyU,hR1]
-        have hR := (mul_le_mul_iff_right₀ (show 0 < t+2 by omega)).mp hR2
+        have hR := (mul_le_mul_iff_left₀ (show 0 < t+2 by omega)).mp hR2
         have hp := mul_le_mul hL hR (show 0 ≤ 7*y by omega) (show 0 ≤ 7*S by omega)
         nlinarith only [hp]
     · have hp := mul_nonpos_of_nonneg_of_nonpos hx (by omega : y ≤ 0)
@@ -66,12 +66,12 @@ theorem envelope_budget (n t S x y : ℤ)
       have hL1 := mul_le_mul_of_nonneg_right hL0 hS
       have hL2 : (-x)*(n-t+2) ≤ (4*S)*(n-t+2) := by
         nlinarith only [hxL,hL1]
-      have hL := (mul_le_mul_iff_right₀ (show 0 < n-t+2 by omega)).mp hL2
+      have hL := (mul_le_mul_iff_left₀ (show 0 < n-t+2 by omega)).mp hL2
       have hR0 : 2*n+1-t ≤ 9*(t-1) := by omega
       have hR1 := mul_le_mul_of_nonneg_right hR0 hS
       have hR2 : (-y)*(t-1) ≤ (9*S)*(t-1) := by
         nlinarith only [hyL,hR1]
-      have hR := (mul_le_mul_iff_right₀ (show 0 < t-1 by omega)).mp hR2
+      have hR := (mul_le_mul_iff_left₀ (show 0 < t-1 by omega)).mp hR2
       have hp := mul_le_mul hL hR (show 0 ≤ -y by omega) (show 0 ≤ 4*S by omega)
       have hmargin := mul_nonneg (show 0 ≤ n-72 by omega) (sq_nonneg S)
       nlinarith only [hp,hmargin]
@@ -125,11 +125,11 @@ theorem filled_kernel_budget (n t a b c d e : ℤ)
   · intro ht4
     have hcb0 := mul_nonneg (show 0 ≤ n-4*t by omega) hb
     have hcb1 : (3*b)*t ≤ c*t := by nlinarith only [hbL,hcb0]
-    have hcb := (mul_le_mul_iff_right₀ (show 0 < t by omega)).mp hcb1
+    have hcb := (mul_le_mul_iff_left₀ (show 0 < t by omega)).mp hcb1
     have hab0 := mul_nonneg (show 0 ≤ n-2*t+2 by omega) hb
     have hab1 : a*(n-t+1) ≤ b*(n-t+1) := by
       nlinarith only [haL,hab0]
-    have hab := (mul_le_mul_iff_right₀ (show 0 < n-t+1 by omega)).mp hab1
+    have hab := (mul_le_mul_iff_left₀ (show 0 < n-t+1 by omega)).mp hab1
     dsimp [x,S]
     nlinarith only [hcU,haU,hcb,hab]
 
@@ -195,7 +195,7 @@ theorem binomial_budget (n t a b c u v w : ℤ)
         rw [hL,hR]; ring
       _ ≤ ((n+1)*v^2)*(n*b^2) := mul_le_mul_of_nonneg_left h hs
       _ = _ := by rw [← hdisc]; ring
-  exact (mul_le_mul_iff_right₀ hD).mp hmul
+  exact (mul_le_mul_iff_left₀ hD).mp hmul
 
 /-- The conditional geometric kernel with exactly the lower block
 weights of the original numerator. Only the outer polynomial
@@ -212,7 +212,7 @@ lemma sliceCore_coeff (m u k : ℕ) :
   rw [finsetSum_coeff]
   apply sum_congr rfl
   intro r hr
-  split_ifs <;> simp [coeff_C_mul]
+  split_ifs <;> simp
 
 lemma sliceCore_nonneg (m u k : ℕ) : 0 ≤ (sliceCore m u).coeff k := by
   rw [sliceCore_coeff]
@@ -222,7 +222,7 @@ lemma sliceCore_nonneg (m u k : ℕ) : 0 ≤ (sliceCore m u).coeff k := by
   · exact mul_nonneg (sourceBlock_nonneg _ _ _) (kernel_nonneg _ _ _)
   · simp
 
-lemma sliceCore_sandwich_nat (m u k : ℕ) (hm : 1 ≤ m) :
+lemma sliceCore_sandwich_nat (m u k : ℕ) (_hm : 1 ≤ m) :
     (2*(m:ℤ)-2-(k:ℤ))*(sliceCore m u).coeff k ≤
       ((k:ℤ)+2)*(sliceCore m u).coeff (k+1) ∧
     ((k:ℤ)+1)*(sliceCore m u).coeff (k+1) ≤
@@ -232,7 +232,7 @@ lemma sliceCore_sandwich_nat (m u k : ℕ) (hm : 1 ≤ m) :
     apply sum_le_sum
     intro r hr
     by_cases h : 2*r<m
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       have hs := (kernel_ratio_sandwich (2*r) (m-1-2*r) k).1
       have he : ((2*r:ℕ):ℤ)+((m-1-2*r:ℕ):ℤ)=(m:ℤ)-1 := by omega
       rw [he] at hs
@@ -243,7 +243,7 @@ lemma sliceCore_sandwich_nat (m u k : ℕ) (hm : 1 ≤ m) :
     apply sum_le_sum
     intro r hr
     by_cases h : 2*r<m
-    · simp only [if_pos h]
+    · simp only [ite_eq_left h]
       have hs := (kernel_ratio_sandwich (2*r) (m-1-2*r) k).2
       have he : ((2*r:ℕ):ℤ)+((m-1-2*r:ℕ):ℤ)=(m:ℤ)-1 := by omega
       rw [he] at hs
