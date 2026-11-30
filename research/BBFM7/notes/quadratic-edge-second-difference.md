@@ -332,3 +332,35 @@ git DNS failed. GitHub connector equivalents used for board
 and commits. Run the pinned python3 scripts/check_research.py
 --base origin/main on the new PR head before any merge.
 Keep root #1 open.
+
+## 8. Concurrent improvements checked immediately before submission
+
+#154 (head e9e73163404ebb52965f93132ce27af95b6a601f) gives a paper-level
+actual-mean margin 1/(128V) for 272<=N=m lambda<=8192 and lambda<=1/8,
+with its low endpoint reaching c-8.81m. At N=1024 its actual mean
+is <= the reference mean used by #151; for m>=20480 the entire
+interval 272<=N<=1024 meets lambda<=1/8. Thus using #154 instead of
+#149 in Section 6 extends the combined outer prefix through c-8.81m
+for m>=20480 with margin >=1/(128m^2).
+
+#155 (head 3f6ddee52f2eee691b2545324855d2542799cf79) gives a candidate
+shifted-reference margin 1/(60V) for 224<=N<=4096, lambda<=1/128,
+k=mu-(7/2)/lambda. For m>=65536 we can use 224<=N<=512.
+At N=512 its shifted mean is below the #149 shifted mean at N=384:
+the reference-mean decrease from 384 to 512 exceeds
+5m/384-(7/2)m/512, since for the dyadic stride w in
+[m/1024,m/512] the reference variance contribution alone is
+2 floor(m/w) w^2 v(lambda w) >= (m^2/1024)*(1/3-1/1536)
+over 384<=N<=512 (here v(lambda w)>1/6). Integration over
+128/m already gives a deficit increase >0.04m. At N=224
+#155's endpoint reaches c-(35/4)m. Continuity supplies overlap,
+so the combined outer prefix extends through c-(35/4)m for
+m>=65536 with margin >=1/(60m^2), using the original #149
+bridge rather than #154. The centered-lag estimate in the
+separate note was independently explored, but #153/#154
+now give overlapping and stronger saddle results.
+
+All of these combined claims are conditional on the mathematical
+correctness of the cited, not yet source-level Lean-formalized
+analytic arguments. Neither the central shoulder nor the full
+finite bridge is closed. No integration of other PR code is made.
