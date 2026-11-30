@@ -50,7 +50,7 @@ lemma chooseZ_adj (p : ℕ) (t : ℤ) :
     have hc := congrArg (fun z : ℕ => (z:ℤ)) hn
     push_cast [Nat.cast_sub hk] at hc
     exact hc
-  rw [chooseZ,if_pos (by omega),chooseZ,if_pos (by omega),htn,htn',ht1]
+  rw [chooseZ,ite_eq_left (by omega),chooseZ,ite_eq_left (by omega),htn,htn',ht1]
   linear_combination hz
 
 lemma chooseZ_pascal (p : ℕ) (t : ℤ) :
@@ -64,7 +64,7 @@ lemma chooseZ_pascal (p : ℕ) (t : ℤ) :
   let k := (t-1).toNat
   have htn : t.toNat = k+1 := by dsimp [k]; omega
   have ht' : 0≤t-1 := by omega
-  rw [chooseZ,if_pos (by omega),chooseZ,if_pos (by omega),chooseZ,if_pos ht',htn]
+  rw [chooseZ,ite_eq_left (by omega),chooseZ,ite_eq_left (by omega),chooseZ,ite_eq_left ht',htn]
   change ((p+1).choose (k+1):ℤ) = (p.choose (k+1):ℤ)+(p.choose k:ℤ)
   rw [Nat.choose_succ_succ]
   push_cast
