@@ -162,16 +162,20 @@ def scan_corr(arr,r,p):
         g.append((rr[k] if k<len(rr) else Fraction(0))-env(k)-(env(k-1) if k else Fraction(0)))
     def val(k):return g[k] if 0<=k<len(g) else Fraction(0)
     maxrat=Fraction(0); worst=None; fail=[]; tested=0; negbud=[]
+    negmass=Fraction(0); negmax=Fraction(0); negworst=None
     # lower half condition in theorem: 2k ≤ degree of residual = D-1 = 2c-1, so k<c
     for k in range(c):
+        sd=val(k)-2*val(k-1)+val(k-2)
+        if sd<0:negmass+=-sd
         v=sum(abs(val(j)-2*val(j-1)+val(j-2)) for j in range(k+1))
         bud=2*val(k)+val(k)-val(k-1)
         tested+=1
         if bud<=0:negbud.append(k)
         rat=v/bud if bud>0 else Fraction(999999)
         if rat>maxrat:maxrat,worst=rat,k
+        if val(k)>0 and negmass/val(k)>negmax:negmax,negworst=negmass/val(k),k
         if not v<=bud:fail.append(k)
-    return dict(n=n,r=r,p=p,c=c,D=D,tested=tested,fail=fail,negbud=negbud,max=float(maxrat),worst=worst)
+    return dict(n=n,r=r,p=p,c=c,D=D,tested=tested,fail=fail,negbud=negbud,max=float(maxrat),worst=worst,negmax=float(negmax),negworst=negworst)
 
 
 def conv_sparse_jump(a,L):
@@ -229,7 +233,7 @@ negVariation (polyGap p P) k ≤ polyGap p P k
 
 so positive second differences cancel against the first-difference term in the original budget.  The dangerous part is only the cumulative negative second variation of the known gap sequence.
 
-A second exact scan in this form also passed for every lower-half index with `10 ≤ r ≤ 80`.  The maximum negative-variation/gap ratio was below `0.10` throughout the terminal range `45 ≤ r ≤ 80`: examples are `0.0258248030` at `r=49`, `0.0263716840` at `r=50`, `0.0939636438` at the dyadic case `r=64`, and `0.0462723649` at `r=80`.  Thus the terminal input is not merely numerically true; in negative-variation form it has roughly an order-of-magnitude margin in the tested terminal range.  Dyadic spikes remain visible but decrease after each power-of-two block.
+The embedded scanner now also reports `negmax`; in this form the scan passed for every lower-half index with `10 ≤ r ≤ 80`.  The maximum negative-variation/gap ratio was below `0.10` throughout the terminal range `45 ≤ r ≤ 80`: examples are `0.0258248030` at `r=49`, `0.0263716840` at `r=50`, `0.0939636438` at the dyadic case `r=64`, and `0.0462723649` at `r=80`.  Thus the terminal input is not merely numerically true; in negative-variation form it has roughly an order-of-magnitude margin in the tested terminal range.  Dyadic spikes remain visible but decrease after each power-of-two block.
 
 The remaining variation proof can therefore be framed as a concave-run/negative-curvature budget rather than control of all signed second differences.
 
