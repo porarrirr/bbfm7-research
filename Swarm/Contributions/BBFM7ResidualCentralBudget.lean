@@ -122,25 +122,25 @@ lemma mass_ratio_power (m : ℕ) : (5:ℤ)^(m/2)*2^(m/4) ≤ 3^m := by
       have hn : 0≤(3:ℤ)^q := by positivity
       nlinarith only [h,hn]
 
-lemma pow2_pays_quadratic (q : ℕ) (hq : 128≤q) :
+lemma pow2_pays_quadratic (q : ℕ) (hq : 24≤q) :
     24576*((q:ℤ)+1)^2≤(2:ℤ)^q := by
   induction q,hq using Nat.le_induction with
   | base => norm_num
   | succ q hq ih =>
     rw [show (2:ℤ)^(q+1)=2*(2:ℤ)^q by rw [pow_succ]; ring]
     push_cast
-    have hqz : (128:ℤ)≤q := by exact_mod_cast hq
+    have hqz : (24:ℤ)≤q := by exact_mod_cast hq
     have hratio : ((q:ℤ)+1+1)^2 ≤ 2*((q:ℤ)+1)^2 := by nlinarith only [hqz]
     have ih2 := mul_le_mul_of_nonneg_left ih (show 0≤(2:ℤ) by norm_num)
     nlinarith only [ih2, hratio]
 
 /-- All constants in the absorption estimate are explicit and integral. -/
-theorem power_absorption (m u : ℕ) (hm : 1024≤m) (hu : 64*(u+1)^2≤m) :
+theorem power_absorption (m u : ℕ) (hm : 144≤m) (hu : 32*(u+1)^2≤m) :
     128*(m:ℤ)^2*4^u*5^(m/2) ≤ (3:ℤ)^(m-1) := by
-  let q := m/8
-  have hq : 128≤q := by dsimp [q]; omega
+  let q := m/6
+  have hq : 24≤q := by dsimp [q]; omega
   have hu1 : u+1≤(u+1)^2 := by nlinarith [Nat.zero_le u]
-  have hm64 : 64*(u+1)≤m := by omega
+  have hm64 : 32*(u+1)≤m := by omega
   have hindex : 2*u+q≤m/4 := by dsimp [q]; omega
   have hpow : (2:ℤ)^(2*u+q)≤2^(m/4) :=
     pow_le_pow_right₀ (by norm_num) hindex
@@ -164,8 +164,8 @@ theorem power_absorption (m u : ℕ) (hm : 1024≤m) (hu : 64*(u+1)^2≤m) :
 
 /-- The odd binomial peak, weighted by the known source central slope,
 pays the whole exponential prefix mass budget. -/
-theorem binomial_pays_prefix (m u : ℕ) (hm : 1024≤m)
-    (hu : 64*(u+1)^2≤m) :
+theorem binomial_pays_prefix (m u : ℕ) (hm : 144≤m)
+    (hu : 32*(u+1)^2≤m) :
     4*(2:ℤ)^(2*m)*5^(m/2) ≤ 3^(m-1)*
       curvature ((1+X : ℤ[X])^(2*(m-2)+1)) (((m-2:ℕ):ℤ)-u) := by
   let t := m-2

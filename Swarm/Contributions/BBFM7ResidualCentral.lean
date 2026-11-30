@@ -67,7 +67,7 @@ lemma smoothingCore_shape (m : ℕ) (hm : 2≤m) :
   convert binomial_comp_square_shape (numB m) (2*center m) 2 (by decide)
     (numB_shape m hm) using 1 <;> omega
 
-lemma smoothingCore_slope (m : ℕ) (hm : 1024≤m) :
+lemma smoothingCore_slope (m : ℕ) (hm : 144≤m) :
     (3:ℤ)^(m-1) ≤ (smoothingCore m).coeff (2*center m+1) -
       (smoothingCore m).coeff (2*center m+1-1) := by
   have hc := center_window m (by omega)
@@ -105,8 +105,8 @@ lemma shift_scale_curvature (B : ℤ[X]) (d j : ℕ) (K : ℤ) (hj : 1≤j) :
 
 /-- The top residual block pays the exact mass bound for the entire low
 prefix. The strict contribution is supplied by its known central slope. -/
-theorem top_residual_margin (m u : ℕ) (hm : 1024≤m)
-    (hu : 64*(u+1)^2≤m) :
+theorem top_residual_margin (m u : ℕ) (hm : 144≤m)
+    (hu : 32*(u+1)^2≤m) :
     4*A m*5^(m/2) ≤ curvature (residualBlock m m) ((center (2*m):ℤ)-1-u) := by
   let d := 2*center m+1
   let t := m-2
@@ -142,13 +142,13 @@ theorem top_residual_margin (m u : ℕ) (hm : 1024≤m)
 
 /-- A growing all-parameter PC band of the literal corrected first residual.
 This is independent of the reverse-variation hypothesis. -/
-theorem residual_central_curvature (m u : ℕ) (hm : 1024≤m)
-    (hu : 1≤u) (hb : 64*(u+1)^2≤m) :
+theorem residual_central_curvature (m u : ℕ) (hm : 144≤m)
+    (hu : 1≤u) (hb : 32*(u+1)^2≤m) :
     0≤curvature (residual (2*m)) ((center (2*m):ℤ)-1-u) :=
   residual_central_of_margin m u hm hu hb (top_residual_margin m u hm hb)
 
-theorem residual_central_pc (m u : ℕ) (p : ℤ) (hm : 1024≤m)
-    (hp : 1≤p) (hu : 1≤u) (hb : 64*(u+1)^2≤m) :
+theorem residual_central_pc (m u : ℕ) (p : ℤ) (hm : 144≤m)
+    (hp : 1≤p) (hu : 1≤u) (hb : 32*(u+1)^2≤m) :
     let z : ℤ := (center (2*m):ℤ)-1-u
     PowerConcaveAt p (intCoeff (residual (2*m)) (z-1))
       (intCoeff (residual (2*m)) z) (intCoeff (residual (2*m)) (z+1)) := by
@@ -166,9 +166,9 @@ theorem residual_central_pc (m u : ℕ) (p : ℤ) (hm : 1024≤m)
 
 
 /-- Index form of the unconditional central residual PC band. -/
-theorem residual_central_pc_at_index (r k : ℕ) (p : ℤ) (hm : 1024≤r)
+theorem residual_central_pc_at_index (r k : ℕ) (p : ℤ) (hm : 144≤r)
     (hp : 1≤p) (hu : 1≤center (2*r)-1-k)
-    (hb : 64*((center (2*r)-1-k)+1)^2≤r) :
+    (hb : 32*((center (2*r)-1-k)+1)^2≤r) :
     PowerConcaveAt p (intCoeff (residual (2*r)) ((k:ℤ)-1))
       (intCoeff (residual (2*r)) k) (intCoeff (residual (2*r)) ((k:ℤ)+1)) := by
   let u := center (2*r)-1-k

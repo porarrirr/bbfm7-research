@@ -12,8 +12,8 @@ open Swarm.BBFM7.VariationBoundary
 theorem residual_pc_of_central_or_variation (r : ℕ) (hr : 5 ≤ r)
     (p : ℤ) (hp : 2 < p)
     (hv : ∀ k : ℕ, 2 * k ≤ 2 * center (2 * r) - 1 →
-      (r < 1024 ∨ center (2*r)-1-k = 0 ∨
-        r < 64*((center (2*r)-1-k)+1)^2) →
+      (r < 144 ∨ center (2*r)-1-k = 0 ∨
+        r < 32*((center (2*r)-1-k)+1)^2) →
       VariationBudget p ((1 + X) * residual (2 * r)) k) :
     PowerConcave p (residual (2 * r)) := by
   let R := residual (2 * r)
@@ -26,10 +26,10 @@ theorem residual_pc_of_central_or_variation (r : ℕ) (hr : 5 ≤ r)
   apply pc_of_lower_symmetric p R D (residual_support _)
     (fun k hk => residual_symmetry _ k hc hk)
   intro k hk
-  by_cases hr1024 : 1024 ≤ r
+  by_cases hr144 : 144 ≤ r
   · by_cases hu : 1 ≤ center (2*r)-1-k
-    · by_cases hb : 64*((center (2*r)-1-k)+1)^2 ≤ r
-      · exact residual_central_pc_at_index r k p hr1024 (by omega) hu hb
+    · by_cases hb : 32*((center (2*r)-1-k)+1)^2 ≤ r
+      · exact residual_central_pc_at_index r k p hr144 (by omega) hu hb
       · have hcorr (j : ℕ) : ((1 + X) * R).coeff j =
             intCoeff R j + intCoeff R ((j : ℤ) - 1) := by
           rw [← intCoeff_nat, intCoeff_one_add_X_mul]
@@ -69,7 +69,7 @@ theorem residual_pc_of_central_or_variation (r : ℕ) (hr : 5 ≤ r)
       rw [hcorr, intCoeff_nat]
       exact add_nonneg (hshape.nonneg _) (intCoeff_nonneg R hshape.nonneg _)
     exact polynomial_quotient_pc_at p ((1 + X) * R) R rfl k hp hxpos hypos
-      (hv k hk (Or.inl (Nat.lt_of_not_ge hr1024)))
+      (hv k hk (Or.inl (Nat.lt_of_not_ge hr144)))
 
 #print axioms residual_pc_of_central_or_variation
 /-- Interior negative variation is needed only outside the proved central
@@ -80,8 +80,8 @@ def OutsideCentralNegativeVariationObstruction : Prop :=
     PowerConcave (4 * ((m - 1 : ℕ) : ℤ) - 1) (numB (2 * (m - 1))) →
     ∀ k : ℕ, 1 ≤ k →
       2 * k ≤ 2 * center (2 * (m - 1)) - 1 →
-      ((m-1) < 1024 ∨ center (2*(m-1))-1-k = 0 ∨
-        (m-1) < 64*((center (2*(m-1))-1-k)+1)^2) →
+      ((m-1) < 144 ∨ center (2*(m-1))-1-k = 0 ∨
+        (m-1) < 32*((center (2*(m-1))-1-k)+1)^2) →
       negVariation (polyGap (4 * (m : ℤ) - 2)
         ((1 + X) * residual (2 * (m - 1)))) k ≤
         polyGap (4 * (m : ℤ) - 2) ((1 + X) * residual (2 * (m - 1))) k

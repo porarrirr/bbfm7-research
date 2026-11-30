@@ -116,10 +116,10 @@ lemma residualBlock_mul (m i : ℕ) (hi : 1 ≤ i) :
 /-- Every high source block contributes nonnegative residual curvature
 in the same growing central band, independently of its jump lengths. -/
 theorem residualBlock_central_curvature (m i u : ℕ)
-    (hm : 1024 ≤ m) (hi : m/2 < i) (him : i ≤ m)
-    (hu : 64*(u+1)^2 ≤ m) :
+    (hm : 144 ≤ m) (hi : m/2 < i) (him : i ≤ m)
+    (hu : 32*(u+1)^2 ≤ m) :
     0 ≤ curvature (residualBlock m i) ((center (2*m):ℤ)-1-u) := by
-  let t := m/8
+  let t := (m-2)/4
   let r := 2*i-1-(2*t+1)
   let d := center (2*m)-1-t
   have hr : m-i+1 ≤ r := by dsimp [r,t]; omega

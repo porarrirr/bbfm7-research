@@ -28,8 +28,8 @@ kernel-checked in this branch.  Their endpoints are now axiom-clean:
 - `ResidualCentralBudget.binomial_pays_prefix`: the top block's binomial
   curvature pays the entire exponential prefix-error budget;
 - `ResidualCentral.top_residual_margin` and
-  `ResidualCentral.residual_central_curvature`: for `m >= 1024`, `1 <= u`, and
-  `64*(u+1)^2 <= m`, the literal first residual has nonnegative curvature at
+  `ResidualCentral.residual_central_curvature`: for `m >= 144`, `1 <= u`, and
+  `32*(u+1)^2 <= m`, the literal first residual has nonnegative curvature at
   `center(2*m)-1-u`;
 - `ResidualCentral.residual_central_pc`: the same band is power-concave for
   every parameter `p >= 1` using the proved symmetric unimodal residual shape.
@@ -48,8 +48,8 @@ complement.
 
 `Swarm.BBFM7.CentralVariationReduction.correctedBinaryLogConcavity_of_outsideCentralNegativeVariation_and_growingSlopeComplement`
 now sharpens the terminal reduction further.  At indices covered by the
-unconditional central residual band (`m-1 >= 1024`, `u = center(2*(m-1))-1-k`,
-`1 <= u`, and `64*(u+1)^2 <= m-1`), residual PC is supplied directly by
+unconditional central residual band (`m-1 >= 144`, `u = center(2*(m-1))-1-k`,
+`1 <= u`, and `32*(u+1)^2 <= m-1`), residual PC is supplied directly by
 `residual_central_pc_at_index`; reverse-Bernoulli negative variation is required
-only when `m-1 < 1024`, when the central-band distance is zero, or when the
+only when `m-1 < 144`, when the central-band distance is zero, or when the
 quadratic band inequality fails.  The growing-slope complement is unchanged.

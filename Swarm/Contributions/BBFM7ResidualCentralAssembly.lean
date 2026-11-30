@@ -116,8 +116,8 @@ lemma curvature_sum {ι : Type*} (S : Finset ι) (f : ι → ℤ[X]) (z : ℤ) :
   | @insert i S hi ih =>
     rw [sum_insert hi, curvature_add, ih, sum_insert hi]
 
-lemma curvature_upperResidual (m u : ℕ) (hm : 1024 ≤ m)
-    (hu : 64*(u+1)^2 ≤ m) :
+lemma curvature_upperResidual (m u : ℕ) (hm : 144 ≤ m)
+    (hu : 32*(u+1)^2 ≤ m) :
     curvature (residualBlock m m) ((center (2*m):ℤ)-1-u) ≤
       curvature (upperResidual m (m/2)) ((center (2*m):ℤ)-1-u) := by
   unfold upperResidual
@@ -130,8 +130,8 @@ lemma curvature_upperResidual (m u : ℕ) (hm : 1024 ≤ m)
 
 /-- Once the top residual block pays the prefix mass, every other upper
 block helps. This reduction does not require the reverse-variation condition. -/
-theorem residual_central_of_margin (m u : ℕ) (hm : 1024 ≤ m) (hu : 1 ≤ u)
-    (hb : 64*(u+1)^2 ≤ m)
+theorem residual_central_of_margin (m u : ℕ) (hm : 144 ≤ m) (hu : 1 ≤ u)
+    (hb : 32*(u+1)^2 ≤ m)
     (hmargin : 4*A m*5^(m/2) ≤ curvature (residualBlock m m) ((center (2*m):ℤ)-1-u)) :
     0 ≤ curvature (residual (2*m)) ((center (2*m):ℤ)-1-u) := by
   have hwindow := center_window (2*m) (by omega)
