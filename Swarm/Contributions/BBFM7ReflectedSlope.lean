@@ -36,7 +36,7 @@ lemma segment_zero (f : ℤ → ℤ) (x : ℤ) : segment f x 0 = 0 := by
   simp [segment]
 
 lemma segment_nonneg (f : ℤ → ℤ) (hn : ∀ z, 0 ≤ f z) (x : ℤ) (n : ℕ) :
-    0 ≤ segment f x n := sum_nonneg (fun i _ => hn _)
+    0 ≤ segment f x n := sum_nonneg (fun _i _ => hn _)
 
 lemma segment_right (f : ℤ → ℤ) (x : ℤ) (n : ℕ) :
     segment f x (n+1) = segment f x n + f (x+n) := by
@@ -61,7 +61,7 @@ lemma segment_append (f : ℤ → ℤ) (x : ℤ) (a b : ℕ) :
   | succ b ih =>
     rw [show a+(b+1)=a+b+1 by omega, segment_right, ih, segment_right]
     push_cast
-    ring
+    ring_nf
 
 lemma segment_mono (f : ℤ → ℤ) (hn : ∀ z, 0 ≤ f z) (x : ℤ)
     (a b : ℕ) (hab : a ≤ b) : segment f x a ≤ segment f x b := by
@@ -116,12 +116,12 @@ theorem shrinking_lc (f : ℤ → ℤ) (hn : ∀ z, 0 ≤ f z) (hc : Cross f)
     dsimp only [A,B]
     rw [show n+4=(n+3)+1 by omega,segment_right,segment_left]
     push_cast
-    ring
+    ring_nf
   have hB : B=f (x+1)+C+f (x+n+2) := by
     dsimp only [B,C]
     rw [show n+2=(n+1)+1 by omega,segment_right,segment_left]
     push_cast
-    ring
+    ring_nf
   have hl0 : f x*C ≤ f (x+1)*segment f (x+1) n := by
     dsimp only [C,segment]
     rw [mul_sum,mul_sum]
@@ -185,7 +185,7 @@ theorem folded_lc (f : ℤ → ℤ) (hn : ∀ z, 0 ≤ f z) (hc : Cross f)
     positivity
   · let x : ℤ := k-L
     have hx0 : k-1-L+1=x := by dsimp [x]; ring
-    have hx1 : k-L+1=x+1 := by dsimp [x]; ring
+    have hx1 : k-L+1=x+1 := rfl
     have hx2 : k+1-L+1=x+2 := by dsimp [x]; ring
     unfold folded
     rw [hx0,hx1,hx2]
@@ -292,13 +292,13 @@ lemma slope_signed (P : ℤ[X]) (d : ℕ) (hP : HasShape P d) (z : ℤ) :
   rw [show (d:ℤ)-z+1=(d:ℤ)+1-z by ring] at hr
   unfold lowerSlope
   by_cases h : 2*z<(d:ℤ)+1
-  · rw [if_pos h,if_neg (by omega : ¬2*((d:ℤ)+1-z)<(d:ℤ)+1),sub_zero]
-  · rw [if_neg h]
+  · rw [ite_eq_left h,ite_eq_right (by omega : ¬2*((d:ℤ)+1-z)<(d:ℤ)+1),sub_zero]
+  · rw [ite_eq_right h]
     by_cases he : 2*z=(d:ℤ)+1
-    · rw [if_neg (by omega : ¬2*((d:ℤ)+1-z)<(d:ℤ)+1),sub_zero]
+    · rw [ite_eq_right (by omega : ¬2*((d:ℤ)+1-z)<(d:ℤ)+1),sub_zero]
       rw [show (d:ℤ)+1-z=z by omega] at hr
       omega
-    · rw [if_pos (by omega : 2*((d:ℤ)+1-z)<(d:ℤ)+1),hr]
+    · rw [ite_eq_left (by omega : 2*((d:ℤ)+1-z)<(d:ℤ)+1),hr]
       ring
 
 lemma uniform_slope_segment (P : ℤ[X]) (L : ℕ) (k : ℤ) :
@@ -318,14 +318,14 @@ theorem uniform_lowerSlope_eq_folded (P : ℤ[X]) (d L : ℕ) (hL : 1≤L)
   by_cases hk : 2*k<(d:ℤ)+L
   · have hz : ∀ z : ℤ, (d:ℤ)+1 ≤ 2*z → lowerSlope P d z=0 := by
       intro z hz
-      exact if_neg (by omega)
-    rw [lowerSlope,if_pos (by omega),uniform_slope_segment]
+      exact ite_eq_right (by omega)
+    rw [lowerSlope,ite_eq_left (by omega),uniform_slope_segment]
     rw [folded_eq_signed (lowerSlope P d) ((d:ℤ)+1) k L hz (by omega)]
     unfold segment
     apply sum_congr rfl
     intro i hi
     exact slope_signed P d hP _
-  · rw [lowerSlope,if_neg (by omega)]
+  · rw [lowerSlope,ite_eq_right (by omega)]
     symm
     have hw : width ((d:ℤ)+1) L k=0 := by
       unfold width
@@ -352,12 +352,17 @@ lemma geometric_slope_below (m : ℕ) (z : ℤ) (hz : z<center (2*m)) :
   have hzero (j : ℤ) (hj : j<center (2*m)) :
       intCoeff (geometricCorrection m) j=0 := by
     by_cases h : 0≤j
-    · rw [intCoeff,if_pos h]
+    · rw [intCoeff,ite_eq_left h]
       exact geometricCorrection_coeff_low m _ (by omega)
-    · exact if_neg h
+    · exact ite_eq_right h
   rw [geometric_source_decomposition]
   unfold firstDifference
-  rw [intCoeff_add,intCoeff_add,hzero z hz,hzero (z-1) (by omega)]
+  rw [intCoeff_add,intCoeff_add]
+  change intCoeff (uniform (2*jumpLength m)*residual (2*m)) z +
+    intCoeff (geometricCorrection m) z -
+    (intCoeff (uniform (2*jumpLength m)*residual (2*m)) (z-1) +
+      intCoeff (geometricCorrection m) (z-1)) = _
+  rw [hzero z hz,hzero (z-1) (by omega)]
   ring
 
 /-- Exact source geometric summand: the lower-slope LC obligation below
@@ -374,7 +379,7 @@ theorem geometric_slope_lc_below (m : ℕ) (hm : 49≤m)
   have h := uniform_lowerSlope_lc (residual (2*m)) (2*center (2*m)-1)
     (2*jumpLength m) (by omega) hshape hc k
   unfold lowerSlope at h
-  rw [if_pos (by omega),if_pos (by omega),if_pos (by omega)] at h
+  rw [ite_eq_left (by omega),ite_eq_left (by omega),ite_eq_left (by omega)] at h
   rw [geometric_slope_below m (k-1) (by omega),
     geometric_slope_below m (k+1) hk,geometric_slope_below m k (by omega)]
   exact h
