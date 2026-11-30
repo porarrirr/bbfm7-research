@@ -40,9 +40,7 @@ theorem source_block_two_level (m j : ℕ) (hj : j ≤ m) :
       (1 + X) ^ (2 * j) * (1 + X ^ 2) ^ (m - j) *
         (prefixNumerator (m / 2) (j / 2)).comp (X ^ 2) := by
   have hpar : numB j = numB (2 * (j / 2)) := by
-    first
-    | exact numB_even_part j
-    | exact (numB_even_part j).symm
+    exact numB_even_part j
   rw [sourceBlock, tail_split m j hj, prefixNumerator, Polynomial.mul_comp, ← hpar]
   ring
 
@@ -95,8 +93,7 @@ theorem prefix_core_decomposition (m a : ℕ) (ha : a ≤ m) :
     Finset.mul_sum]
   have hzero : sourceBlock m 0 = tailFactor m 0 := by
     simp [sourceBlock, numB_zero]
-  rw [hzero, add_comm (∑ j ∈ range a, sourceBlock m (j + 1))]
-  congr 1
+  rw [hzero, add_comm (∑ j ∈ range a, sourceBlock m (j + 1)), add_left_cancel_iff]
   apply Finset.sum_congr rfl
   intro j hj
   rw [sourceBlock, show 2 * (j + 1) = 2 * j + 2 by omega, pow_add]
@@ -228,13 +225,13 @@ theorem excessWeight_step (m a b : ℕ) (ha : a ≤ m)
     have hj : a - (e+1) < m := by omega
     have h := source_block_ratio m (a - (e+1)) hj z hz.le
     rw [show a - (e+1) + 1 = a - e by omega] at h
-    simp only [excessWeight, if_pos he, if_pos he']
+    simp only [excessWeight, ite_eq_left he, ite_eq_left he']
     have hden : 0 < (1+z)^2 := by positivity
     calc
       _ ≤ ((1+z^2) * mass z (sourceBlock m (a-e))) / (1+z)^2 :=
         (le_div_iff₀ hden).2 (by simpa only [mul_comm] using h)
       _ = _ := by unfold rho; ring
-  · rw [excessWeight, if_neg he]
+  · rw [excessWeight, ite_eq_right he]
     exact mul_nonneg (rho_nonneg z) (excessWeight_nonneg m a b z hz.le e)
 
 
@@ -248,7 +245,8 @@ lemma mass_positive_of_constant (z : ℝ) (hz : 0 ≤ z) (P : ℤ[X])
   change 0 < P.eval₂ (algebraMap ℤ ℝ) z
   rw [Polynomial.eval₂_eq_sum]
   unfold Polynomial.sum
-  refine lt_of_lt_of_le hterm (Finset.single_le_sum ?_ hmem)
+  refine lt_of_lt_of_le hterm (Finset.single_le_sum (s:=P.support)
+    (f:=fun n => (algebraMap ℤ ℝ) (P.coeff n) * z ^ n) ?_ hmem)
   intro i hi
   apply mul_nonneg
   · change 0 ≤ (P.coeff i : ℝ)
@@ -302,7 +300,7 @@ theorem excess_total_core (m a : ℕ) (ha : 1 ≤ a) (z : ℝ) :
       apply Finset.sum_congr rfl
       intro e he
       have hea : e ≤ a-1 := by have := Finset.mem_range.mp he; omega
-      rw [excessWeight, if_pos hea, show a-e = (a-1-e)+1 by omega]
+      rw [excessWeight, ite_eq_left hea, show a-e = (a-1-e)+1 by omega]
     _ = ∑ j ∈ range a, mass z (sourceBlock m (j+1)) :=
       Finset.sum_range_reflect (fun j => mass z (sourceBlock m (j+1))) a
     _ = _ := heq.symm
