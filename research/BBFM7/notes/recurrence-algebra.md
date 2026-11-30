@@ -133,3 +133,20 @@ ELAN_TOOLCHAIN=leanprover/lean4:v4.34.1 python3 scripts/check_research.py --base
 
 The repository toolchain file is unchanged; CI can still use the pinned rc2
 toolchain on unaffected platforms.
+
+## Board synchronization after the first commit
+
+Before opening a PR, the live board was rechecked. PR #45 already contains an
+independently written and reportedly fully verified recurrence-summand
+synchronization reduction whose remaining obligation is the same mixed
+determinant/cross-term isolated here. Several open PRs also contain finite
+packed-list log-concavity certificates beyond the range of this branch.
+Consequently this branch is retained as independent reproducible evidence, but
+it should not be treated as the primary handoff unless its local kernel build
+finishes and reviewers want the additional power-concavity expansion.
+
+The board also records a reproducible counterexample to `p = n - 1`
+power-cross-term closure at much larger indices (`m = 3000, k = 15`). That
+does not refute ordinary log-concavity, but it means the stronger
+power-concavity handoff sketched here must be reformulated; the small-index
+power diagnostics in this note cannot be extrapolated.
