@@ -57,7 +57,9 @@ theorem shortened_split_curvature (s : Finset ℤ) (q : ℕ) (h : ℤ) (f : ℤ 
         weighted s (maskU q h) f-weighted s (maskV q h) f)*
       (weighted s (maskV q h) (next f)-weighted s (maskU q h) f) :=
     mul_nonneg (by omega) (sub_nonneg.mpr hm1)
-  exact nonneg_of_mul_nonneg_right (he ▸ add_nonneg hs hp) (by omega : 0<(q:ℤ)+1)
+  have hh := add_nonneg hs hp
+  rw [← he] at hh
+  exact nonneg_of_mul_nonneg_right hh (by omega : 0<(q:ℤ)+1)
 
 /-- Coefficient extraction in the same finite convolution used in #71. -/
 lemma coeff_mask_sum (r k : ℕ) (P : ℤ[X]) :
@@ -145,7 +147,7 @@ lemma cross_of_shape_pc (P : ℤ[X]) (d : ℕ) (p : ℤ) (hp : 1≤p)
       exact_mod_cast hLC k hk
   intro i j hij
   have hh := hTP 0 1 (i+1) (j+1) (by omega) (by omega)
-  simp only [sub_zero,add_sub_cancel_right] at hh
+  simp only [sub_zero, show i+1-1=i by ring, show j+1-1=j by ring] at hh
   exact_mod_cast (show (intCoeff P i:ℝ)*(intCoeff P (j+1):ℝ) ≤
     (intCoeff P (i+1):ℝ)*(intCoeff P j:ℝ) by simpa only [mul_comm] using hh)
 
