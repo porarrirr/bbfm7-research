@@ -3,7 +3,11 @@
 Status: new mathematical argument for an unbounded source region, **not yet
 a kernel-checked source theorem**. The Lean contribution proves candidate
 algebraic ingredients; the literal terminal conjecture remains open.
-Issue #137 / root #1. Related #86, #157, #158, #160, #161, #162, #165.
+Issue #137 / root #1. Related #86, #157, #158, #160, #161, #162, #165, #167.
+During this session #167 independently found the same exact binomial score
+method for z<=1/16,N>=64 and z<=1/8,N>=256. The distinct improvement here
+is the N>=15 entry, explicit m>=4096 domain, and stronger uniform margin
+1/(288N); both approaches require source formalization.
 The recent #160 and #161 report paper-level all-row coverage, including an
 external finite check. This note is an independent simplification of the
 small-z part, rather than a claim of a new globally complete proof.
