@@ -26,3 +26,9 @@ The algorithm follows the packed scan in the residual-pc-bridge note, forms T by
 Candidate module Swarm/Contributions/BBFM7GeometricSecondResidual.lean, code commit 1aba9243055951def7d5b0b8d6d52bce35012b5b. The source and verifier are unchanged. Local Lean/lake/gh absent; GitHub DNS unavailable. CI must compile and audit the new module. Baseline denominator memory issue #17 remains separate.
 
 Next: prove the stronger second-residual invariant (adjacent shape, PC and central slope) or find a direct geometric PC proof. The one-sided mixed bound is still unproved.
+
+## Further reduction and parallel work
+
+A strictly positive, symmetric, log-concave coefficient sequence must be unimodal: any strict lower-half decrease propagates to its reflected coefficient, contradicting symmetry. Since positivity and support of T are proved independently, PC implies its adjacent shape via secondResidual_shape_of_PC. PR #43 independently gives a stronger conditional geometric-PC bridge using PC slope-growth and a separate boundary case; its shape hypothesis can be discharged by the new positivity/shape result (after identifying the identical quotient). Our unconditional geometric shape and middle triples are separate from that conditional theorem. No duplicate completion claim.
+
+Latest candidate code commit 4be860716b5af4cd6e672f8a9501135bb1a81055. PR #30's module compiled in run 46393923595; PR #16's module compiled in run 46393765074, but full audit failed on protected denominator builds. Maintenance PR #39 may resolve the baseline; do not change protected files here.
