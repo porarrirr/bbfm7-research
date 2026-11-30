@@ -194,7 +194,7 @@ private lemma sum_shift_le (f : ℕ → ℝ) (hf : ∀ j, 0 ≤ f j) (n h : ℕ)
   | zero => simp only [range_zero, sum_empty, Nat.zero_add]; exact sum_nonneg (fun j _ => hf j)
   | succ n ih =>
     rw [sum_range_succ, show n+1+h=n+h+1 by omega, sum_range_succ]
-    exact add_le_add_right ih _
+    exact add_le_add_left ih _
 
 /-- Conditional excess tail: shift the root index up by h and keep the
 actual continuation weight. The map is injective; monotonicity of the
@@ -293,7 +293,7 @@ private lemma local_eval (z : ℝ) (hz : 0 ≤ z) (m j w : ℕ) (hj : j ≤ m) :
     div_pow, pow_mul A 2 (m-j)]
   have hA : A ≠ 0 := hp
   have hD : (A^2)^(m-j) ≠ 0 := pow_ne_zero _ (pow_ne_zero 2 hA)
-  field_simp [hD, hA] <;> ring
+  field_simp [hD, hA]
 
 /-- Exact evaluation of the actual path law, with a positive baseline
 independent of the cutoff. Thus the unnormalized mass really is the
@@ -362,7 +362,7 @@ private lemma generic_factor (A B : ℝ) (hA : A ≠ 0) (m j : ℕ) (hj : j ≤ 
   rw [show 2*m=2*j+2*(m-j) by omega, pow_add A (2*j) (2*(m-j)),
     div_pow, pow_mul A 2 (m-j)]
   have hd : (A^2)^(m-j) ≠ 0 := pow_ne_zero _ (pow_ne_zero 2 hA)
-  field_simp [hd, hA] <;> ring
+  field_simp [hd, hA]
 
 theorem weighted_paths_factor (A B : ℕ → ℝ) (hA : ∀ w, A w ≠ 0)
     (d m a w : ℕ) (ha : a ≤ m) :
