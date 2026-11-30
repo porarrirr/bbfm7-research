@@ -194,8 +194,52 @@ theorem modulus_root_signed_square (t : ℂ) (ρ b : ℕ → ℝ)
   apply actual_signed_square _ _ _ _ (complex_ratio_nonneg t) hρ hρ' hdom hb hK
     (d+1) m 1 m 1 0 0 h le_rfl hm (by simp) le_rfl
 
+/-- Allow outward interval upper bounds on each nonnegative phase
+coefficient without replacing the true signed square by a nonmonotone
+payoff. -/
+theorem actualLagPay_weights_le (r b B : ℕ → ℝ) (F : ℝ → ℝ)
+    (hr : ∀ w, 0 ≤ r w) (hb : ∀ w, b w ≤ B w) (hF : Monotone F)
+    (d m lo a w : ℕ) (x X : ℝ) (hx : x ≤ X) :
+    actualLagPay r b F d m lo a w x ≤ actualLagPay r B F d m lo a w X := by
+  induction d generalizing m lo a w x X with
+  | zero => exact hF hx
+  | succ d ih =>
+    rw [actualLagPay, actualLagPay]
+    apply sum_le_sum
+    intro j _
+    apply mul_le_mul_of_nonneg_left _ (pow_nonneg (hr w) _)
+    apply ih
+    exact add_le_add hx (mul_le_mul_of_nonneg_right (hb w) (Nat.cast_nonneg _))
+
+theorem actual_signed_square_upper (r ρ b B : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
+    (hr : ∀ w, 0 ≤ r w) (hρ : ∀ w, 0 ≤ ρ w) (hρ' : ∀ w, ρ w ≤ 1)
+    (hdom : ∀ w, r w ≤ ρ w ∨ ρ w = 1)
+    (hb : ∀ w, 0 ≤ b w) (hB : ∀ w, b w ≤ B w)
+    (hK : ∀ m w, m ≤ K m w)
+    (d m lo a w : ℕ) (p x X h : ℝ) (ha : a ≤ m) (hlo : lo ≤ a)
+    (hp : ((m-a : ℕ) : ℝ) ≤ p) (hx : 0 ≤ x) (hX : x ≤ X) :
+    actualLagPay r b (fun y => (h-y)^2) d m lo a w x ≤
+      cutMass r d m lo a w *
+        (h^2+(X-h+lagCoeff B d w*p+refOffset ρ B K d m w)^2+
+          refVariance ρ B K d m w) := by
+  have hb' : ∀ w, 0 ≤ B w := fun w => (hb w).trans (hB w)
+  have hp0 : 0 ≤ p := (Nat.cast_nonneg _).trans hp
+  have h0 := actualLagPay_payoff_le r b (fun y => (h-y)^2) (signedPay h)
+    hr hb (fun y hy => signedPay_envelope h y y hy le_rfl) d m lo a w x hx
+  have hm := actualLagPay_weights_le r b B (signedPay h) hr hB
+    (signedPay_mono h) d m lo a w x X hX
+  have h1 := actual_lag_compare r ρ B K (signedPay h) hr hρ hρ' hdom hb' hK
+    (signedPay_mono h) d m lo a w p X ha hlo hp
+  have h2 := refLagPay_payoff_le ρ B K (signedPay h) (fun y => h^2+(y-h)^2)
+    hρ hρ' hb' (signedPay_upper h) d m w p X hp0 (hx.trans hX)
+  rw [refLagPay_square] at h2
+  exact h0.trans (hm.trans (h1.trans (mul_le_mul_of_nonneg_left h2
+    (cutMass_nonneg r hr d m lo a w))))
+
+
 end
 
+#print axioms actual_signed_square_upper
 #print axioms actualLagPay_const_one
 #print axioms refLagPay_square
 #print axioms actual_signed_square
