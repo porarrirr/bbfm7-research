@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""List tasks, claim a scope temporarily, and post evidence on GitHub Issues."""
+"""List unresolved tasks, record parallel attempts, and post research evidence."""
 
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -51,6 +51,19 @@ def leases(repo, issue, now):
     return active
 
 
+def problem_prefix(title):
+    match = re.match(r"^(\[[A-Za-z][A-Za-z0-9_]*\])", title)
+    return match[1] if match else None
+
+
+def closed_problems(repo):
+    return {
+        problem_prefix(issue["title"])
+        for issue in pages(repo, "issues?state=closed&labels=research,problem&per_page=100")
+        if "pull_request" not in issue and issue.get("state_reason") == "completed"
+    }
+
+
 def post(repo, issue, body):
     data = json.loads(api(repo, f"issues/{issue}/comments", "--method", "POST", "--raw-field", f"body={body}"))
     return str(data["id"]), data["html_url"]
@@ -64,7 +77,7 @@ def main():
     queue = commands.add_parser("queue", help="Show open tasks and live claims")
     queue.add_argument("problem", help="Problem ID, such as BBFM7")
 
-    claim = commands.add_parser("claim", help="Take a currently vacant task")
+    claim = commands.add_parser("claim", help="Record a parallel attempt on an unresolved issue")
     claim.add_argument("issue", type=int)
     claim.add_argument("--scope", required=True)
     claim.add_argument("--branch", required=True)
@@ -82,20 +95,24 @@ def main():
     args = parser.parse_args()
     now = datetime.now(timezone.utc)
     if args.command == "queue":
+        prefix = f"[{args.problem}]"
+        if prefix in closed_problems(args.repo):
+            print(f"{args.problem}: resolved")
+            return
         issues = pages(args.repo, "issues?state=open&labels=research&per_page=100")
         for issue in sorted(issues, key=lambda item: item["number"]):
-            if "pull_request" in issue or not issue["title"].startswith(f"[{args.problem}]"):
+            if "pull_request" in issue or problem_prefix(issue["title"]) != prefix:
                 continue
             number = issue["number"]
-            if any(label["name"] == "problem" for label in issue["labels"]):
-                print(f"#{number}  problem  {issue['title']}  {issue['html_url']}")
-                continue
             active = leases(args.repo, number, now)
-            state = "available" if not active else ", ".join(
-                f"{author} until {expires:%H:%M} UTC ({url})"
+            attempts = ", ".join(
+                f"{author} until {expires:%Y-%m-%d %H:%M} UTC ({url})"
                 for author, expires, url in active.values()
             )
-            print(f"#{number}  {state}  {issue['title']}  {issue['html_url']}")
+            label = "problem" if any(label["name"] == "problem" for label in issue["labels"]) else "task"
+            print(f"#{number}  {label}, {len(active)} active  {issue['title']}  {issue['html_url']}")
+            if attempts:
+                print(f"  {attempts}")
         return
 
     issue = json.loads(api(args.repo, f"issues/{args.issue}"))
@@ -104,24 +121,14 @@ def main():
         parser.error("select an open research issue")
 
     if args.command == "claim":
-        if "problem" in labels:
-            parser.error("choose a focused task issue under the root problem")
-        active = leases(args.repo, args.issue, now)
-        if active:
-            owner, expires, url = next(iter(active.values()))
-            parser.error(f"task has a live claim by {owner} until {expires:%H:%M} UTC ({url})")
+        if problem_prefix(issue["title"]) in closed_problems(args.repo):
+            parser.error("the parent problem is resolved")
         expires = (now + timedelta(minutes=90)).replace(microsecond=0)
         claim_id, url = post(args.repo, args.issue, (
             f"**Claim** — {args.scope}\n\n**Branch** — `{args.branch}`\n\n"
             f"**Expires** — {expires:%Y-%m-%d %H:%M:%S} UTC\n\n"
             f"<!-- swarm-claim expires={expires.isoformat()} -->"
         ))
-        active = leases(args.repo, args.issue, datetime.now(timezone.utc))
-        winner = next(iter(active), claim_id)
-        if winner != claim_id:
-            post(args.repo, args.issue, f"Released overlapping claim. See {active[winner][2]}.\n\n"
-                 f"<!-- swarm-release claim={claim_id} -->")
-            parser.error(f"another claim was posted first: {active[winner][2]}")
         print(f"Claim {claim_id}: {url}")
         return
 
