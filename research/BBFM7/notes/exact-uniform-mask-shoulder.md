@@ -318,7 +318,7 @@ whereas the negative contribution is at least
 
     (9/10)*(7/1000)*(1-1/1500000-1/10^6).
 
-There is strict surplus (even after allowing 1e-5 additional error).
+There is strict surplus (even after allowing 2e-5 additional error).
 All good paths have the global jet upper bounds; adding the bad
 paths gives |D|<21, |E|<260 and b>=3/50.
 
@@ -352,9 +352,7 @@ For q=2 the analogous formal series estimate is <=4(k+1)pi.
 In the relevant triples k+1<=m^2+1, and all jet errors are
 conservatively bounded by 32 m^5*(3/5)^m<1e-8 for m>=2^17.
 For this last bound use (5/3)^m>=choose(m,12)*(2/3)^12
->=m^12/(3^12*12!). Multiplying the valid jets by 1-pi and adding
-the exceptional contribution leaves the stated strict cone, b,
-D,E bounds with their margins. We claim the literal corrected first
+>=m^12/(3^12*12!). Here pi<1e-8. The cone error is at most (1+64+1024+1/4)*1e-8 < 2e-5; even after multiplication of the valid negative cone margin by 1-pi, the surplus exceeds this error. Multiplying the valid jets by 1-pi and adding the exceptional contribution also preserves b>=3/50, |D|<21 and |E|<260, using the strict budgets above. We claim the literal corrected first
 residual here; no separate second-residual identification is needed.
 
 ## 8. Scope and next obstacle
