@@ -84,6 +84,7 @@ theorem modulusBox_sound (z c : Box) (Z X : ℝ)
       1-4*(Z/(1+Z))*(1-Z/(1+Z))*Real.sin (X/2)^2 := by
     rw [hcos]
     field_simp [hZ.ne'] <;> ring
+  norm_num at h
   change Contains (modulusBox z c)
       (((1-Z)*(1-Z)+(2:ℝ)*Z*(1+Real.cos X))/((1+Z)*(1+Z))) at h
   rwa [he] at h
