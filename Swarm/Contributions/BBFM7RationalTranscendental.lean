@@ -101,6 +101,7 @@ theorem recip_sound {a : Box} {x : ℝ}
     (ha : nonzero a) (hx : Contains a x) : Contains (recip a) x⁻¹ := by
   unfold Contains recip
   push_cast
+  unfold nonzero at ha
   rcases ha with hl | hu
   · have hlR : 0 < (a.lo : ℝ) := by exact_mod_cast hl
     exact ⟨inv_antitone_pos (hlR.trans_le hx.1) hx.2,
@@ -179,24 +180,24 @@ noncomputable def Expr.real (env : ℕ → ℝ) : Expr → ℝ
   | .mul a b => a.real env * b.real env
   | .inv a => (a.real env)⁻¹
   | .sq a => a.real env ^ 2
-  | .pos a => max 0 (a.real env)
-  | .min a b => min (a.real env) (b.real env)
-  | .max a b => max (a.real env) (b.real env)
+  | .pos a => _root_.max 0 (a.real env)
+  | .min a b => _root_.min (a.real env) (b.real env)
+  | .max a b => _root_.max (a.real env) (b.real env)
   | .pow a n => a.real env ^ n
   | .round a _ => a.real env
 
 def Expr.box (env : ℕ → Box) : Expr → Box
   | .input i => env i
-  | .literal q => point q
-  | .add a b => add (a.box env) (b.box env)
-  | .neg a => neg (a.box env)
-  | .mul a b => mul (a.box env) (b.box env)
-  | .inv a => recip (a.box env)
-  | .sq a => square (a.box env)
-  | .pos a => positivePart (a.box env)
-  | .min a b => minimum (a.box env) (b.box env)
-  | .max a b => maximum (a.box env) (b.box env)
-  | .pow a n => power (a.box env) n
+  | .literal q => Swarm.BBFM7.RationalPhaseReplay.point q
+  | .add a b => Swarm.BBFM7.RationalPhaseReplay.add (a.box env) (b.box env)
+  | .neg a => Swarm.BBFM7.RationalPhaseReplay.neg (a.box env)
+  | .mul a b => Swarm.BBFM7.RationalPhaseReplay.mul (a.box env) (b.box env)
+  | .inv a => Swarm.BBFM7.RationalPhaseReplay.recip (a.box env)
+  | .sq a => Swarm.BBFM7.RationalPhaseReplay.square (a.box env)
+  | .pos a => Swarm.BBFM7.RationalPhaseReplay.positivePart (a.box env)
+  | .min a b => Swarm.BBFM7.RationalPhaseReplay.minimum (a.box env) (b.box env)
+  | .max a b => Swarm.BBFM7.RationalPhaseReplay.maximum (a.box env) (b.box env)
+  | .pow a n => Swarm.BBFM7.RationalPhaseReplay.power (a.box env) n
   | .round _ out => out
 
 def Expr.check (env : ℕ → Box) : Expr → Bool
@@ -336,5 +337,51 @@ theorem reject_inward_round :
 theorem signed_product_box :
     (Expr.mul (.input 0) (.input 1)).box
       (fun i => if i=0 then ⟨-2,3⟩ else ⟨-4,5⟩) = ⟨-12,15⟩ := by decide
+
+/-- Arithmetic expressions for the actual capped-geometric branch of
+geom(r,K) in PR #160. The distributional identities are proved separately;
+these expressions ensure the signed numerical evaluation cannot silently
+change the formula. -/
+def geomMeanExpr (k : ℕ) : Expr :=
+  let r : Expr := .input 0
+  .div (.mul r (.sub (.literal 1) (.pow r k))) (.sub (.literal 1) r)
+
+def geomSecondExpr (k : ℕ) : Expr :=
+  let r : Expr := .input 0
+  .div (.mul r (.sub (.add (.literal 1) r)
+    (.mul (.sub (.literal (2*(k : ℚ)+1))
+      (.mul (.literal (2*(k : ℚ)-1)) r)) (.pow r k))))
+    (.sq (.sub (.literal 1) r))
+
+def geomVarExpr (k : ℕ) : Expr :=
+  .pos (.sub (geomSecondExpr k) (.sq (geomMeanExpr k)))
+
+theorem geomMeanExpr_real (v : ℕ → ℝ) (k : ℕ) :
+    (geomMeanExpr k).real v = v 0 * (1-(v 0)^k)/(1-v 0) := by
+  simp [geomMeanExpr,Expr.real,Expr.sub,Expr.div,sub_eq_add_neg,div_eq_mul_inv]
+
+theorem geomSecondExpr_real (v : ℕ → ℝ) (k : ℕ) :
+    (geomSecondExpr k).real v =
+      v 0 * ((1+v 0)-((2*(k : ℝ)+1)-(2*(k : ℝ)-1)*v 0)*(v 0)^k) /
+        (1-v 0)^2 := by
+  simp [geomSecondExpr,Expr.real,Expr.sub,Expr.div,sub_eq_add_neg,div_eq_mul_inv]
+
+theorem geomVarExpr_real (v : ℕ → ℝ) (k : ℕ) :
+    (geomVarExpr k).real v =
+      max 0 ((geomSecondExpr k).real v - ((geomMeanExpr k).real v)^2) := by
+  simp [geomVarExpr,Expr.real,Expr.sub,sub_eq_add_neg]
+
+def halfRatioEnv : ℕ → Box := fun _ => point (1/2)
+
+theorem capped_geom_sample :
+    (geomMeanExpr 2).check halfRatioEnv = true ∧
+    (geomVarExpr 2).check halfRatioEnv = true ∧
+    (geomMeanExpr 2).box halfRatioEnv = point (3/4) ∧
+    (geomVarExpr 2).box halfRatioEnv = point (11/16) := by decide
+
+/-- Largest angle x=64*8 used by the #160 19-level grid.
+A small rational Taylor input can replace direct evaluation at x=512. -/
+theorem large_angle_sample :
+    |reduced 512 81| < 4 ∧ reductionError 81 < 1/100000000000000000 := by decide
 
 end Swarm.BBFM7.RationalPhaseReplay
