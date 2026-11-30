@@ -55,7 +55,8 @@ private theorem expSmall_sound (q : ℚ) (n : ℕ) (hn : 0 < n)
     simp [expSum]
   have he : ((expErr q n : ℚ) : ℝ) =
       |(q : ℝ)| ^ n * ((n.succ : ℝ) / ((n.factorial : ℝ) * n)) := by
-    simp [expErr, Nat.succ_eq_add_one, mul_div_assoc]
+    unfold expErr
+    push_cast <;> ring
   rw [← hs, ← he] at h
   have hh := abs_le.mp h
   unfold Contains expSmall
@@ -99,7 +100,10 @@ theorem logCheck_sound (q : ℚ) (b : QInterval) (n dl dh : ℕ)
     (el eh : QInterval) (h : logCheck q b n dl dh el eh = true) :
     Contains b (Real.log (q : ℝ)) := by
   simp only [logCheck, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨hq, hlo, hhi⟩, hl⟩, hr⟩ := h
+  have hc : 0 < q ∧ el.hi ≤ q ∧ q ≤ eh.lo := by tauto
+  obtain ⟨hq, hlo, hhi⟩ := hc
+  have hl : expCheck b.lo n dl el = true := by tauto
+  have hr : expCheck b.hi n dh eh = true := by tauto
   have hq' : 0 < (q : ℝ) := by exact_mod_cast hq
   have hl' := (expCheck_sound b.lo n dl el hl).2.trans
     (show (el.hi : ℝ) ≤ (q : ℝ) by exact_mod_cast hlo)
@@ -122,53 +126,55 @@ theorem sqrtCheck_sound (q : ℚ) (b : QInterval) (h : sqrtCheck q b = true) :
   have hq : 0 ≤ (q : ℝ) := (sq_nonneg _).trans h1
   have hs := Real.sq_sqrt hq
   have hs0 := Real.sqrt_nonneg (q : ℝ)
-  exact ⟨by nlinarith [mul_nonneg h0 hs0], by nlinarith [mul_nonneg h3 hs0]⟩
+  exact ⟨(sq_le_sq₀ h0 hs0).mp (h1.trans_eq hs.symm),
+    (sq_le_sq₀ hs0 h3).mp (hs.trans_le h2)⟩
 
 /-- Exact real and imaginary coefficients of the complex exponential series. -/
-def term (q : ℚ) : ℕ → ℚ × ℚ
+def trigTerm (q : ℚ) : ℕ → ℚ × ℚ
   | 0 => (1, 0)
-  | j+1 => let p := term q j
+  | j+1 => let p := trigTerm q j
            (-p.2 * q / (j+1 : ℕ), p.1 * q / (j+1 : ℕ))
 
-def partial (q : ℚ) (n : ℕ) : ℚ × ℚ :=
-  (∑ j ∈ range n, (term q j).1, ∑ j ∈ range n, (term q j).2)
+def trigPartial (q : ℚ) (n : ℕ) : ℚ × ℚ :=
+  (∑ j ∈ range n, (trigTerm q j).1, ∑ j ∈ range n, (trigTerm q j).2)
 
 private def liftPair (p : ℚ × ℚ) : ℂ :=
   ⟨(p.1 : ℝ), (p.2 : ℝ)⟩
 
 private theorem term_lift (q : ℚ) (j : ℕ) :
-    liftPair (term q j) = ((q : ℂ) * Complex.I) ^ j / (j.factorial : ℂ) := by
+    liftPair (trigTerm q j) = ((q : ℂ) * Complex.I) ^ j / (j.factorial : ℂ) := by
   induction j with
-  | zero => apply Complex.ext <;> simp [term, liftPair]
+  | zero => apply Complex.ext <;> simp [trigTerm, liftPair]
   | succ j ih =>
     have hj : (j.factorial : ℂ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero j
     have hk : ((j : ℂ) + 1) ≠ 0 := by
       exact_mod_cast (Nat.succ_ne_zero j)
-    have hstep : liftPair (term q (j+1)) =
-        liftPair (term q j) * ((q : ℂ) * Complex.I) / ((j : ℂ) + 1) := by
+    have hstep : liftPair (trigTerm q (j+1)) =
+        liftPair (trigTerm q j) * ((q : ℂ) * Complex.I) / ((j : ℂ) + 1) := by
       have hn : ((j : ℂ) + 1) = (((j : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
       rw [hn]
       apply Complex.ext <;>
-        simp [term, liftPair, Complex.div_re, Complex.div_im, Complex.normSq_apply,
-          Complex.mul_re, Complex.mul_im] <;>
-        push_cast <;> field_simp <;> ring
+        simp [trigTerm, liftPair, Complex.mul_re, Complex.mul_im] <;>
+        push_cast <;> ring
     rw [hstep, ih, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, pow_succ]
     field_simp
     <;> ring
 
 private theorem partial_lift (q : ℚ) (n : ℕ) :
-    liftPair (partial q n) = ∑ j ∈ range n,
+    liftPair (trigPartial q n) = ∑ j ∈ range n,
       ((q : ℂ) * Complex.I) ^ j / (j.factorial : ℂ) := by
-  rw [← Finset.sum_congr rfl (fun j _ => term_lift q j)]
-  apply Complex.ext <;> simp [liftPair, partial, Complex.sum_re, Complex.sum_im]
+  calc
+    _ = ∑ j ∈ range n, liftPair (trigTerm q j) := by
+      apply Complex.ext <;> simp [liftPair, trigPartial]
+    _ = _ := Finset.sum_congr rfl (fun j _ => term_lift q j)
 
 def trigErr (q : ℚ) (n : ℕ) : ℚ :=
   2 * |q| ^ n / (n.factorial : ℚ)
 
 private theorem trig_small (q : ℚ) (n : ℕ)
     (hq : |q| / (n.succ : ℚ) ≤ 1 / 2) :
-    |Real.cos (q : ℝ) - ((partial q n).1 : ℝ)| ≤ (trigErr q n : ℝ) ∧
-    |Real.sin (q : ℝ) - ((partial q n).2 : ℝ)| ≤ (trigErr q n : ℝ) := by
+    |Real.cos (q : ℝ) - ((trigPartial q n).1 : ℝ)| ≤ (trigErr q n : ℝ) ∧
+    |Real.sin (q : ℝ) - ((trigPartial q n).2 : ℝ)| ≤ (trigErr q n : ℝ) := by
   have hn : ‖(q : ℂ) * Complex.I‖ = |(q : ℝ)| := by
     rw [Complex.norm_mul, Complex.norm_ratCast]
     simp
@@ -178,8 +184,8 @@ private theorem trig_small (q : ℚ) (n : ℕ)
   have h := Complex.exp_bound' (x := (q : ℂ) * Complex.I) (n := n) hq'
   rw [← partial_lift, hn] at h
   have he : (trigErr q n : ℝ) = |(q : ℝ)| ^ n / (n.factorial : ℝ) * 2 := by
-    simp [trigErr]
-    ring
+    unfold trigErr
+    push_cast <;> ring
   rw [← he] at h
   have hr := (Complex.abs_re_le_norm _).trans h
   have hi := (Complex.abs_im_le_norm _).trans h
@@ -193,14 +199,14 @@ def piErr : ℚ := 1 / 100000000000000000000
 private theorem pi_error : |Real.pi - (piLo : ℝ)| ≤ (piErr : ℝ) := by
   have h1 := Real.pi_gt_d20
   have h2 := Real.pi_lt_d20
-  norm_num [piLo, piErr] at *
-  exact abs_le.mpr ⟨by linarith, by linarith⟩
+  apply abs_le.mpr
+  constructor <;> norm_num [piLo, piErr] at * <;> linarith
 
 /-- A whole interval, not just a sample. The integer k is a range-reduction
 witness; its correctness is checked by the reduced rational argument bound. -/
 def trigBounds (q rad : ℚ) (k : ℤ) (n : ℕ) : QInterval × QInterval :=
   let r := q - (k : ℚ) * (2 * piLo)
-  let p := partial r n
+  let p := trigPartial r n
   let e := trigErr r n + rad + |(k : ℚ)| * (2 * piErr)
   (⟨max (-1) (p.1 - e), min 1 (p.1 + e)⟩,
    ⟨max (-1) (p.2 - e), min 1 (p.2 + e)⟩)
@@ -226,11 +232,12 @@ theorem trigCheck_sound (q rad : ℚ) (k : ℤ) (n : ℕ) (c s : QInterval)
     rw [he]
     calc
       |x - (q : ℝ) - (k : ℝ) * (2 * (Real.pi - (piLo : ℝ)))| ≤
-          |x - (q : ℝ)| + |(k : ℝ) * (2 * (Real.pi - (piLo : ℝ)))| := abs_sub _ _
+          |x - (q : ℝ)| + |(k : ℝ) * (2 * (Real.pi - (piLo : ℝ)))| := by
+          simpa using abs_sub_le (x - (q : ℝ)) 0 ((k : ℝ) * (2 * (Real.pi - (piLo : ℝ))))
       _ ≤ _ := by
         rw [abs_mul, abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-        gcongr
-        exact pi_error
+        exact add_le_add hx (mul_le_mul_of_nonneg_left
+          (mul_le_mul_of_nonneg_left pi_error (by norm_num)) (abs_nonneg _))
   have hc : Real.cos y = Real.cos x := Real.cos_sub_int_mul_two_pi x k
   have hs : Real.sin y = Real.sin x := Real.sin_sub_int_mul_two_pi x k
   have hsm := trig_small r n hh.2.1
@@ -238,25 +245,25 @@ theorem trigCheck_sound (q rad : ℚ) (k : ℤ) (n : ℕ) (c s : QInterval)
   have hsr := (Real.abs_sin_sub_sin_le y (r : ℝ)).trans hr
   rw [hc] at hcr
   rw [hs] at hsr
-  have hcb : |Real.cos x - ((partial r n).1 : ℝ)| ≤
+  have hcb : |Real.cos x - ((trigPartial r n).1 : ℝ)| ≤
       (trigErr r n : ℝ) + (rad : ℝ) + |(k : ℝ)| * (2 * (piErr : ℝ)) := by
     calc
       _ ≤ |Real.cos x - Real.cos (r : ℝ)| +
-          |Real.cos (r : ℝ) - ((partial r n).1 : ℝ)| := abs_sub_le _ _ _
+          |Real.cos (r : ℝ) - ((trigPartial r n).1 : ℝ)| := abs_sub_le _ _ _
       _ ≤ _ := by linarith [hcr, hsm.1]
-  have hsb : |Real.sin x - ((partial r n).2 : ℝ)| ≤
+  have hsb : |Real.sin x - ((trigPartial r n).2 : ℝ)| ≤
       (trigErr r n : ℝ) + (rad : ℝ) + |(k : ℝ)| * (2 * (piErr : ℝ)) := by
     calc
       _ ≤ |Real.sin x - Real.sin (r : ℝ)| +
-          |Real.sin (r : ℝ) - ((partial r n).2 : ℝ)| := abs_sub_le _ _ _
+          |Real.sin (r : ℝ) - ((trigPartial r n).2 : ℝ)| := abs_sub_le _ _ _
       _ ≤ _ := by linarith [hsr, hsm.2]
   constructor
   · apply contains_of_encloses hh.2.2.1
     have hcb' := abs_le.mp hcb
     unfold Contains trigBounds
-    change ((max (-1) ((partial r n).1 -
+    change ((max (-1) ((trigPartial r n).1 -
       (trigErr r n + rad + |(k : ℚ)| * (2 * piErr))) : ℚ) : ℝ) ≤ Real.cos x ∧
-      Real.cos x ≤ ((min 1 ((partial r n).1 +
+      Real.cos x ≤ ((min 1 ((trigPartial r n).1 +
       (trigErr r n + rad + |(k : ℚ)| * (2 * piErr))) : ℚ) : ℝ)
     push_cast
     exact ⟨max_le (Real.neg_one_le_cos _) (by linarith [hcb'.1]),
@@ -264,9 +271,9 @@ theorem trigCheck_sound (q rad : ℚ) (k : ℤ) (n : ℕ) (c s : QInterval)
   · apply contains_of_encloses hh.2.2.2
     have hsb' := abs_le.mp hsb
     unfold Contains trigBounds
-    change ((max (-1) ((partial r n).2 -
+    change ((max (-1) ((trigPartial r n).2 -
       (trigErr r n + rad + |(k : ℚ)| * (2 * piErr))) : ℚ) : ℝ) ≤ Real.sin x ∧
-      Real.sin x ≤ ((min 1 ((partial r n).2 +
+      Real.sin x ≤ ((min 1 ((trigPartial r n).2 +
       (trigErr r n + rad + |(k : ℚ)| * (2 * piErr))) : ℚ) : ℝ)
     push_cast
     exact ⟨max_le (Real.neg_one_le_sin _) (by linarith [hsb'.1]),
@@ -295,10 +302,14 @@ theorem atanCheck_sound (q : ℚ) (b : QInterval) (n : ℕ)
     (h : atanCheck q b n cl sl ch sh = true) :
     Contains b (Real.arctan (q : ℝ)) := by
   simp only [atanCheck, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨h0, h1, h2, h3, h4⟩, hl⟩, hh⟩ := h
+  have hc : -(piLo / 2) ≤ b.lo ∧ b.hi ≤ piLo / 2 ∧ b.lo ≤ b.hi ∧
+      sl.hi ≤ min (q * cl.lo) (q * cl.hi) ∧
+      max (q * ch.lo) (q * ch.hi) ≤ sh.lo := by tauto
+  obtain ⟨h0, h1, h2, h3, h4⟩ := hc
+  have hl : trigCheck b.lo 0 0 n cl sl = true := by tauto
+  have hh : trigCheck b.hi 0 0 n ch sh = true := by tauto
   have hp : (piLo : ℝ) < Real.pi := by
-    norm_num [piLo]
-    exact Real.pi_gt_d20
+    simpa [piLo] using Real.pi_gt_d20
   have h0' : -(piLo : ℝ) / 2 ≤ (b.lo : ℝ) := by exact_mod_cast h0
   have h1' : (b.hi : ℝ) ≤ (piLo : ℝ) / 2 := by exact_mod_cast h1
   have h2' : (b.lo : ℝ) ≤ (b.hi : ℝ) := by exact_mod_cast h2
@@ -326,5 +337,58 @@ theorem atanCheck_sound (q : ℚ) (b : QInterval) (n : ℕ)
     exact (le_div_iff₀ hc1).2 hhq
   exact ⟨by simpa [Real.arctan_tan hlo.1 hlo.2] using Real.arctan_mono htl,
     by simpa [Real.arctan_tan hhi.1 hhi.2] using Real.arctan_mono hth⟩
+
+/-- Lift checked endpoint evaluations to every real input in the interval. -/
+theorem interval_monotone {f : ℝ → ℝ} (hf : Monotone f)
+    (a b l u : ℚ) (x : ℝ) (hx : (a : ℝ) ≤ x ∧ x ≤ (b : ℝ))
+    (hl : (l : ℝ) ≤ f (a : ℝ)) (hu : f (b : ℝ) ≤ (u : ℝ)) :
+    Contains ⟨l,u⟩ (f x) :=
+  ⟨hl.trans (hf hx.1), (hf hx.2).trans hu⟩
+
+theorem expInterval_sound (a b : ℚ) (n da db : ℕ) (ea eb : QInterval)
+    (ha : expCheck a n da ea = true) (hb : expCheck b n db eb = true)
+    (x : ℝ) (hx : (a : ℝ) ≤ x ∧ x ≤ (b : ℝ)) :
+    Contains ⟨ea.lo,eb.hi⟩ (Real.exp x) :=
+  interval_monotone Real.exp_monotone a b ea.lo eb.hi x hx
+    (expCheck_sound a n da ea ha).1 (expCheck_sound b n db eb hb).2
+
+theorem sqrtInterval_sound (a b : ℚ) (ea eb : QInterval)
+    (ha : sqrtCheck a ea = true) (hb : sqrtCheck b eb = true)
+    (x : ℝ) (hx : (a : ℝ) ≤ x ∧ x ≤ (b : ℝ)) :
+    Contains ⟨ea.lo,eb.hi⟩ (Real.sqrt x) :=
+  interval_monotone Real.sqrt_monotone a b ea.lo eb.hi x hx
+    (sqrtCheck_sound a ea ha).1 (sqrtCheck_sound b eb hb).2
+
+theorem logInterval_sound (a b : ℚ) (ea eb : QInterval) (n da db dc dd : ℕ)
+    (ela eha elb ehb : QInterval)
+    (ha : logCheck a ea n da db ela eha = true)
+    (hb : logCheck b eb n dc dd elb ehb = true)
+    (x : ℝ) (hx : (a : ℝ) ≤ x ∧ x ≤ (b : ℝ)) (hapos : 0 < a) :
+    Contains ⟨ea.lo,eb.hi⟩ (Real.log x) := by
+  have ha' : 0 < (a : ℝ) := by exact_mod_cast hapos
+  exact ⟨(logCheck_sound a ea n da db ela eha ha).1.trans (Real.log_le_log ha' hx.1),
+    (Real.log_le_log (ha'.trans_le hx.1) hx.2).trans
+      (logCheck_sound b eb n dc dd elb ehb hb).2⟩
+
+/-- log1p needs no separately trusted function evaluation. -/
+theorem logOneAddInterval_sound (a b : ℚ) (ea eb : QInterval) (n da db dc dd : ℕ)
+    (ela eha elb ehb : QInterval)
+    (ha : logCheck (1+a) ea n da db ela eha = true)
+    (hb : logCheck (1+b) eb n dc dd elb ehb = true)
+    (x : ℝ) (hx : (a : ℝ) ≤ x ∧ x ≤ (b : ℝ)) (hapos : 0 < 1+a) :
+    Contains ⟨ea.lo,eb.hi⟩ (Real.log (1+x)) := by
+  apply logInterval_sound (1+a) (1+b) ea eb n da db dc dd ela eha elb ehb ha hb (1+x) _ hapos
+  push_cast
+  exact ⟨by linarith [hx.1], by linarith [hx.2]⟩
+
+theorem atanInterval_sound (a b : ℚ) (ea eb : QInterval) (n : ℕ)
+    (cla sla cha sha clb slb chb shb : QInterval)
+    (ha : atanCheck a ea n cla sla cha sha = true)
+    (hb : atanCheck b eb n clb slb chb shb = true)
+    (x : ℝ) (hx : (a : ℝ) ≤ x ∧ x ≤ (b : ℝ)) :
+    Contains ⟨ea.lo,eb.hi⟩ (Real.arctan x) :=
+  interval_monotone Real.arctan_mono a b ea.lo eb.hi x hx
+    (atanCheck_sound a ea n cla sla cha sha ha).1
+    (atanCheck_sound b eb n clb slb chb shb hb).2
 
 end Swarm.BBFM7.RationalTranscendental
