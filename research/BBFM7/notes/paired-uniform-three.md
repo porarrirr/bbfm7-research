@@ -1,6 +1,6 @@
 # Positive three-term uniform quotient and paired recurrence
 
-Root issue #1. Related residual induction #27, #34, #35. This is an independent structural route and an unverified Lean candidate, not a terminal theorem.
+Root issue #1. Related residual induction #27, #34, #35. This is an independent structural route and a locally kernel-compiled Lean candidate, not a terminal theorem.
 
 ## Exact algebra
 

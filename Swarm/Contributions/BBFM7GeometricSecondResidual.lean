@@ -321,17 +321,15 @@ theorem geometric_residual_shape (m : ℕ) (hm : 49 ≤ m) :
       rw [show 2*c-1-k=k+1 by omega] at h
       exact h.le
     by_cases hlow : k+1 < c0
-    · have ht1 : 1 ≤ m+1 := by omega
-      have hcp : 0 < center (2*((m+1)-1)) := by
-        have heq : center (2*((m+1)-1)) = c0 := rfl
-        rw [heq]
+    · have hcpos : 0 < center (2 * ((m + 1) - 1)) := by
+        rw [show m + 1 - 1 = m by omega]
         omega
-      have hkk : k < center (2*(m+1)) := by
+      have hkcenter : k < center (2 * (m + 1)) := by
         change k < c
         omega
-      have h := geometric_residual_mono (m+1) ht1 hcp
+      have h := geometric_residual_mono (m+1) (by omega) hcpos
         (by simpa only [Nat.add_sub_cancel] using (strong_even m (by omega)).residualShape)
-        k hkk
+        k hkcenter
       simp only [Nat.add_sub_cancel] at h
       rw [geomResidual,coeff_add,coeff_add,
         signedCorrection_coeff_low m k (by omega),
@@ -448,16 +446,17 @@ lemma even_uniform_curvature_lower (P : ℤ[X]) (c q : ℕ) (K : ℤ)
   have hbc : b0 ≤ c := by dsimp [b0]; omega
   have hstrong := hs b0 hb0 hbc
   rw [← firstDifference_nat P b0 (by omega)] at hstrong
-  have hleft := intCoeff_mono P (2*c) hP (a-1) (by dsimp [a]; omega)
-  rw [show a-1+1=a by ring] at hleft
+  have hleft0 := intCoeff_mono P (2*c) hP (a-1) (by dsimp [a]; omega)
+  have hleft : intCoeff P (a-1) ≤ intCoeff P a := by
+    simpa only [show a-1+1=a by ring] using hleft0
   have hnon : 0 ≤ firstDifference P a := by
     unfold firstDifference
     omega
   have hr := firstDifference_reflect P (2*c) hP ((k : ℤ)+1)
   rw [show ((2*c : ℕ) : ℤ)-((k : ℤ)+1)+1=(b0 : ℤ) by dsimp [b0]; omega] at hr
   rw [uniform_curvature]
-  change K ≤ firstDifference P a - firstDifference P ((k : ℤ)+1)
-  linarith only [hstrong,hnon,hr]
+  rw [show (k : ℤ)-(2*q : ℕ)+1=a by dsimp [a]]
+  omega
 
 lemma pc_of_concave (p a b c : ℤ) (hp : 1 ≤ p)
     (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hconc : a+c ≤ 2*b) :

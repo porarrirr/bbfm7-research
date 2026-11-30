@@ -7,8 +7,15 @@ namespace Swarm.BBFM7.PairedUniform3
 
 noncomputable section
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+
+
 lemma uniform_three : (uniform 3 : ℤ[X]) = 1 + X + X^2 := by
-  norm_num [uniform, Finset.sum_range_succ]
+  norm_num [uniform, Finset.sum_range_succ] <;> ring
 
 lemma uniform_three_comp :
     (1+X : ℤ[X]) * (uniform 3).comp (X^2) =
@@ -30,7 +37,7 @@ lemma coeff_mul_pos_at (P Q : ℤ[X])
     (i j : ℕ) (hi : 0 < P.coeff i) (hj : 0 < Q.coeff j) :
     0 < (P*Q).coeff (i+j) := by
   rw [coeff_mul]
-  have hm : (i,j) ∈ antidiagonal (i+j) := mem_antidiagonal.mpr rfl
+  have hm : (i,j) ∈ antidiagonal (i+j) := Finset.mem_antidiagonal.mpr rfl
   have hl : P.coeff i * Q.coeff j ≤
       ∑ x ∈ antidiagonal (i+j), P.coeff x.1 * Q.coeff x.2 :=
     Finset.single_le_sum (f := fun x : ℕ × ℕ => P.coeff x.1 * Q.coeff x.2)
@@ -79,7 +86,7 @@ theorem positive_uniform_three_factor (m : ℕ) : 1 ≤ m →
       · change numB 2 = uniform 3 * C 2
         rw [hrec, numB_zero, h1, hj, uniform_three]
         simp only [mul_one, one_comp]
-        norm_num; ring
+        norm_num <;> ring
       · intro k
         rw [coeff_C]
         split_ifs <;> norm_num
@@ -89,7 +96,7 @@ theorem positive_uniform_three_factor (m : ℕ) : 1 ≤ m →
         norm_num
       · intro k hk
         have hk0 : k ≠ 0 := by change 2*center 2-2 < k at hk; omega
-        rw [coeff_C, ite_eq_right hk0]
+        rw [coeff_C, if_neg hk0]
     · obtain ⟨P,hP,hPn,hPp,hPs⟩ := ih (m-1) (by omega) (by omega)
       obtain ⟨H,hH,hHn,hHp,hHs⟩ := ih (m/2) (by omega) (by omega)
       let K : ℤ[X] := (1+X)^(2*m-1)*(1+X^3)
@@ -139,7 +146,7 @@ theorem positive_uniform_three_factor (m : ℕ) : 1 ≤ m →
             dsimp only [j]
             omega
         have hposH : 0 < (H.comp (X^2)).coeff (2*i) := by
-          rw [comp_square_coeff, ite_eq_left (show 2 ∣ 2*i from ⟨i,rfl⟩),
+          rw [comp_square_coeff, if_pos (show 2 ∣ 2*i from ⟨i,rfl⟩),
             show 2*i/2=i by omega]
           exact hHp i hi
         have hposK : 0 < K.coeff j := cube_binomial_positive _ _ (by omega) hj
@@ -170,7 +177,7 @@ theorem paired_source_recurrence (r : ℕ) (hr : 1 ≤ r) :
   rw [show 2*(2*r-1)+2=4*r by omega, show 2*(2*r-1)=4*r-2 by omega,
     show 2*r-1+1=2*r by omega] at h2
   rw [h1,h2,jump_even_index,numB_odd,uniform_three,pow_add]
-  norm_num; ring
+  norm_num <;> ring
 
 /-- The identical grouping works for the exact signed-corrected residual. -/
 theorem paired_residual_recurrence (r : ℕ) (hr : 1 ≤ r) :
@@ -188,14 +195,14 @@ theorem paired_residual_recurrence (r : ℕ) (hr : 1 ≤ r) :
   rw [show 2*(2*r+1)-1=(4*r-1)+2 by omega,
     show 2*(2*r)-1=4*r-1 by omega, jump_even_index, numB_odd,
     uniform_three, pow_add]
-  norm_num; ring
+  norm_num <;> ring
 
 lemma powerConcave_C_mul (p c : ℤ) (P : ℤ[X]) (h : PowerConcave p P) :
     PowerConcave p (C c * P) := by
   intro z
   have hc (t : ℤ) : intCoeff (C c * P) t = c*intCoeff P t := by
     unfold intCoeff
-    split_ifs <;> simp
+    split_ifs <;> simp [coeff_C_mul]
   rw [hc,hc,hc]
   have hh := h z
   unfold PowerConcaveAt at hh ⊢
