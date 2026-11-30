@@ -72,7 +72,7 @@ theorem valid_combine {a b : Factor} (ha : Valid a) (hb : Valid b) :
       a.damp*b.imagCost+a.imagCost*b.damp
     calc
       _ ≤ |a.re*b.im|+|a.im*b.re| := abs_add_le _ _
-      _ = |a.re|*|b.im|+|a.im|*|b.re| := by rw [abs_mul, abs_mul]
+      _ = |a.re| * |b.im| + |a.im| * |b.re| := by rw [abs_mul, abs_mul]
       _ ≤ _ := add_le_add
         (mul_le_mul (re_bound ha) hb.2.2.2.1 (abs_nonneg _) ha.1)
         (mul_le_mul ha.2.2.2.1 (re_bound hb) (abs_nonneg _) (imagCost_nonneg ha))
@@ -85,8 +85,8 @@ theorem valid_combine {a b : Factor} (ha : Valid a) (hb : Valid b) :
       _ ≤ |(a.re-a.gauss)*b.re+a.gauss*(b.re-b.gauss)|+|-(a.im*b.im)| :=
         abs_add_le _ _
       _ ≤ |(a.re-a.gauss)*b.re|+|a.gauss*(b.re-b.gauss)|+|-(a.im*b.im)| :=
-        add_le_add_right (abs_add_le _ _) _
-      _ = |a.re-a.gauss|*|b.re|+|a.gauss|*|b.re-b.gauss|+|a.im|*|b.im| := by
+        add_le_add_left (abs_add_le _ _) _
+      _ = |a.re-a.gauss| * |b.re| + |a.gauss| * |b.re-b.gauss| + |a.im| * |b.im| := by
         simp only [abs_mul, abs_neg]
       _ ≤ _ := add_le_add (add_le_add
         (mul_le_mul ha.2.2.2.2 (re_bound hb) (abs_nonneg _) (realCost_nonneg ha))
@@ -216,7 +216,7 @@ theorem cost_bounds (l : List Factor) (h : ∀ a ∈ l, Valid a) :
       rw [damp_fold]
       calc
         _ ≤ a.damp*(retained 1 as*sumI as)+a.imagCost*retained 0 as :=
-          add_le_add_right (mul_le_mul_of_nonneg_left hi ha.1) _
+          add_le_add_left (mul_le_mul_of_nonneg_left hi ha.1) _
         _ = (a.damp*retained 1 as)*sumI as+retained 0 as*a.imagCost := by ring
         _ ≤ retained 1 (a::as)*sumI as+retained 1 (a::as)*a.imagCost :=
           add_le_add (mul_le_mul_of_nonneg_right d1 si) (mul_le_mul_of_nonneg_right d0 ai)
@@ -230,7 +230,7 @@ theorem cost_bounds (l : List Factor) (h : ∀ a ∈ l, Valid a) :
         _ ≤ a.realCost*retained 0 as+
             a.damp*(retained 1 as*sumE as+retained 2 as*pairI as)+
             a.imagCost*(retained 1 as*sumI as) :=
-          add_le_add (add_le_add_left (mul_le_mul_of_nonneg_left he ha.1) _)
+          add_le_add (add_le_add_right (mul_le_mul_of_nonneg_left he ha.1) _)
             (mul_le_mul_of_nonneg_left hi ai)
         _ = retained 0 as*a.realCost+(a.damp*retained 1 as)*sumE as+
             ((a.damp*retained 2 as)*pairI as+retained 1 as*(a.imagCost*sumI as)) := by ring
@@ -268,11 +268,11 @@ theorem rotated_product_error (l : List Factor) (h : ∀ a ∈ l, Valid a)
       Real.cos phase*(fold l).gauss| ≤ _
   calc
     _ = |Real.cos phase*((fold l).re-(fold l).gauss)+
-          -(Real.sin phase*(fold l).im)| := by congr 1 <;> ring
+          -(Real.sin phase*(fold l).im)| := by congr 1; ring
     _ ≤ |Real.cos phase*((fold l).re-(fold l).gauss)|+
           |-(Real.sin phase*(fold l).im)| := abs_add_le _ _
-    _ = |Real.cos phase|*|(fold l).re-(fold l).gauss|+
-          |Real.sin phase|*|(fold l).im| := by simp only [abs_neg, abs_mul]
+    _ = |Real.cos phase| * |(fold l).re-(fold l).gauss| +
+          |Real.sin phase| * |(fold l).im| := by simp only [abs_neg, abs_mul]
     _ ≤ _ := add_le_add
       (by
         have hc : |Real.cos phase| ≤ 1 := abs_le.mpr

@@ -1,6 +1,8 @@
 import Swarm.Contributions.BBFM7RetainedFourier
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Mul
 
 namespace Swarm.BBFM7.RetainedFourier
 
@@ -21,7 +23,7 @@ theorem cos_fourth_upper (x : ℝ) :
     calc
       _ = (y-Real.sin y)*(y+Real.sin y) := by ring
       _ ≤ |(y-Real.sin y)*(y+Real.sin y)| := le_abs_self _
-      _ = |y-Real.sin y|*|y+Real.sin y| := abs_mul _ _
+      _ = |y-Real.sin y| * |y+Real.sin y| := abs_mul _ _
       _ ≤ (|y|^3/6)*(2*|y|) :=
         mul_le_mul h1 h2 (abs_nonneg _) (by positivity)
       _ = (|y|^2)^2/3 := by ring
@@ -36,16 +38,32 @@ theorem cos_fourth_upper (x : ℝ) :
 /-- The Gaussian Taylor remainder on the full nonnegative half-line. -/
 theorem exp_neg_quadratic (t : ℝ) (ht : 0 ≤ t) :
     Real.exp (-t) ≤ 1-t+t^2/2 := by
-  let f : ℝ → ℝ := fun y => 1-y+y^2/2-Real.exp(-y)
-  have hd (y : ℝ) : HasDerivAt f (-1+y+Real.exp(-y)) y := by
-    have h1 := (hasDerivAt_const y (1 : ℝ)).sub (hasDerivAt_id y)
-    have h2 := ((hasDerivAt_id y).pow 2).div_const 2
-    have h3 := (hasDerivAt_id y).neg.exp
-    convert (h1.add h2).sub h3 using 1 <;> simp [f] <;> ring
+  let f : ℝ → ℝ := fun y => 1-y+y^2/2-Real.exp (-y)
+  have hdiff : Differentiable ℝ f := by
+    dsimp [f]
+    fun_prop
+  have hder (y : ℝ) : deriv f y = -1+y+Real.exp (-y) := by
+    dsimp [f]
+    let F : ℝ → ℝ := ((fun y : ℝ => (1:ℝ)) - id + ((id : ℝ → ℝ)^2) *
+      (fun y => (1/2:ℝ)) - fun y => Real.exp (-y))
+    have hF : (fun y : ℝ => 1-y+y^2/2-Real.exp (-y)) = F := by
+      ext z
+      simp [F]
+      ring
+    rw [hF]
+    dsimp [F]
+    rw [deriv_sub (by fun_prop) (by fun_prop),
+      deriv_add (by fun_prop) (by fun_prop),
+      deriv_sub (by fun_prop) (by fun_prop),
+      deriv_mul (by fun_prop) (by fun_prop),
+      deriv_pow (by fun_prop) 2]
+    rw [deriv_exp (by fun_prop), deriv_neg]
+    simp
+    ring
   have hm : Monotone f :=
-    monotone_of_deriv_nonneg (fun y => (hd y).differentiableAt)
+    monotone_of_deriv_nonneg hdiff
       (fun y => by
-        rw [(hd y).deriv]
+        rw [hder y]
         linarith [Real.add_one_le_exp (-y)])
   have hh := hm ht
   dsimp [f] at hh
@@ -212,24 +230,24 @@ theorem common_damping_centered_error (l : List Factor) (h : ∀ a ∈ l, Valid 
   let G := (l.map Factor.gauss).prod
   change |R-G| ≤ _
   calc
-    _ = |(R-Real.cos phase*G)+(Real.cos phase-1)*G| := by congr 1 <;> ring
+    _ = |(R-Real.cos phase*G)+(Real.cos phase-1)*G| := by congr 1; ring
     _ ≤ |R-Real.cos phase*G|+|(Real.cos phase-1)*G| := abs_add_le _ _
     _ ≤ (retained 1 l*sumE l+retained 2 l*pairI l+
-      |Real.sin phase|*(retained 1 l*sumI l))+(phase^2/2)*D := by
+      |Real.sin phase| * (retained 1 l*sumI l))+(phase^2/2)*D := by
       apply add_le_add (rotated_product_error l h phase)
       rw [abs_mul]
       exact mul_le_mul hc g (abs_nonneg _) (by positivity)
-    _ ≤ (D*sumE l+D*pairI l+|phase|*(D*sumI l))+(phase^2/2)*D := by
-      apply add_le_add_right
+    _ ≤ (D*sumE l+D*pairI l+|phase| * (D*sumI l))+(phase^2/2)*D := by
+      apply add_le_add_left
       apply add_le_add
       · exact add_le_add (mul_le_mul_of_nonneg_right d1 se)
           (mul_le_mul_of_nonneg_right hD sp)
       · exact mul_le_mul (Real.abs_sin_le_abs (x := phase))
           (mul_le_mul_of_nonneg_right d1 si)
           (mul_nonneg (retained_nonneg l h 1) si) (abs_nonneg _)
-    _ ≤ (D*sumE l+D*((sumI l)^2/2)+|phase|*(D*sumI l))+(phase^2/2)*D :=
-      add_le_add_right (add_le_add_right
-        (add_le_add_left (mul_le_mul_of_nonneg_left (pairI_le_square l) hd) _) _) _
+    _ ≤ (D*sumE l+D*((sumI l)^2/2)+|phase| * (D*sumI l))+(phase^2/2)*D :=
+      add_le_add_left (add_le_add_left
+        (add_le_add_right (mul_le_mul_of_nonneg_left (pairI_le_square l) hd) _) _) _
     _ = _ := by
       have hh := sq_abs phase
       linear_combination -(D/2)*hh
