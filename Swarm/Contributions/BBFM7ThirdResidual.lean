@@ -138,7 +138,8 @@ theorem secondResidual_recurrence (m : ℕ) (hm : 1 ≤ m) :
         (1+X)^(2*m+1)*(numB (m+1)).comp (X^2) +
         C ((-1 : ℤ)^center (2*m)*amplitude (2*m))*X^center (2*m)*
           ((1+X)*secondCorrection m) := by
-    rw [pow_succ]
+    have hpow : (1+X : ℤ[X])^(2*m+1) = (1+X)^(2*m)*(1+X) := pow_succ _ _
+    rw [hpow]
     ring
   rw [h, secondResidual_identity _ hc, secondCorrection_identity]
   exact residual_recurrence m
@@ -165,7 +166,7 @@ theorem secondAmplitude_even (m : ℕ) (hm : 1 ≤ m) :
 
 lemma correction_center_even_sign (m : ℕ) : (-1 : ℤ)^(jumpLength m-2) = 1 := by
   have hq := jumpLength_two_le m
-  have h := (jumpLength_even m).neg_one_pow (α := ℤ)
+  have h : (-1 : ℤ)^jumpLength m = 1 := (jumpLength_even m).neg_one_pow
   rw [show jumpLength m=jumpLength m-2+2 by omega, pow_add] at h
   norm_num at h
   exact h
@@ -216,7 +217,9 @@ theorem thirdResidual_recurrence (m : ℕ) (hm : 1 ≤ m) :
         (1+X)^(2*m)*(numB (m+1)).comp (X^2) +
         C b*X^(center (2*m)-1)*((1+X)*correction m) +
         C a*X^center (2*m)*((1+X)*thirdCorrection m) := by
-    rw [show 2*m=2*m-1+1 by omega, pow_succ]
+    have hpow : (1+X : ℤ[X])^(2*m) = (1+X)^(2*m-1)*(1+X) := by
+      conv_lhs => rw [show 2*m=2*m-1+1 by omega, pow_succ]
+    rw [hpow]
     ring
   rw [he, thirdResidual_identity (2*m), correction_identity]
   have ht : (1+X)*thirdCorrection m =
