@@ -11,7 +11,7 @@ set_option maxHeartbeats 0
 lemma odd_reflect_root (P : ℤ[X]) (c : ℕ) (hc : 0 < c)
     (hd : P.natDegree ≤ 2*c-1) (hr : P.reflect (2*c-1) = P) :
     P.eval (-1) = 0 := by
-  letI : Invertible (-1 : ℤ) := ⟨-1, by norm_num, by norm_num⟩
+  let : Invertible (-1 : ℤ) := ⟨-1, by norm_num, by norm_num⟩
   have hi : ⅟(-1 : ℤ) = -1 := rfl
   have h := eval₂_reflect_mul_pow (RingHom.id ℤ) (-1 : ℤ) (2*c-1) P hd
   rw [hi, hr] at h
@@ -106,7 +106,7 @@ lemma correction_curvature (m : ℕ) (z : ℤ) :
 lemma correction_at_center_odd (m : ℕ) (hm : Odd m) :
     intCoeff (signedCorrection m) (center (2*m)) ≤ 0 := by
   rw [intCoeff_nat, signedCorrection, mul_assoc, coeff_C_mul, coeff_X_pow_mul',
-    if_pos (le_refl _), Nat.sub_self, correction_coeff_zero, mul_one,
+    ite_eq_left (le_refl _), Nat.sub_self, correction_coeff_zero, mul_one,
     center_sign_even_index, hm.neg_one_pow]
   have h := (amplitude_bounds (2*m)).1
   omega
@@ -184,7 +184,7 @@ theorem secondResidual_slope (m : ℕ) (hm : 49 ≤ m)
     rw [secondResidual_zero _ (by omega)]
     exact b_pos _
   have hb : 0 < intCoeff S z := by
-    rw [intCoeff, if_pos hz0]
+    rw [intCoeff, ite_eq_left hz0]
     exact shape_coeff_pos S _ hs hzero _ (by omega)
   have hn := intCoeff_nonneg S hs.nonneg (z-1)
   have hmono := intCoeff_mono S _ hs z (by omega)
@@ -214,7 +214,9 @@ lemma core_pc (m : ℕ) (hm : 49 ≤ m)
   have hq := jumpLength_pos m
   have h := uniform_preserves_powerConcave (secondResidual (2*m)) _
     (2*jumpLength m) (2*(m : ℤ)-1) (by omega) (by omega) hs hz hp
-  rw [show 2*(m : ℤ)-1+1=2*(m : ℤ) by ring, mul_comm] at h
+  rw [show 2*(m : ℤ)-1+1=2*(m : ℤ) by ring] at h
+  change PowerConcave (2*(m : ℤ)) (uniform (2*jumpLength m) * secondResidual (2*m))
+  rw [mul_comm (uniform (2*jumpLength m)) (secondResidual (2*m))]
   exact h
 
 lemma strong_core_value (m : ℕ) (hm : 49 ≤ m)
@@ -238,10 +240,11 @@ lemma strong_core_value (m : ℕ) (hm : 49 ≤ m)
     change _ ≤ intCoeff S (c-2)-intCoeff S (c-2-1) at h1
     omega
   have h3 : intCoeff S (z-i) ≤ ∑ j ∈ range (2*jumpLength m), intCoeff S (z-j) :=
-    single_le_sum (fun j _ => intCoeff_nonneg S hs.nonneg (z-j)) hi
+    Finset.single_le_sum (f := fun j : ℕ => intCoeff S (z-(j : ℤ)))
+      (fun j _ => intCoeff_nonneg S hs.nonneg (z-(j : ℤ))) hi
   rw [he] at h3
   unfold core
-  rw [mul_comm, intCoeff_mul_uniform]
+  rw [mul_comm (uniform (2*jumpLength m)) (secondResidual (2*m)), intCoeff_mul_uniform]
   exact h2.trans h3
 
 lemma lower_core_diff (m : ℕ)
@@ -268,7 +271,7 @@ lemma core_curvature_large (m : ℕ) (hm : 49 ≤ m)
   have hr := firstDifference_reflect (secondResidual (2*m)) (2*center (2*m)-2) hs (z+1)
   rw [show ((2*center (2*m)-2 : ℕ) : ℤ)-(z+1)+1=b' by dsimp [b']; omega] at hr
   unfold core
-  rw [uniform_curvature, show z-(2*jumpLength m : ℕ)+1=a by dsimp [a]; push_cast; ring]
+  rw [uniform_curvature, show z-(2*jumpLength m : ℕ)+1=a by dsimp [a]]
   omega
 
 lemma core_curvature_boundary (m : ℕ) (hm : 49 ≤ m) (hq : jumpLength m = 2)
@@ -332,18 +335,19 @@ lemma geom_pc_lower (m : ℕ) (hm : 49 ≤ m)
     rw [hzEq]
     exact core_curvature_boundary m hm (jumpLength_of_even m hEven) hs hp
   · rw [hbelow (z-1) (by omega),hbelow z (by omega)]
-    apply pc_lower_right _ _ _ _ _ (by omega)
+    refine pc_lower_right (2*(m : ℤ)) _ _ (intCoeff (geom m) (z+1))
+      (intCoeff (core m) (z+1)) (by omega) ?_ ?_ ?_ hcore
     · unfold core
-      rw [mul_comm,intCoeff_mul_uniform]
+      rw [mul_comm (uniform (2*jumpLength m)) (secondResidual (2*m)), intCoeff_mul_uniform]
       exact sum_nonneg fun j _ => intCoeff_nonneg _ hs.nonneg _
     · unfold core
-      rw [mul_comm,intCoeff_mul_uniform]
+      rw [mul_comm (uniform (2*jumpLength m)) (secondResidual (2*m)), intCoeff_mul_uniform]
       exact sum_nonneg fun j _ => intCoeff_nonneg _ hs.nonneg _
-    · have h := correction_at_center_odd m hOdd
+    · have h : intCoeff (signedCorrection m) c ≤ 0 := by
+        dsimp [c]
+        exact correction_at_center_odd m hOdd
       rw [he,intCoeff_add,show z+1=c by omega]
-      change intCoeff (signedCorrection m) c ≤ 0 at h
       omega
-    · exact hcore
 
 lemma geom_sub_smoothing (m : ℕ) :
     geom m = residual (2*m+2) - ((1+X)^(2*m+1)*(numB (m+1)).comp (X^2)) := by
