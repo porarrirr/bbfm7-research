@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Tactic
 
 /-!
 # Exact binomial curvature score
@@ -87,7 +87,7 @@ theorem score_envelope (A a u M B : ℝ)
   have hq0 : 0 ≤ q := by dsimp [q]; positivity
   have hc : q*A = (u+a)^2/2 := by
     dsimp [q]
-    field_simp [ne_of_gt hA0] <;> ring
+    field_simp [ne_of_gt hA0]
   have hpay : q*(S-A) ≤ a^2/4 := by
     by_cases hsA : S ≤ A
     · exact (mul_nonpos_of_nonneg_of_nonpos hq0 (sub_nonpos.mpr hsA)).trans
