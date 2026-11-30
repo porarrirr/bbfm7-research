@@ -17,7 +17,7 @@ lemma level_mass (m j : ℕ) (z : ℝ) (hj : j ≤ m) (hz : 0 ≤ z) :
   have hn : 1+z ≠ 0 := by positivity
   unfold lagRatio
   rw [div_pow, ← pow_mul, show 2*m = 2*j+2*(m-j) by omega, pow_add]
-  field_simp [pow_ne_zero _ hn] <;> ring
+  field_simp [pow_ne_zero _ hn]
 
 /-- The weights appearing in the analytic path-law argument are precisely
 the evaluations of the full source path expansion, divided by a single

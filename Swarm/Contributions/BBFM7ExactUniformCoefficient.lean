@@ -36,16 +36,16 @@ theorem coeff_dilated_uniform (P : ℤ[X]) (W n : ℕ) (hW : 0 < W) :
   have hsub : n - n % W = W * (n / W) := by omega
   rw [uniform, Finset.mul_sum, Polynomial.finsetSum_coeff,
     Finset.sum_eq_single (n % W)]
-  · rw [Polynomial.coeff_mul_X_pow', if_pos (Nat.mod_le n W), hsub]
+  · rw [Polynomial.coeff_mul_X_pow', ite_eq_left (Nat.mod_le n W), hsub]
     exact Polynomial.coeff_expand_mul' hW P (n/W)
   · intro j hj hne
     rw [Polynomial.coeff_mul_X_pow']
     by_cases hjn : j ≤ n
-    · rw [if_pos hjn]
+    · rw [ite_eq_left hjn]
       have hc : (P.comp (X^W)).coeff (n-j) =
           if W ∣ n-j then P.coeff ((n-j)/W) else 0 :=
         Polynomial.coeff_expand hW P (n-j)
-      rw [hc, if_neg]
+      rw [hc, ite_eq_right]
       intro hdiv
       obtain ⟨t, ht⟩ := hdiv
       have hn : n = W*t+j := by omega
@@ -53,7 +53,7 @@ theorem coeff_dilated_uniform (P : ℤ[X]) (W n : ℕ) (hW : 0 < W) :
       apply hne
       rw [hn, Nat.add_mod]
       simp [Nat.mod_eq_of_lt hjW]
-    · rw [if_neg hjn]
+    · rw [ite_eq_right hjn]
   · intro h
     exact (h (Finset.mem_range.mpr (Nat.mod_lt n hW))).elim
 

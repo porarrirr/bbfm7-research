@@ -196,7 +196,7 @@ theorem lagWeight_shift (d m a h : ℕ) (z : ℝ) (hz : 0 ≤ z)
     _ = r^h * ∑ j ∈ range (a+1), f (h+j) := by rw [Finset.mul_sum]
     _ ≤ _ := by
       apply mul_le_mul_of_nonneg_left _ (pow_nonneg hr _)
-      rw [show a+h+1=h+(a+1) by omega, Finset.sum_range_add]
+      conv_rhs => rw [show a+h+1=h+(a+1) by omega, Finset.sum_range_add]
       exact le_add_of_nonneg_left (Finset.sum_nonneg (fun j _ => hf j))
 
 /-- The conditional excess tail for any finite suffix, in normalized form.
