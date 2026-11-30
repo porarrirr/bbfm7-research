@@ -195,3 +195,22 @@ if __name__ == "__main__":
 ```
 
 </details>
+
+## Convolution closure reduction
+
+`Swarm/Contributions/BBFM7PositiveCoreConvolution.lean` now proves
+unconditionally that ordinary log-concavity of `core m` is preserved under
+multiplication by `(1+X)^2`.  This uses the contiguous positive support of the
+core and the TP2 uniform-convolution closure twice.  Consequently the full
+conjecture is reduced by
+
+```lean
+Swarm.BBFM7.PositiveCoreConvolution.correctedBinaryLogConcavity_of_coreLC_and_oddBudget
+```
+
+to exactly two independent remaining families:
+
+1. ordinary log-concavity of the positive core itself, `core m`; and
+2. the exact odd-position zero-block budget.
+
+No relative-margin hypothesis or even-position core LC hypothesis remains.
