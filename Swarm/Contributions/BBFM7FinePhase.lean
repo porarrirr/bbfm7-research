@@ -54,7 +54,8 @@ theorem phase_hasDerivAt {z x : ℝ} (hz : 0 ≤ z) (hc : 0 ≤ Real.cos x) :
   unfold phase
   convert hh using 1
   rw [hnum, ← hden]
-  field_simp [hD.ne', show (1+z*Real.cos x)^2+(z*Real.sin x)^2 ≠ 0 by
+  field_simp [hD.ne', show 1+(z*Real.sin x/(1+z*Real.cos x))^2 ≠ 0 by positivity,
+    show (1+z*Real.cos x)^2+(z*Real.sin x)^2 ≠ 0 by
     rw [hden]; exact hA.ne']
   <;> ring
 
@@ -317,7 +318,7 @@ theorem increment_fine {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1/4)
         nlinarith [mul_le_mul_of_nonneg_right hgap hs]
       _ ≤ 4*t*x := by
         nlinarith [mul_le_mul_of_nonneg_left (Real.sin_le hx) ht.le]
-  have harg0 : 0 ≤ 2*z*(1-z^2)*Real.sin x/D := by positivity
+  have harg0 : 0 ≤ 2*z*(1-z^2)*Real.sin x/D := div_nonneg hN (by linarith)
   have harg : 2*z*(1-z^2)*Real.sin x/D ≤ 2*t*x := by
     apply (div_le_iff₀ (show 0 < D by linarith)).2
     exact hNhi.trans (by nlinarith [mul_nonneg (show 0 ≤ 2*t*x by positivity)
