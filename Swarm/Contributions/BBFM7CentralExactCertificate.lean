@@ -202,29 +202,6 @@ theorem tilt_check_sound (c : ℕ → ℕ) (D n q : ℕ) (S B R2 xi : ℤ)
   exact check_sound D _ S B R2 xi (tiltWeight_nonneg c D n q)
     (tiltWeight_zero c D n q) h j
 
-/-- Normalization of one-sided approximate weights loses at most the relative
-total mass loss per coordinate, not twice that loss. This also covers the
-original mantissa checker if its integer alignment bounds are established. -/
-theorem normalization_coordinate (A B w v p q eps : ℝ)
-    (hA : 0 < A) (hAB : B ≤ A)
-    (hloss : A-B ≤ eps*A) (hwv : 0 ≤ w-v) (hcoord : w-v ≤ A-B)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    (hp : A*p = w) (hq : B*q = v) :
-    -eps ≤ p-q ∧ p-q ≤ eps := by
-  have hprod0 := mul_nonneg (sub_nonneg.mpr hAB) hq0
-  have hprod1 := mul_le_mul_of_nonneg_left hq1 (sub_nonneg.mpr hAB)
-  have hid : A*(p-q) = w-v-(A-B)*q := by
-    calc
-      _ = A*p-B*q-(A-B)*q := by ring
-      _ = _ := by rw [hp, hq]
-  constructor
-  · by_contra! h
-    have hm := mul_lt_mul_of_pos_left h hA
-    nlinarith only [hm, hid, hloss, hwv, hprod1]
-  · by_contra! h
-    have hm := mul_lt_mul_of_pos_left h hA
-    nlinarith only [hm, hid, hloss, hcoord, hprod0]
-
 /-- The integer weights have exactly the same normalized law as the
 ordinary rational tilt; the common denominator is not approximated. -/
 theorem mass_tiltWeight (c : ℕ → ℕ) (D n q : ℕ) (hq : 0 < q) :
@@ -295,6 +272,5 @@ theorem central_bad_budget :
 #print axioms check_sound
 #print axioms tiltWeight_at
 #print axioms tilt_check_sound
-#print axioms normalization_coordinate
 
 end Swarm.BBFM7.CentralExactCertificate
