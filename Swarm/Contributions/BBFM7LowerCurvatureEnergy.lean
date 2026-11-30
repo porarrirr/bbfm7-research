@@ -9,7 +9,7 @@ open Finset
 
 namespace Swarm.BBFM7.LowerCurvatureEnergy
 
-def leftWeight (N t : ℝ) : ℝ := t*(t-1)
+def leftWeight (_N t : ℝ) : ℝ := t*(t-1)
 def rightWeight (N t : ℝ) : ℝ := (N-t)*(N-t-1)
 
 theorem two_bit_minor_identity (N x y : ℝ) :
@@ -45,7 +45,7 @@ retained binomial coefficients each pay for one third of the range. -/
 theorem near_left_pair (N x y Kx Ky Jx Jy Mx My : ℝ)
     (hN : 12≤N) (hx : x≤N) (hy : 0≤y) (hxy : y≤x)
     (hthird : N≤3*y)
-    (hKx : 0≤Kx) (hKy : 0≤Ky) (hMx : 0≤Mx) (hMy : 0≤My)
+    (hKx : 0≤Kx) (_hKy : 0≤Ky) (hMx : 0≤Mx) (hMy : 0≤My)
     (h1 : N*(N-1)*Kx=leftWeight N x*Mx)
     (h2 : N*(N-1)*Ky=leftWeight N y*My)
     (h3 : N*(N-1)*Jx=rightWeight N x*Mx)
