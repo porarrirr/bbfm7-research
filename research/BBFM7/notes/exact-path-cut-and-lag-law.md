@@ -200,3 +200,35 @@ executed. The Lean files are candidates until CI confirms them.
 Only new contribution and research note files were added; no
 protected source, existing module, verification code or endpoint
 changed. Keep #174 and #1 open.
+
+
+## Concurrent work and the coefficient transport step
+
+PR #176 appeared during this work and independently handles the complete
+leaf-1 path expansion, core, real tilted tails, and goes further into the
+conditional moments and multiscale comparison. Prefer its audited results
+for overlapping obligations; this branch is not a claim of additional
+coverage from repeating them. The arbitrary-depth cut with a nonconstant
+literal prefix leaf and explicit reference-mass factorization provide
+direct interfaces to #162's coarse/fine conditional construction.
+
+The additional file `BBFM7ExactUniformCoefficient.lean` implements the
+residue-selection step of #162. For every positive width W, integer
+polynomial P and nonnegative n, the coefficient of
+P(X^W) U_W(X) at n is exactly P[floor(n/W)], where U_W has coefficients
+one at 0,...,W-1. In the convolution sum only j=n mod W can contribute:
+if j<=n and W divides n-j, the unique representative in [0,W) is
+j=n mod W. This proves the exact coefficient equality even outside
+the support. Applying it to (1-X)^2 P and the three-mask polynomial
+identity gives the exact shifted second-difference formula, with
+zero extension when n<r. This is the coefficient-level identity used
+in the central argument, not a new analytic route.
+
+An independent integer-arithmetic diagnostic enumerated W=1,...,16,
+all length-four coefficient vectors in {0,1,2}^4, n=0,...,6W+3,
+and shifts r in {0,1,W,2W}: 427680 exact equality checks passed.
+The diagnostic tests the quotient formula, second difference, and
+shifted zero extension. It is not a substitute for the Lean check.
+
+No end-to-end moment bound, rational central envelope, outer Fourier
+interval certificate, finite scan proof, or terminal theorem is claimed.
