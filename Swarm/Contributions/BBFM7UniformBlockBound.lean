@@ -90,9 +90,9 @@ theorem sourceBlock_bound (m j k : ℕ) (hj : j ≤ m) :
   intro i hi
   rw [comp_square_coeff, coeff_one_add_X_pow]
   by_cases hd : 2 ∣ i
-  · rw [if_pos hd, if_pos hd]
+  · simp only [if_pos hd]
     exact mul_le_mul_of_nonneg_right (halfBlock_bound m j hj (i/2)) (by positivity)
-  · rw [if_neg hd, if_neg hd, zero_mul]
+  · simp [hd]
 
 /-- The binomial leading contribution of a source block is a lower bound. -/
 theorem sourceBlock_lower (m j k : ℕ) (hj : j ≤ m) :
