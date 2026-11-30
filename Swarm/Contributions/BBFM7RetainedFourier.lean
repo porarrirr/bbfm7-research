@@ -10,6 +10,8 @@ integration bounds.
 
 namespace Swarm.BBFM7.RetainedFourier
 
+noncomputable section
+
 structure Factor where
   re : ℝ
   im : ℝ
@@ -240,14 +242,13 @@ theorem cost_bounds (l : List Factor) (h : ∀ a ∈ l, Valid a) :
               (mul_le_mul_of_nonneg_right d3 (mul_nonneg ai si)))
         _ = _ := by ring
 
-theorem pairI_le_square (l : List Factor) (h : ∀ a ∈ l, Valid a) :
+theorem pairI_le_square (l : List Factor) :
     pairI l ≤ (sumI l)^2/2 := by
   induction l with
   | nil => norm_num [pairI, sumI]
   | cons a as ih =>
-    have ht : ∀ b ∈ as, Valid b := fun b hb => h b (by simp [hb])
     change a.imagCost*sumI as+pairI as ≤ (a.imagCost+sumI as)^2/2
-    nlinarith only [ih ht, sq_nonneg a.imagCost]
+    nlinarith only [ih, sq_nonneg a.imagCost]
 
 /-- Actual finite complex product, compared with the product of real
 Gaussian factors after rotation by any phase. The retained damping
@@ -287,5 +288,7 @@ theorem rotated_product_error (l : List Factor) (h : ∀ a ∈ l, Valid a)
 #print axioms complex_fold
 #print axioms cost_bounds
 #print axioms rotated_product_error
+
+end
 
 end Swarm.BBFM7.RetainedFourier
