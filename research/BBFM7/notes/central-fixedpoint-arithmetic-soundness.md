@@ -81,3 +81,80 @@ from the actual coarse polynomial, prove the local operation
 contracts and machine-width facts or implement the checker with
 unbounded naturals, and prove every accepted envelope/overlap
 certificate. No terminal theorem. Keep #177 and #1 open.
+
+## Exact independent diagnostic reproducer
+
+```python
+from random import Random
+from math import comb
+rng=Random(162)
+SCALE=1<<60
+DEL=1<<61
+
+def normal(n,e):
+    if not n: return 0,0
+    k=n.bit_length()-62
+    return (n>>k if k>=0 else n<<(-k)),e+k
+
+def mul(a,b):
+    return normal(a[0]*b[0],a[1]+b[1])
+
+def jump(c,m):
+    L=2*(m&-m); d=[0]*(len(c)+2*(L-1))
+    for k in range(len(d)):
+        d[k]=(d[k-2] if k>=2 else 0)+(c[k] if k<len(c) else 0)-(c[k-2*L] if 0<=k-2*L<len(c) else 0)
+    return d
+
+def rows(n):
+    p=[[1]]
+    for m in range(1,n+1):
+        a=jump(p[-1],m)
+        b=[comb(2*m,k) for k in range(2*m+1)]
+        for j,x in enumerate(p[m//2]):
+            for k,y in enumerate(b): a[2*j+k]+=x*y
+        p.append(a)
+    return p
+
+count=arrays=triples=0
+def verify(c,num):
+    global count,arrays,triples
+    D=len(c)-1; shift=12*D+128
+    p=[(DEL,-61)]
+    for i in range(D): p.append(normal(p[-1][0]*num,p[-1][1]-12))
+    vals=[mul(normal(x,0),y) for x,y in zip(c,p)]
+    E=max(e for a,e in vals if a)
+    a=[(x>>(E-e)) if x and E-e<64 else 0 for x,e in vals]
+    assert max(a)>=DEL
+    U=1<<(E+shift); w=[]; pv=1
+    for j,x in enumerate(c):
+        w.append((x*pv)<<(12*(D-j)+128)); pv*=num
+    v=[x<<(e+shift) if x else 0 for x,e in vals]
+    A=[x*U for x in a]; S=sum(w); T=sum(A)
+    assert 0<T<=S
+    assert DEL*(S-T)<=(2*D+3)*S
+    tn=sum(a); prob=[(x*SCALE)//tn for x in a]
+    for j in range(D+1):
+        assert 0<=w[j]-v[j] and DEL*(w[j]-v[j])<=(j+2)*w[j]
+        assert 0<=v[j]-A[j]<U
+        assert abs(A[j]*S-w[j]*T)<=(S-T)*T
+        assert abs(prob[j]*S-w[j]*SCALE)<=(4*D+16)*S
+        count+=1
+    ww=[0]+w+[0]; pp=[0]+prob+[0]
+    for j in range(D+1):
+        approx=2*pp[j+1]-pp[j]-pp[j+2]-4*(4*D+16)
+        assert approx*S<=SCALE*(2*ww[j+1]-ww[j]-ww[j+2])
+        triples+=1
+    arrays+=1
+
+P=rows(36)
+for m in range(1,37):
+    for a in range(max(0,m-4),m+1):
+        c=P[a]
+        for j in range(a+1,m+1): c=jump(c,j)
+        for n in (1536,2049,3686,3687,4096): verify(c,n)
+for D in (0,1,7,63,127,511,2047,9198):
+    for n in (1536,2049,3687,4096):
+        c=[rng.getrandbits(rng.randrange(1,1025)) if rng.randrange(7) else 0 for j in range(D+1)]
+        c[0]=max(1,c[0]); verify(c,n)
+print('PASS arrays',arrays,'coordinates',count,'signed differences',triples)
+```
