@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
 
 /-! A local contraction for the leading prefix odds. Unlike a bound on
 the product of adjacent differences alone, this controls a SINGLE
@@ -14,7 +15,7 @@ to pay for its leading prefix. Variables are normalized by their central
 coefficients. -/
 theorem mixture_margin (l r s t w : ℝ)
     (hw : 0 ≤ w) (hw1 : w ≤ 1)
-    (hA : l*r ≤ 1) (hB : s*t ≤ 1)
+    (hA : l*r ≤ 1) (_hB : s*t ≤ 1)
     (hmix : 2*(l-s)*(t-r) ≤ 1-s*t) :
     (1-w)*(1-w/2)*(1-s*t) ≤
       1-(w*l+(1-w)*s)*(w*r+(1-w)*t) := by
@@ -124,11 +125,11 @@ theorem leading_prefix_contract (l r s t w g : ℝ)
 /-- In the even-even source case the second-to-last lower block
 is at least 99/200 times the last one. Combining their distinct
 two- and four-mask masses gives the improved 4/5 coefficient. -/
-theorem paired_mass_upgrade (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y)
+theorem paired_mass_upgrade (x y : ℝ) (_hx : 0 ≤ x) (hy : 0 ≤ y)
     (h : (99/200 : ℝ)*x ≤ y) :
     (4/5 : ℝ)*(x+y) ≤ (29601/40000 : ℝ)*x
       +(1474159401/1600000000 : ℝ)*y := by
-  nlinarith only [hx,hy,h]
+  nlinarith only [_hx,hy,h]
 
 theorem improved_mass_recurrence (s u : ℝ) (h : s ≤ 1+(5/4 : ℝ)*u) :
     s+4 ≤ (5/4 : ℝ)*(u+4) := by linarith
