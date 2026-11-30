@@ -34,10 +34,8 @@ private theorem atan_remainder_deriv (n : ℕ) (x : ℝ) :
     refine HasDerivAt.fun_sum fun i _ => ?_
     have hi : (2*(i:ℝ)+1) ≠ 0 := by positivity
     convert (((hasDerivAt_pow (2*i+1) x).const_mul ((-1:ℝ)^i)).div_const (2*(i:ℝ)+1)) using 1
-    · ext y
-      rfl
-    · simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-      field_simp [hi] <;> ring
+    <;> simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+    <;> field_simp [hi] <;> ring
   apply ((Real.hasDerivAt_arctan x).sub hsum).congr_deriv
   have hden : 0 < 1+x^2 := by positivity
   have hg := signed_geometric n x
@@ -68,6 +66,7 @@ theorem atanSmall_sound (n : ℕ) (q : ℚ) :
   have h0 : F 0 = 0 := by
     unfold F
     simp
+  unfold atanSmall
   apply around_sound
   unfold atanPoly
   push_cast
@@ -118,7 +117,9 @@ theorem halfPi_sound (n : ℕ) : Contains (halfPi n) (Real.pi/2) := by
   have he : Real.arctan (1/2)+Real.arctan (1/3) = Real.pi/4 := by
     simpa only [one_div] using Real.arctan_inv_2_add_arctan_inv_3
   rw [he] at h
-  convert h using 1 <;> try ring
+  have he' : (2:ℝ)*(Real.pi/4)=Real.pi/2 := by ring
+  rw [he'] at h
+  exact h
 
 def atanPositive (n : ℕ) (q : ℚ) : Box :=
   if q ≤ 1 then atanUnit n q else sub (halfPi n) (atanUnit n (1/q))
