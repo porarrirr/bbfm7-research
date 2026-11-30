@@ -76,8 +76,8 @@ theorem listPoly_pc (p : ℤ) (xs : List ℕ)
       have hright := listPoly_intCoeff_tail xs (z+1) (by omega)
       rw [show (z : ℤ)+1=((z+1 : ℕ) : ℤ) by omega, hmid, hright]
       simp [PowerConcaveAt]
-  · have hleft : intCoeff (listPoly xs) (z-1) = 0 := if_neg (by omega)
-    have hmid : intCoeff (listPoly xs) z = 0 := if_neg hz
+  · have hleft : intCoeff (listPoly xs) (z-1) = 0 := ite_eq_right (by omega)
+    have hmid : intCoeff (listPoly xs) z = 0 := ite_eq_right hz
     rw [hleft,hmid]
     simp [PowerConcaveAt]
 
