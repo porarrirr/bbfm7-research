@@ -74,3 +74,40 @@ Swarm.BBFM7.SlopeTransport.firstDifference_numB_even
 
 All three depend only on `[propext, Classical.choice, Quot.sound]` in the
 local build.
+
+## Curvature transport
+
+The linear second-difference operator has an even cleaner exact transport law.
+Write
+
+```text
+D(P)=(1-X)^2P.
+```
+
+Since `(1-X)^2(1+X)^r=(1+X)^(r-2)(1-X^2)^2`, binomial refinement satisfies
+
+```text
+D((1+X)^r P(X^2))=(1+X)^(r-2)(D P)(X^2)      (r≥2).
+```
+
+Consequently the even recurrence gives the kernel-checked identity
+
+```text
+D(numB(2m)) =
+    jump(m-1) D(numB(2m-2))
+  + (1+X)^(2m-2) (D(numB m))(X^2).
+```
+
+The coefficient of `D(P)` at `z+2` is the negative discrete curvature
+`P(z+2)-2P(z+1)+P(z)`. Thus this is an exact signed heat/transport recurrence
+for the curvature obstruction itself, not merely for the first-difference
+slope. It is important because curvature is linear: no mixed quadratic cross
+term occurs at the level of the operator recurrence. The remaining problem is
+therefore sharply focused on proving enough signed positivity/negativity of the
+dyadic-binomial curvature heat in the central band. Outside that band the
+uniform-window and edge machinery already gives several local controls.
+
+Formalized in `Swarm.Contributions.BBFM7CurvatureTransport`:
+
+- `secondDifferencePolynomial_binomial_refinement`
+- `secondDifferencePolynomial_numB_even`
