@@ -145,3 +145,31 @@ This is now stated as an explicit alternative conditional reduction in `BBFM7Loc
 ## Verification and next
 
 No local Lean, lake, elan or gh; GitHub DNS unavailable. The branch was advanced to main a40611a3968f053a93bd51d6e6c03085c4e9489f after maintenance PR #39. The full prescribed local check could not be run. Static forbidden-token checks passed; the code still requires Research CI and kernel replay. Exact remaining work: obtain stronger local smoothing curvature or direct full-defect estimates at the exceptional dyadic transition, and establish second-residual PC by a genuine induction. Do not merge without passing verification and review.
+
+
+## Obstruction to generic local smoothing closure
+
+The body estimate cannot be proved from symmetric unimodality, the correct support degree, and even the stronger input PC(n/2-1) and source first-ratio bound alone. Take m=49, n=100, d=226 (twice the center at the half index 50). Define a finite reflected profile P by a_j=choose(49+min(j,226-j),49) for 0<=j<=226, zero otherwise. Its coefficients are positive on support, symmetric and unimodal, with a_0=1, a_1=50. PC(49) holds on the increasing side by the negative-binomial equality, at zero by the first-ratio equality, at the center by ordinary concavity, and on the other side by reflection. Nonetheless Q=(1+x)^99 P(x^2) has at k=100 the exact triple
+
+    180674449088737196213526272751759206571757086133447
+    289862598094430841685300842995442370083299782618569
+    463008337823983890576211987442818963321013733589931
+
+and D_50 is
+
+    -577992118624884629959547804185569267075859068765288128903677401564319693909141353561459639976795964
+
+This is an obstruction to a generic proof of BodySmoothingPC, not a counterexample for the actual numB. The candidate Lean certificate is Swarm.BBFM7.BodyObstruction.body_counterexample in commit a497593735a3aa4a40d11c9dbf9ef87727d3a4c7, pending kernel verification. It uses finite list certificates, the existing packed-polynomial bridge for the mask, and exact finite convolution. A direct independent computation is:
+
+```python
+from math import comb
+p = [comb(49 + min(j, 226-j),49) for j in range(227)]
+def D(t,a,b,c): return t*(b*b-a*c)-(b-a)*(c-b)
+assert all(D(49,a,b,c)>=0 for a,b,c in zip([0]+p,p,p[1:]+[0]))
+def q(k):
+    return sum(comb(99,k-2*j)*p[j] for j in range(227)
+               if 0<=k-2*j<=99)
+assert D(50,q(99),q(100),q(101)) < 0
+```
+
+Thus an eventual proof must exploit additional source-specific restrictions (for example a quantitative comparison with a lower-dimensional coefficient profile away from the edge), or bypass the local-PC premise by the exact full-defect estimate. No generic closure from the existing shape and PC hypotheses suffices.
