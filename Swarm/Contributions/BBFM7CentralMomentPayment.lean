@@ -10,7 +10,7 @@ is used. The literal path, mask and certificate identification is separate.
 open scoped BigOperators
 namespace Swarm.BBFM7.CentralMomentPayment
 
-def wavg {I : Type*} (s : Finset I) (w f : I → ℝ) : ℝ :=
+noncomputable def wavg {I : Type*} (s : Finset I) (w f : I → ℝ) : ℝ :=
   ∑ i ∈ s, w i * f i
 
 lemma avg_congr {I : Type*} (s : Finset I) (w f g : I → ℝ)
@@ -326,7 +326,7 @@ theorem central_turan (a b c W m : ℝ)
   have hb : 0 < b := by dsimp [d] at hd; linarith
   have hAM : 2*b*d ≤ 4*(b^2-a*c) := by
     dsimp [d]
-    nlinarith only [sq_nonneg (a-c), mul_nonneg (show 0 ≤ 2*b-a-c by linarith [hd])
+    nlinarith only [sq_nonneg (a-c), mul_nonneg (show 0 ≤ 2*b-a-c from hd.le)
       (add_nonneg ha hc)]
   have hm0 : 0 < m := by linarith
   have hmsq : (256*W)^2 ≤ m^2 := by
@@ -348,5 +348,98 @@ theorem central_turan (a b c W m : ℝ)
   have h1 := mul_lt_mul_of_pos_right hrel (show 0 < 2*b by linarith)
   have h2 := mul_le_mul_of_nonneg_left hAM hN.le
   exact ⟨hb, by change b^2 < N*(b^2-a*c); nlinarith only [h1, h2]⟩
+
+
+/-- Exact finite dyadic square sum, in reverse scale order. -/
+theorem dyadic_square_sum (n : ℕ) :
+    (∑ i ∈ Finset.range n, (1/4:ℝ)^(i+1)) ≤ 1/3 := by
+  have he : (∑ i ∈ Finset.range n, (1/4:ℝ)^(i+1)) =
+      (1-(1/4:ℝ)^n)/3 := by
+    induction n with
+    | zero => norm_num
+    | succ n ih =>
+        rw [Finset.sum_range_succ, ih, pow_succ]
+        ring
+  rw [he]
+  linarith only [pow_nonneg (show 0 ≤ (1/4:ℝ) by norm_num) n]
+
+/-- The retained variance budget is a finite average of literal lag
+marginals, not a bound on the variance of a hypothetical independent path. -/
+theorem fine_variance {I J : Type*} (s : Finset I) (t : Finset J)
+    (w : I → ℝ) (a : J → ℝ) (lag : I → J → ℝ)
+    (V : I → ℝ) (Vref : ℝ)
+    (hw : ∀ i ∈ s, 0 ≤ w i) (ha : ∀ j ∈ t, 0 ≤ a j)
+    (hm : (∑ i ∈ s, w i) ≤ 1) (href : 0 ≤ Vref)
+    (ha3 : (∑ j ∈ t, a j) ≤ 1/3)
+    (hl : ∀ j ∈ t, wavg s w (fun i => (lag i j)^2) ≤ 9)
+    (hV : ∀ i ∈ s, V i ≤ Vref+wavg t a (lag i)) :
+    wavg s w V ≤ Vref+1 := by
+  have hmean : ∀ j ∈ t, wavg s w (fun i => lag i j) ≤ 3 := by
+    intro j hj
+    have hh := square_avg_le s w (fun i => lag i j) 1 hw (by norm_num) hm
+    by_contra! hbad
+    have hp := mul_pos (sub_pos.mpr hbad)
+      (show 0 < wavg s w (fun i => lag i j)+3 by linarith)
+    nlinarith only [hp, hh, hl j hj]
+  have hp := avg_mono s w V (fun i => Vref+wavg t a (lag i)) hw hV
+  rw [avg_add, avg_const, avg_swap] at hp
+  have h3 := avg_mono t a (fun j => wavg s w (fun i => lag i j)) (fun _ => 3) ha hmean
+  rw [avg_const] at h3
+  have hmass := mul_le_mul_of_nonneg_right hm href
+  linarith only [hp, h3, hmass, ha3]
+
+/-- The actual residual integer index is a bounded perturbation of the
+centered coarse coordinate. No probability bound is lost when the
+good subprobability has mass below one. -/
+theorem index_rounding_payment {I : Type*} (s : Finset I)
+    (w x e : I → ℝ) (A h shift : ℝ)
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hm : (∑ i ∈ s, w i) ≤ 1)
+    (hA : 0 < A) (hh : 1/2 ≤ h)
+    (hs : -h ≤ shift ∧ shift ≤ h)
+    (hx : wavg s w (fun i => (x i)^2) ≤ A^2)
+    (he : ∀ i ∈ s, -(1/2:ℝ) ≤ e i ∧ e i ≤ 1/2) :
+    wavg s w (fun i => (x i+shift+e i)^2) ≤ (A+h+1/2)^2 := by
+  have hs2 : shift^2 ≤ h^2 := by
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hs.2)
+      (show 0 ≤ h+shift by linarith only [hs.1])]
+  have hcs : wavg s w (fun _ => shift^2) ≤ h^2 := by
+    rw [avg_const]
+    nlinarith only [mul_le_mul_of_nonneg_right hm (sq_nonneg shift), hs2]
+  have hxs := square_add_le s w x (fun _ => shift) A h hw hA
+    (by linarith only [hh]) hx hcs
+  have he2 := avg_mono s w (fun i => (e i)^2) (fun _ => (1/2:ℝ)^2) hw (by
+    intro i hi
+    nlinarith only [mul_nonneg (sub_nonneg.mpr (he i hi).2)
+      (show 0 ≤ 1/2+e i by linarith only [(he i hi).1])])
+  rw [avg_const] at he2
+  have he3 : wavg s w (fun i => (e i)^2) ≤ (1/2:ℝ)^2 := by
+    linarith only [he2, hm]
+  exact square_add_le s w (fun i => x i+shift) e (A+h) (1/2) hw
+    (by linarith only [hA, hh]) (by norm_num) hxs he3
+
+/-- Complete final finite-weight step. The good-index moment has already
+been paid, and the bad curvature is charged by the actual mask width. -/
+theorem central_weighted_curvature {I : Type*} (s : Finset I)
+    (w x curv : I → ℝ) (B R loss delta : ℝ)
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hB : 0 < B) (hR : 0 ≤ R)
+    (hmiss : R*(1-(∑ i ∈ s, w i)) < 1/2)
+    (hloss : loss < B/2)
+    (hm : wavg s w (fun i => (x i)^2) ≤ R-9)
+    (he : ∀ i ∈ s, B*(R-(x i)^2) ≤ curv i)
+    (hdelta : wavg s w curv-loss ≤ delta) :
+    8*B < delta := by
+  have hp := avg_mono s w (fun i => B*(R-(x i)^2)) curv hw he
+  have heq : wavg s w (fun i => B*(R-(x i)^2)) =
+      B*(R*(∑ i ∈ s, w i)-wavg s w (fun i => (x i)^2)) := by
+    calc
+      _ = wavg s w (fun i => B*(R+(-1)*(x i)^2)) := by
+        apply avg_congr
+        intro i _
+        ring
+      _ = _ := by rw [avg_smul, avg_add, avg_const, avg_smul]; ring
+  rw [heq] at hp
+  exact strict_curvature_budget B R (∑ i ∈ s, w i)
+    (wavg s w (fun i => (x i)^2)) loss delta hB hR hmiss hloss hm
+    (by linarith only [hp, hdelta])
 
 end Swarm.BBFM7.CentralMomentPayment
