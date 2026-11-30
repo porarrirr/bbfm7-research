@@ -233,3 +233,241 @@ print(mass,checks)
 ~~~
 
 The independent Lean file BBFM7PosteriorVariance contains candidate scalar and pairwise ingredients (covariance_budget, ratio_moment, opposite_ratio_product, pair_variance_budget). Neither (M), the finite expectation assembly, nor the full source-level (REG) theorem is formalized in that file. Local lean/lake/elan/gh unavailable; direct GitHub DNS fails. No local compile, kernel audit or CI success claimed. Board and branch operations via connector, not mandated CLI. Keep #1/#35 open. Run python3 scripts/check_research.py --base origin/main in a pinned checkout, then formalize the exact recursive mass bound and covariance assembly. For the rest of the middle one must move beyond the estimates that require small t relative to n, e.g. exploit the tilted posterior around its actual center, or prove the advance/prefix transport estimate of #115. #118 is an independent direct PC approach; no integration attempted here.
+
+
+## 7. Frontier update: all-index exact covariance budget
+
+During the present work #119 (3e02a96a441daf67d3b8dd308c65b684011a2e03)
+appeared. Its weighted binary-partition deletion and concentration argument
+gives a substantially better linear-edge constant than REG, and an
+unconditional mass bound on its own range. Consequently the linear-edge
+result above is **not** claimed as an advance over #119. The distinct
+result here is a direct, sharp covariance identity that holds in the
+entire middle, without a low-index tail estimate, together with the
+infinite closure obstruction in Section 8.
+
+Let n>=2, Q be any nonnegative polynomial, B=(1+X)^n Q(X^2), and B[k]>0.
+Assume just PC(n-1) of B at k (for the actual source this follows from the
+smaller-source induction and smoothing_doublePC). The posterior at k has
+weights p_u=Q[u] choose(n,t)/B[k], t=k-2u in [0,n]. Retain L(t), R(t), U=E L,
+V=E R, W=E LR from Section 3, and distinguish the **full** adjacent ratios
+
+    U*=B[k-1]/B[k], V*=B[k+1]/B[k].
+
+This time both U* and V* may have boundary contributions. For U* they are
+from t=n+1 in the original index (equivalently t=n+1 and k-1-2u=n);
+for V* from t=-1. Hence U*>=U>=0, V*>=V>=0 including all zero extensions.
+Define normalized PC slacks
+
+    S*=n-U*-V*-(n-2)U*V*,
+    S0=n-U-V-(n-2)UV.
+
+PC is exactly S*>=0; monotonicity in each nonnegative argument gives
+S0>=S*. Indeed, with a=U*-U and b=V*-V,
+
+    S0-S*=a+b+(n-2)(U*V*-UV)>=0.
+
+Also UV<=1: if UV>1 then U+V>=2 sqrt(UV)>2 and S0<0.
+The pointwise moment identity gives (n+2)W=n-U-V, so there is the
+following **exact, all-index** equality and bound:
+
+    (n+2)(UV-W)+S0 = 4 UV,
+    0 <= (n+2)(-Cov(L,R)) = 4 UV-S0 <= 4-S*.       (C)
+
+Nonnegativity follows directly from the opposite signs of the
+monotone functions L and R (or their exact pair product). The exact
+right side is tighter than the upper bound and includes the extra
+boundary masses. This is not a local limit theorem and does not assume
+a monotone lower-prefix posterior.
+
+The same pair product from Section 3 now has the sharp uniform
+denominator bound
+
+    (n-t+1)(t+1) = (n+2)^2/4 - (t-n/2)^2 <= (n+2)^2/4.
+
+For independent t,z drawn from the posterior, it follows that
+
+    (L(t)-L(z))(R(z)-R(t))
+       >= 16(n+1)^2(t-z)^2/(n+2)^4.
+
+Averaging gives, for every k on positive support including the middle,
+
+    Var(t) <= (n+2)^3/(16(n+1)^2) * (4 UV-S0)
+           <= (n+2)^3/(4(n+1)^2),                 (V)
+    Var(u) = Var(t)/4.
+
+Thus the variance is O(n) over the entire support, directly from
+the existing smoothing PC, with a correction for its actual slack.
+The stronger low-edge bound in Section 3 can likewise use 4/(n+2).
+
+**Sharpness and limitation.** For even n>=4 let Q[u]=1 on 0<=u<=n,
+zero outside, and choose k=n. Q is globally PC(p) for p>=1
+(the constant interior and boundary triples satisfy the defining
+quadratic). All three adjacent coefficients of B equal 2^(n-1).
+The posterior t is Bin(n,1/2) conditioned on even parity. The sums of
+t and t(t-1) over even t are obtained by differentiating
+((1+x)^n+(1-x)^n)/2 at x=1, giving E t=n/2 and Var(t)=n/4.
+U=V=1, S*=S0=0; equality holds in the upper covariance bound
+4/(n+2), and the variance bound is asymptotically sharp. Yet
+gamma=1-U*V*=0. In particular there is no bound on this covariance
+or variance by a finite multiple of gamma based only on lower PC
+and the binomial smoothing. This explains why replacing the relative
+curvature charge of #115 with an absolute concentration estimate
+cannot resolve the central part of the genuine remaining mixed
+slope problem.
+
+## 8. Infinite counterexample to closing shifted slices by PC and shape alone
+
+The sharpness example above has constant lower input. The following
+stronger obstruction exhibits failure of the **actual mixed-slope
+formula**, not merely of a particular estimate for it, for every
+even m>=50. This is a counterexample to a proposed generalization
+of #113's fixed-slice closure, **not** to RevisedConjecture7.
+The lower blocks are artificial, not binary-partition blocks. They
+nevertheless satisfy positivity, interval support, symmetry,
+unimodality, all PC(p) with p>=1, and coefficientwise ordering.
+
+Put n=2m, h=m/2, N=2m+4, s=m+3, M=4 h s. Define lower sequences
+on 0<=u<=N, extended by zero outside:
+
+    T[u]=1+min(u,N-u),    C[u]=M,
+    D_r=T for 0<=r<h,     D_h=C.
+    Q=sum_r D_r=C+hT.
+
+All D_r and Q have the stated shape and PC properties. For any
+nonnegative triple a,b,c in the interior of a concave sequence,
+2b>=a+c implies ac<=b^2 by AM-GM and hence
+(p+1)b^2>=b(a+c)+(p-1)ac for p>=1. T, C and Q are concave on their
+support, including the apex. At the endpoints their next inner
+coefficient is at most twice the endpoint, so the same inequality
+holds with the zero outside. Outside the support it is immediate.
+Also M>=max T=s, so D_0<=...<=D_h coefficientwise.
+
+Use precisely the outer kernels of #113 (the same masks and upper
+limits as for an actual source), Z=(1+X)^2 and Y=1+X^2:
+
+    G_r=sum_{ell=1}^{m-2r} Z^(m-ell)Y^ell,
+    A=sum_r G_r D_r(X^2),
+    B=Z^m Q(X^2).
+
+Because m is even, G_h=0. Thus A=K T(X^2), where K=sum_{r<h}G_r.
+K is nonnegative and symmetric of degree n, with full support
+because it contains Z^(m-1)Y. Put K_1=K(1), J=K(-1). Only one
+copy of Y^m survives at -1, so J=2^m. The summand Z^(m-1)Y gives
+K_1>=2^(2m-1)>=4s J for m>=50. Let
+
+    E=(K_1+J)/2, O=(K_1-J)/2.
+
+These are the even and odd coefficient sums of K. In particular
+E=O+J and (4s-1)J<=2O. Reflection t->n-t preserves each parity and
+gives mean t=m for both parity sums.
+
+Consider k=n+1. Every lower index u=(j-t)/2 contributing to j=k-1,k,k+1
+is in [0,m+1], where T[u]=1+u. Consequently the coefficients are
+exactly
+
+    2(A[k-1],A[k],A[k+1]) = ((s-1)E, s O, (s+1)E),
+    2(B[k-1],B[k],B[k+1])
+      = 2^(n-1) h (9s-1,9s,9s+1).
+
+The second line uses the equal binomial parity sums and their mean t=m,
+and 2M=8hs. Both sequences are positive throughout their support.
+The B triple is linear and satisfies PC(p) for all p>=1. Indeed
+the entire Q is PC(n-1), so the existing dyadic PC transfer applies.
+The A triple also satisfies PC(p) for every p>=2: writing
+r=E/O, one has r-1<=4*J/K_1<=2^(3-m)<=1/(16 s^2), with r<=2
+(the last exponential comparison holds at 50 and is preserved
+by increasing m). Its normalized PC slack is
+
+    p+1-2r-(p-1)r^2(1-1/s^2)
+      >= (p-1)/s^2 - 2(r-1) - (p-1)(r^2-1)
+      >= [(p-1)-(3p-1)/16]/s^2 > 0.
+
+This local A PC is not needed for the counterexample, but rules out
+the explanation that its witness triple is simply not PC.
+
+Now divide out the positive scalar factors, writing
+a=(s-1)E, b=sO, c=(s+1)E, e=9s. From (4s-1)J<=2O and J>=0,
+
+    b-a = O-(s-1)J >= O/2,     c-b >= O.
+
+Hence
+
+    (e-1)b-ae = e(b-a)-b >= (7/2)b,
+    ce-(e+1)b = e(c-b)-b >= 8b.
+
+The mixed-slope inequality has left side
+
+    2(ae-(e-1)b)((e+1)b-ce) >= 56 b^2,
+
+while its right side is b^2(e^2-(e-1)(e+1))=b^2. It fails strictly,
+by a factor of at least 56. Restoring the positive scalar factors
+preserves the failure.
+
+The fixed-u outer-kernel estimate of #113 (its mathematical statement
+for arbitrary nonnegative lower-block weights at each u) still
+applies to these D_r, since its only dependence on the lower blocks
+is nonnegative weights at the chosen u. In particular, combining
+fixed-slice bounds with **even all of PC, shape, full support and
+coefficientwise order for lower blocks** cannot prove the full
+shifted-slice estimate. A proof must use the actual dependence
+between the lower prefix and Q, e.g. exploit literal partition
+deletion or control the advance term in #115 by a recursive,
+relative-curvature-sensitive estimate. No original source coefficient
+is changed by this example; it is not a candidate BBFM7 refutation.
+
+## 9. Verification of the new global identity and infinite obstruction
+
+New Lean candidates in BBFM7PosteriorVariance.lean:
+exact_covariance_slack, covariance_budget_all,
+global_pair_variance_budget, mixed_slope_failure_of_linear_triple,
+triangular_plateau_failure. These formalize the scalar identity,
+pair kernel estimate and strict algebraic obstruction; the
+finite expectation and polynomial assembly remain mathematical.
+Local toolchain unavailable, so no claim of Lean verification.
+
+Additional exact arithmetic experiments: 9309 actual-source B posterior
+positions (every index on positive support for 50<=m<=64), 64 parity
+sharpness witnesses (even n=4..130), and 40 triangular-block
+obstruction witnesses (even m=50..128, four also reconstructed by
+literal polynomial convolution). These supplement the all-parameter
+arguments, not replace them.
+
+A compact independent reproducer for the infinite obstruction is:
+
+~~~python
+from math import comb
+for m in range(50,129,2):
+    n=2*m; h=m//2; N=2*m+4; s=m+3; M=4*h*s
+    K=sum(sum(2**(2*m-l) for l in range(1,m-2*r+1)) for r in range(h))
+    J=2**m; assert K>=4*s*J
+    E=(K+J)//2; O=(K-J)//2
+    a,b,c=(s-1)*E,s*O,(s+1)*E
+    d,e,f=(9*s-1),9*s,(9*s+1)
+    p=n-1
+    assert a<b<c and d<e<f
+    assert (p+1)*b*b>=b*(a+c)+(p-1)*a*c
+    assert (p+1)*e*e>=e*(d+f)+(p-1)*d*f
+    assert 2*(a*e-d*b)*(f*b-c*e)>=56*b*b*(e*e-d*f)
+    if m in (50,64,100,128):
+        coeff=[0]*(n+1)
+        for l in range(1,m+1):
+            mult=(m-l)//2+1
+            for i in range(2*(m-l)+1):
+                for j in range(l+1):
+                    coeff[i+2*j]+=mult*comb(2*(m-l),i)*comb(l,j)
+        assert sum(coeff)==K
+        T=lambda u: 1+min(u,N-u) if 0<=u<=N else 0
+        for k,ax,bx in zip(range(n,n+3),(a,b,c),(d,e,f)):
+            ap=sum(z*T((k-t)//2) for t,z in enumerate(coeff) if (k-t)%2==0)
+            bp=sum(comb(n,t)*(M+h*T((k-t)//2)) for t in range(n+1)
+                if (k-t)%2==0 and 0<=(k-t)//2<=N)
+            assert 2*ap==ax and 2*bp==2**(n-1)*h*bx
+~~~
+
+Conclusion as of the #119 update: the new all-index covariance
+identity and the infinite counterexample to generic closure are
+distinct from the existing low-edge mass/concentration results.
+Neither proves the true middle mixed-slope inequality for the
+binary-partition source. Reverse variation is also open. The
+terminal theorem remains unproved; keep the root issue open.
