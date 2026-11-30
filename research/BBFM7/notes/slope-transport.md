@@ -111,3 +111,24 @@ Formalized in `Swarm.Contributions.BBFM7CurvatureTransport`:
 
 - `secondDifferencePolynomial_binomial_refinement`
 - `secondDifferencePolynomial_numB_even`
+
+## Duplication/heat bootstrap hypothesis
+
+A useful way to view the remaining binomial refinement is as repeated heat
+smoothing of a duplication.  `(1+X)P(X^2)` duplicates each coefficient of `P`;
+one more binomial factor gives the moving-average interpolation
+
+```text
+(1+X)^2P(X^2) :
+  a_{j-1}+a_j at even positions,  2a_j at odd positions.
+```
+
+For a positive symmetric unimodal LC input this quadratic interpolation is not
+universally LC: `[1,2,4,2,1]` already fails after `(1+X)^2`, but succeeds after
+`(1+X)^4`.  Thus dilation is not a free closure operation; the precise cost is
+a quantitative power-concavity/smoothing budget.  This sharply supports the
+transport route: the exponent loss `r -> r-2` in curvature transport is the
+heat budget available to repair dyadic duplication, while the reflected slope
+kernel supplies the windowed PC control.  A terminal induction should therefore
+track a quantitative smoothing/PC budget rather than only the sign of local
+Turan defects.
