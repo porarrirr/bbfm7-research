@@ -37,8 +37,9 @@ theorem one_step_odds (l r s t g : ℝ)
   have h₃ : 2*s*(r-t)^2 ≤ (1-s*t)*(r+2*(r-t)) := by
     nlinarith only [h₁,h₂]
   have h₄ := congrArg (fun x : ℝ => x*(r+2*(r-t))) hgeq
-  apply le_of_mul_le_mul_left (a := s) _ hs
-  nlinarith only [h₃,h₄]
+  have h₅ : s*(2*(r-t)^2) ≤ s*(g*t*(r+2*(r-t))) := by
+    nlinarith only [h₃,h₄]
+  exact le_of_mul_le_mul_left h₅ hs
 
 /-- Quantitative single-advance contraction. If w=A/(A+B) at the
 chosen endpoint, qprev and qnext are the normalized adjacent values
