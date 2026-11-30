@@ -168,7 +168,9 @@ lemma power_antitone (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1)
         exact (mul_le_mul_of_nonneg_right ih hz).trans (by simpa using hz1)
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
   rw [pow_add]
-  exact (mul_le_mul_of_nonneg_left (hp d) (pow_nonneg hz _)).trans_eq (mul_one _)
+  calc
+    z ^ i * z ^ d ≤ z ^ i * 1 := mul_le_mul_of_nonneg_left (hp d) (pow_nonneg hz _)
+    _ = z ^ i := mul_one _
 
 lemma tiltMass_bounds (n : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) :
     (n : ℝ) * z ^ n ≤ tiltMass n z ∧ tiltMass n z ≤ n := by
@@ -241,7 +243,7 @@ theorem pure_residual_mass (n : ℕ) (z : ℝ) (hn : 0 < n) (hz : 0 < z) (hz1 : 
   have hnp : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
   rw [Finset.sum_sub_distrib, tiltWeight_sum n z hn hz hz1]
   simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  field_simp
+  field_simp <;> ring
 
 /-- The actual normalized triple tilted-uniform law, on all integer indices.
 In particular the width-one case is included. -/
@@ -262,12 +264,9 @@ theorem tripleTilt_curvature (n : ℕ) (z : ℝ) (hn : 0 < n) (hz : 0 < z) (hz1 
     fun i _ => tiltWeight_mono n z hn hz hz1 (Nat.le_succ i)
   have h := second_weighted_bound n w (tiltMask n z) (w 0) hwzero hwmono hf k
   have hpeak := tiltWeight_peak n z hn hz hz1
-  have hupper : 0 ≤ 1 / ((n : ℝ) * z ^ n) :=
-    one_div_nonneg.mpr (mul_nonneg (by positivity) (pow_nonneg hz.le _))
   change w 0 ≤ _ at hpeak
   have hpow : (w 0)^3 ≤ (1 / ((n : ℝ) * z ^ n))^3 := by
     exact pow_le_pow_left₀ h0 hpeak 3
-  change |second (tripleTilt n z) k| ≤ _
   calc
     _ ≤ 4 * (w 0)^2 * w 0 := h
     _ = 4 * (w 0)^3 := by ring
@@ -316,6 +315,49 @@ theorem tripleTilt_residual {ι : Type*} (s : Finset ι) (v : ι → ℝ) (r : �
       exact tripleTilt_curvature n z hn hz hz1 (k - r i))
   rwa [← Finset.sum_mul, hmass, one_mul] at h
 
+/-- A bad path whose first deficient scale has width n=W/L is charged
+at that scale, not at the full row width. This is the actual dimensionless
+payment needed in the geometric tail sum of #162. -/
+theorem first_deficiency_payment (W L y z : ℝ) (n : ℕ)
+    (hn : 0 < n) (hz : 0 < z) (hy : 0 < y) (hyz : y ≤ z ^ n)
+    (hL : 0 ≤ L) (hW : W = L * (n : ℝ))
+    (f : ℤ → ℝ) (k : ℤ)
+    (hf : |second f k| ≤ 4 / (((n : ℝ) * z ^ n)^3)) :
+    W^3 * |second f k| ≤ 4 * L^3 / y^3 := by
+  have hnp : 0 < (n : ℝ) := by exact_mod_cast hn
+  have hzp : 0 < z ^ n := pow_pos hz _
+  have hWp : 0 ≤ W := by rw [hW]; exact mul_nonneg hL hnp.le
+  calc
+    _ ≤ W^3 * (4 / (((n : ℝ) * z ^ n)^3)) :=
+      mul_le_mul_of_nonneg_left hf (pow_nonneg hWp _)
+    _ = 4 * L^3 / (z ^ n)^3 := by
+      rw [hW]
+      field_simp [ne_of_gt hnp, ne_of_gt hzp] <;> ring
+    _ ≤ _ := div_le_div_of_nonneg_left (by positivity) (pow_pos hy _)
+      (pow_le_pow_left₀ hy.le hyz 3)
+
+/-- Sum the first-deficiency payments over the actual finite bad-path law.
+The scale ratio L_i=2^u can depend on the path. No independence is used. -/
+theorem bad_path_payment {ι : Type*} (s : Finset ι) (w L : ι → ℝ)
+    (f : ι → ℤ → ℝ) (W y : ℝ) (k : ℤ)
+    (hW : 0 ≤ W) (hw : ∀ i ∈ s, 0 ≤ w i)
+    (hf : ∀ i ∈ s, W^3 * |second (f i) k| ≤ 4 * (L i)^3 / y^3) :
+    W^3 * |second (fun t => ∑ i ∈ s, w i * f i t) k| ≤
+      ∑ i ∈ s, w i * (4 * (L i)^3 / y^3) := by
+  have h := mixture_curvature s w (fun i => |second (f i) k|) f k hw
+    (fun _ _ => le_rfl)
+  calc
+    _ ≤ W^3 * (∑ i ∈ s, w i * |second (f i) k|) :=
+      mul_le_mul_of_nonneg_left h (pow_nonneg hW _)
+    _ = ∑ i ∈ s, w i * (W^3 * |second (f i) k|) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      ring
+    _ ≤ _ := Finset.sum_le_sum (fun i hi => mul_le_mul_of_nonneg_left (hf i hi) (hw i hi))
+
+#print axioms first_deficiency_payment
+#print axioms bad_path_payment
 #print axioms tripleTilt_curvature
 #print axioms pure_residual_nonneg
 #print axioms pure_residual_mass
