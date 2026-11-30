@@ -275,9 +275,12 @@ The candidate modules now compile in the integration environment with only
 `[propext, Classical.choice, Quot.sound]`. In addition,
 `BBFM7AggregateLagEnvelope.aggregate_lower_envelope` formalizes the first
 division-free aggregate lower-ratio consequence of the weighted lag bound.
+`BBFM7PairedBlockGrowth.paired_exceptional_ratio` verifies the exceptional
+zero/one-block pair estimate, and
+`BBFM7AggregateLagEnvelope.aggregate_upper_envelope` combines it with the
+positive-block growth bounds.
 
-The next formalization step is the zero/one-block pair upper estimate,
-followed by the aggregate upper envelope, conversion to positive real ratios,
-and the final assembly in section 4. The proof remains incomplete until the
+The next formalization step is conversion to positive real ratios and the
+final assembly in section 4. The proof remains incomplete until the
 all-index variation and slope conditions (or an alternative terminal route)
 are discharged.
