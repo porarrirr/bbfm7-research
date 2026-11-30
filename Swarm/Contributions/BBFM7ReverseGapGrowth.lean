@@ -17,6 +17,7 @@ set_option linter.unusedTactic false
 set_option linter.unusedSimpArgs false
 set_option linter.unnecessarySeqFocus false
 set_option linter.unreachableTactic false
+set_option linter.unusedVariables false
 
 def localGap (p a b c : ℝ) : ℝ :=
   b - envelope p a b - envelope p b c
@@ -121,6 +122,10 @@ theorem localGap_unit_lower (n K u v : ℝ)
     hp₁.trans (div_le_div_of_nonneg_right hu64 (by positivity))
   have he : 1/(16*n)≤10/(17*n)-(1/64)/(2*n)-1/(2*n) := by
     have h : 0≤1/n := by positivity
+    rw [show 1/(16*n)=(1/16)*(1/n) by field_simp [ne_of_gt hn] <;> ring,
+      show 10/(17*n)=(10/17)*(1/n) by field_simp [ne_of_gt hn] <;> ring,
+      show (1/64)/(2*n)=(1/128)*(1/n) by field_simp [ne_of_gt hn] <;> ring,
+      show 1/(2*n)=(1/2)*(1/n) by field_simp [ne_of_gt hn] <;> ring]
     linarith only [h]
   rw [localGap_unit n u v hu hv]
   linarith only [hbase,hpu,hp₂,he]
