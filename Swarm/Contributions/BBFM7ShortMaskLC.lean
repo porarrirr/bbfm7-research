@@ -104,13 +104,14 @@ lemma weighted_nat_coeff (s : Finset ℤ) (r k : ℕ) (P : ℤ[X])
     by_cases hz : i<0
     · simp [intCoeff,not_le.mpr hz]
     · have he : (i.toNat:ℤ)=i := by omega
-      have hi' : k/2<i.toNat := by
+      have hi' : k/2 < i.toNat := by
         by_contra! hn
         exact hi (mem_image.mpr ⟨i.toNat,mem_range.mpr (by omega),he⟩)
+      change chooseZ r ((k:ℤ)-2*i) * intCoeff P i = 0
       rw [chooseZ_neg r (by omega : (k:ℤ)-2*i<0),zero_mul])]
   rw [coeff_mask_sum]
   dsimp [t]
-  rw [Finset.sum_image (by intro a _ b _ hab; exact_mod_cast hab)]
+  rw [Finset.sum_image (by intro a _ b _ hab; exact Nat.cast_injective hab)]
   apply sum_congr rfl
   intro i hi
   have hi' := mem_range.mp hi
@@ -211,7 +212,8 @@ theorem short_refinement_lower (P : ℤ[X]) (d q k : ℕ)
   rw [hQ2] at hC
   have hHshape : HasShape H (2*d+q) := binomial_comp_square_shape P d q hq hs
   have hQshape : HasShape Q (2*d+q+1) := by
-    convert binomial_comp_square_shape P d (q+1) (by omega) hs using 1 <;> omega
+    convert binomial_comp_square_shape P d (q+1) (by omega) hs using 1
+    omega
   have hm1 : weighted s (maskU q h) f≤weighted s (maskV q h) (next f) := by
     rw [hU,hV]
     simpa only [Nat.sub_add_cancel hk] using hHshape.mono (k-1) (by omega)
@@ -238,7 +240,9 @@ theorem short_refinement_lc (P : ℤ[X]) (d q : ℕ) (hq : 1≤q)
   let Q : ℤ[X] := (1+X)^(q+1) * P.comp (X^2)
   let D := 2*d+q+1
   have hQ : HasShape Q D := by
-    convert binomial_comp_square_shape P d (q+1) (by omega) hs using 1 <;> simp [D]
+    convert binomial_comp_square_shape P d (q+1) (by omega) hs using 1
+    dsimp [D]
+    omega
   intro k hk
   change Q.coeff (k-1)*Q.coeff (k+1)≤Q.coeff k^2
   by_cases ht : D≤k
