@@ -41,7 +41,8 @@ theorem ratio_moment (n t : ℝ) (ht : 0 ≤ t) (htn : t ≤ n) :
   have ha : n - t + 1 ≠ 0 := by linarith
   have hb : t + 1 ≠ 0 := by linarith
   unfold leftRatio rightRatio
-  field_simp [ha, hb] <;> ring
+  field_simp [ha, hb]
+  ring
 
 theorem opposite_ratio_product (n t z : ℝ)
     (ht : 0 ≤ t) (htn : t ≤ n) (hz : 0 ≤ z) (hzn : z ≤ n) :
@@ -53,7 +54,8 @@ theorem opposite_ratio_product (n t z : ℝ)
   have hc : t + 1 ≠ 0 := by linarith
   have hd : z + 1 ≠ 0 := by linarith
   unfold leftRatio rightRatio
-  field_simp [ha, hb, hc, hd] <;> ring
+  field_simp [ha, hb, hc, hd]
+  ring
 
 theorem pair_variance_budget (n k t z : ℝ)
     (ht : 0 ≤ t) (htk : t ≤ k) (hz : 0 ≤ z) (hzk : z ≤ k) (hkn : k ≤ n) :
