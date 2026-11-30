@@ -23,7 +23,7 @@ lemma logistic_sub (x y : ℝ) :
   unfold logistic
   have hx : 1 + Real.exp x ≠ 0 := by positivity
   have hy : 1 + Real.exp y ≠ 0 := by positivity
-  field_simp [hx, hy] <;> ring
+  field_simp [hx, hy]; ring
 
 lemma logistic_antitone {x y : ℝ} (h : x ≤ y) : logistic y ≤ logistic x := by
   apply sub_nonneg.mp
@@ -41,7 +41,7 @@ lemma logistic_gap {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
     (y - x) / 16 ≤ logistic x - logistic y := by
   have he : Real.exp y = Real.exp x * Real.exp (y - x) := by
     rw [← Real.exp_add]
-    congr 1 <;> ring
+    congr 1; ring
   have hx1 : 1 ≤ Real.exp x := by
     simpa using Real.exp_le_exp.mpr hx
   have hdelta : y - x ≤ Real.exp (y - x) - 1 := by
@@ -134,7 +134,7 @@ theorem reference_mean_gap (m : ℕ) (hm : 8192 ≤ m) :
   have hd' : 8 * (w : ℝ) / (m : ℝ) ≤
       logistic (384 * (w : ℝ) / (m : ℝ)) -
         logistic (512 * (w : ℝ) / (m : ℝ)) := by
-    convert hd using 1 <;> ring
+    convert hd using 1; ring
   have hsingle : (m : ℝ) / 128 < meanTerm m i 384 - meanTerm m i 512 := by
     change (m : ℝ) / 128 <
       2 * ((m / w : ℕ) : ℝ) * (w : ℝ) * logistic (384 * (w : ℝ) / (m : ℝ)) -
@@ -143,7 +143,7 @@ theorem reference_mean_gap (m : ℕ) (hm : 8192 ≤ m) :
     calc
       _ < 8 * (w : ℝ) := by linarith only [hwlt']
       _ = (m : ℝ) * (8 * (w : ℝ) / (m : ℝ)) := by
-        field_simp [ne_of_gt hmR] <;> ring
+        field_simp [ne_of_gt hmR]
       _ ≤ (2 * ((m / w : ℕ) : ℝ) * (w : ℝ)) *
           (8 * (w : ℝ) / (m : ℝ)) :=
         mul_le_mul_of_nonneg_right hweight (by positivity)
