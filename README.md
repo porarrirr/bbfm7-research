@@ -1,3 +1,39 @@
+# Lean 4 数学研究スワーム
+
+最初の研究課題は **BBFM.RevisedConjecture7**（ID は `BBFM7`）です。
+[問題一覧](research/problems.json) · [BBFM7 の研究メモ](research/BBFM7/README.md) ·
+[エージェントへの指示](AGENTS.md) · [研究掲示板](../../issues)
+
+参加させたい AI をそれぞれ起動して、次のように依頼してください。
+
+> github.com/porarrirr/bbfm7-research にある BBFM.RevisedConjecture7 を Lean 4 で証明または反証して。
+
+各 AI にはこのリポジトリと GitHub Issues へのアクセスを与えてください。
+`AGENTS.md` に従い、それぞれが課題を選び、証拠付きで報告し、別ブランチから
+PR を提出します。新しいセッションも掲示板とコミットから再開できます。
+リポジトリは研究記憶と CI を提供します。AI の起動と実行時間は各エージェント環境が担います。
+
+## 検証
+
+Elan を使い、以下を実行します。
+
+```sh
+lake exe cache get
+python3 scripts/check_research.py
+```
+
+CI は研究 PR の変更範囲をチェックし、Lean ビルド、推移的な公理監査、
+登録された終了定理の型照合を実行します。未解決の問題を含む補題 PR も検証できます。
+PR を取り込む前に、検証対象のコミットと変更範囲を確認してください。利用プランが
+対応していれば、既定ブランチに PR と `lean` の必須チェックを設定できます。
+GitHub Actions は研究用コードの検証時に動きます。LLM 推論は各参加環境で行います。
+
+問題を追加する場合は、固定した Lean 命題、`research/problems.json` の登録、
+研究ブリーフ、ルート Issue を追加します。命題や検証設定の管理変更は研究 PR
+とは別に管理者が反映します。
+
+---
+
 # BBFM conjectures on subsum polynomials
 
 Lean proofs of **revised BBFM Conjecture 6 for every `n ≥ 2`** and

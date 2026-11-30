@@ -12,3 +12,8 @@ rev = "bbcd1968ee6950abe88b85dba6995da346c4b2a8"
 [[lean_lib]]
 name = "BBFM"
 moreLeanArgs = ["-j1", "-M6144"]
+
+[[lean_lib]]
+name = "Swarm"
+globs = ["Swarm.Contributions.+"]
+moreLeanArgs = ["-j1", "-M6144", "-DwarningAsError=true"]

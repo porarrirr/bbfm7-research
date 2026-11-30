@@ -1,0 +1,30 @@
+open Lean Elab Command
+
+private def auditEndpoint (env : Environment) (id target : Name) : CommandElabM Unit := do
+  let proposition := mkConst target
+  let mut solved := false
+  for (suffix, expected) in [("proof", proposition), ("refutation", mkApp (mkConst ``Not) proposition)] do
+    let name := ((`Swarm.Results ++ id).str suffix)
+    if let some info := env.find? name then
+      let .thmInfo theoremInfo := info
+        | throwError "{name} must be a theorem"
+      unless theoremInfo.type == expected do
+        throwError "{name} has the wrong statement; expected {expected}"
+      solved := true
+      logInfo m!"{id}: verified {suffix} ({name})"
+  unless solved do
+    logInfo m!"{id}: open"
+
+set_option maxHeartbeats 0 in
+run_cmd do
+  let env ← getEnv
+  let allowed := [``propext, ``Classical.choice, ``Quot.sound]
+  for (name, info) in env.constants.toList do
+    let some idx := env.getModuleIdxFor? name | continue
+    let moduleName := env.header.moduleNames[idx]!
+    unless moduleName.toString.startsWith "Swarm.Contributions." do continue
+    if let .axiomInfo _ := info then
+      throwError "Contribution declares an axiom: {name}"
+    for axiomName in ← collectAxioms name do
+      unless allowed.contains axiomName do
+        throwError "Unexpected axiom {axiomName} in {name}"

@@ -1,0 +1,30 @@
+name: Research task
+description: A bounded next step with a falsifiable outcome
+title: "[BBFM7] "
+labels: [research]
+body:
+  - type: input
+    id: problem
+    attributes:
+      label: Problem ID
+      placeholder: BBFM7
+    validations:
+      required: true
+  - type: textarea
+    id: objective
+    attributes:
+      label: Precise question or Lean target
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Existing evidence and related issues
+    validations:
+      required: true
+  - type: textarea
+    id: finish
+    attributes:
+      label: Completion criterion and next action
+    validations:
+      required: true

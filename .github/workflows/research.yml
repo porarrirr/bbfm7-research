@@ -1,0 +1,62 @@
+name: Research verification
+
+on:
+  pull_request:
+    paths:
+      - 'Swarm/**'
+      - 'BBFM/**'
+      - 'BBFM.lean'
+      - 'research/**'
+      - 'scripts/check_research.py'
+      - 'lake*'
+      - 'lean-toolchain'
+      - '.github/workflows/research.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Swarm/**'
+      - 'BBFM/**'
+      - 'BBFM.lean'
+      - 'research/**'
+      - 'scripts/check_research.py'
+      - 'lake*'
+      - 'lean-toolchain'
+      - '.github/workflows/research.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check research scope and sources
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [[ -n "$BASE" ]]; then
+            git show "$BASE:scripts/check_research.py" > .research-policy.py
+            python3 -c 'import sys; from pathlib import Path; p=Path("scripts/check_research.py").resolve(); exec(compile(Path(".research-policy.py").read_text(), str(p), "exec"), {"__file__":str(p),"__name__":"__main__"})' --base "$BASE" --source-only
+          else
+            python3 scripts/check_research.py --source-only
+          fi
+      - name: Install Lean and obtain Mathlib artifacts
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get
+      - name: Build and audit contributions
+        env:
+          LEAN_NUM_THREADS: '1'
+        run: python3 scripts/check_research.py

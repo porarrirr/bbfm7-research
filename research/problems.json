@@ -1,0 +1,9 @@
+{
+  "BBFM7": {
+    "module": "BBFM.Results",
+    "target": "BBFM.RevisedConjecture7",
+    "brief": "research/BBFM7/README.md",
+    "upstream": "https://github.com/anish-lakkapragada/bbfm-conjectures",
+    "revision": "78578a9d633703c71631c8865f0f1a8b365905a8"
+  }
+}
