@@ -368,8 +368,7 @@ theorem coarse_rational (M d : ℕ) (y : ℝ) (hy : 0 < y) :
   unfold meanTerm
   have hs : stride 0 i = ((2^i:ℕ):ℝ) := by simp [stride,width]
   rw [hs, logistic_log_pow y hy (2^i)]
-  push_cast
-  ring
+  push_cast <;> ring
 
 lemma mean_zero (m s n : ℕ) :
     scaledMean m s n 0 =
@@ -378,8 +377,7 @@ lemma mean_zero (m s n : ℕ) :
   rw [Nat.cast_sum, Finset.sum_div]
   apply Finset.sum_congr rfl
   intro i _
-  simp [meanTerm, stride, logistic]
-  ring
+  simp [meanTerm, stride, logistic] <;> ring
 
 /-- The center in the certificate equals the protected polynomial's
 center, including non-power-of-two original rows. -/
@@ -470,7 +468,7 @@ theorem actual_central_coverage (m s N : ℕ)
       convert hlow using 1 <;> ring) (by
       rw [actual_center _ _ hm]
       rw [sub_div] at hhigh
-      convert hhigh using 1 <;> ring)
+      convert hhigh using 1 <;> field_simp [ne_of_gt (width_pos s)] <;> ring)
 
 #print axioms coarse_rational
 #print axioms actual_center
