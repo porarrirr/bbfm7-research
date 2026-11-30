@@ -88,7 +88,7 @@ r(1+r)<=3(1-p)^2 follows from the exact factorization
       =(1-2p)(1+2p-3p^2+2p^3)>=0.
 
 The second factor is nonnegative because p(2-3p)>=0.
-The first-moment inequality is immediate from r<=1-p.
+The first-moment inequality follows from the identity (1-r)/2-p*r=p^2*(1-2p)>=0.
 The recurrence and p_i<=p_(i-1) give
 
     E p_i l_i<=3/2,
@@ -336,7 +336,9 @@ contribution to |Re psi(s)-exp(-s^2/2)| is bounded by
        [(A^2+11 B^2) s^2 + ((40/7)A+12) s^4 + 8 s^6].   (ERR)
 
 Use (D),(J) and expand the square of
-|delta theta|+B_3|theta|^3/6. The cross term is bounded
+|delta theta|+B_3|theta|^3/6. For the pure phase square retain the exact
+bound ||delta||_2^2/V<=2*A^2/N from (V), not the rational rounding
+10/7 used for its square root. The cross term is bounded
 by the L2 norm of delta times the deterministic B_3
 bound. Do not use (a+b)^2<=2a^2+2b^2, which would
 double the phase budget. This comparison uses all strides
