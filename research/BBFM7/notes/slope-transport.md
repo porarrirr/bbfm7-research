@@ -1,0 +1,76 @@
+# Exact transport recurrence for first-difference slopes
+
+Issue: #55 / root #1. This is a structural result, not a terminal proof.
+
+## Exact identities
+
+Write `S(P)=(1-X)P`. Its coefficient at integer index `k` is the first
+difference `P_k-P_{k-1}`. The new module
+`Swarm/Contributions/BBFM7SlopeTransport.lean` kernel-checks two algebraic
+transport identities.
+
+For every integer polynomial `P` and `r>=1`,
+
+```text
+S((1+X)^r P(X^2)) = (1+X)^(r-1) (S P)(X^2).
+```
+
+Indeed `(1-X)(1+X)^r=(1+X)^(r-1)(1-X^2)`. Consequently the exact even
+recurrence becomes
+
+```text
+S(numB(2m)) =
+    jump(m-1) S(numB(2m-2))
+  + (1+X)^(2m-1) (S(numB m))(X^2).
+```
+
+This is not another decomposition of the original coefficients: it is a
+positive convolution recurrence for the first-difference sequence itself.
+The geometric summand is convolved by the dyadic uniform jump factor, while
+the smoothing summand is a binomial heat refinement of a half-index slope
+sequence.
+
+## Parameter alignment
+
+The source slope invariant needed by `BBFM7SlopePC.revised_of_slope_pc` is
+PC(n-2). If the half-index `numB m` has slope PC parameter `m-2`, then the
+minimal refinement parameter for its slope polynomial is `m-1`. The actual
+slope refinement exponent above is `2m-1`, leaving exactly `m` additional
+Bernoulli factors and therefore the target parameter
+
+```text
+(m-2)+m = 2m-2.
+```
+
+Thus the quantitative strength required by the terminal slope reduction is
+exactly the strength transported by the heat refinement. This alignment is
+not visible in the original coefficient recurrence, where the mixed summand
+problem appears as an arbitrary synchronization inequality.
+
+The same reflection caveat as in the reflected-uniform route remains:
+`S(numB n)` is positive only on the lower half and anti-positive after
+reflection, so the protected positive-shape refinement theorems cannot be
+applied as black boxes. The missing mathematical step is a signed/reflected
+dyadic-binomial refinement theorem with enough quantitative control of the
+mixed term between the two positive convolution branches.
+
+## Evidence and relation to prior scans
+
+The exact scans recorded in `reflected-slope-kernel.md` remain relevant:
+individual/full-sum slope PC passed the documented rectangles, while the
+independent mixed-PC inequality at the original parameter fails first in
+that scan at `n=4916,k=14`. Therefore the transport recurrence does not
+trivialize the problem. Its use is to replace the ad hoc mixed-coefficient
+slope obstruction by a recursion for the same object on both branches, with
+the exact parameter alignment above.
+
+Kernel-checked endpoints:
+
+```text
+Swarm.BBFM7.SlopeTransport.slopePolynomial_binomial_refinement
+Swarm.BBFM7.SlopeTransport.slopePolynomial_numB_even
+Swarm.BBFM7.SlopeTransport.firstDifference_numB_even
+```
+
+All three depend only on `[propext, Classical.choice, Quot.sound]` in the
+local build.
