@@ -1,4 +1,4 @@
-import BBFM.Results
+import BBFM.Binary.Results
 import BBFM.Binary.AllUnimodal
 import BBFM.Binary.GeometricLC
 import BBFM.Binary.SourceEdge
