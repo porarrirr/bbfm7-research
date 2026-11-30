@@ -251,7 +251,6 @@ lemma weighted_W_bound (m : ℕ) (hm : 4 ≤ m) :
       simpa only [j, Nat.add_sub_cancel] using previous_weight j (by omega)
     have h := mul_le_mul_of_nonneg_left hb (show 0 ≤ 2 * (j : ℤ) - 3 by omega)
     dsimp [j] at h ⊢
-    push_cast at h ⊢
     unfold W
     push_cast
     nlinarith only [h]
@@ -259,7 +258,6 @@ lemma weighted_W_bound (m : ℕ) (hm : 4 ≤ m) :
   have hbudget := mul_le_mul_of_nonneg_right
     (show 2 * (j : ℤ)^2 - (j : ℤ) ≤ 2 * (j : ℤ)^2 - 5 by omega) (b_nonneg j)
   dsimp [j] at hh hlast hbudget
-  push_cast at hh hlast hbudget
   rw [sum_range_succ]
   nlinarith only [hh, hlast, hbudget]
 
@@ -280,7 +278,6 @@ lemma upper_increment (m : ℕ) (hm : 4 ≤ m) :
   simp only [W, Nat.cast_add, Nat.cast_one, add_mul, sub_mul, sum_add_distrib,
     sum_sub_distrib, mul_assoc, ← mul_sum] at hw
   dsimp [j] at h2 hb hchoose2 hchoose4
-  push_cast at h2 hb hchoose2 hchoose4
   rw [hchoose2] at h4
   rw [b_even_sum] at h4
   have hb' := congrArg (fun x : ℤ => 6 * (((m : ℤ) + 1) * (2 * ((m : ℤ) + 1) - 1)) * x) hb
