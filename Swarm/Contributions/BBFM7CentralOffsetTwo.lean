@@ -9,7 +9,7 @@ set_option maxHeartbeats 0
 lemma intCoeff_C_mul_local (a : ℤ) (Q : ℤ[X]) (z : ℤ) :
     intCoeff (C a * Q) z = a * intCoeff Q z := by
   unfold intCoeff
-  split_ifs <;> simp [coeff_C_mul]
+  split_ifs <;> simp
 
 lemma curvature_second_difference (P : ℤ[X]) (z : ℤ) :
     curvature P z = -intCoeff ((1 - X) * ((1 - X) * P)) (z + 1) := by
@@ -88,7 +88,16 @@ theorem mask14_offset2 (Q : ℤ[X]) (c : ℕ) (hQ : HasShape Q (2 * c)) :
     show (c : ℤ) + 5 + 1 - (15 : ℕ) = (c : ℤ) - 9 by omega,
     show (c : ℤ) + 5 + 1 - (16 : ℕ) = (c : ℤ) - 10 by omega]
   rw [hr 6, hr 5, hr 4, hr 3, hr 2, hr 1]
-  linarith only [hm 1 (by norm_num), hm 2 (by norm_num), hm 3 (by norm_num), hm 4 (by norm_num), hm 5 (by norm_num), hm 6 (by norm_num), hm 7 (by norm_num), hm 8 (by norm_num), hm 9 (by norm_num)]
+  have h12 : intCoeff Q ((c : ℤ) - 2) ≤ intCoeff Q ((c : ℤ) - 1) := by simpa using hm 1 (by norm_num)
+  have h23 : intCoeff Q ((c : ℤ) - 3) ≤ intCoeff Q ((c : ℤ) - 2) := by simpa using hm 2 (by norm_num)
+  have h34 : intCoeff Q ((c : ℤ) - 4) ≤ intCoeff Q ((c : ℤ) - 3) := by simpa using hm 3 (by norm_num)
+  have h45 : intCoeff Q ((c : ℤ) - 5) ≤ intCoeff Q ((c : ℤ) - 4) := by simpa using hm 4 (by norm_num)
+  have h56 : intCoeff Q ((c : ℤ) - 6) ≤ intCoeff Q ((c : ℤ) - 5) := by simpa using hm 5 (by norm_num)
+  have h67 : intCoeff Q ((c : ℤ) - 7) ≤ intCoeff Q ((c : ℤ) - 6) := by simpa using hm 6 (by norm_num)
+  have h78 : intCoeff Q ((c : ℤ) - 8) ≤ intCoeff Q ((c : ℤ) - 7) := by simpa using hm 7 (by norm_num)
+  have h89 : intCoeff Q ((c : ℤ) - 9) ≤ intCoeff Q ((c : ℤ) - 8) := by simpa using hm 8 (by norm_num)
+  have h910 : intCoeff Q ((c : ℤ) - 10) ≤ intCoeff Q ((c : ℤ) - 9) := by simpa using hm 9 (by norm_num)
+  linarith only [h12, h23, h34, h45, h56, h67, h78, h89, h910]
 
 theorem smoothing_offset2 (m : ℕ) (hm : 49 ≤ m) :
     0 ≤ curvature ((1+X)^(2*m+2)*(numB (m+1)).comp (X^2))
