@@ -1,5 +1,4 @@
 import Swarm.Contributions.BBFM7ResidualCentralBudget
-import Swarm.Contributions.BBFM7GeometricPower
 
 open Polynomial Finset BinaryShape BinaryResearch
 open Swarm.BBFM7.MassNormalization Swarm.BBFM7.ResidualCentralBlocks
@@ -114,7 +113,7 @@ theorem top_residual_margin (m u : ℕ) (hm : 1024≤m)
     remove_center_shape _ d K (by dsimp [d]; omega) (smoothingCore_shape m (by omega))
       (by dsimp [K]; positivity) (smoothingCore_slope m hm)
   have hb : 8*(u+1)^2≤t+1 := by dsimp [t]; omega
-  have hu1 : u+1≤(u+1)^2 := by nlinarith
+  have hu1 : u+1≤(u+1)^2 := by nlinarith [Nat.zero_le u]
   have hj : 1≤t-u := by dsimp [t]; omega
   have hcurv := odd_mask_curvature Q d t u hs hb
   change 0≤curvature (B*Q) ((d:ℤ)+t-u) at hcurv
@@ -150,8 +149,15 @@ theorem residual_central_pc (m u : ℕ) (p : ℤ) (hm : 1024≤m)
     PowerConcaveAt p (intCoeff (residual (2*m)) (z-1))
       (intCoeff (residual (2*m)) z) (intCoeff (residual (2*m)) (z+1)) := by
   dsimp only
-  exact Swarm.BBFM7.GeometricPower.pc_at_of_curvature p _ _ hp
-    (strong_even m (by omega)).residualShape.nonneg
+  let z : ℤ := (center (2*m):ℤ)-1-u
+  let R := residual (2*m)
+  have hs := (strong_even m (by omega)).residualShape
+  have hc := center_window (2*m) (by omega)
+  have hl := intCoeff_mono R (2*center (2*m)-1) hs (z-1) (by dsimp [z]; omega)
+  have hr := intCoeff_mono R (2*center (2*m)-1) hs z (by dsimp [z]; omega)
+  rw [show z-1+1=z by ring] at hl
+  exact Swarm.BBFM7CentralAndGeomPC.powerConcaveAt_of_concave_mono p _ _ _ hp
+    (intCoeff_nonneg R hs.nonneg z) hl hr
     (residual_central_curvature m u hm hu hb)
 
 #print axioms top_residual_margin
