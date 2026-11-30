@@ -163,10 +163,10 @@ open BinaryCertificate in
 The separate residualCheck_identity theorem certifies the output. -/
 def quotientList : List ℕ → ℕ → ℤ → ℤ → List ℕ
   | [], _, _, _ => []
-  | a::as, c, A, prev =>
+  | a::xs, c, A, prev =>
     let b := (a : ℤ)-prev-(if c=0 then A else 0)
-    if as.isEmpty then [] else
-      b.toNat :: quotientList as (c-1) (if c=0 then 0 else A) b
+    if xs.isEmpty then [] else
+      b.toNat :: quotientList xs (c-1) (if c=0 then 0 else A) b
 
 def second96 : List ℕ := quotientList BinaryCertificate.Bases.r096 0 0 0
 
