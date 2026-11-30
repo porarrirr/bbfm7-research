@@ -7,6 +7,7 @@ open Swarm.BBFM7.CentralChord
 namespace Swarm.BBFM7.LinearResidualChord
 noncomputable section
 set_option maxHeartbeats 0
+set_option linter.deprecated false
 
 /-- Exact centered interval expansion of a symmetric unimodal mask.
 The weights are its lower-half first differences. -/
@@ -120,13 +121,21 @@ theorem mask_layer_margin (H P : ℤ[X]) (d a : ℕ)
   have he : H*P=∑ b ∈ range (d/2+1),layer H d b*P := by
     rw [← sum_mul,← centered_layers H d hH]
   rw [he,curvature_sum,← layer_curvature H P d a ha z]
-  apply Finset.single_le_sum
-  · intro b hb
-    have hbm := mem_range.mp hb
-    rw [layer_curvature H P d b (by omega) z]
-    apply mul_nonneg (layer_weight_nonneg H d b hH (by omega))
-    exact sub_nonneg.mpr (hP (z+b-d) (z-b+1) (by omega) (by omega) (by omega))
-  · exact mem_range.mpr (by omega)
+  exact Finset.single_le_sum (f:=fun b => curvature (layer H d b*P) z)
+    (fun b hb => by
+      have hbm := mem_range.mp hb
+      have hb2 : 2*b≤d := by
+        have hle : b≤d/2 := Nat.le_of_lt_succ hbm
+        have hm := (Nat.le_div_iff_mul_le (by norm_num : 0<2)).mp hle
+        omega
+      rw [layer_curvature H P d b hb2 z]
+      apply mul_nonneg (layer_weight_nonneg H d b hH hb2)
+      exact sub_nonneg.mpr (hP (z+b-d) (z-b+1) (by omega) (by omega) (by omega)))
+    (mem_range.mpr (by
+      have hadiv : a≤d/2 := by
+        apply (Nat.le_div_iff_mul_le (by norm_num : 0<2)).mpr
+        omega
+      exact Nat.lt_succ_of_le hadiv))
 
 def residualBlock (m j : ℕ) : ℤ[X] :=
   tailFactor m j*(1+X)^(2*j-1)*(numB j).comp (X^2)
@@ -134,7 +143,10 @@ def residualBlock (m j : ℕ) : ℤ[X] :=
 lemma residualBlock_mul (m j : ℕ) (hj : 1≤j) :
     (1+X)*residualBlock m j=sourceBlock m j := by
   unfold residualBlock sourceBlock
-  rw [show 2*j=(2*j-1)+1 by omega,pow_succ]
+  have hp : (1+X : ℤ[X])^(2*j)=(1+X)^(2*j-1)*(1+X) := by
+    nth_rw 1 [show 2*j=(2*j-1)+1 by omega]
+    rw [pow_succ]
+  rw [hp]
   ring
 
 /-- The verified source midpoint chord survives the division of a high
@@ -198,9 +210,13 @@ theorem topWeight_large (m : ℕ) (hm : 4≤m) :
   have ha : 1≤a := by dsimp [a]; omega
   have hd : a≤d := by dsimp [a,d]; omega
   have hchoose : (d.choose a:ℤ)*(a:ℤ) =
-      (d.choose (a-1):ℤ)*((d-(a-1):ℕ):ℤ) := by
-    exact_mod_cast (show d.choose a*a=d.choose (a-1)*(d-(a-1)) by
-      simpa only [Nat.sub_add_cancel ha] using Nat.choose_succ_right_eq d (a-1))
+      (d.choose (a-1):ℤ)*((m:ℤ)+1) := by
+    have hn : d.choose a*a=d.choose (a-1)*(m+1) := by
+      have h := Nat.choose_succ_right_eq d (a-1)
+      rw [Nat.sub_add_cancel ha] at h
+      have hdif : d-(a-1)=m+1 := by dsimp [d,a]; omega
+      rwa [hdif] at h
+    exact_mod_cast hn
   have hnext : (d.choose (a+1):ℤ)*((a+1:ℕ):ℤ)=
       (d.choose a:ℤ)*((d-a:ℕ):ℤ) := by
     exact_mod_cast Nat.choose_succ_right_eq d a
@@ -212,29 +228,29 @@ theorem topWeight_large (m : ℕ) (hm : 4≤m) :
         intCoeff ((1+X : ℤ[X])^d) ((a:ℤ)-1)=_
       rw [show (a:ℤ)-1=((a-1:ℕ):ℤ) by omega,intCoeff_nat,intCoeff_nat,
         coeff_one_add_X_pow,coeff_one_add_X_pow]
-      rfl
     rw [he]
-    rw [Nat.cast_sub (by omega),Nat.cast_sub ha] at hchoose
-    have h1 : (d:ℤ)=2*(m:ℤ)-3 := by dsimp [d]; omega
     have h2 : (a:ℤ)=(m:ℤ)-3 := by dsimp [a]; omega
-    rw [h1,h2] at hchoose
+    rw [h2] at hchoose
     dsimp [B]
     nlinarith only [hchoose]
   have hbT : T≤2*B := by
     have he : a+1=m-2 := by dsimp [a]; omega
-    rw [he,Nat.cast_sub hd] at hnext
-    have h1 : (d:ℤ)=2*(m:ℤ)-3 := by dsimp [d]; omega
-    have h2 : (a:ℤ)=(m:ℤ)-3 := by dsimp [a]; omega
-    rw [h1,h2,Nat.cast_sub (by omega : 2≤m)] at hnext
-    have h := mul_nonneg (show 0≤(m:ℤ)-4 by omega) (show 0≤T by dsimp [T]; positivity)
-    dsimp [T,B] at *
-    have hh : 0≤(m:ℤ)*(2*(d.choose a:ℤ)-(d.choose (m-2):ℤ)) := by
-      nlinarith only [hnext,h]
-    have hn := nonneg_of_mul_nonneg_right (show 0≤
-      (2*(d.choose a:ℤ)-(d.choose (m-2):ℤ))*(m:ℤ) by simpa [mul_comm] using hh)
-      (show 0<(m:ℤ) by omega)
-    omega
+    rw [he,Nat.cast_sub (by omega : 2≤m)] at hnext
+    have hda : d-a=m := by dsimp [d,a]; omega
+    rw [hda] at hnext
+    have hpos : 0<(m:ℤ)-2 := by omega
+    have hBnonneg : 0≤(d.choose a:ℤ) := by positivity
+    have hprod : 0≤(d.choose a:ℤ)*((m:ℤ)-4) :=
+      mul_nonneg hBnonneg (by omega)
+    have hmul : (d.choose (m-2):ℤ)*((m:ℤ)-2) ≤
+        (2*(d.choose a:ℤ))*((m:ℤ)-2) := by
+      calc (d.choose (m-2):ℤ)*((m:ℤ)-2) = (d.choose a:ℤ)*(m:ℤ) := hnext
+        _ ≤ (2*(d.choose a:ℤ))*((m:ℤ)-2) := by nlinarith only [hprod]
+    have hr := le_of_mul_le_mul_right hmul hpos
+    dsimp [T,B]
+    exact hr
   have hmass : (2:ℤ)^d≤((d:ℤ)+1)*T := by
+    dsimp [T]
     have hn : 2^d≤(d+1)*d.choose (m-2) := by
       rw [← Nat.sum_range_choose]
       calc
@@ -260,7 +276,7 @@ theorem topWeight_large (m : ℕ) (hm : 4≤m) :
     norm_num
     ring
   rw [hp]
-  exact (mul_le_mul_of_nonneg_left hbound (by norm_num : (0:ℤ)≤8)).trans (by ring_nf <;> exact le_rfl)
+  exact (mul_le_mul_of_nonneg_left hbound (by norm_num : (0:ℤ)≤8)).trans (by ring_nf; exact le_rfl)
 
 /-- The top residual block supplies the full four-point-layer margin.
 The source chord is the already verified strict invariant, not residual PC. -/
