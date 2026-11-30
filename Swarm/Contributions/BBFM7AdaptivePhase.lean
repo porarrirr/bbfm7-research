@@ -132,9 +132,7 @@ theorem layer_compare (r ρ : ℝ) (hr : 0 ≤ r) (hρ : 0 ≤ ρ)
     dsimp [n]
     omega
   have hmass : layerMass r next m lo a = ∑ j ∈ range (n+1), w j := by
-    unfold layerMass
-    rw [hlen]
-    rfl
+    simp only [layerMass, hlen, w]
   rw [hmass, hlen]
   simp only [hidx]
   change (∑ j ∈ range (n+1), w j * f (n-j)) ≤
@@ -278,7 +276,8 @@ theorem actual_lag_compare (r ρ b : ℕ → ℝ) (K : ℕ → ℕ → ℕ) (F :
         rw [cutMass_zero_lo] at hi
         have hnext := mass_nonneg r hr d (m/2) ((lo+j)/2) (2*w)
         have hmove := refLagPay_mono ρ b K F hρ hρ' hb hF d (m/2) (2*w)
-          _ _ _ _ le_rfl hx
+          ((p+((a-(lo+j) : ℕ) : ℝ)+1)/2)
+          ((p+((a-(lo+j) : ℕ) : ℝ)+1)/2) _ _ le_rfl hx
         have hh := hi.trans (mul_le_mul_of_nonneg_left hmove hnext)
         rw [mul_assoc]
         exact mul_le_mul_of_nonneg_left hh (pow_nonneg (hr w) _)
