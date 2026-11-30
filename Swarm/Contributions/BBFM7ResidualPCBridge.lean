@@ -143,6 +143,43 @@ theorem pc_add_of_mixed (p : ℤ) (P Q : ℤ[X])
   rw [intCoeff_add, intCoeff_add, intCoeff_add]
   exact pcAt_add_of_mixed p _ _ _ _ _ _ (hP z) (hQ z) (hM z)
 
+/-- Quantitative margin of one triple. -/
+def defect (p a b c : ℤ) : ℤ :=
+  p*(b^2-a*c)-(b-a)*(c-b)
+
+/-- The mixed defect is the sum of weighted individual margins minus a
+nonnegative term measuring disagreement of the two adjacent ratios. -/
+theorem mixedDefect_weighted_identity (p a b c A B C : ℤ) :
+    mixedDefect p a b c A B C * (b+(p-1)*a) * (B+(p-1)*A) =
+      (B+(p-1)*A)^2 * defect p a b c +
+      (b+(p-1)*a)^2 * defect p A B C -
+      p^2*(p-1)*(a*B-A*b)^2 := by
+  unfold mixedDefect defect
+  ring
+
+/-- For positive middle coefficients this is an exact equivalent condition
+for the cross term, stated without division. -/
+theorem mixedDefect_nonneg_iff (p a b c A B C : ℤ)
+    (hp : 1 ≤ p) (ha : 0 ≤ a) (hA : 0 ≤ A)
+    (hb : 0 < b) (hB : 0 < B) :
+    0 ≤ mixedDefect p a b c A B C ↔
+      p^2*(p-1)*(a*B-A*b)^2 ≤
+        (B+(p-1)*A)^2 * defect p a b c +
+        (b+(p-1)*a)^2 * defect p A B C := by
+  have hl : 0 < b+(p-1)*a :=
+    add_pos_of_pos_of_nonneg hb (mul_nonneg (by omega) ha)
+  have hr : 0 < B+(p-1)*A :=
+    add_pos_of_pos_of_nonneg hB (mul_nonneg (by omega) hA)
+  have he := mixedDefect_weighted_identity p a b c A B C
+  constructor
+  · intro h
+    have hprod := mul_nonneg (mul_nonneg h hl.le) hr.le
+    linarith only [he,hprod]
+  · intro h
+    have hprod : 0 ≤ mixedDefect p a b c A B C * (b+(p-1)*a) * (B+(p-1)*A) := by
+      linarith only [he,h]
+    exact nonneg_of_mul_nonneg_left (nonneg_of_mul_nonneg_left hprod hr) hl
+
 noncomputable def residualGeometric (m : ℕ) : ℤ[X] :=
   jump m * residual (2*m) +
     C ((-1 : ℤ)^center (2*m) * amplitude (2*m)) *
