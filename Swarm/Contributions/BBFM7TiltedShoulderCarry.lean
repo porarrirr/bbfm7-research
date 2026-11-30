@@ -8,7 +8,8 @@ The variables a,b are the corresponding unnormalized cosh factors. -/
 theorem tilted_double (a b : ℂ) (hb : b ≠ 0) (hd : 2*b^2-1 ≠ 0) :
     (2*a^2-1)/(2*b^2-1) =
       1+(2*b^2/(2*b^2-1))*((a/b)^2-1) := by
-  field_simp [hb, hd] <;> ring
+  field_simp [hb, hd]
+  ring
 
 /-- The first-order cancellation in merging four fine bits into one
 double-stride bit. The remaining error is quadratic in A-1, plus
@@ -54,7 +55,8 @@ theorem fine_carry_step (U c d : ℂ) (m M b : ℕ)
       (m : ℝ)*‖c^4-d‖ + (b : ℝ)*‖d-1‖ := by
   have hmul : c^(2*m)*c^(2*m)=(c^4)^m := by
     rw [← pow_add, ← pow_mul]
-    congr 1 <;> omega
+    congr 1
+    omega
   have hfirst : ‖U*c^(2*m)-(c^4)^m‖ ≤ ‖U-c^(2*m)‖ := by
     rw [← hmul, ← sub_mul, norm_mul]
     exact mul_le_of_le_one_right (norm_nonneg _) (norm_pow_le_one c hc _)
@@ -74,8 +76,9 @@ theorem fine_carry_step (U c d : ℂ) (m M b : ℕ)
   calc
     _ ≤ ‖(U*c^(2*m)-(c^4)^m)+((c^4)^m-d^m)‖ + ‖d^m-d^(2*M)‖ :=
       norm_add_le _ _
-    _ ≤ (‖U*c^(2*m)-(c^4)^m‖+‖(c^4)^m-d^m‖)+‖d^m-d^(2*M)‖ :=
-      add_le_add_right (norm_add_le _ _) _
+    _ ≤ (‖U*c^(2*m)-(c^4)^m‖+‖(c^4)^m-d^m‖)+‖d^m-d^(2*M)‖ := by
+      have hh := norm_add_le (U*c^(2*m)-(c^4)^m) ((c^4)^m-d^m)
+      linarith only [hh]
     _ ≤ _ := add_le_add (add_le_add hfirst hsecond) hthird
 
 /-- Exact normalized Turan curvature on a centered finite grid.
@@ -84,7 +87,8 @@ in the second-difference ratio. -/
 theorem grid_turan (H x y : ℝ) (hH : H ≠ 0) :
     H^2*(1-(1-x/H+y/(2*H^2))*(1+x/H+y/(2*H^2))) =
       x^2-y-y^2/(4*H^2) := by
-  field_simp [hH] <;> ring
+  field_simp [hH]
+  ring
 
 #print axioms tilted_double
 #print axioms fourth_transfer
