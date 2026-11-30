@@ -2,6 +2,7 @@ import Swarm.Contributions.BBFM7Reduction
 import BBFM.Binary.GeometricLC
 import BBFM.Binary.Unimodality.Bases.N006
 import BBFM.Binary.Unimodality.Bases.N008
+import BBFM.Binary.Unimodality.Bases.N016
 
 open Polynomial BinaryShape BinaryResearch
 
@@ -87,12 +88,25 @@ theorem numB8_logconcave : CoeffLogConcave (numB 8) := by
     simp only [BinaryCertificate.listPoly_coeff, BinaryCertificate.Bases.p008] <;>
     decide +kernel
 
+/-- Kernel-computed finite base at `n = 16`. The geometric summand alone has
+central Turan failures here, although the full numerator is log-concave. -/
+theorem numB16_logconcave : CoeffLogConcave (numB 16) := by
+  apply logconcave_of_symmetric_lower _ (center 16)
+    (numB_support 16) (numB_symmetry 16)
+  intro k hk0 hkhi
+  have hc : center 16 = 32 := by decide +kernel
+  rw [hc] at hkhi
+  interval_cases k <;>
+    rw [← BinaryCertificate.Bases.numerator016] <;>
+    simp only [BinaryCertificate.listPoly_coeff, BinaryCertificate.Bases.p016] <;>
+    decide +kernel
+
 /-- Reduction of the full conjecture to log-concavity and weak synchronicity
 of the two exact recurrence summands.  Partial synchronicity implies the third
 hypothesis and is preserved by suitable convolutions in the cited combinatorial
 framework, so this isolates the remaining mathematical obligation. -/
 theorem proof_of_recurrenceSummandSynchronization
-    (h : ∀ m : ℕ, 5 ≤ m →
+    (h : ∀ m : ℕ, 5 ≤ m → m ≠ 8 →
       SeqLogConcave (intCoeff (jump (m - 1) * numB (2 * (m - 1)))) ∧
       SeqLogConcave (intCoeff ((1 + X) ^ (2 * m) * (numB m).comp (X ^ 2))) ∧
       WeaklySynchronized
@@ -105,10 +119,13 @@ theorem proof_of_recurrenceSummandSynchronization
   · interval_cases m
     · exact numB6_logconcave k hk
     · exact numB8_logconcave k hk
+  by_cases hm8 : m = 8
+  · subst m
+    exact numB16_logconcave k hk
   have hm5 : 5 ≤ m := by omega
   let G : ℤ[X] := jump (m - 1) * numB (2 * (m - 1))
   let S : ℤ[X] := (1 + X) ^ (2 * m) * (numB m).comp (X ^ 2)
-  have hh := h m hm5
+  have hh := h m hm5 hm8
   have hsum0 : SeqLogConcave (fun z => intCoeff G z + intCoeff S z) := by
     dsimp only [G, S] at hh ⊢
     exact seqLogConcave_add hh.1 hh.2.1 hh.2.2
