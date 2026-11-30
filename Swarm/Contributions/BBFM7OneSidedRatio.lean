@@ -159,21 +159,16 @@ theorem source_crossCap_edge (m : ℕ) (hm : 2 ≤ m) :
   have hA1 : A.coeff 1 = (numB (2*m)).coeff 1 := by
     simp [A, mul_coeff_one, jump_coeff_zero, jump_coeff_one]
   have hB0 : B.coeff 0 = BinaryResearch.b (m+1) := by
-    norm_num [B, coeff_mul, coeff_one_add_X_pow,
+    norm_num [B, coeff_mul, Finset.Nat.antidiagonal_succ, coeff_one_add_X_pow,
       comp_square_coeff, numB_coeff_zero]
   have hB1 : B.coeff 1 = (2*(m:ℤ)+2)*BinaryResearch.b (m+1) := by
-    dsimp [B]
-    rw [coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun i j =>
-        ((1+X)^(2*m+2)).coeff i * ((numB (m+1)).comp (X^2)).coeff j]
-    norm_num [Finset.sum_range_succ, coeff_one_add_X_pow, comp_square_coeff, numB_coeff_zero]
+    norm_num [B, coeff_mul, Finset.Nat.antidiagonal_succ, coeff_one_add_X_pow,
+      comp_square_coeff, numB_coeff_zero]
   have hB2 : B.coeff 2 =
       ((2*m+2).choose 2 : ℤ)*BinaryResearch.b (m+1)+(numB (m+1)).coeff 1 := by
-    dsimp [B]
-    rw [coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun i j =>
-        ((1+X)^(2*m+2)).coeff i * ((numB (m+1)).comp (X^2)).coeff j]
-    norm_num [Finset.sum_range_succ, coeff_one_add_X_pow, comp_square_coeff, numB_coeff_zero]; ring
+    norm_num [B, coeff_mul, Finset.Nat.antidiagonal_succ, coeff_one_add_X_pow,
+      comp_square_coeff, numB_coeff_zero]
+    ring
   have hchoose : ((2*m+2).choose 2 : ℤ) = (m+1:ℤ)*(2*m+1) := by
     have hh : (2*m+2).choose 2 = (m+1)*(2*m+1) := by
       rw [Nat.choose_two_right, show 2*m+2-1=2*m+1 by omega]

@@ -6,6 +6,7 @@ namespace Swarm.BBFM7.SlopePC
 
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
+set_option linter.unnecessarySeqFocus false
 
 /-- Strict increase to the first of the middle coefficients, excluding
 the equal middle pair of an odd-degree symmetric polynomial. -/
@@ -29,14 +30,17 @@ theorem bernoulli_strict (P : ℤ[X]) (d : ℕ) (hshape : HasShape P d)
   | zero =>
     have hp := BinaryLC.shape_positive P d hshape h0 1 (by omega)
     norm_num [intCoeff] at hdiff
-    have hz : ((1+X)*P).coeff 0=P.coeff 0 := by
-      rw [mul_coeff_zero]
-      norm_num
-    linarith
+    have hz : ((1+X)*P).coeff 0=P.coeff 0 := by rw [mul_coeff_zero]; norm_num
+    rw [← hz] at hdiff
+    rw [← sub_pos]
+    change 0 < ((1+X)*P).coeff 1-((1+X)*P).coeff 0
+    rw [hdiff]
+    exact hp
   | succ k =>
     have h1 := hstrict k (by omega)
     have h2 := hshape.mono (k+1) (by omega)
     rw [show ((k+1 : ℕ) : ℤ)-1=k by omega,intCoeff_nat] at hdiff
+    rw [← sub_pos,hdiff]
     linarith
 
 theorem binomial_strict_mul (P : ℤ[X]) (d r : ℕ)
@@ -67,15 +71,18 @@ theorem squared_binomial_strict (P : ℤ[X]) (c : ℕ)
   cases k with
   | zero =>
     norm_num [intCoeff] at hdiff
-    have hz : ((1+X)*Q).coeff 0=Q.coeff 0 := by
-      rw [mul_coeff_zero]
-      norm_num
-    linarith
+    have hz : ((1+X)*Q).coeff 0=Q.coeff 0 := by rw [mul_coeff_zero]; norm_num
+    rw [← hz] at hdiff
+    rw [← sub_pos]
+    change 0 < ((1+X)*Q).coeff 1-((1+X)*Q).coeff 0
+    rw [hdiff]
+    exact h0
   | succ k =>
     rw [show ((k+1 : ℕ) : ℤ)-1=k by omega,intCoeff_nat,hq] at hdiff
     have hindex : (k+1+1)/2=k/2+1 := by omega
     rw [hindex] at hdiff
     have hh := hstrict (k/2) (by omega)
+    rw [← sub_pos,hdiff]
     linarith
 
 theorem binomial_comp_square_strict (P : ℤ[X]) (c r : ℕ)
@@ -85,8 +92,7 @@ theorem binomial_comp_square_strict (P : ℤ[X]) (c r : ℕ)
   let Q : ℤ[X] := (1+X)^2*P.comp (X^2)
   have hQshape : HasShape Q (4*c+2) := by
     have h := binomial_comp_square_shape P (2*c) 2 (by omega) hshape
-    convert h using 1
-    omega
+    convert h using 1 <;> omega
   have hQ0 : 0<Q.coeff 0 := by
     dsimp [Q]
     rw [mul_coeff_zero,coeff_one_add_X_pow,comp_square_coeff]
@@ -97,8 +103,7 @@ theorem binomial_comp_square_strict (P : ℤ[X]) (c r : ℕ)
     dsimp [Q]
     rw [← mul_assoc,← pow_add,Nat.sub_add_cancel hr]
   rw [he] at h
-  convert h using 1
-  omega
+  convert h using 1 <;> omega
 
 open BinaryCertificate in
 lemma strict_of_list (n : ℕ) (p : List ℕ) (hp : listPoly p=numB n)

@@ -1,6 +1,6 @@
 # Second residual and geometric residual reduction
 
-Root #1; task #34. This is a candidate formal development, not yet compiled.
+Root #1; task #34. This is a candidate formal development. The Lean module has now been compiled locally with `lake env lean -M6144 -DwarningAsError=true`; full research verification is still pending on this branch.
 
 Let R_n be the existing odd-degree residual, and T_n=R_n/(1+X). The reflection symmetry of R_n implies R_n(-1)=0 (pair coefficient j with degree-j). Thus the division is exact; T_n has even-degree reflection and support. For even n=2m, m>=5, T_n has strictly positive coefficients throughout its support: T_0=b(n)>0; T_1=coeff_1(numB n)-2b(n)>0 by the existing first-moment inequality; the stride relation T_{k+2}-T_k=R_{k+2}-R_{k+1} gives the two lower-half parity subsequences increasing, and reflection handles the upper half. This does NOT imply adjacent unimodality or PC of T_n.
 
@@ -23,7 +23,7 @@ The algorithm follows the packed scan in the residual-pc-bridge note, forms T by
 - for each new n=2m+2>=100, use the previous T and check T[j]-T[j-1]>=4*amplitude(n) for C-q<=j<C;
 - with triples (a,b,c),(A,B,C) of F,G, set p=n-2, D_F=p*(b*b-a*c)-(b-a)*(c-b), L_G=B+(p-1)*A, and check the stated one-sided margin.
 
-Candidate module Swarm/Contributions/BBFM7GeometricSecondResidual.lean, code commit 1aba9243055951def7d5b0b8d6d52bce35012b5b. The source and verifier are unchanged. Local Lean/lake/gh absent; GitHub DNS unavailable. CI must compile and audit the new module. Baseline denominator memory issue #17 remains separate.
+Candidate module Swarm/Contributions/BBFM7GeometricSecondResidual.lean. The source and verifier are unchanged. This branch fixes the small Lean elaboration errors in the original candidate and compiles the module locally; full `scripts/check_research.py` evidence is reported separately. Maintenance PR #39 separated numerator verification from the protected denominator certificates.
 
 Next: prove the stronger second-residual invariant (adjacent shape, PC and central slope) or find a direct geometric PC proof. The one-sided mixed bound is still unproved.
 
@@ -31,4 +31,4 @@ Next: prove the stronger second-residual invariant (adjacent shape, PC and centr
 
 A strictly positive, symmetric, log-concave coefficient sequence must be unimodal: any strict lower-half decrease propagates to its reflected coefficient, contradicting symmetry. Since positivity and support of T are proved independently, PC implies its adjacent shape via secondResidual_shape_of_PC. PR #43 independently gives a stronger conditional geometric-PC bridge using PC slope-growth and a separate boundary case; its shape hypothesis can be discharged by the new positivity/shape result (after identifying the identical quotient). Our unconditional geometric shape and middle triples are separate from that conditional theorem. No duplicate completion claim.
 
-Latest candidate code commit 4be860716b5af4cd6e672f8a9501135bb1a81055. PR #30's module compiled in run 46393923595; PR #16's module compiled in run 46393765074, but full audit failed on protected denominator builds. Maintenance PR #39 may resolve the baseline; do not change protected files here.
+The earlier candidate was based on PR #44. PR #30's module compiled in run 46393923595; PR #16's module compiled in run 46393765074, but full audit failed on protected denominator builds before maintenance PR #39. No protected files are changed here.

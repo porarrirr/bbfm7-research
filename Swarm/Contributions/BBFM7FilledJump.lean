@@ -121,8 +121,8 @@ theorem first_remainder_nonneg (m k : ℕ) :
   have he : firstRemainder m =
       (sourceBlock (m + 1) (m + 1) - sourceBlock (m + 1) 0 -
         2 * X * (jumpHalf m * numB (2 * m))) + sourceBlock (m + 1) 0 := by
-    rw [firstRemainder]; unfold sourceBlock; rw [tailFactor_self, one_mul,
-      show 2 * (m + 1) = 2 * m + 2 by omega]
+    dsimp [firstRemainder, sourceBlock]
+    rw [tailFactor_self, one_mul, show 2 * (m + 1) = 2 * m + 2 by omega]
     ring
   rw [he, coeff_add]
   exact add_nonneg hp h0
