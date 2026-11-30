@@ -1,7 +1,10 @@
 # BBFM Revised Conjecture 7
 
 - ID: `BBFM7`
-- Fixed Lean proposition: `BBFM.RevisedConjecture7` in `BBFM/Results.lean`.
+- Fixed Lean proposition: `BBFM.RevisedConjecture7` in `BBFM/Binary/Results.lean`.
+  Import `BBFM.Binary.Results` for BBFM7 so that numerator verification can
+  run independently of the denominator certificates. The legacy
+  `BBFM.Results` import still provides all public results.
 - For every n ≥ 6 and k ≥ 1, prove the coefficient inequality
   a(k − 1) · a(k + 1) ≤ a(k)² for the upstream polynomial `numB n`,
   or prove the negation by certifying a counterexample.
