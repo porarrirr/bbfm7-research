@@ -152,6 +152,21 @@ theorem tail_two_bound (d a : ℝ) (hd : 0 < d) (ha : 0 < a) :
   convert h using 1
   field_simp [hd.ne', ha.ne'] <;> ring
 
+/-- Compatibility with the wider TG(d,a,2) budget in the low-row
+saddle certificate: the sharper Gaussian bound suffices without changing
+the certificate's numerical constants. -/
+theorem tail_two_tangent_budget (d a : ℝ) (hd : 0 < d) (ha : 0 < a) :
+    tailMoment d a 2 ≤ Real.exp (-d * a ^ 2) *
+      (a / (2 * d) + 1 / (2 * d ^ 2 * a) + 1 / (4 * d ^ 3 * a ^ 3)) := by
+  have hpos : 0 ≤ 1 / (4 * d ^ 2 * a) := by positivity
+  have hpos' : 0 ≤ 1 / (4 * d ^ 3 * a ^ 3) := by positivity
+  have heq : 1 / (2 * d ^ 2 * a) = 2 * (1 / (4 * d ^ 2 * a)) := by
+    field_simp [hd.ne', ha.ne'] <;> ring
+  refine (tail_two_bound d a hd ha).trans ?_
+  apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
+  rw [heq]
+  linarith only [hpos, hpos']
+
 /-- Recursively computable even-moment coefficients. The Gaussian exponential
 factor is separated so it can be bounded by a rational interval evaluator. -/
 def evenBudget (d a : ℝ) : ℕ → ℝ
@@ -179,6 +194,7 @@ end
 
 #print axioms tail_zero_bound
 #print axioms tail_two_bound
+#print axioms tail_two_tangent_budget
 #print axioms tail_even_bound
 
 end BBFM7GaussianCutoffTail
