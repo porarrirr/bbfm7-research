@@ -3,9 +3,9 @@
 Root: #1. Dependencies: #75 (marked-pair two-level decomposition, pinned
 62d0d2614fdbf78bfdd52e5023e8144d8c8abc75), #85 (growth estimates,
 pinned 0dc65b45a963ce23f69d37bf53c19d747100241b).
-The first dependency is imported in the Lean contribution. The second
-is used in the source-level mathematical argument below. Neither is
-assumed to have passed CI.
+Both dependencies are imported at their pinned heads in this branch.
+Neither is assumed to have passed CI. They are separate concurrent work;
+this branch does not claim authorship of those files.
 
 ## New all-index lower envelope
 
@@ -109,8 +109,8 @@ region, conditional on the existing smaller-source doubled-PC induction.
 It includes every fixed positive k for sufficiently large M, and
 k up to order M^(2/3). In contrast with #85's k>=512 region there
 is no lower cutoff. The middle slope range and residual PC/variation
-are still open. The full source-level wiring and kernel verification
-must not be inferred merely from the scalar and lower-envelope files.
+are still open. The initial scalar and lower-envelope files have now been connected
+in the candidate source assembly below.
 
 ## Exact independent check
 
@@ -160,7 +160,30 @@ GitHub git transport fails. Hence the required research-check command
 cannot be run locally. GitHub connector is used for board and branch
 operations. Do not merge or mark the root solved on this basis.
 Run `python3 scripts/check_research.py --base origin/main` on the branch
-after dependency review. Repair any Lean elaboration failures; connect
-the scalar theorem to the block growth in #85 and the actual positive
-source shapes. Then seek a different mixed-term bound for k of order M
-or larger, and attack the independent residual variation obstruction.
+after dependency review. Repair any Lean elaboration failures and check the source assembly.
+Then seek a different mixed-term bound for k of order M or larger,
+and attack the independent residual variation obstruction.
+
+## Source-level Lean wiring
+
+Additional candidate modules:
+- BBFM7SourceEdgeSlope.lean: firstPair_upper and geometric_upper.
+  The first two actual source blocks are grouped before applying the
+  upper envelope. All remaining positive blocks satisfy Growth(M)
+  using #85. No power-concavity claim for the zero block is made.
+- BBFM7SourceEdgeAssembly.lean: slope_region_triples clears the
+  positive denominators by an exact polynomial identity.
+  source_slope_region states the literal geometric/smoothing
+  mixed-term inequality for m>=50, 1<=k<=center(2m),
+  128(k+2)<=2m and 512(k+2)^3<=(2m)^2, conditional on
+  PC(2i-1,numB(i)) for 6<=i<=m. The shape/positivity and smoothing
+  PC dependencies are the existing main theorems.
+
+This is a new candidate source-level assembly, rather than merely a
+generic sufficient condition. The parallel paired-kernel-slope-budget
+note independently found the same lower-envelope mechanism and a
+similar scalar region (with 1024 in the cubic condition). The
+distinct deliverable here is the pinned-dependency source wiring
+and the sharper scalar constants. No CI or Lean verification is
+claimed. Do not treat these files as established kernel results
+until the research check has passed.
