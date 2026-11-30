@@ -6,7 +6,7 @@ namespace Swarm.BBFM7.ActualSaddleVariance
 /-- A geometric tail-ratio estimate bounds the variance, not only the
 second moment. The hypotheses are the first two tail-sum bounds. -/
 theorem geometric_variance (r mu s : ℝ) (hr : 0 ≤ r) (hr' : r < 1)
-    (hm : 0 ≤ mu) (hc : mu ≤ r / (1-r))
+    (_hm : 0 ≤ mu) (hc : mu ≤ r / (1-r))
     (hs : s ≤ (1+2*(r/(1-r)))*mu) :
     s-mu^2 ≤ r/(1-r)^2 := by
   let A : ℝ := r/(1-r)
@@ -19,7 +19,7 @@ theorem geometric_variance (r mu s : ℝ) (hr : 0 ≤ r) (hr' : r < 1)
   have he : A*(1+A) = r/(1-r)^2 := by
     dsimp [A]
     field_simp [show (1-r:ℝ) ≠ 0 by linarith]
-    <;> ring
+    ring
   rw [he] at h
   exact h
 
@@ -50,7 +50,7 @@ theorem capped_square (X U C N : ℝ) (hN : 0 < N) (hX : 0 ≤ X)
 
 /-- Nonnegative conditional laws permit the conversion of a positive
 centered second difference to a relative Turan margin. -/
-theorem centered_turan (a b c t : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
+theorem centered_turan (a b c t : ℝ) (ha : 0 ≤ a) (_hb : 0 ≤ b)
     (hc : 0 ≤ c) (ht : 0 ≤ t) (ht' : t ≤ 2)
     (h : t*b ≤ 2*b-a-c) :
     (t/2)*b^2 ≤ b^2-a*c := by
