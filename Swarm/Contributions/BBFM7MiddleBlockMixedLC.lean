@@ -42,7 +42,7 @@ private theorem jump25_low :
     rw [show (25 : ℕ) + 1 = 26 by decide,
       val_eq 26 1 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail26 :
     (tailFactor 26 25).coeff 0 = 1 ∧
@@ -70,7 +70,7 @@ private theorem jump26_low :
     rw [show (26 : ℕ) + 1 = 27 by decide,
       val_eq 27 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail27 :
     (tailFactor 27 25).coeff 0 = 1 ∧
@@ -98,7 +98,7 @@ private theorem jump27_low :
     rw [show (27 : ℕ) + 1 = 28 by decide,
       val_eq 28 2 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail28 :
     (tailFactor 28 25).coeff 0 = 1 ∧
@@ -126,7 +126,7 @@ private theorem jump28_low :
     rw [show (28 : ℕ) + 1 = 29 by decide,
       val_eq 29 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail29 :
     (tailFactor 29 25).coeff 0 = 1 ∧
@@ -154,7 +154,7 @@ private theorem jump29_low :
     rw [show (29 : ℕ) + 1 = 30 by decide,
       val_eq 30 1 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail30 :
     (tailFactor 30 25).coeff 0 = 1 ∧
@@ -182,7 +182,7 @@ private theorem jump30_low :
     rw [show (30 : ℕ) + 1 = 31 by decide,
       val_eq 31 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail31 :
     (tailFactor 31 25).coeff 0 = 1 ∧
@@ -210,7 +210,7 @@ private theorem jump31_low :
     rw [show (31 : ℕ) + 1 = 32 by decide,
       val_eq 32 5 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail32 :
     (tailFactor 32 25).coeff 0 = 1 ∧
@@ -238,7 +238,7 @@ private theorem jump32_low :
     rw [show (32 : ℕ) + 1 = 33 by decide,
       val_eq 33 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail33 :
     (tailFactor 33 25).coeff 0 = 1 ∧
@@ -266,7 +266,7 @@ private theorem jump33_low :
     rw [show (33 : ℕ) + 1 = 34 by decide,
       val_eq 34 1 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail34 :
     (tailFactor 34 25).coeff 0 = 1 ∧
@@ -294,7 +294,7 @@ private theorem jump34_low :
     rw [show (34 : ℕ) + 1 = 35 by decide,
       val_eq 35 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail35 :
     (tailFactor 35 25).coeff 0 = 1 ∧
@@ -322,7 +322,7 @@ private theorem jump35_low :
     rw [show (35 : ℕ) + 1 = 36 by decide,
       val_eq 36 2 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail36 :
     (tailFactor 36 25).coeff 0 = 1 ∧
@@ -350,7 +350,7 @@ private theorem jump36_low :
     rw [show (36 : ℕ) + 1 = 37 by decide,
       val_eq 37 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail37 :
     (tailFactor 37 25).coeff 0 = 1 ∧
@@ -378,7 +378,7 @@ private theorem jump37_low :
     rw [show (37 : ℕ) + 1 = 38 by decide,
       val_eq 38 1 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail38 :
     (tailFactor 38 25).coeff 0 = 1 ∧
@@ -406,7 +406,7 @@ private theorem jump38_low :
     rw [show (38 : ℕ) + 1 = 39 by decide,
       val_eq 39 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail39 :
     (tailFactor 39 25).coeff 0 = 1 ∧
@@ -434,7 +434,7 @@ private theorem jump39_low :
     rw [show (39 : ℕ) + 1 = 40 by decide,
       val_eq 40 3 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail40 :
     (tailFactor 40 25).coeff 0 = 1 ∧
@@ -462,7 +462,7 @@ private theorem jump40_low :
     rw [show (40 : ℕ) + 1 = 41 by decide,
       val_eq 41 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail41 :
     (tailFactor 41 25).coeff 0 = 1 ∧
@@ -490,7 +490,7 @@ private theorem jump41_low :
     rw [show (41 : ℕ) + 1 = 42 by decide,
       val_eq 42 1 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail42 :
     (tailFactor 42 25).coeff 0 = 1 ∧
@@ -518,7 +518,7 @@ private theorem jump42_low :
     rw [show (42 : ℕ) + 1 = 43 by decide,
       val_eq 43 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail43 :
     (tailFactor 43 25).coeff 0 = 1 ∧
@@ -546,7 +546,7 @@ private theorem jump43_low :
     rw [show (43 : ℕ) + 1 = 44 by decide,
       val_eq 44 2 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail44 :
     (tailFactor 44 25).coeff 0 = 1 ∧
@@ -574,7 +574,7 @@ private theorem jump44_low :
     rw [show (44 : ℕ) + 1 = 45 by decide,
       val_eq 45 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail45 :
     (tailFactor 45 25).coeff 0 = 1 ∧
@@ -602,7 +602,7 @@ private theorem jump45_low :
     rw [show (45 : ℕ) + 1 = 46 by decide,
       val_eq 46 1 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail46 :
     (tailFactor 46 25).coeff 0 = 1 ∧
@@ -630,7 +630,7 @@ private theorem jump46_low :
     rw [show (46 : ℕ) + 1 = 47 by decide,
       val_eq 47 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail47 :
     (tailFactor 47 25).coeff 0 = 1 ∧
@@ -658,7 +658,7 @@ private theorem jump47_low :
     rw [show (47 : ℕ) + 1 = 48 by decide,
       val_eq 48 4 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail48 :
     (tailFactor 48 25).coeff 0 = 1 ∧
@@ -686,7 +686,7 @@ private theorem jump48_low :
     rw [show (48 : ℕ) + 1 = 49 by decide,
       val_eq 49 0 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail49 :
     (tailFactor 49 25).coeff 0 = 1 ∧
@@ -714,7 +714,7 @@ private theorem jump49_low :
     rw [show (49 : ℕ) + 1 = 50 by decide,
       val_eq 50 1 (by decide) (by decide) (by decide)]
     decide
-  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow]
+  norm_num [jump_geometric, hL, finsetSum_coeff, Finset.sum_range_succ, coeff_X_pow, coeff_one]
 
 private theorem tail50 :
     (tailFactor 50 25).coeff 0 = 1 ∧
@@ -738,7 +738,8 @@ private theorem block25 :
   unfold sourceBlock
   rw [h25, ← Bases.numerator024]
   norm_num [coeff_mul, Nat.antidiagonal_succ, h0,h1,h2,h3,h4,h5,h6,
-    comp_square_coeff, coeff_one_add_X_pow, listPoly_coeff, Bases.p024] <;> decide +kernel
+    comp_square_coeff, coeff_one_add_X_pow, listPoly_coeff, Bases.p024]
+  decide +kernel
 
 private theorem block50 :
     (sourceBlock 50 50).coeff 4 = 3232483744 ∧
@@ -747,7 +748,8 @@ private theorem block50 :
   unfold sourceBlock
   rw [tailFactor_self, one_mul, ← Bases.numerator050]
   norm_num [coeff_mul, Nat.antidiagonal_succ, comp_square_coeff,
-    coeff_one_add_X_pow, listPoly_coeff, Bases.p050] <;> decide +kernel
+    coeff_one_add_X_pow, listPoly_coeff, Bases.p050]
+  decide +kernel
 
 /-- The two genuine upper blocks are both strictly LC at this triple,
 but their ordinary mixed LC defect is negative. No claim is made that
