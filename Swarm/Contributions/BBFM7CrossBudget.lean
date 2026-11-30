@@ -121,22 +121,21 @@ theorem geometric_edge_ratio (m : ℕ) (hm : 49 ≤ m) :
   push_cast at hb
   constructor
   · rw [geom, coeff_add, signedCorrection_coeff_low m 0 (by omega), add_zero]
-    norm_num [coeff_mul, jump_coeff_zero, h0]
+    rw [mul_coeff_zero, jump_coeff_zero, one_mul, h0]
   · rw [geom, coeff_add, signedCorrection_coeff_low m 1 (by omega), add_zero]
-    norm_num [coeff_mul, Nat.antidiagonal_succ, jump_coeff_zero, jump_coeff_one]
+    rw [mul_coeff_one, jump_coeff_zero, jump_coeff_one]
+    simp only [one_mul, zero_mul, add_zero, zero_add]
     linarith only [hb,hr]
 
 lemma smoothing_edge (m : ℕ) :
     (smoothing (m+1)).coeff 0 = b (m+1) ∧
     (smoothing (m+1)).coeff 1 = (2*(m : ℤ)+1)*b (m+1) := by
   constructor
-  · norm_num [smoothing, coeff_mul, coeff_one_add_X_pow, comp_square_coeff,
-      numB_coeff_zero]
-  · rw [smoothing, show 2*(m+1)-1=2*m+1 by omega]
-    norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
-      comp_square_coeff, numB_coeff_zero]
-    push_cast
-    ring
+  · rw [smoothing, show 2*(m+1)-1=2*m+1 by omega,
+      minimal_refinement_coeff_zero, numB_coeff_zero]
+  · rw [smoothing, show 2*(m+1)-1=2*m+1 by omega,
+      minimal_refinement_coeff_one, numB_coeff_zero]
+    push_cast <;> ring
 
 /-- Strict mixed margin at the zero-extended left boundary, for the exact
     residual summands; no quantitative induction hypothesis is used. -/
