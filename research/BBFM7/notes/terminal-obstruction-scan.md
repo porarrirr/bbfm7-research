@@ -232,3 +232,18 @@ so positive second differences cancel against the first-difference term in the o
 A second exact scan in this form also passed for every lower-half index with `10 ≤ r ≤ 80`.  The maximum negative-variation/gap ratio was below `0.10` throughout the terminal range `45 ≤ r ≤ 80`: examples are `0.0258248030` at `r=49`, `0.0263716840` at `r=50`, `0.0939636438` at the dyadic case `r=64`, and `0.0462723649` at `r=80`.  Thus the terminal input is not merely numerically true; in negative-variation form it has roughly an order-of-magnitude margin in the tested terminal range.  Dyadic spikes remain visible but decrease after each power-of-two block.
 
 The remaining variation proof can therefore be framed as a concave-run/negative-curvature budget rather than control of all signed second differences.
+
+## Induction-aware form
+
+`Swarm.BBFM7.InductiveResidualReduction.correctedBinaryLogConcavity_of_inductiveNegativeVariation_and_slope` sharpens the reduction further.  In the strong double-PC induction, the preceding even numerator invariant
+
+```text
+PowerConcave (4*(m-1)-1) (numB (2*(m-1)))
+```
+
+is already available.  The remaining reverse variation obligation may therefore use that invariant as a hypothesis while controlling positive-index negative variation of the corrected-source gap.  This framing matters because reverse Bernoulli convolution is not closed under power-concavity for arbitrary positive symmetric inputs; the proof must use actual binary-recurrence structure, not merely a generic transfer theorem.
+
+Thus the current terminal frontier can be read as:
+
+1. induction-aware negative second variation control for corrected sources, and
+2. slope proximity of the geometric and smoothing summands (strictly below the center once the center compression in PR #80 is integrated).
