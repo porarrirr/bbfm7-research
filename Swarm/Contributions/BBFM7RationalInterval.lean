@@ -33,8 +33,8 @@ def expand (a : Box) (e : ℚ) : Box := ⟨a.lo-e, a.hi+e⟩
 def hull (a b : Box) : Box := ⟨a.lo, b.hi⟩
 
 /-- Round a rational endpoint outwards at a prescribed positive grid. -/
-def roundDown (q : ℚ) (p : ℕ) : ℚ := (⌊q*2^p⌋ : ℤ) / (2:ℚ)^p
-def roundUp (q : ℚ) (p : ℕ) : ℚ := (⌈q*2^p⌉ : ℤ) / (2:ℚ)^p
+def roundDown (q : ℚ) (p : ℕ) : ℚ := ((⌊q*2^p⌋ : ℤ):ℚ) / (2:ℚ)^p
+def roundUp (q : ℚ) (p : ℕ) : ℚ := ((⌈q*2^p⌉ : ℤ):ℚ) / (2:ℚ)^p
 def roundBox (a : Box) (p : ℕ) : Box :=
   ⟨roundDown a.lo p, roundUp a.hi p⟩
 
@@ -150,12 +150,13 @@ def expSmall (n : ℕ) (q : ℚ) : Box := around (expPoly n q) (expErr n q)
 
 theorem expSmall_sound (n : ℕ) (q : ℚ) (hn : 0 < n) (hq : |q| ≤ 1) :
     Contains (expSmall n q) (Real.exp (q:ℝ)) := by
+  unfold expSmall
   apply around_sound
   have hqr : |(q:ℝ)| ≤ 1 := by exact_mod_cast hq
   have h := Real.exp_bound hqr hn
   unfold expPoly expErr
   push_cast
-  exact h
+  simpa [Nat.succ_eq_add_one] using h
 
 /-- Squaring with outward rounding keeps denominators bounded when scaling
 the exponential back from a small rational argument. -/
@@ -221,6 +222,7 @@ theorem logSmall_sound (n : ℕ) (q : ℚ) (hq : 0 < q) :
     field_simp [hd.ne'] <;> ring
   have hs := Real.sum_range_sub_log_div_le hr n
   rw [he] at hs
+  unfold logSmall
   apply around_sound
   unfold logPoly logErr logArg
   push_cast
