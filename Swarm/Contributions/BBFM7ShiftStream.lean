@@ -49,7 +49,7 @@ theorem row_step (r m : ℕ) :
         if carry r m then row (r + 1) (m + 1) else 0 := by
   induction r generalizing m with
   | zero =>
-    simp only [row, mask, carry, if_true]
+    simp only [row, mask, carry, ite_true]
     rw [← numerator_even_part (m + 1)]
     simpa only [Nat.mul_add, Nat.mul_one] using numB_even_recurrence m
   | succ r ih =>
@@ -59,12 +59,14 @@ theorem row_step (r m : ℕ) :
     · have hd : (m + 1) / 2 = m / 2 + 1 := by omega
       have hp : 2 * (m + 1) = 2 + 2 * m := by omega
       by_cases hc : carry r (m / 2) = true
-      · simp only [row, mask, carry, he, if_neg, hc, if_true, hd]
+      · simp only [row, mask, carry, he, hc, hd]
         rw [ih (m / 2)]
-        simp [hc, row, add_comp, mul_comp, hp, pow_add] <;> ring
-      · simp only [row, mask, carry, he, if_neg, hc, hd, add_zero]
+        simp [hc, row, add_comp, mul_comp, hp, pow_add]
+        ring
+      · simp only [row, mask, carry, he, hc, hd]
         rw [ih (m / 2)]
-        simp [hc, mul_comp, hp, pow_add] <;> ring
+        simp [hc, mul_comp, hp, pow_add]
+        ring
 
 /-- A top layer beyond the original row has already stabilized. -/
 theorem row_stable (r m : ℕ) (h : m < 2 ^ r) :
