@@ -184,10 +184,11 @@ theorem revised_of_slope_pc
   change CoeffLogConcave (numB (2*m))
   by_cases hm6 : 6≤m
   · exact source_lc_of_slope_pc _ (by omega) (h m hm6)
-  · interval_cases m
-    · exact small6
-    · exact small8
-    · exact small10
+  · have hs : m=3 ∨ m=4 ∨ m=5 := by omega
+    rcases hs with h3 | h4 | h5
+    · rw [h3]; exact small6
+    · rw [h4]; exact small8
+    · rw [h5]; exact small10
 
 #print axioms prefix_pc_step
 #print axioms prefix_pc_lower
