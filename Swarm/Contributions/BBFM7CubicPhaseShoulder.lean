@@ -17,7 +17,7 @@ theorem shift_square_identity (A y f : ℝ) :
     (1-f^2)*(y^2-A^2)+(f*y-A)^2 = (y-f*A)^2 := by
   ring
 
-theorem shift_max_payment (A y f : ℝ) (hf : 0 ≤ 1-f^2) :
+theorem shift_max_payment (A y f : ℝ) (_hf : 0 ≤ 1-f^2) :
     (1-f^2)*max (A^2) (y^2) ≤
       (1-f^2)*A^2+(y-f*A)^2 := by
   rcases le_total (A^2) (y^2) with h | h
