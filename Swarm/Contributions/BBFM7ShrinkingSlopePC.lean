@@ -27,7 +27,7 @@ theorem descending_budget (p : ℤ) (f : ℤ → ℤ)
         apply sum_eq_zero
         intro i hi
         exact hz i
-      rw [hseg,hb,mul_zero,mul_zero]
+      simp [hseg,hb]
     · have hbpos : 0<f (x+1) := lt_of_le_of_ne (hn _) (Ne.symm hb)
       have hbc : f (x+2)<f (x+1) := by
         have h := hc x (x+1) (by omega)
