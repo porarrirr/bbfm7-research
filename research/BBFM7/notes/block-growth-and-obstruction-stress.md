@@ -270,9 +270,14 @@ Candidate modules:
   lower ratio from the binomial mask.
 - BBFM7SlopeEnvelope: real arithmetic estimate and curvature-to-slope implication.
 
-No terminal theorem, assumptions hidden as axioms, or proof gaps using
-admitted terms are supplied. Compilation is pending; this is a draft.
-First audit these modules in Research CI, then formalize the zero-block
-pair estimate and the final assembly in section 4. The proof is incomplete
-until the all-index variation and slope conditions (or an alternative
-terminal route) are discharged.
+No terminal theorem, hidden axioms, or admitted proof gaps are supplied.
+The candidate modules now compile in the integration environment with only
+`[propext, Classical.choice, Quot.sound]`. In addition,
+`BBFM7AggregateLagEnvelope.aggregate_lower_envelope` formalizes the first
+division-free aggregate lower-ratio consequence of the weighted lag bound.
+
+The next formalization step is the zero/one-block pair upper estimate,
+followed by the aggregate upper envelope, conversion to positive real ratios,
+and the final assembly in section 4. The proof remains incomplete until the
+all-index variation and slope conditions (or an alternative terminal route)
+are discharged.
