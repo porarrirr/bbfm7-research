@@ -106,10 +106,9 @@ theorem dyadic_variance_sum (z : ℝ) (N : ℕ) (hz : 0<z) (h1 : z<1) :
 /-- Scaling a triple by a positive exponential tilt leaves the Turan
 determinant unchanged after a common normalization. This is the scalar
 bridge from the Fourier limits, not an analytic proof of those limits. -/
-theorem pc_of_tilted_ratios (p a b c z u v V : ℝ)
-    (hb : 0<b) (hz : 0<z) (hV : 0<V)
+theorem pc_of_tilted_ratios (p a b c z u v : ℝ)
+    (hz : 0<z)
     (ha : a=b*z*u) (hc : c=b/z*v)
-    (hd : 0≤1-u*v)
     (hpay : (1-z*u)*(v/z-1)≤p*(1-u*v)) :
     p*(b^2-a*c)≥(b-a)*(c-b) := by
   have he : a*c=b^2*(u*v) := by
