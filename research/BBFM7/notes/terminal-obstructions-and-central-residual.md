@@ -43,3 +43,13 @@ Open work: adapt the reverse-transfer proof so negative variation is required
 only outside this now-proved central band; extend the band or find a separate
 transport argument for the remaining interior; and eliminate the growing-slope
 complement.
+
+## Central-band-restricted variation frontier
+
+`Swarm.BBFM7.CentralVariationReduction.correctedBinaryLogConcavity_of_outsideCentralNegativeVariation_and_growingSlopeComplement`
+now sharpens the terminal reduction further.  At indices covered by the
+unconditional central residual band (`m-1 >= 1024`, `u = center(2*(m-1))-1-k`,
+`1 <= u`, and `64*(u+1)^2 <= m-1`), residual PC is supplied directly by
+`residual_central_pc_at_index`; reverse-Bernoulli negative variation is required
+only when `m-1 < 1024`, when the central-band distance is zero, or when the
+quadratic band inequality fails.  The growing-slope complement is unchanged.
