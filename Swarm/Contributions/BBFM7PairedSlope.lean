@@ -257,12 +257,11 @@ theorem slope_of_triples (n k x0 x1 x2 y0 y1 y2 : ℝ)
       y2 * (y1 + (n - 2) * y0) := by
     dsimp [b, b']
     field_simp [ne_of_gt hy0, ne_of_gt hy1]
-    <;> ring
+    ring
   have hEq2 : (y0 * y1) * (n * b - 1) =
       y1 * (n * y1 - y0) := by
     dsimp [b]
     field_simp [ne_of_gt hy0]
-    <;> ring
   have hpc' : b' * (b + n - 2) ≤ n * b - 1 := by
     by_contra! h
     have hh := mul_lt_mul_of_pos_left h (mul_pos hy0 hy1)
@@ -276,12 +275,10 @@ theorem slope_of_triples (n k x0 x1 x2 y0 y1 y2 : ℝ)
       2 * (x0 * y1 - y0 * x1) * (y2 * x1 - x2 * y1) := by
     dsimp [a, a', b, b']
     field_simp [ne_of_gt hx0, ne_of_gt hx1, ne_of_gt hy0, ne_of_gt hy1]
-    <;> ring
   have hEq4 : (x0 * y0 * x1 * y1) * (a * (b - b')) =
       x1^2 * (y1^2 - y0 * y2) := by
     dsimp [a, b, b']
     field_simp [ne_of_gt hx0, ne_of_gt hy0, ne_of_gt hy1]
-    <;> ring
   rwa [hEq3, hEq4] at hs'
 
 end Swarm.BBFM7.PairedSlope
