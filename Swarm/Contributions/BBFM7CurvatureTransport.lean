@@ -8,6 +8,19 @@ namespace Swarm.BBFM7.CurvatureTransport
 the forward second difference `P z - 2 P (z-1) + P (z-2)`. -/
 noncomputable def secondDifferencePolynomial (P : ℤ[X]) : ℤ[X] := (1 - X) ^ 2 * P
 
+lemma secondDifferencePolynomial_coeff (P : ℤ[X]) (z : ℤ) :
+    intCoeff (secondDifferencePolynomial P) z =
+      intCoeff P z - 2 * intCoeff P (z - 1) + intCoeff P (z - 2) := by
+  rw [secondDifferencePolynomial, pow_two, mul_assoc, intCoeff_one_sub_X_mul,
+    intCoeff_one_sub_X_mul, intCoeff_one_sub_X_mul]
+  ring
+
+lemma secondDifferencePolynomial_coeff_eq_neg_curvature (P : ℤ[X]) (z : ℤ) :
+    intCoeff (secondDifferencePolynomial P) (z + 2) = -curvature P (z + 1) := by
+  rw [secondDifferencePolynomial_coeff]
+  simp only [curvature]
+  ring_nf
+
 lemma secondDifferencePolynomial_binomial_refinement (P : ℤ[X]) (r : ℕ) (hr : 2 ≤ r) :
     secondDifferencePolynomial (((1 + X) ^ r) * P.comp (X ^ 2)) =
       (1 + X) ^ (r - 2) * (secondDifferencePolynomial P).comp (X ^ 2) := by
@@ -41,5 +54,14 @@ theorem secondDifferencePolynomial_numB_even (m : ℕ) (hm : 1 ≤ m) :
       secondDifferencePolynomial (jump (m - 1) * numB (2 * (m - 1))) by rfl, hg]
   rw [show (1 - X) ^ 2 * ((1 + X) ^ (2 * m) * (numB m).comp (X ^ 2)) =
       secondDifferencePolynomial ((1 + X) ^ (2 * m) * (numB m).comp (X ^ 2)) by rfl, hb]
+
+theorem secondDifference_numB_even (m : ℕ) (hm : 1 ≤ m) (z : ℤ) :
+    intCoeff (secondDifferencePolynomial (numB (2 * m))) z =
+      intCoeff (jump (m - 1) * secondDifferencePolynomial (numB (2 * (m - 1)))) z +
+        intCoeff ((1 + X) ^ (2 * m - 2) *
+          (secondDifferencePolynomial (numB m)).comp (X ^ 2)) z := by
+  have h := secondDifferencePolynomial_numB_even m hm
+  rw [h]
+  exact Swarm.BBFM7.SlopeTransport.intCoeff_add_local _ _ z
 
 end Swarm.BBFM7.CurvatureTransport
