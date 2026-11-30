@@ -47,7 +47,7 @@ private theorem down_nat (n k : ℕ) (p : ℝ) :
     linear_combination (p^k*(1-p)^(n-k)*(1-p))*hc
   · by_cases he : k = n+1
     · subst k
-      simp [bin, Nat.choose_eq_zero_of_lt (Nat.lt_succ_self n)]
+      simp [bin]
     · have h0 : n < k := by omega
       have h1 : n+1 < k := by omega
       simp [bin, Nat.choose_eq_zero_of_lt h0, Nat.choose_eq_zero_of_lt h1]
@@ -60,7 +60,8 @@ theorem up (n : ℕ) (p : ℝ) (j : ℤ) :
   · lift j to ℕ using hj
     have he : (j : ℤ)+1 = ((j+1 : ℕ) : ℤ) := by omega
     rw [he]
-    simpa [mass] using up_nat n j p
+    have hpos : 0 ≤ (j : ℤ)+1 := by omega
+    simpa [mass, hpos] using up_nat n j p
   · by_cases he : j = -1
     · subst j
       norm_num [mass]
@@ -320,7 +321,6 @@ theorem finite_transport {ι : Type*} (S : Finset ι) (w : ι → ℝ)
   apply Finset.sum_le_sum
   intro i hi
   have h := mul_le_mul_of_nonneg_left (global_signed_score n p hp hp1 hA (k-r i)) (hw i hi)
-  dsimp only at h
   nlinarith only [h]
 
 #print axioms mode_loss
