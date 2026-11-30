@@ -359,8 +359,67 @@ theorem central_certificate_covers (m s t W M n : ℕ)
   rw [hz0]
   linarith only [hkhi, (abs_le.mp hU).2]
 
+/-- The actual protected center equals the full reference mean at tilt one.
+This removes the source-identification premise from the initial endpoint. -/
+theorem reference_at_one_eq_center (m t : ℕ) (ht : m < 2^t) :
+    fineMean m t 1 = (BinaryResearch.center (2*m) : ℝ) := by
+  induction t generalizing m with
+  | zero =>
+    have hm : m = 0 := by simpa using ht
+    subst m
+    simp [fineMean, BinaryResearch.center]
+  | succ t ih =>
+    have ht' : m/2 < 2^t := by
+      rw [pow_succ] at ht
+      omega
+    have h1 : fineMean m 1 1 = (m : ℝ) := by
+      simp [fineMean, fineTerm, probability] <;> ring
+    have hsplit := reference_split m 1 t (1 : ℝ)
+    rw [show 1+t = t+1 by omega, h1] at hsplit
+    norm_num at hsplit
+    calc
+      fineMean m (t+1) 1 = (m : ℝ)+2*fineMean (m/2) t 1 := hsplit
+      _ = (m : ℝ)+2*(BinaryResearch.center (2*(m/2)) : ℝ) := by rw [ih (m/2) ht']
+      _ = _ := by
+        rw [BinaryResearch.center_double m, BinaryResearch.center_even_part m]
+        push_cast
+
+/-- Coverage stated using the literal protected centers on both the
+original and coarse rows, with no assumption identifying those centers
+with the reference mean. The full-depth condition includes all scales. -/
+theorem source_certificate_covers (m s t W M n : ℕ)
+    (hW : W = 2^s) (hM : M = m/W) (hdepth : m < 2^(s+t))
+    (z shift h : ℕ → ℝ) (hz : ∀ i ≤ n, 0 < z i) (hz0 : z 0 = 1)
+    (zstar q k : ℝ) (hq : 0 ≤ q) (hq2 : q ≤ 2) (hzt : z n ≤ zstar)
+    (hfirst : |(BinaryResearch.center (2*M) : ℝ)-shift 0|+1 ≤ h 0)
+    (hlast : shift n-h n ≤ fineMean M t ((z n)^W)-5*((M : ℝ)+1)/128)
+    (hsteps : ∀ i < n, |shift (i+1)-shift i| +
+      ((M : ℝ)+1)/2*(|(z (i+1))^W-(z i)^W|/
+        min ((z (i+1))^W) ((z i)^W)) ≤ h i+h (i+1))
+    (hklo : fineMean m (s+t) zstar-5*(m : ℝ)/128 ≤ k)
+    (hkhi : k ≤ (BinaryResearch.center (2*m) : ℝ)-q/2) :
+    ∃ i ≤ n, |k-intervalCenter m s W (z i) (shift i)| ≤ (W : ℝ)*h i := by
+  have hmul : M*W ≤ m := by rw [hM]; exact Nat.div_mul_le_self m W
+  have hpow : (2 : ℕ)^(s+t) = W*2^t := by rw [hW, pow_add]
+  have hct : M < 2^t := by
+    by_contra! hbad
+    have hle := Nat.mul_le_mul_right W hbad
+    rw [Nat.mul_comm (2^t) W, ← hpow] at hle
+    omega
+  have hfirst' : |fineMean M t 1-shift 0|+1 ≤ h 0 := by
+    rw [reference_at_one_eq_center M t hct]
+    exact hfirst
+  have hhi' : k ≤ fineMean m (s+t) 1-q/2 := by
+    rw [reference_at_one_eq_center m (s+t) hdepth]
+    exact hkhi
+  exact central_certificate_covers m s t W M n hW hM z shift h hz hz0
+    zstar q k hq hq2 hzt hfirst' hlast hsteps hklo hhi'
+
 end Swarm.BBFM7.CentralIntervalChain
 
 #print axioms Swarm.BBFM7.CentralIntervalChain.fine_mean_drift
 #print axioms Swarm.BBFM7.CentralIntervalChain.reference_split
 #print axioms Swarm.BBFM7.CentralIntervalChain.central_certificate_covers
+
+#print axioms Swarm.BBFM7.CentralIntervalChain.reference_at_one_eq_center
+#print axioms Swarm.BBFM7.CentralIntervalChain.source_certificate_covers
