@@ -1,5 +1,6 @@
 import Swarm.Contributions.BBFM7SlopeRatioAssembly
 import Swarm.Contributions.BBFM7DoublePC
+import Swarm.Contributions.BBFM7CentralAndGeomPC
 
 /-!
 # Terminal reduction using the verified growing slope envelope
@@ -68,6 +69,25 @@ theorem correctedBinaryLogConcavity_of_geometric_and_growingSlopeComplement
         (fun k hk hkc => by
           have hh := hslopefull k hm50 hk hkc
           exact hh)
+
+
+/-- Residual PC is sufficient for the geometric input through the proved
+arbitrary-parameter geometric transfer, leaving residual power-concavity and
+the explicit slope complement as the two terminal inputs. -/
+theorem correctedBinaryLogConcavity_of_residualPC_and_growingSlopeComplement
+    (hres : ∀ m : ℕ, 50 ≤ m →
+      PowerConcave (4*(m : ℤ)-2) (residual (2*(m-1))))
+    (hcomp : GrowingSlopeComplement) :
+    CorrectedBinaryLogConcavity := by
+  apply correctedBinaryLogConcavity_of_geometric_and_growingSlopeComplement _ hcomp
+  intro m hm
+  have hg := Swarm.BBFM7CentralAndGeomPC.geometric_source_powerConcave (m-1) (by omega)
+    (4*(m : ℤ)-2) (by omega) (hres m hm)
+  have hparam : (4*(m : ℤ)-2)+1 = 4*(m : ℤ)-1 := by ring
+  rw [hparam] at hg
+  simpa only [show 2*(m-1) = 2*(m-1) by rfl] using hg
+
+#print axioms correctedBinaryLogConcavity_of_residualPC_and_growingSlopeComplement
 
 #print axioms correctedBinaryLogConcavity_of_geometric_and_growingSlopeComplement
 
