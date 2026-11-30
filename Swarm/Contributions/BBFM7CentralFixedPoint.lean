@@ -14,7 +14,7 @@ open Finset
 
 namespace Swarm.BBFM7.CentralFixedPoint
 
-def delta : ℝ := 1 / (2 : ℝ)^61
+noncomputable def delta : ℝ := 1 / (2 : ℝ)^61
 
 private lemma delta_nonneg : 0 ≤ delta := by
   unfold delta
@@ -115,25 +115,24 @@ theorem aligned_mass_loss (D : ℕ) (w v a : ℕ → ℝ) (u : ℝ)
     (hmax : u ≤ delta * (∑ i ∈ Finset.range (D+1), w i)) :
     (∑ i ∈ Finset.range (D+1), w i) - (∑ i ∈ Finset.range (D+1), a i) ≤
       (2*(D : ℝ)+3)*delta*(∑ i ∈ Finset.range (D+1), w i) := by
-  let s := Finset.range (D+1)
-  have hsum : (∑ i ∈ s, w i-a i) ≤
-      ∑ i ∈ s, (((D : ℝ)+2)*delta*w i+u) := by
+  have hsum : (∑ i ∈ Finset.range (D+1), (w i - a i)) ≤
+      ∑ i ∈ Finset.range (D+1), ((((D : ℝ)+2)*delta*w i)+u) := by
     apply Finset.sum_le_sum
     intro i hi
     have h1 := (hw i hi).2.2
     have h2 := (ha i hi).2.2
     linarith only [h1, h2]
   rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum] at hsum
-  have he : (∑ _i ∈ s, u) = ((D : ℝ)+1)*u := by
-    simp [s, nsmul_eq_mul]
+  have he : (∑ _i ∈ Finset.range (D+1), u) = ((D : ℝ)+1)*u := by
+    simp [nsmul_eq_mul]
   rw [he] at hsum
   have hmul := mul_le_mul_of_nonneg_left hmax (show 0 ≤ (D : ℝ)+1 by positivity)
-  change (∑ i ∈ s, w i)-(∑ i ∈ s, a i) ≤ _
+  change (∑ i ∈ Finset.range (D+1), w i)-(∑ i ∈ Finset.range (D+1), a i) ≤ _
   -- Keep the multiplier comparison explicit; the final step is algebra.
   calc
-    _ ≤ ((D : ℝ)+2)*delta*(∑ i ∈ s, w i)+((D : ℝ)+1)*u := hsum
-    _ ≤ ((D : ℝ)+2)*delta*(∑ i ∈ s, w i)+
-        ((D : ℝ)+1)*(delta*(∑ i ∈ s, w i)) := add_le_add_left hmul _
+    _ ≤ ((D : ℝ)+2)*delta*(∑ i ∈ Finset.range (D+1), w i)+((D : ℝ)+1)*u := hsum
+    _ ≤ ((D : ℝ)+2)*delta*(∑ i ∈ Finset.range (D+1), w i)+
+        ((D : ℝ)+1)*(delta*(∑ i ∈ Finset.range (D+1), w i)) := add_le_add_right hmul _
     _ = _ := by ring
 
 /-- A sharper coordinate normalization inequality: total relative mass
@@ -170,7 +169,7 @@ theorem probability_floor (a t scale : ℕ) (ht : 0 < t) (hs : 0 < scale) :
   let q : ℝ := (((scale*a)/t : ℕ) : ℝ)
   have he : (a : ℝ)/(t : ℝ)-q/(scale : ℝ) =
       ((scale : ℝ)*(a : ℝ)-q*(t : ℝ))/((t : ℝ)*(scale : ℝ)) := by
-    field_simp [ne_of_gt htR, ne_of_gt hsR] <;> ring
+    field_simp [ne_of_gt htR, ne_of_gt hsR]
   change 0 ≤ (a : ℝ)/(t : ℝ)-q/(scale : ℝ) ∧
       (a : ℝ)/(t : ℝ)-q/(scale : ℝ) ≤ 1/(scale : ℝ)
   rw [he]
@@ -290,7 +289,7 @@ theorem fixedpoint_array_sound (D : ℕ) (w v : ℕ → ℝ) (a : ℕ → ℕ) (
   have hratio : A i/T = (a i : ℝ)/(Tn : ℝ) := by
     rw [hTeq]
     dsimp [A]
-    field_simp [ne_of_gt hu, ne_of_gt hTnR] <;> ring
+    field_simp [ne_of_gt hu, ne_of_gt hTnR]
   have hf0 := probability_floor (a i) Tn (2^60) hTn (by positivity)
   have hf : 0 ≤ A i/T - (((2^60*a i)/Tn : ℕ) : ℝ)/(2 : ℝ)^60 ∧
       A i/T - (((2^60*a i)/Tn : ℕ) : ℝ)/(2 : ℝ)^60 ≤ 1/(2 : ℝ)^60 := by
