@@ -230,6 +230,36 @@ theorem conditional_lag_tail (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
   layer_tail (r w) (hr w) _ (fun b => mass_nonneg r hr d (m/2) b (2*w))
     (mass_mono r hr d (m/2) (2*w)) m lo a h ha hlo hh
 
+/-- Total event weight, with the empty tail handled explicitly rather than
+by saturating natural subtraction. -/
+def eventMass (r : ℝ) (next : ℕ → ℝ) (m lo a h : ℕ) : ℝ :=
+  if h ≤ a ∧ lo ≤ a-h then layerMass r next m lo (a-h) else 0
+
+theorem event_tail (r : ℝ) (hr : 0 ≤ r) (next : ℕ → ℝ)
+    (hn : ∀ j, 0 ≤ next j) (hm : Monotone next)
+    (m lo a h : ℕ) (ha : a ≤ m) :
+    eventMass r next m lo a h ≤ r^h * layerMass r next m lo a := by
+  unfold eventMass
+  split_ifs with hh
+  · exact layer_tail r hr next hn hm m lo a h ha hh.2 hh.1
+  · apply mul_nonneg (pow_nonneg hr _)
+    exact sum_nonneg (fun j _ => mul_nonneg (pow_nonneg hr _) (hn _))
+
+theorem event_is_lag_excess (m a j h : ℕ) (ha : a ≤ m) (hj : j ≤ a) :
+    h ≤ (m-j)-(m-a) ↔ j+h ≤ a := by omega
+
+/-- Normalized tail bound whenever the actual finite completion law has
+positive mass. No independence of the choices is assumed. -/
+theorem conditional_probability_tail (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
+    (d m lo a h w : ℕ) (ha : a ≤ m)
+    (hp : 0 < layerMass (r w) (fun b => mass r d (m/2) b (2*w)) m lo a) :
+    eventMass (r w) (fun b => mass r d (m/2) b (2*w)) m lo a h /
+      layerMass (r w) (fun b => mass r d (m/2) b (2*w)) m lo a ≤ (r w)^h := by
+  apply (div_le_iff₀ hp).mpr
+  exact event_tail (r w) (hr w) _
+    (fun b => mass_nonneg r hr d (m/2) b (2*w))
+    (mass_mono r hr d (m/2) (2*w)) m lo a h ha
+
 /-- The positive real tilt is exact: the local path-dependent factor
 is a ratio of actual evaluations, not an approximation. -/
 def tiltRatio (z : ℝ) (w : ℕ) : ℝ := (1+z^(2*w))/(1+z^w)^2
@@ -252,7 +282,7 @@ private lemma local_eval (z : ℝ) (hz : 0 ≤ z) (m j w : ℕ) (hj : j ≤ m) :
   have hp : (1+z^w) ≠ 0 := by positivity
   unfold tiltRatio
   rw [show 2*m=2*j+2*(m-j) by omega, pow_add, div_pow, ← pow_mul]
-  field_simp [hp]
+  field_simp [hp] <;> ring
 
 /-- Exact evaluation of the actual path law, with a positive baseline
 independent of the cutoff. Thus the unnormalized mass really is the
@@ -308,6 +338,7 @@ end
 #print axioms root_core_identity
 #print axioms root_core_unique
 #print axioms conditional_lag_tail
+#print axioms conditional_probability_tail
 #print axioms eval_source_prefix
 #print axioms eval_root_core
 
