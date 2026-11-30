@@ -27,7 +27,7 @@ theorem capped_second_identity (K : ℕ) (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1
       r*((1+r)-((2*(K : ℝ)+1)-(2*(K : ℝ)-1)*r)*r^K) := by
   rw [geoSecond_tail K r hr hr1]
   induction K with
-  | zero => simp; ring
+  | zero => simp <;> ring
   | succ K ih =>
     rw [sum_range_succ, mul_add, ih]
     push_cast
