@@ -15,7 +15,7 @@ open scoped BigOperators
 
 namespace Swarm.BBFM7.ExactUniformQuadraticTransport
 
-def mask (L : ℕ) : ℤ[X] :=
+noncomputable def mask (L : ℕ) : ℤ[X] :=
   ∑ i ∈ Finset.range L, X ^ i
 
 lemma mask_succ (L : ℕ) : mask (L + 1) = mask L + X ^ L := by
