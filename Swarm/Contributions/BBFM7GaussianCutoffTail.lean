@@ -159,7 +159,7 @@ def evenBudget (d a : ℝ) : ℕ → ℝ
   | n + 1 => (((2 * (n : ℝ) + 1) * evenBudget d a n) +
       a ^ (2 * n + 1)) / (2 * d)
 
-/-- All even tail moments admit the explicit recursive budget. -/
+/-- The explicit recursive budget bounds every even tail moment. -/
 theorem tail_even_bound (d a : ℝ) (hd : 0 < d) (ha : 0 < a) (n : ℕ) :
     tailMoment d a (2 * n) ≤ Real.exp (-d * a ^ 2) * evenBudget d a n := by
   induction n with
