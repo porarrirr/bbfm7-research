@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
 
 /-!
 # Parity suppression for short dyadic masks
@@ -47,13 +48,16 @@ lemma cone_add (L : List ℝ) (f g : ℝ → ℝ)
   | nil =>
     obtain ⟨c,hc,he⟩ := hf
     obtain ⟨d,hd,hf'⟩ := hg
-    exact ⟨c+d,add_nonneg hc hd,fun x => by rw [he x,hf' x]⟩
+    exact ⟨c+d,add_nonneg hc hd,fun x => by
+      change f x+g x=c+d
+      rw [he x,hf' x]⟩
   | cons a L ih =>
     obtain ⟨f₀,f₁,hf₀,hf₁,hfe⟩ := hf
     obtain ⟨g₀,g₁,hg₀,hg₁,hge⟩ := hg
     refine ⟨fun x => f₀ x+g₀ x,fun x => f₁ x+g₁ x,
       ih _ _ hf₀ hg₀,ih _ _ hf₁ hg₁,?_⟩
     intro x
+    change f x+g x=(f₀ x+g₀ x)+(x+a)*(f₁ x+g₁ x)
     rw [hfe x,hge x]
     ring
 
@@ -206,8 +210,8 @@ theorem parity_suppression (L : List ℝ) (f : ℝ → ℝ) (hf : Cone L f)
 /-- Quantitative transfer from an ordinary (non-alternating) convolution
 to the parity-restricted one. Relative errors may have either sign. -/
 theorem lc_of_relative_parity_error (A B C a b c δ ε : ℝ)
-    (hA : 0 ≤ A) (hB : 0 ≤ B) (hC : 0 ≤ C)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
+    (hA : 0 ≤ A) (hB : 0 ≤ B) (_hC : 0 ≤ C)
+    (_ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (hd₀ : 0 ≤ δ) (hd₁ : δ ≤ 1) (he₀ : 0 ≤ ε) (hpay : 4*ε ≤ δ)
     (hcurv : A*C ≤ (1-δ)*B^2)
     (hleft : a ≤ (1+ε)*A) (hmid : (1-ε)*B ≤ b) (hright : c ≤ (1+ε)*C) :
