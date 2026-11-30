@@ -89,7 +89,9 @@ theorem polynomial_count_lower (d m : ℕ) :
       calc
         _ ≤ ((m : ℤ) + 1)^(d + 1) + ((d : ℤ) + 1) * ((m : ℤ) + 1 + 1)^d :=
           power_step ((m : ℤ) + 1) (by positivity) d
-        _ ≤ _ := add_le_add hm (by convert hdelta using 1 <;> ring)
+        _ ≤ _ := add_le_add hm (by
+          have hcast : (m : ℤ) + 1 + 1 = (m : ℤ) + 2 := by ring
+          simpa [hcast] using hdelta)
 
 /-- Exact count budget needed by the current large-row margin candidate.
 No previous-row LC/PC or analytic estimate is assumed. -/
