@@ -25,7 +25,7 @@ theorem geometric_second (p r : ℝ) (hp : 0 ≤ p) (hh : p ≤ 1/2)
     nlinarith only [mul_nonneg (show 0 ≤ 1-p by linarith)
       (show 0 ≤ 1-2*p by linarith)]
   have h4 := mul_le_mul_of_nonneg_left (h2.trans h3) (sq_nonneg p)
-  rw [hr]
+  rw [hr] at h4 ⊢
   nlinarith only [h4]
 
 /-- The two even Fourier integrals suffice: a separate first-derivative
