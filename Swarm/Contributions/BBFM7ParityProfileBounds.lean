@@ -36,7 +36,9 @@ theorem rise_ratio_squared (p : ℕ) (x : ℝ) (hx : 1 < x) :
   | zero => simp [rise,offsets,base]
   | succ p ih =>
     let z : ℝ := x+2*(p:ℝ)
-    have hz : 0 ≤ z+1 := by dsimp [z]; positivity
+    have hz : 0 ≤ z+1 := by
+      dsimp [z]
+      linarith [show 0 ≤ (p:ℝ) by positivity]
     have h₁ := mul_le_mul_of_nonneg_right ih (sq_nonneg (z+1))
     have h₂ : (z-1)*(z+1)^2 ≤ (z+1)*z^2 := by
       nlinarith only [hz]
@@ -54,7 +56,7 @@ theorem rise_ratio_linear (p : ℕ) (x : ℝ) (hx : 0 < x) :
   | succ p ih =>
     have hp : 0 ≤ (p:ℝ) := by positivity
     have h₁ := mul_le_mul_of_nonneg_right ih
-      (show 0 ≤ x+1+2*(p:ℝ) by positivity)
+      (show 0 ≤ x+1+2*(p:ℝ) by linarith)
     have h₂ : (x+(p:ℝ))*(x+1+2*(p:ℝ)) ≤
         (x+(p:ℝ)+1)*(x+2*(p:ℝ)) := by nlinarith only [hp]
     have h₃ := mul_le_mul_of_nonneg_right h₂ (rise_pos p x hx).le
@@ -80,7 +82,7 @@ theorem rise_ratio_sqrt (p : ℕ) (x s : ℝ) (hx : 2 ≤ x)
   have hp₂ := rise_pos p (x+1) (by linarith)
   by_contra! hbad
   have hbad' := mul_pos (sub_pos.mpr hbad)
-    (show 0 < rise p (x+1)+s*rise p x by positivity)
+    (add_pos hp₂ (mul_pos (show 0 < s by linarith) hp₁))
   nlinarith only [h₅,h₆,hbad']
 
 /-- Move the linear bound to any fixed left endpoint, so all
@@ -112,7 +114,7 @@ theorem explicit_local_suppression (p r : ℕ) (x₀ x : ℝ)
     exact (div_le_iff₀ hden).mpr (by linarith)
   have hθeq : θ*(2*x₀+(p:ℝ))=(p:ℝ) := by
     dsimp [θ]
-    field_simp
+    field_simp [ne_of_gt hden]
   apply parity_suppression (offsets p) (rise p) (cone_base (offsets p))
     (offsets_nonneg p) x₀ θ hx₀ hθ hθ' _ r x hx
   intro z hz
@@ -149,7 +151,7 @@ theorem explicit_sqrt_suppression (p r : ℕ) (x s : ℝ)
   have h := rise_ratio_sqrt p z s hz hs hsq
   have h₁ : (1/s)*rise p (z+1) ≤ rise p z := by
     have hh := mul_le_mul_of_nonneg_left h ht'
-    have he : (1/s)*(s*rise p z)=rise p z := by field_simp
+    have he : (1/s)*(s*rise p z)=rise p z := by field_simp [ne_of_gt hs']
     rwa [he] at hh
   have h₂ : rise p z ≤ (1+θ)*rise p z := by
     have hn := mul_nonneg hθ (rise_pos p z (by linarith)).le
