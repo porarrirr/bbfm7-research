@@ -1,4 +1,4 @@
-import BBFM.Results
+import BBFM.Binary.Results
 import BBFM.Binary.PowerConcavity
 
 open Polynomial Finset BinaryResearch
@@ -20,7 +20,8 @@ lemma coeff_three_even (m : ℕ) :
   rw [numB_even_recurrence]
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_coeff_three_local,
-    comp_square_coeff, numB_coeff_zero] <;> ring
+    comp_square_coeff, numB_coeff_zero]
+  ring
 
 lemma twice_sum_indices (m : ℕ) :
     2 * (∑ j ∈ range (m + 1), (j : ℤ)) = (m : ℤ) * (m + 1) := by
