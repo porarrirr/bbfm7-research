@@ -2,7 +2,7 @@ import BBFM.Binary.SourceEdge
 import BBFM.Binary.CorrectionBounds
 import BBFM.Binary.AllUnimodal
 
-open Polynomial Finset BinaryResearch
+open Polynomial Finset BinaryResearch BinaryCertificate
 namespace Swarm.BBFM7.ThirdEdgeMoments
 
 set_option maxHeartbeats 0
@@ -89,7 +89,6 @@ lemma A3_step (m : ℕ) :
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_three,
     comp_square_coeff, numB_coeff_zero]
-  rw [show 2 * (m + 1) = 2 * m + 2 by omega]
   ring
 
 lemma A4_step (m : ℕ) :
@@ -103,7 +102,6 @@ lemma A4_step (m : ℕ) :
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_three,
     comp_square_coeff, numB_coeff_zero]
-  rw [show 2 * (m + 1) = 2 * m + 2 by omega]
   ring
 
 lemma coeff_two_bound (j : ℕ) :
@@ -153,6 +151,7 @@ lemma sumV_formula (j r : ℕ) :
   | zero => norm_num
   | succ r ih =>
     rw [sum_range_succ]
+    simp only [V] at ih
     simp only [V, Nat.cast_succ]
     nlinarith only [ih]
 
@@ -294,7 +293,8 @@ theorem ratios (m : ℕ) (hm : 4 ≤ m) :
   | zero => omega
   | succ m ih =>
     by_cases hsmall : m ≤ 5
-    · interval_cases m
+    · have hm3 : 3 ≤ m := by omega
+      interval_cases m
       · unfold A
         rw [show 2 * (3 + 1) = 8 by omega, ← Bases.numerator008]
         simp only [listPoly_coeff]
