@@ -16,9 +16,8 @@ A1(m) <= m(m+1)b(m+1). The increment identities for A1 and A2 then give
 nonnegative A1 and A2 yields A1 A3 <= A2^2. Odd parameters are identical to
 the preceding even parameter.
 
-Candidate Lean endpoint: Swarm.BBFM7.SecondEdgeRatio.second_edge. No terminal
-claim. This runtime has no Lean/lake/gh and git clone fails DNS; the code is
-submitted for CI verification, not represented as compiled. The board claim
-was posted in its machine-readable format using the GitHub connector.
-Next: python3 scripts/check_research.py --base origin/main, then peer review.
-General interior indices k>=3 remain.
+Kernel-verified Lean endpoint: Swarm.BBFM7.SecondEdgeRatio.second_edge. No terminal
+claim. On this branch `python3 scripts/check_research.py --base origin/main`
+completed successfully (3243 jobs), replayed all contribution modules with the
+kernel checker, and reported `BBFM7: open` because the unrestricted interior
+remains unproved. General interior indices k>=3 remain.
