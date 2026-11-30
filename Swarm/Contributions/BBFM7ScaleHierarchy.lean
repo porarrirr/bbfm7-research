@@ -127,8 +127,7 @@ lemma split_zero (d : ℕ) (A : ℤ[X]) :
   have h1 : numB 1 = 1 := by
     simpa only [Nat.zero_mul, Nat.zero_add, numB_zero] using numB_odd 0
   rw [raw_even]
-  simp [smooth, scaled, h1]
-  ring
+  simp [smooth, scaled, h1] <;> ring
 
 /-- Exact two-parity positive splitting at every scale. The doubled-scale
 recursion has half the index and the squared ordinary mask. -/
