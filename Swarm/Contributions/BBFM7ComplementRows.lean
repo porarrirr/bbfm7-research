@@ -1,5 +1,6 @@
 import BBFM.Binary.Results
 import BBFM.Binary.UniformProducts
+import BBFM.Binary.GeometricLC
 
 open Polynomial Finset BinaryShape BinaryResearch
 
