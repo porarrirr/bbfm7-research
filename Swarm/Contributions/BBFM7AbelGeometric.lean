@@ -180,10 +180,10 @@ theorem determinant_of_abel_split (L k : ℤ) (hL : 1 ≤ L)
   · have hm := ramp_convolve_step L k hL J c hc
     linarith only [hm, hz, hu0, hsplit]
   · have hpos := lt_of_le_of_ne hv (Ne.symm hz)
-    have hcomp := (mul_le_mul_left hpos).mp
-      (show convolve J (ramp L) c (k+1) * convolve J (ramp L) c k ≤
-        convolve J (ramp L) c (k+1) * convolve I (stair L) u k by
-          simpa only [mul_comm] using h)
+    have hcomp : convolve J (ramp L) c k ≤ convolve I (stair L) u k := by
+      by_contra! hb
+      have hbad := mul_pos hpos (sub_pos.mpr hb)
+      nlinarith only [h, hbad]
     linarith only [hcomp, hsplit]
 
 end Swarm.BBFM7.AbelGeometric
