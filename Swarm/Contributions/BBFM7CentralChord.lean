@@ -19,10 +19,10 @@ lemma window_head (f : ℤ → ℤ) (L : ℕ) (z : ℤ) :
   induction L with
   | zero => simp [window]
   | succ L ih =>
-    simp only [window, Nat.cast_succ] at *
-    have he : z - (↑L+1 : ℤ) = z-1-↑L := by ring
-    rw [he]
-    omega
+    change window f (L+1) z+f (z-(L+1:ℕ)) =
+      f z+(window f L (z-1)+f (z-1-L))
+    rw [ih,show z-(L+1:ℕ)=z-1-L by omega]
+    ring
 
 lemma window_chord (f : ℤ → ℤ) (lo hi : ℤ) (h : Chord f lo hi) (L : ℕ) :
     Chord (window f (L+1)) (lo+L) (hi+L) := by
@@ -81,7 +81,9 @@ lemma dyadic_twice_firstDifference (P : ℤ[X]) (z : ℤ) :
   rw [show (1+X : ℤ[X])^2*P.comp (X^2) =
     (1+X)*((1+X)*P.comp (X^2)) by ring]
   unfold firstDifference
-  simp only [intCoeff_one_add_X_mul, intCoeff_duplicate, duplicateSequence]
+  rw [intCoeff_one_add_X_mul ((1+X)*P.comp (X^2)) z,
+    intCoeff_one_add_X_mul ((1+X)*P.comp (X^2)) (z-1)]
+  simp only [intCoeff_duplicate, duplicateSequence]
   rw [show (z-1-1)/2=z/2-1 by omega]
   ring
 
@@ -133,8 +135,12 @@ lemma uniform_seed (P : ℤ[X]) (d L : ℕ) (h : HasShape P d) :
 
 lemma firstDifference_add (P Q : ℤ[X]) (z : ℤ) :
     firstDifference (P+Q) z = firstDifference P z+firstDifference Q z := by
-  unfold firstDifference intCoeff
-  split_ifs <;> simp only [coeff_add] <;> ring
+  have h (t : ℤ) : intCoeff (P+Q) t=intCoeff P t+intCoeff Q t := by
+    unfold intCoeff
+    split_ifs <;> simp [coeff_add]
+  unfold firstDifference
+  rw [h,h]
+  ring
 
 lemma chord_add (P Q : ℤ[X]) (lo hi : ℤ)
     (hP : Chord (firstDifference P) lo hi)
