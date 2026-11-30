@@ -323,3 +323,25 @@ empirically viable for the raw positive core.  The remaining theoretical
 bottlenecks are induction through one inverse Bernoulli factor (raw/half/core)
 and a proof of smoothing plus mixed-LC synchronization.  This is computational
 evidence only.
+
+## Positive-core shape and reverse transfer interface
+
+`Swarm.BBFM7.PositiveCoreShape.halfCore_shape` now proves unconditionally that
+`(1+X)*core m` is symmetric, nonnegative, and unimodal at its exact odd degree
+`2*center(2*m)-1` for every positive `m`.  The proof uses the unsigned positive
+core recurrence: the sparse geometric summand is transported by the existing
+odd-degree geometric monotonicity theorem, while the smoothing summand is shaped
+by binomial refinement of the already proved numerator shape.  Unlike the signed
+residual recurrence, no alternating central correction has to be controlled.
+
+`Swarm.BBFM7.PositiveCoreShape.rawCore_shape` immediately upgrades this to the
+raw positive core `(1+X)^2*core m` at degree `2*center(2*m)`.  Thus the missing
+positive-core work is curvature/power-concavity and synchronized addition, not
+support, symmetry, positivity, or unimodality.
+
+`Swarm.BBFM7.PositiveCoreReverse.halfCore_doublePC_of_positiveReverseVariation`
+connects the reverse-Bernoulli variation budget on the raw core to
+power-concavity of the singly smoothed core.  Together with the new shape
+theorem, this is exactly the input format needed by ordinary uniform-power
+convolution in the raw recurrence.  The remaining positive reverse variation
+obligation is unchanged and remains unproved.
