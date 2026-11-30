@@ -57,13 +57,15 @@ difference coordinates. -/
 lemma finite_grid_turan (H x y : ℝ) (hH : H ≠ 0) :
     H^2*(1-(1-x/H+y/(2*H^2))*(1+x/H+y/(2*H^2))) =
       x^2-y-y^2/(4*H^2) := by
-  field_simp [hH] <;> ring
+  field_simp [hH]
+  ring
 
 /-- Exact signed product for the normalized mixed-slope expression. -/
 lemma finite_grid_mixed (H dx dy : ℝ) (hH : H ≠ 0) :
     H^2*((-dx/H+dy/(2*H^2))*(-dx/H-dy/(2*H^2))) =
       dx^2-dy^2/(4*H^2) := by
-  field_simp [hH] <;> ring
+  field_simp [hH]
+  ring
 
 /-- The strict normalized PC budget from the certified curvature margin. -/
 lemma pc_budget (p H x y : ℝ) (hp : 3200 ≤ p) (hH : 0 < H)
