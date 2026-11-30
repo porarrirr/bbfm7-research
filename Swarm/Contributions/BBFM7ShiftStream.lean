@@ -61,11 +61,10 @@ theorem row_step (r m : ℕ) :
       by_cases hc : carry r (m / 2) = true
       · simp only [row, mask, carry, he, if_neg, hc, if_true, hd]
         rw [ih (m / 2)]
-        simp [hc, row, add_comp, mul_comp, hp, pow_add]
-        ring
+        simp [hc, row, add_comp, mul_comp, hp, pow_add] <;> ring
       · simp only [row, mask, carry, he, if_neg, hc, hd, add_zero]
         rw [ih (m / 2)]
-        simp [hc, mul_comp, hp, pow_add, mul_assoc]
+        simp [hc, mul_comp, hp, pow_add] <;> ring
 
 /-- A top layer beyond the original row has already stabilized. -/
 theorem row_stable (r m : ℕ) (h : m < 2 ^ r) :
@@ -79,7 +78,8 @@ theorem row_stable (r m : ℕ) (h : m < 2 ^ r) :
     have hh : m / 2 < 2 ^ r := by
       rw [pow_succ] at h
       omega
-    simp only [row]
+    change (1 + X) ^ (2 * m) * (row (r + 1) (m / 2)).comp (X ^ 2) =
+      (1 + X) ^ (2 * m) * (row r (m / 2)).comp (X ^ 2)
     rw [ih (m / 2) hh]
 
 end Swarm.BBFM7.ShiftStream
