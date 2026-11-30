@@ -279,9 +279,15 @@ A second module Swarm/Contributions/BBFM7QuadraticEdgeMoments.lean
 formalizes candidate general weighted moment comparisons (2),(3), via
 parity-grid comparison, exact binomial moments, falling factorial ratio
 monotonicity and weighted covariance. Its endpoints are weightedMoment_drop
-and weightedDeficit_budget. The exact normalized source block summation,
-the final finite geometric tail budgets (7),(8), and the source-specific
-small-k envelope (10) still need to be assembled into Lean declarations. The note provides the mathematical
+and weightedDeficit_budget. A third module Swarm/Contributions/BBFM7QuadraticEdgeAssembly.lean
+adds shiftedDeficit_budget (the 14/t^2 estimate), finite_shift_assembly
+(the finite geometric tail aggregation, using a slightly looser cutoff
+k>=1024), and source_edge_of_scaled_budgets, which transfers the two
+normalized inequalities directly to the literal numB and PowerConcaveAt.
+The exact normalized source-block summation, per-shift pointwise budget
+and source-specific small-k envelope (10) remain to be connected in Lean.
+The paper argument above has the sharper cutoff k>=256 and separately
+handles every smaller k. The note provides the mathematical
 derivation, not kernel verification. No terminal theorem is asserted.
 
 The local runtime has no lean, lake, elan or gh and direct GitHub access
