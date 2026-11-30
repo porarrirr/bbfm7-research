@@ -7,7 +7,11 @@ open Swarm.BBFM7.UniformEdge Swarm.BBFM7.BinomialMoments
 
 namespace Swarm.BBFM7.ResidualEdgePC
 
+set_option linter.unusedTactic false
 set_option linter.unusedSimpArgs false
+set_option linter.deprecated false
+set_option linter.unreachableTactic false
+set_option linter.unusedVariables false
 set_option linter.unnecessarySeqFocus false
 
 /-- Retain a quantitative margin after inverse Bernoulli smoothing. The
@@ -52,7 +56,7 @@ theorem scaled_pc (K t M a b c S : ℚ)
 of the weights is not needed for this direction. -/
 lemma scaledMoment_upper_step (m r : ℕ) (w : ℕ → ℚ)
     (hw : ∀ j, 0 ≤ w j) :
-    ((r:ℚ)+1)*scaledMoment m (r+1) ≤ 2*(m:ℚ)*scaledMoment m r := by
+    ((r:ℚ)+1)*scaledMoment m (r+1) w ≤ 2*(m:ℚ)*scaledMoment m r w := by
   have h : ((r:ℚ)+1)*binomialMoment m (r+1) w ≤
       (m:ℚ)*binomialMoment m r w := by
     unfold binomialMoment
@@ -72,9 +76,7 @@ lemma scaledMoment_upper_step (m r : ℕ) (w : ℕ → ℚ)
       unfold chooseQ
       nlinarith only [hh',hs']
     · have hz : j.choose (r+1)=0 := Nat.choose_eq_zero_of_lt (by omega)
-      rw [chooseQ,hz]
-      simp only [Nat.cast_zero,zero_mul,mul_zero]
-      unfold chooseQ
+      simp only [chooseQ,hz,Nat.cast_zero,zero_mul,mul_zero]
       positivity
   have hs := mul_le_mul_of_nonneg_left h (show 0 ≤ 2*(2:ℚ)^r by positivity)
   unfold scaledMoment
@@ -126,7 +128,9 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
   have hpow : k+2 ≤ (k+2)^3 := by
     calc
       k+2 ≤ (k+2)*1 := by simp
-      _ ≤ (k+2)*(k+2)^2 := Nat.mul_le_mul_left _ (by positivity)
+      _ ≤ (k+2)*(k+2)^2 := Nat.mul_le_mul_left _ (by
+        have hp : 0 < (k+2)^2 := by positivity
+        omega)
       _ = _ := by ring
   have hm24 : 24 ≤ m := by omega
   have hM : 0 < M := by dsimp [M]; exact_mod_cast (show 0 < m by omega)
@@ -140,7 +144,6 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
   have hq : 0 < q := by
     dsimp [q]
     nlinarith only [hbudget,mul_nonneg (show 0 ≤ K-3 by linarith) ht]
-  have hqle : q ≤ 1 := by dsimp [q]; linarith
   have hcenter : k+1 < center (2*m) := by
     rw [center_double]
     omega
@@ -159,7 +162,11 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
     unfold sourceMoment scaledMoment
     change (2:ℚ)^(k-1)*binomialMoment m (k-1) sourceWeight ≤
       (K/M)*((2:ℚ)^k*binomialMoment m k sourceWeight)
-    rw [← hk',pow_succ]
+    have hpow2 : (2:ℚ)^k = 2*(2:ℚ)^(k-1) := by
+      calc
+        _ = (2:ℚ)^(k-1+1) := by rw [hk']
+        _ = _ := by rw [pow_succ]; ring
+    rw [hpow2]
     dsimp [M]
     simp only [pow_one] at hscale
     nlinarith only [hscale]
@@ -196,18 +203,22 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
     have hmargin := scaledMoment_margin m (k-1) sourceWeight (by omega)
       sourceWeight_mono (sourceWeight_nonneg 0)
     rw [show k-1+2=k+1 by omega,show k-1+1=k by omega,Nat.cast_sub hk] at hmargin
-    have hKval : K=(k:ℚ)+2 := by dsimp [K]; push_cast; ring
-    change K*(sourceMoment m (k-1)*sourceMoment m (k+1)) ≤ (K-1)*S^2 at hmargin
+    have hKval : K=(k:ℚ)+2 := by dsimp [K]; push_cast <;> ring
+    change ((k:ℚ)-1+3)*sourceMoment m (k-1)*sourceMoment m (k+1) ≤
+      ((k:ℚ)-1+2)*S^2 at hmargin
+    have hmargin' : K*(sourceMoment m (k-1)*sourceMoment m (k+1)) ≤ (K-1)*S^2 := by
+      rw [hKval]
+      nlinarith only [hmargin]
     have hi : K*(1-1/K)=K-1 := by field_simp [ne_of_gt hKpos] <;> ring
     apply (mul_le_mul_iff_right₀ hKpos).mp
     have hh' := mul_le_mul_of_nonneg_left hh hKpos.le
     have hi' := congrArg (fun x : ℚ => x*S^2) hi
-    nlinarith only [hh',hmargin,hi']
+    nlinarith only [hh',hmargin',hi']
   have htop : K*(b*c) ≤ 3*M*S^2 := by
     have hh := mul_le_mul (hupper k (by omega)) (hupper (k+1) (by omega)) hc hS
     have hs := scaledMoment_upper_step m k sourceWeight sourceWeight_nonneg
     change ((k:ℚ)+1)*sourceMoment m (k+1) ≤ 2*M*S at hs
-    have hKval : K=(k:ℚ)+2 := by dsimp [K]; push_cast; ring
+    have hKval : K=(k:ℚ)+2 := by dsimp [K]; push_cast <;> ring
     have hKcmp : 2*K ≤ 3*((k:ℚ)+1) := by
       have hk' : (1:ℚ) ≤ k := by exact_mod_cast hk
       linarith
