@@ -47,7 +47,7 @@ lemma first_test (i : ℕ) :
   · interval_cases i <;> norm_num [shifted]
   · have h1 : 1 ≤ i := by omega
     have h2 : 2 ≤ i := by omega
-    simp only [shifted, if_pos h1, if_pos h2, Nat.cast_sub h2, Nat.cast_ofNat]
+    simp only [shifted, ite_eq_left h1, ite_eq_left h2, Nat.cast_sub h2, Nat.cast_ofNat]
     ring
 
 lemma second_test (i : ℕ) :
@@ -57,7 +57,7 @@ lemma second_test (i : ℕ) :
   · interval_cases i <;> norm_num [shifted]
   · have h1 : 1 ≤ i := by omega
     have h2 : 2 ≤ i := by omega
-    simp only [shifted, if_pos h1, if_pos h2, Nat.cast_sub h2, Nat.cast_ofNat]
+    simp only [shifted, ite_eq_left h1, ite_eq_left h2, Nat.cast_sub h2, Nat.cast_ofNat]
     ring
 
 lemma shift_le (w f : ℕ → ℝ) (n h : ℕ) (c : ℝ)
@@ -189,7 +189,7 @@ theorem conditional_moments (m a b : ℕ) (ha : a ≤ m) (z : ℝ)
   · change weighted w (fun i => ((m-a+i:ℕ):ℝ)^2) n / W ≤ _
     apply (div_le_iff₀ hW).2
     have hid : (fun i : ℕ => ((m-a+i:ℕ):ℝ)^2) =
-        (fun i => ((m-a:ℕ):ℝ)^2+2*((m-a:ℕ):ℝ)*(i:ℝ)+(i:ℝ)^2) := by
+        (fun i : ℕ => ((m-a:ℕ):ℝ)^2+2*((m-a:ℕ):ℝ)*(i:ℝ)+(i:ℝ)^2) := by
       funext i
       push_cast
       ring
@@ -320,7 +320,8 @@ theorem actual_joint_lag_moments (d m b : ℕ) (z : ℝ)
           ((levelTilt d z)^2) (fun x => (x:ℝ)))
         (fun l => 0*(l:ℝ)^2+(1/2)*(l:ℝ)+1351/1000) (by
           intro l hl
-          simpa using (child_moments (levelRow d m) l hl _ ht1 ht2 ht3).1)
+          have hchild := (child_moments (levelRow d m) l hl _ ht1 ht2 ht3).1
+          linarith only [hchild])
       rw [path_linear d m m b le_rfl z hz (fun l => (l:ℝ)^2)
         (fun l => (l:ℝ)) 0 (1/2) (1351/1000)] at h
       linarith only [h, hprev.1]
