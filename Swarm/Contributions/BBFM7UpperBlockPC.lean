@@ -67,7 +67,7 @@ theorem maskedBlock_pc (j m : ℕ) (hj : 2 ≤ j) (hjm : j ≤ m)
     have hparam : 1 ≤ (((r-1 : ℕ) : ℤ)-1) := by omega
     have hs' := uniform_product_shape Q d L hL hs hz
     have hz' : 0 < (Q * uniform L).coeff 0 := by
-      rw [mul_coeff_zero, uniform_coeff, if_pos (by omega : 0 < L), mul_one]
+      rw [mul_coeff_zero, uniform_coeff, ite_eq_left (by omega : 0 < L), mul_one]
       exact hz
     have hp' := uniform_preserves_powerConcave Q d L _ hparam hL hs hz hp
     have hcast : (((r-1 : ℕ) : ℤ)-1)+1 = (r : ℤ)-1 := by omega
@@ -117,6 +117,7 @@ lemma block16_8_coeffs :
   rw [← Bases.numerator008]
   norm_num [coeff_mul, Nat.antidiagonal_succ, h0,h1,h2,h3, comp_square_coeff,
     coeff_one_add_X_pow, listPoly_coeff, Bases.p008]
+  decide
 
 lemma block16_16_coeffs :
     (sourceBlock 16 16).coeff 1 = 1152 ∧
@@ -126,6 +127,7 @@ lemma block16_16_coeffs :
   rw [tailFactor_self, one_mul, ← Bases.numerator016]
   norm_num [coeff_mul, Nat.antidiagonal_succ, comp_square_coeff,
     coeff_one_add_X_pow, listPoly_coeff, Bases.p016]
+  decide
 
 def mixedDefect (p a b c A B C : ℤ) : ℤ :=
   p*(2*b*B-a*C-A*c)-(b-a)*(C-B)-(B-A)*(c-b)
