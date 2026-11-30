@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Tactic
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 open Finset
 open scoped BigOperators
@@ -14,7 +15,6 @@ theorem stride_sum_by_parts (h p : ℕ → ℝ) (d : ℕ) :
   induction d with
   | zero => simp; ring
   | succ d ih =>
-    simp only [Nat.succ_eq_add_one] at *
     rw [Finset.sum_range_succ (fun i => h i * (p i - p (i + 1))) (d + 1),
       Finset.sum_range_succ (fun i => (h (i + 1) - h i) * p (i + 1)) d, ih]
     ring
