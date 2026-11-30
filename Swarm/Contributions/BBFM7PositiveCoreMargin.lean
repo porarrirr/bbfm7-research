@@ -63,7 +63,7 @@ theorem margin_bernoulli {M lo hi : ℤ} {f : ℤ → ℤ}
     exact ⟨(hs.2.2 (z - 1)).mpr (by omega), (hs.2.2 z).mpr (by omega)⟩
   have hnon := mul_nonneg (show 0 ≤ M by omega)
     (show 0 ≤ b * c - a * d by omega)
-  simp only [bernoulli, he, show z + 1 - 1 = z by omega]
+  simp only [bernoulli, show z + 1 - 1 = z by omega]
   change (b + c) ^ 2 ≤ 2 * M * ((b + c) ^ 2 - (a + b) * (c + d))
   nlinarith only [h1, h2, hnon, sq_nonneg (b - c)]
 
@@ -87,7 +87,7 @@ unimodality is assumed for the added error. -/
 theorem absorb_sparse_error (B M l f r u v w : ℤ)
     (hM : 1 ≤ M) (hB : 2 * M ≤ B)
     (hl : 0 ≤ l) (hf : 0 ≤ f) (hr : 0 ≤ r)
-    (hu : 0 ≤ u) (hv : 0 ≤ v) (hw : 0 ≤ w)
+    (_hu : 0 ≤ u) (hv : 0 ≤ v) (hw : 0 ≤ w)
     (hleft : B * u ≤ l + u) (hright : B * w ≤ r + w)
     (hcurv : f ^ 2 ≤ M * (f ^ 2 - l * r)) :
     (l + u) * (r + w) ≤ (f + v) ^ 2 := by
@@ -177,7 +177,7 @@ theorem core_interval (m : ℕ) (hm : 2 ≤ m) :
       omega
     · intro h
       exact hpos _ (by omega)
-  · simp only [intCoeff, if_neg hz]
+  · simp only [intCoeff, ite_eq_right hz]
     omega
 
 /-- Reduction to a relative margin on the positive core. Neither signed

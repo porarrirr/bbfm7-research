@@ -70,12 +70,12 @@ lemma sparse_le_units (d : ℕ) (hd : 0 < d) :
   intro k
   by_cases hk : k = 0
   · subst k
-    simp [coeff_add, coeff_one, coeff_X_pow, coeff_one_add_X_pow, hd.ne', ne_of_gt hd]
+    simp [coeff_add, coeff_one, coeff_X_pow, coeff_one_add_X_pow, (Nat.ne_of_lt' hd).symm]
   · by_cases he : k = d
     · subst k
-      simp [coeff_add, coeff_one, coeff_X_pow, coeff_one_add_X_pow, hd.ne', ne_of_gt hd]
+      simp [coeff_add, coeff_one, coeff_X_pow, coeff_one_add_X_pow, hd.ne']
     · simp only [coeff_add, coeff_one, coeff_X_pow, coeff_one_add_X_pow,
-        if_neg hk, if_neg (Ne.symm hk), if_neg he, if_neg (Ne.symm he), zero_add]
+        ite_eq_right hk, ite_eq_right he, zero_add]
       positivity
 
 lemma prod_unit_powers (s : Finset ℕ) (f : ℕ → ℕ) :
@@ -173,7 +173,7 @@ theorem count_dominates_zeroBlock (n k : ℕ) :
   rw [numerator_eq_sum, finsetSum_coeff]
   calc
     _ = ∑ p : Part n, (zeroBlock n).coeff k := by
-      simp [b, nsmul_eq_mul]
+      simp [b]
     _ ≤ _ := sum_le_sum (fun p _ => zeroBlock_le_summand n p k)
 
 lemma zeroBlock_allOnes (n : ℕ) :
@@ -277,8 +277,9 @@ theorem b_arbitrary_degree (d n q : ℕ) (h : 4 ^ d * q ≤ n) :
     have hp : 1 ≤ (4 : ℕ) ^ d := by
       have : 0 < (4 : ℕ) ^ d := by positivity
       omega
-    have hq : q ≤ n / 4 := (by
-      simpa using (Nat.mul_le_mul_right q hp)).trans hdiv
+    have hq0 : q ≤ 4 ^ d * q := by
+      simpa using Nat.mul_le_mul_right q hp
+    have hq : q ≤ n / 4 := hq0.trans hdiv
     have hqc : (q : ℤ) + 1 ≤ ((n / 4 + 1 : ℕ) : ℤ) := by omega
     calc
       ((q : ℤ) + 1) ^ (d + 1) =
