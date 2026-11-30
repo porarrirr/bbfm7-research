@@ -106,4 +106,37 @@ theorem weighted_tail_nonneg (m : ℕ) (hm : 4 ≤ m) :
     · intro r hr hh
       exact False.elim ((not_le_of_gt (mem_range.mp hr)) hh)
 
+
+/-- Discrete summation by parts using the exact even and odd partition steps. -/
+lemma partition_summation_by_parts (f : ℕ → ℤ) (L : ℕ) :
+    (∑ j ∈ range (L+1), (f j - f (j+1))*b j) + f (L+1)*b L =
+      ∑ r ∈ range (L/2+1), f (2*r)*b r := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [sum_range_succ]
+    rcases Nat.even_or_odd' L with ⟨r, hr | hr⟩
+    · have hh : (L+1)/2 = L/2 := by omega
+      have hb : b (L+1) = b L := by rw [hr, b_odd]
+      rw [hh, hb]
+      nlinarith [ih]
+    · have hh : (L+1)/2 = L/2+1 := by omega
+      have hb : b (L+1) = b L + b (L/2+1) := by
+        rw [hr, b_odd, show 2*r+1+1 = 2*r+2 by omega, b_even,
+          show (2*r+1)/2+1 = r+1 by omega]
+      have hidx : L+1 = 2*(L/2+1) := by omega
+      rw [hh, sum_range_succ, ← hidx, hb]
+      nlinarith [ih]
+
+theorem weighted_cubic_nonneg (m : ℕ) (hm : 4 ≤ m) :
+    0 ≤ ∑ j ∈ range (m+1), F m j * b j := by
+  have h := partition_summation_by_parts (fun j => T m j) m
+  dsimp at h
+  push_cast at h
+  simp only [tail_difference] at h
+  have hz : T (m:ℤ) ((m:ℤ)+1) = 0 := by simp [T]
+  rw [hz, zero_mul, add_zero] at h
+  rw [h]
+  exact weighted_tail_nonneg m hm
+
 end Swarm.BBFM7.ThirdEdgeTail
