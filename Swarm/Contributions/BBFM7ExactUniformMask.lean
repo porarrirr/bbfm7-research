@@ -16,7 +16,7 @@ open scoped BigOperators
 
 namespace Swarm.BBFM7.ExactUniformMask
 
-def uniformMask (L : ℕ) : ℤ[X] :=
+noncomputable def uniformMask (L : ℕ) : ℤ[X] :=
   ∑ i ∈ Finset.range L, X ^ i
 
 theorem uniformMask_succ (L : ℕ) :
