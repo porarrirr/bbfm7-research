@@ -11,9 +11,12 @@ proves:
 - `Swarm.BBFM7Synchronicity.proof_of_recurrenceSummandSynchronization`
 
 The last theorem reduces the literal target `BBFM.RevisedConjecture7` to the
-following requirements for every `m >= 3`: the geometric recurrence summand and
+following requirements for every `m >= 5`: the geometric recurrence summand and
 the smoothing recurrence summand are separately sequence-log-concave, and their
-integer coefficient sequences are weakly synchronized.
+integer coefficient sequences are weakly synchronized. The exceptional low cases
+`n = 6` and `n = 8` are proved directly in the module as
+`numB6_logconcave` and `numB8_logconcave`; the separated-summand pattern is not
+assumed there because exact checks show small-index cross-term failures.
 
 The synchronization condition is exactly the missing cross-term inequality in
 the expansion of the Turan product for a sum. It is intentionally weaker than
@@ -32,9 +35,9 @@ Both commands passed. The first used a temporary local memory increase for the
 pre-existing protected denominator dependency chain; that local edit was
 reverted and is not part of the research diff.
 
-Remaining mathematical obligation: prove the two summand log-concavity facts
-and their weak synchronicity simultaneously, or prove rectangle-form partial
-synchronicity and derive the weak form. A promising invariant is the partial
+Remaining mathematical obligation: for every `m >= 5`, prove the two summand
+log-concavity facts and their weak synchronicity simultaneously, or prove
+rectangle-form partial synchronicity and derive the weak form. A promising invariant is the partial
 synchronization rectangle because it is suited to convolution closure, but no
 terminal induction is claimed here.
 

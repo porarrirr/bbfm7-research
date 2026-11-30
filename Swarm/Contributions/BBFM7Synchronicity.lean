@@ -1,5 +1,7 @@
 import Swarm.Contributions.BBFM7Reduction
-import BBFM.Binary.GeometricCurvature
+import BBFM.Binary.GeometricLC
+import BBFM.Binary.Unimodality.Bases.N006
+import BBFM.Binary.Unimodality.Bases.N008
 
 open Polynomial BinaryShape BinaryResearch
 
@@ -60,12 +62,37 @@ lemma seqLogConcave_coeff (P : ℤ[X])
   rw [hkm, hkp, intCoeff_nat, intCoeff_nat, intCoeff_nat] at hz
   exact hz
 
+/-- Kernel-computed finite base at `n = 6`. The recurrence-summand
+synchronization pattern is not required this low. -/
+theorem numB6_logconcave : CoeffLogConcave (numB 6) := by
+  apply logconcave_of_symmetric_lower _ (center 6)
+    (numB_support 6) (numB_symmetry 6)
+  intro k hk0 hkhi
+  have hc : center 6 = 5 := by decide +kernel
+  rw [hc] at hkhi
+  interval_cases k <;>
+    rw [← BinaryCertificate.Bases.numerator006] <;>
+    simp only [BinaryCertificate.listPoly_coeff, BinaryCertificate.Bases.p006] <;>
+    decide +kernel
+
+/-- Kernel-computed finite base at `n = 8`. -/
+theorem numB8_logconcave : CoeffLogConcave (numB 8) := by
+  apply logconcave_of_symmetric_lower _ (center 8)
+    (numB_support 8) (numB_symmetry 8)
+  intro k hk0 hkhi
+  have hc : center 8 = 12 := by decide +kernel
+  rw [hc] at hkhi
+  interval_cases k <;>
+    rw [← BinaryCertificate.Bases.numerator008] <;>
+    simp only [BinaryCertificate.listPoly_coeff, BinaryCertificate.Bases.p008] <;>
+    decide +kernel
+
 /-- Reduction of the full conjecture to log-concavity and weak synchronicity
 of the two exact recurrence summands.  Partial synchronicity implies the third
 hypothesis and is preserved by suitable convolutions in the cited combinatorial
 framework, so this isolates the remaining mathematical obligation. -/
 theorem proof_of_recurrenceSummandSynchronization
-    (h : ∀ m : ℕ, 3 ≤ m →
+    (h : ∀ m : ℕ, 5 ≤ m →
       SeqLogConcave (intCoeff (jump (m - 1) * numB (2 * (m - 1)))) ∧
       SeqLogConcave (intCoeff ((1 + X) ^ (2 * m) * (numB m).comp (X ^ 2))) ∧
       WeaklySynchronized
@@ -74,9 +101,14 @@ theorem proof_of_recurrenceSummandSynchronization
     BBFM.RevisedConjecture7 := by
   apply Swarm.BBFM7.evenParametersSuffice
   intro m hm k hk
+  by_cases hsmall : m < 5
+  · interval_cases m
+    · exact numB6_logconcave k hk
+    · exact numB8_logconcave k hk
+  have hm5 : 5 ≤ m := by omega
   let G : ℤ[X] := jump (m - 1) * numB (2 * (m - 1))
   let S : ℤ[X] := (1 + X) ^ (2 * m) * (numB m).comp (X ^ 2)
-  have hh := h m hm
+  have hh := h m hm5
   have hsum0 : SeqLogConcave (fun z => intCoeff G z + intCoeff S z) := by
     dsimp only [G, S] at hh ⊢
     exact seqLogConcave_add hh.1 hh.2.1 hh.2.2
