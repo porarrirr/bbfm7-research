@@ -46,7 +46,10 @@ lemma chooseZ_adj (p : ℕ) (t : ℤ) :
   have htn' : (t-1).toNat = k := rfl
   have hn := Nat.choose_succ_right_eq p k
   have hz : (p.choose (k+1):ℤ)*((k:ℤ)+1) =
-      (p.choose k:ℤ)*((p:ℤ)-(k:ℤ)) := by exact_mod_cast hn
+      (p.choose k:ℤ)*((p:ℤ)-(k:ℤ)) := by
+    have hc := congrArg (fun z : ℕ => (z:ℤ)) hn
+    push_cast [Nat.cast_sub hk] at hc
+    exact hc
   rw [chooseZ,if_pos (by omega),chooseZ,if_pos (by omega),htn,htn',ht1]
   linear_combination hz
 
@@ -222,5 +225,66 @@ theorem binomial_dyadic_pc (s : Finset ℤ) (p : ℕ) (h : ℤ) (f : ℤ → ℤ
     exact mask_wedge_nonneg p h i j hij
   · intro i hi j hj hij
     exact nonlocal_nonneg (p:ℤ) f (by omega) hn hc hpc i j hij
+
+/-- Actual integer-indexed dyadic convolution coefficient, on a finite
+summation domain containing the relevant mask supports. -/
+def binomialRefinedAt (s : Finset ℤ) (p : ℕ) (f : ℤ → ℤ) (k : ℤ) : ℤ :=
+  ∑ i ∈ s, chooseZ (p+1) (k-2*i)*f i
+
+lemma weighted_add (s : Finset ℤ) (u v f : ℤ → ℤ) :
+    weighted s (fun i => u i+v i) f =
+      weighted s u f+weighted s v f := by
+  unfold weighted
+  simp only [add_mul,sum_add_distrib]
+
+theorem binomial_refined_split (s : Finset ℤ) (p : ℕ) (h : ℤ) (f : ℤ → ℤ)
+    (hu : ∀ i, maskU p h i≠0 → i∈s ∧ i+1∈s)
+    (hv : ∀ i, maskV p h i≠0 → i∈s ∧ i+1∈s) :
+    let u := maskU p h
+    let v := maskV p h
+    (binomialRefinedAt s p f h=weighted s u f+weighted s v f) ∧
+    (binomialRefinedAt s p f (h+1)=weighted s u f+weighted s v (next f)) ∧
+    (binomialRefinedAt s p f (h+2)=weighted s u (next f)+weighted s v (next f)) := by
+  dsimp only
+  have ha : ∀ i, chooseZ (p+1) (h-2*i)=maskU p h i+maskV p h i := by
+    intro i; exact chooseZ_pascal p (h-2*i)
+  have hb : ∀ i, chooseZ (p+1) (h+1-2*i)=maskU p h i+maskV p h (i-1) := by
+    intro i
+    rw [chooseZ_pascal]
+    unfold maskU maskV
+    rw [show h+1-2*i-1=h-2*i by ring,show h-2*(i-1)-1=h+1-2*i by ring]
+    ring
+  have hc : ∀ i, chooseZ (p+1) (h+2-2*i)=maskU p h (i-1)+maskV p h (i-1) := by
+    intro i
+    rw [chooseZ_pascal]
+    unfold maskU maskV
+    rw [show h-2*(i-1)=h+2-2*i by ring]
+  constructor
+  · unfold binomialRefinedAt
+    simp_rw [ha,add_mul,sum_add_distrib]
+    rfl
+  constructor
+  · unfold binomialRefinedAt
+    simp_rw [hb,add_mul,sum_add_distrib]
+    change weighted s (maskU p h) f+weighted s (fun i=>maskV p h (i-1)) f=_
+    rw [shift_weighted s (maskV p h) f hv]
+  · unfold binomialRefinedAt
+    simp_rw [hc,add_mul,sum_add_distrib]
+    change weighted s (fun i=>maskU p h (i-1)) f+
+      weighted s (fun i=>maskV p h (i-1)) f=_
+    rw [shift_weighted s (maskU p h) f hu,shift_weighted s (maskV p h) f hv]
+
+/-- Minimal unsigned dyadic refinement, proved by summing nonlocal PC
+defects against nonnegative binomial minors. -/
+theorem binomial_refined_pc (s : Finset ℤ) (p : ℕ) (h : ℤ) (f : ℤ → ℤ)
+    (hu : ∀ i, maskU p h i≠0 → i∈s ∧ i+1∈s)
+    (hv : ∀ i, maskV p h i≠0 → i∈s ∧ i+1∈s)
+    (hn : ∀ z, 0≤f z) (hc : Cross f)
+    (hpc : ∀ z, PowerConcaveAt (p:ℤ) (f (z-1)) (f z) (f (z+1))) :
+    PowerConcaveAt (p:ℤ) (binomialRefinedAt s p f h)
+      (binomialRefinedAt s p f (h+1)) (binomialRefinedAt s p f (h+2)) := by
+  obtain ⟨ha,hb,hc'⟩ := binomial_refined_split s p h f hu hv
+  rw [ha,hb,hc']
+  exact binomial_dyadic_pc s p h f hv hn hc hpc
 
 end Swarm.BBFM7.NonlocalPC
