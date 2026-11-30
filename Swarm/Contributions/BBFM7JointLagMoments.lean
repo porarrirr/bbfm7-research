@@ -38,11 +38,7 @@ lemma shift_test (w : ℕ → ℝ) (n : ℕ)
         have hs : i+1-(h+1) = i-h := by omega
         simp only [shifted, hl, hs]
       _ = _ := by
-        rw [ih (fun i => w (i+1)) (fun i hi => hz (i+1) (by omega))]
-        unfold weighted
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [show i+h+1 = i+(h+1) by omega]
+        exact ih (fun i => w (i+1)) (fun i hi => hz (i+1) (by omega))
 
 lemma first_test (i : ℕ) :
     (i:ℝ) = shifted 1 (fun _ => 1) i + shifted 2 (fun _ => 1) i +
@@ -166,8 +162,10 @@ lemma conditional_linear (m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
     conditional m a b z (fun i => A*f i+B*g i+C) =
       A*conditional m a b z f+B*conditional m a b z g+C := by
   unfold conditional
-  simp only [weighted_add, weighted_scale, weighted_const, add_div,
-    mul_div_assoc, div_self (ne_of_gt (normalizer_pos m a b ha z hz)), mul_one]
+  simp only [weighted_add, weighted_scale]
+  rw [weighted_const (excessWeight m a b z) (a-b+1) C]
+  simp only [add_div, mul_div_assoc,
+    div_self (ne_of_gt (normalizer_pos m a b ha z hz)), mul_one]
 
 theorem conditional_moments (m a b : ℕ) (ha : a ≤ m) (z : ℝ)
     (hlo : 3/5 ≤ z) (hhi : z ≤ 1) (hc : 3/8 ≤ z^2) :
@@ -184,7 +182,8 @@ theorem conditional_moments (m a b : ℕ) (ha : a ≤ m) (z : ℝ)
   constructor
   · change weighted w (fun i => ((m-a+i:ℕ):ℝ)) n / W ≤ _
     apply (div_le_iff₀ hW).2
-    simp only [Nat.cast_add, weighted_add, weighted_const]
+    simp only [Nat.cast_add, weighted_add]
+    rw [weighted_const w n ((m-a:ℕ):ℝ)]
     change ((m-a:ℕ):ℝ)*W+weighted w (fun i => (i:ℝ)) n ≤ _
     linarith only [h.1]
   · change weighted w (fun i => ((m-a+i:ℕ):ℝ)^2) n / W ≤ _
@@ -195,7 +194,8 @@ theorem conditional_moments (m a b : ℕ) (ha : a ≤ m) (z : ℝ)
       push_cast
       ring
     rw [hid]
-    simp only [weighted_add, weighted_scale, weighted_const]
+    simp only [weighted_add, weighted_scale]
+    rw [weighted_const w n (((m-a:ℕ):ℝ)^2)]
     change ((m-a:ℕ):ℝ)^2*W+
       (2*((m-a:ℕ):ℝ))*weighted w (fun i => (i:ℝ)) n+
       weighted w (fun i => (i:ℝ)^2) n ≤ _
@@ -238,7 +238,7 @@ noncomputable def pathExpect : ℕ → ℕ → ℕ → ℕ → ℝ → (ℕ → 
 lemma path_append (d m a b : ℕ) (z : ℝ) (f : ℕ → ℝ) :
     pathExpect (d+1) m a b z f = pathExpect d m a b z
       (fun l => conditional (levelRow d m/2) ((levelRow d m-l)/2) 0
-        (levelTilt d z)^2 f) := by
+        ((levelTilt d z)^2) f) := by
   induction d generalizing m a b z with
   | zero => rfl
   | succ d ih =>
@@ -290,8 +290,7 @@ theorem actual_joint_lag_moments (d m b : ℕ) (z : ℝ)
   | zero =>
     have ht := hf 0 le_rfl
     have h := conditional_moments m m b le_rfl z ht.1 ht.2.1 ht.2.2
-    simp only [Nat.sub_self, Nat.cast_zero, zero_pow (by decide : (2:ℕ) ≠ 0),
-      zero_mul, add_zero, zero_add] at h
+    norm_num at h
     change conditional m m b z (fun l => (l:ℝ)) ≤ _ ∧
       conditional m m b z (fun l => (l:ℝ)^2) ≤ _
     exact ⟨by linarith only [h.1], by linarith only [h.2]⟩
@@ -316,7 +315,9 @@ theorem actual_joint_lag_moments (d m b : ℕ) (z : ℝ)
     have ht3 : 3/8 ≤ ((levelTilt d z)^2)^2 := by rw [← he d z]; exact ht.2.2
     constructor
     · rw [path_append]
-      have h := path_mono d m m b le_rfl z hz _
+      have h := path_mono d m m b le_rfl z hz
+        (fun l => conditional (levelRow d m/2) ((levelRow d m-l)/2) 0
+          ((levelTilt d z)^2) (fun x => (x:ℝ)))
         (fun l => 0*(l:ℝ)^2+(1/2)*(l:ℝ)+1351/1000) (by
           intro l hl
           simpa using (child_moments (levelRow d m) l hl _ ht1 ht2 ht3).1)
@@ -324,7 +325,9 @@ theorem actual_joint_lag_moments (d m b : ℕ) (z : ℝ)
         (fun l => (l:ℝ)) 0 (1/2) (1351/1000)] at h
       linarith only [h, hprev.1]
     · rw [path_append]
-      have h := path_mono d m m b le_rfl z hz _
+      have h := path_mono d m m b le_rfl z hz
+        (fun l => conditional (levelRow d m/2) ((levelRow d m-l)/2) 0
+          ((levelTilt d z)^2) (fun x => (x:ℝ)^2))
         (fun l => (1/4)*(l:ℝ)^2+(1351/1000)*(l:ℝ)+384/125) (by
           intro l hl
           have h := (child_moments (levelRow d m) l hl _ ht1 ht2 ht3).2
