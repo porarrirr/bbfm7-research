@@ -69,7 +69,8 @@ lemma smoothing_odd_step (r : ℕ) :
   have hp : (1 + X : ℤ[X]) ^ (2 * (2 * r + 1) + 2) =
       (1 + X) ^ 2 * (1 + X) ^ (2 * (2 * r) + 2) := by
     rw [← pow_add]
-    congr 1 <;> omega
+    congr 1
+    omega
   simp only [hp]
   ring
 
@@ -100,9 +101,11 @@ theorem remainder_odd_step (r : ℕ) :
 
 lemma remainder_zero : firstRemainder 0 = 1 + X ^ 2 := by
   have h1 : numB 1 = 1 := by
-    simpa only [Nat.zero_mul, Nat.zero_add, numB_zero] using numB_odd 0
+    have hodd := numB_odd 0
+    norm_num at hodd
+    exact hodd.trans numB_zero
   norm_num [firstRemainder, smoothing, halfJump, h1, numB_zero]
-  <;> ring
+  ring
 
 /-- A positive multiscale quotient. All stride-two factors common to the
 first-fill remainder are removed before analyzing its curvature. -/
@@ -132,11 +135,9 @@ theorem remainder_factor_even (r : ℕ) :
     have hp : (1 + X ^ 2 : ℤ[X]) ^ (2 * r + 2) =
         (1 + X ^ 2) * (1 + X ^ 2) ^ (2 * r + 1) := by
       rw [← pow_succ']
-      congr 1 <;> omega
     have hq : (1 + X ^ 2 : ℤ[X]) ^ (2 * r + 2 + 1) =
         (1 + X ^ 2) * (1 + X ^ 2) ^ (2 * r + 2) := by
       rw [← pow_succ']
-      congr 1 <;> omega
     rw [show 2 * (r + 1) = 2 * r + 2 by omega, remainder_even_step,
       remainder_odd_step, ih, quotient, freshBlock]
     simp only [hq, hp]
@@ -148,7 +149,6 @@ theorem remainder_factor_odd (r : ℕ) :
   have hp : (1 + X ^ 2 : ℤ[X]) ^ (2 * r + 2) =
       (1 + X ^ 2) * (1 + X ^ 2) ^ (2 * r + 1) := by
     rw [← pow_succ']
-    congr 1 <;> omega
   rw [remainder_odd_step, remainder_factor_even, quotient, freshBlock]
   simp only [hp]
   ring
@@ -159,7 +159,7 @@ theorem remainder_factor (m : ℕ) :
   rcases Nat.even_or_odd' m with ⟨r, hr | hr⟩
   · rw [hr, remainder_factor_even, show (2 * r + 1) / 2 = r by omega]
   · rw [hr, remainder_factor_odd, show (2 * r + 1 + 1) / 2 = r + 1 by omega]
-    <;> omega
+  
 
 /-- In particular the factorization is coefficientwise positive for all
 parameters, including the small bases. -/

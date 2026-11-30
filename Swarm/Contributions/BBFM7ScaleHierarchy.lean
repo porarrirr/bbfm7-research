@@ -125,9 +125,12 @@ lemma split_zero (d : ℕ) (A : ℤ[X]) :
       A * scaled d A (2 * 0) +
         sparse d ^ (2 * 0 + 1) * scaled (2 * d) (A ^ 2) 0 := by
   have h1 : numB 1 = 1 := by
-    simpa only [Nat.zero_mul, Nat.zero_add, numB_zero] using numB_odd 0
+    have hodd := numB_odd 0
+    norm_num at hodd
+    exact hodd.trans numB_zero
   rw [raw_even]
-  simp [smooth, scaled, h1] <;> ring
+  simp [smooth, scaled, h1]
+  ring
 
 /-- Exact two-parity positive splitting at every scale. The doubled-scale
 recursion has half the index and the squared ordinary mask. -/
@@ -158,10 +161,10 @@ theorem split (d : ℕ) (A : ℤ[X]) (m : ℕ) :
   rcases Nat.even_or_odd' m with ⟨r, hr | hr⟩
   · rw [hr]
     simpa only [scaledHalf, show (2 * r) % 2 = 0 by omega,
-      if_pos rfl, mul_one, show (2 * r + 1) / 2 = r by omega] using (split_pair d A r).1
+      ite_eq_left rfl, ite_true, mul_one, show (2 * r + 1) / 2 = r by omega] using (split_pair d A r).1
   · rw [hr]
     simpa only [scaledHalf, show (2 * r + 1) % 2 = 1 by omega,
-      one_ne_zero, if_false, show (2 * r + 1) / 2 = r by omega,
+      one_ne_zero, ite_false, show (2 * r + 1) / 2 = r by omega,
       show (2 * r + 1 + 1) / 2 = r + 1 by omega] using (split_pair d A r).2
 
 /-- The hierarchy starts with the literal public source, not a surrogate
