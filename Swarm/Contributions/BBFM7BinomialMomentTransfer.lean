@@ -28,8 +28,7 @@ lemma sum_delta (w : ℕ → ℚ) (m : ℕ) :
 lemma chooseQ_succ (n r : ℕ) :
     chooseQ (n + 1) (r + 1) = chooseQ n (r + 1) + chooseQ n r := by
   unfold chooseQ
-  rw [Nat.choose_succ_succ, Nat.cast_add]
-  ring
+  rw [Nat.choose_succ_succ, Nat.cast_add] <;> ring
 
 def binomialMoment (m r : ℕ) (w : ℕ → ℚ) : ℚ :=
   ∑ j ∈ range (m + 1), chooseQ j r * w j
@@ -47,7 +46,9 @@ theorem tailSum_eq_moment (m r : ℕ) (w : ℕ → ℚ) :
     ring
   | succ m ih =>
     unfold tailSum binomialMoment at ih ⊢
-    rw [sum_range_succ, sum_range_succ]
+    rw [Finset.sum_range_succ (fun i => delta w i *
+      (chooseQ (m + 1 + 1) (r + 1) - chooseQ i (r + 1))) (m + 1),
+      Finset.sum_range_succ (fun j => chooseQ j r * w j) (m + 1)]
     have hchoose := chooseQ_succ (m + 1) r
     have he :
         (∑ i ∈ range (m + 1), delta w i *
