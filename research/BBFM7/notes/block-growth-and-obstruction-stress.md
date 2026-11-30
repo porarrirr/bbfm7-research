@@ -284,3 +284,44 @@ The next formalization step is conversion to positive real ratios and the
 final assembly in section 4. The proof remains incomplete until the
 all-index variation and slope conditions (or an alternative terminal route)
 are discharged.
+
+## Positive-ratio envelope conversion
+
+`Swarm.Contributions.BBFM7RatioError` now converts the division-free integer
+block envelopes into positive real adjacent-ratio intervals.  In particular,
+`growing_ratio_error` kernel-proves
+
+```text
+|beta_t - alpha_t| <= 3 + 5m/t^2
+```
+
+for `512 <= t` and `1024*t <= m`, conditional on the smaller-source doubled PC
+family.  The same module proves `smoothing_ratio_curvature`: when additionally
+`2*t^2 <= m`, the smoothing adjacent ratios satisfy
+
+```text
+m/(3*t^2) <= beta_t - beta_(t+1).
+```
+
+This is the exact input scale of `slope_of_error_budget`.  The remaining gap is
+not the ratio estimates themselves but the final normalization: pass from the
+proved ratio-coordinate inequality to the integer slope-proximity coefficients
+with the correct `alpha/beta` factor, then cover slope positions outside the
+quadratic envelope (`2*t^2 <= m`) and handle the variation obstruction.
+
+## Ratio-to-slope assembly in the quadratic growing envelope
+
+`Swarm.Contributions.BBFM7SlopeRatioAssembly.growing_slope_proximity` now
+converts the positive ratio error and curvature bounds back into the exact
+integer two-difference slope-proximity inequality for the recurrence summands.
+The proved region is `512 <= k`, `1024*(k+1) <= m`, `2*k^2 <= m`,
+`256*k^3 <= m^2`, and `k+1 <= center(2*m)`, conditional on the smaller-source
+doubled PC family.  This is a genuine coefficient-level slope result rather
+than only a real-valued envelope.
+
+The next mathematical step is to remove the quadratic restriction by using the
+local PC of the refined smoothing polynomial (`minimal_refinement_pc_lower`)
+instead of the crude upper/lower envelope curvature.  That should extend the
+same ratio-slope assembly through the linearly growing region controlled by
+`growing_ratio_error`; the middle/central complement and the variation
+obstruction still remain open.
