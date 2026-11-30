@@ -4,7 +4,7 @@ import Mathlib.Tactic
 namespace Swarm.BBFM7.RealFourierMargin
 
 /-- Sharp enough geometric first-moment budget for the literal lag law. -/
-theorem geometric_first (p r : ℝ) (hp : 0 ≤ p) (hh : p ≤ 1/2)
+theorem geometric_first (p r : ℝ) (_hp : 0 ≤ p) (hh : p ≤ 1/2)
     (hr : r = 1-2*p*(1-p)) : p*r ≤ (1-r)/2 := by
   subst r
   nlinarith only [mul_nonneg (sq_nonneg p) (show 0 ≤ 1-2*p by linarith)]
