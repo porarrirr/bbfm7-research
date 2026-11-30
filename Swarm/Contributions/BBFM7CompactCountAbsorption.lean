@@ -7,7 +7,7 @@ binary partition recurrence. No externally evaluated b-value is assumed. -/
 
 open BinaryResearch
 
-namespace Swarm.BBFM7.CountAbsorption
+namespace Swarm.BBFM7.CompactCountAbsorption
 
 private lemma count_block (a d : ℕ) :
     b (2*a) + (d : ℤ)*b a ≤ b (2*(a+d)) := by
@@ -19,9 +19,9 @@ private lemma count_block (a d : ℕ) :
     have h := b_mono (show a ≤ a+d+1 by omega)
     linarith only [ih, h]
 
+set_option maxHeartbeats 0 in
 /-- Lower bounds for two selected base rows, not exact partition counts.
 The intermediate inequalities are a monotonic block-sum certificate. -/
-set_option maxHeartbeats 0 in
 theorem compact_bases :
     (2671435043152415415 : ℤ) ≤ b 16384 ∧ (119278488093313514167 : ℤ) ≤ b 24576 := by
   have h0 : (1 : ℤ) ≤ b 0 := by rw [b_zero]
@@ -549,4 +549,4 @@ theorem literal_count_absorption (m : ℕ) (hm : 8192 ≤ m) :
 #print axioms compact_bases
 #print axioms literal_count_absorption
 
-end Swarm.BBFM7.CountAbsorption
+end Swarm.BBFM7.CompactCountAbsorption
