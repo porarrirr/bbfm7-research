@@ -41,7 +41,6 @@ theorem binomialMoment_margin (m r : ℕ) (w : ℕ → ℚ)
   have hchoose : ((r : ℚ)+3)*a*c ≤ ((r : ℚ)+2)*b^2 := by
     have h1' := congrArg (fun q : ℚ => q*b) h1
     have h2' := congrArg (fun q : ℚ => q*a) h2
-    dsimp at h1' h2'
     nlinarith only [h1', h2', mul_nonneg ha.le hb.le]
   have hm1 := mul_le_mul_of_nonneg_right hcross
     (show 0 ≤ (r : ℚ)+3 by positivity)
@@ -61,7 +60,8 @@ theorem scaledMoment_margin (m r : ℕ) (w : ℕ → ℚ)
   have h := binomialMoment_margin m r w hr hw hw0
   have hm := mul_le_mul_of_nonneg_left h (show 0 ≤ 4*((2 : ℚ)^r)^2 by positivity)
   unfold scaledMoment
-  rw [show r+2=r+1+1 by omega, pow_succ, pow_succ]
+  rw [show r+2=r+1+1 by omega]
+  simp only [pow_succ]
   nlinarith only [hm]
 
 theorem scaledMoment_nonneg (m r : ℕ) (w : ℕ → ℚ) (hw : ∀ j, 0 ≤ w j) :
@@ -88,11 +88,11 @@ namespace Swarm.BBFM7.UniformEdge
 
 open Swarm.BBFM7.BinomialMoments
 
-def sourceWeight (j : ℕ) : ℚ := BinaryResearch.b j
+noncomputable def sourceWeight (j : ℕ) : ℚ := BinaryResearch.b j
 
-def sourceMoment (m r : ℕ) : ℚ := scaledMoment m r sourceWeight
+noncomputable def sourceMoment (m r : ℕ) : ℚ := scaledMoment m r sourceWeight
 
-def sourceCoeff (m r : ℕ) : ℚ := (numB (2*m)).coeff r
+noncomputable def sourceCoeff (m r : ℕ) : ℚ := (numB (2*m)).coeff r
 
 lemma sourceWeight_mono : Monotone sourceWeight := by
   intro i j hij
@@ -144,9 +144,10 @@ theorem cubic_edge_of_envelope (m k : ℕ) (hk : 1 ≤ k)
   have hqm := cubic_margin K t hK ht hbudget
   have hlarge : k+1 ≤ m := by
     have hpow : k+2 ≤ (k+2)^3 := by
+      have hpos : 0 < (k+2)^2 := by positivity
       calc
         k+2 ≤ (k+2)*1 := by simp
-        _ ≤ (k+2)*(k+2)^2 := Nat.mul_le_mul_left _ (by positivity)
+        _ ≤ (k+2)*(k+2)^2 := Nat.mul_le_mul_left _ (by omega)
         _ = _ := by ring
     omega
   have hmargin : sourceMoment m (k-1)*sourceMoment m (k+1) ≤
