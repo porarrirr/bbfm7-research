@@ -58,7 +58,9 @@ theorem up (n : ℕ) (p : ℝ) (j : ℤ) :
       ((j : ℝ)+1)*mass (n+1) p (j+1) := by
   by_cases hj : 0 ≤ j
   · lift j to ℕ using hj
-    simpa [mass, ← Int.natCast_succ] using up_nat n j p
+    have he : (j : ℤ)+1 = ((j+1 : ℕ) : ℤ) := by omega
+    rw [he]
+    simpa [mass] using up_nat n j p
   · by_cases he : j = -1
     · subst j
       norm_num [mass]
@@ -76,25 +78,11 @@ theorem down (n : ℕ) (p : ℝ) (j : ℤ) :
 
 /-- The exact adjacent ratio, in cross-multiplied form (no division
 by a possibly zero mass). -/
-theorem adjacent (K : ℕ) (p : ℝ) (j : ℤ) :
+theorem adjacent (K : ℕ) (hK : 0 < K) (p : ℝ) (j : ℤ) :
     ((j : ℝ)+1)*(1-p)*mass K p (j+1) =
       ((K : ℝ)-(j : ℝ))*p*mass K p j := by
   cases K with
-  | zero =>
-    by_cases hj : j = -1
-    · subst j
-      norm_num [mass]
-    · by_cases hk : j = 0
-      · subst j
-        norm_num [mass, bin]
-      · by_cases hn : 0 ≤ j
-        · lift j to ℕ using hn
-          have h0 : 0 < j := by omega
-          have h1 : 0 < j+1 := by omega
-          simp [mass, ← Int.natCast_succ, bin, Nat.choose_eq_zero_of_lt h0,
-            Nat.choose_eq_zero_of_lt h1]
-        · have h : ¬ 0 ≤ j+1 := by omega
-          simp [mass, hn, h]
+  | zero => omega
   | succ n =>
     have hU := up n p j
     have hD := down n p j
@@ -151,7 +139,7 @@ theorem mode_loss (K : ℕ) (hK : 0 < K) (p : ℝ)
     have hrel : ((j : ℝ)+1)*(1-p)*(B j-B (j+1)) =
         ((j : ℝ)+1-s)*B j := by
       dsimp only [B, s]
-      nlinarith only [adjacent K p j]
+      nlinarith only [adjacent K hK p j]
     exact paid_step A _ _ M _ _ hA hd (sub_nonneg.mpr hj)
       (mass_nonneg K p hp.le hp1.le j) hx hrel
   have leftStep (j : ℤ) (hj : (j : ℝ) ≤ s) (hx : B j ≤ M) :
@@ -162,7 +150,7 @@ theorem mode_loss (K : ℕ) (hK : 0 < K) (p : ℝ)
       nlinarith only [mul_nonneg (sub_nonneg.mpr hj') hp.le, mul_nonneg hp.le hq.le]
     have hrel : ((K : ℝ)+1-(j : ℝ))*p*(B j-B (j-1)) =
         (s-(j : ℝ))*B j := by
-      have h := adjacent K p (j-1)
+      have h := adjacent K hK p (j-1)
       rw [sub_add_cancel] at h
       push_cast at h
       dsimp only [B, s]
@@ -296,7 +284,7 @@ theorem global_signed_score (n : ℕ) (p : ℝ) (hp : 0 < p)
   dsimp only at hm
   push_cast at hm
   have hS : ((n : ℝ)+2+1)*p = ((n : ℝ)+3)*p := by ring
-  rw [hS] at hm
+  simp only [hS] at hm
   have hB : mass (n+2) p (j+1) ≤ M := hm.1
   have hLoss : M*(1-(u+a)^2/(2*A)) ≤ mass (n+2) p (j+1) := by
     have he : u+a = ((j : ℝ)+1)-((n : ℝ)+3)*p+1/2 := by
