@@ -1,0 +1,3 @@
+# Packed coefficient LC certificates
+
+The existing packed evaluation proofs identify the coefficient lists for even n=6,...,98 with numB. The new module checks every consecutive triple and covers all indices including the zero tail, then uses numB_odd for odd n through 99. This is a candidate bounded result, not a terminal proof. Local Lean, lake and gh are unavailable and direct GitHub DNS fails; the connector was used to record the claim and commits. Research verification must run before accepting the theorem. Remaining goal: n >= 100, all interior indices except already proved positions. Next command in a configured checkout: `python3 scripts/check_research.py --base origin/main`.
