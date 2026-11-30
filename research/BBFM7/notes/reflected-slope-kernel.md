@@ -228,7 +228,10 @@ f(k)-f(D-k) equals [4,1] and fails the p+1 first-ratio bound at its right end.
 The actual signed binomial kernel must be used, not arbitrary PC subtraction. The mixed-PC counterexamples mean that merely proving
 independent closure for the two summands cannot resolve this.
 
-Local Lean, Lake and gh were unavailable; git ls-remote failed DNS.
-The branch and claim use the authenticated GitHub connector in place of
-the board CLI. The new modules are candidate code awaiting Research
-verification; no passing local check or terminal result is claimed.
+Repair update: the two compile errors in the candidate modules were repaired
+(`descending_budget` base-case nonnegativity and the real coercion in
+`sliding_pc_right`). In this environment Lean 4.34.0-rc2 built
+`Swarm.Contributions.BBFM7ReflectedSlopePC` successfully, and
+`python3 scripts/check_research.py --base origin/main` completed successfully
+with 3245 jobs and audit result `BBFM7: open`. This remains partial machinery;
+no terminal result is claimed.
