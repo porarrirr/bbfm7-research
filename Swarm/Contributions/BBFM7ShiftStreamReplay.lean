@@ -84,7 +84,7 @@ theorem maskOps_poly (r m w : ℕ) :
   | succ r ih =>
     by_cases he : m%2=0
     · simp [maskOps, mask, he, opsPoly, MaskOp.poly, pow_comp, add_comp, X_comp]
-    · simp only [maskOps, mask, he, if_neg, opsPoly, MaskOp.poly,
+    · simp only [maskOps, mask, he, ite_false, opsPoly, MaskOp.poly,
         mul_comp, pow_comp, add_comp, one_comp, X_comp]
       rw [ih, comp_assoc, X_pow_comp, ← pow_mul, Nat.mul_comm w 2]
 
@@ -149,12 +149,14 @@ theorem nextLayers_rep (m r : ℕ) (ss : List RowState)
     | nil =>
       have htop : m+1 < 2^r := by simpa using hcap
       have hc := carry_false_of_lt r m htop
-      simp only [hc, if_false, add_zero] at hrec
+      simp [hc] at hrec
       rw [← hrec] at hpre
-      exact ⟨by simpa only [nextLayers, hc, if_false] using hpre, trivial⟩
+      exact ⟨by simpa [nextLayers, hc] using hpre, trivial⟩
     | cons t ts =>
       have hcap' : m+1 < 2^((r+1)+(t::ts).length-1) := by
-        convert hcap using 1 <;> simp <;> omega
+        convert hcap using 1
+        simp
+        omega
       have htnew := ih (r+1) ht hcap'
       have hne : nextLayers m (r+1) (t::ts) ≠ [] := by
         intro hz
@@ -163,14 +165,14 @@ theorem nextLayers_rep (m r : ℕ) (ss : List RowState)
         simp at hh
       have hnext := nextLayers_head_rep (m+1) (r+1) _ hne htnew
       by_cases hc : carry r m = true
-      · simp only [hc, if_true] at hrec
+      · simp [hc] at hrec
         have hsum := (maskPass s r m).sum_rep _ _ _ hpre hnext
         rw [← hrec] at hsum
-        exact ⟨by simpa only [nextLayers, hc, if_true] using hsum, htnew⟩
+        exact ⟨by simpa [nextLayers, hc] using hsum, htnew⟩
       · have hc' : carry r m = false := by cases hh : carry r m <;> simp_all
-        simp only [hc', if_false, add_zero] at hrec
+        simp [hc'] at hrec
         rw [← hrec] at hpre
-        exact ⟨by simpa only [nextLayers, hc', if_false] using hpre, htnew⟩
+        exact ⟨by simpa [nextLayers, hc'] using hpre, htnew⟩
 
 def initialLayers : List RowState := List.replicate 14 RowState.init
 
@@ -212,11 +214,11 @@ theorem runCheck_sound (n m : ℕ) (state : List RowState)
     have hnrep : LayerRep (m+1) 0 next := nextLayers_rep m 0 state hrep hcap
     change ((if 3 ≤ m+1 then (next.headD RowState.init).check else true) &&
       runCheck n next (m+1)) = true at hc
-    have hp := Bool.and_eq_true.mp hc
+    have hp := Bool.and_eq_true_iff.mp hc
     by_cases hje : j = m+1
     · have h3 : 3 ≤ m+1 := by omega
       have hrow := hp.1
-      rw [if_pos h3] at hrow
+      rw [ite_eq_left h3] at hrow
       have hne : next ≠ [] := by
         intro hz
         rw [hz] at hnlen

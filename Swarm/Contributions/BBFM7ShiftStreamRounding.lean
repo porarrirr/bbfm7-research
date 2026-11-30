@@ -43,14 +43,18 @@ theorem ordered_normal (x y : Mantissa)
     change 2 ^ 63 ≤ orderedSum x y
     unfold orderedSum
     have ha := hx.2 he
-    omega
+    exact Nat.le_trans ha (Nat.le_add_right _ _)
   · rename_i h
     refine ⟨?_, ?_⟩
     · change orderedSum x y / 2 < 2 ^ 64
       omega
     · intro _
       change 2 ^ 63 ≤ orderedSum x y / 2
-      omega
+      have hsge : 2 ^ 64 ≤ orderedSum x y := Nat.not_lt.mp h
+      rw [Nat.le_div_iff_mul_le (by norm_num : 0 < 2)]
+      have h64 : 2 ^ 63 * 2 = 2 ^ 64 := by norm_num
+      rw [h64]
+      exact hsge
 
 /-- Aligning the smaller exponent discards a remainder strictly less
 than one unit of the larger exponent. -/
@@ -91,7 +95,7 @@ theorem addOrdered_sound (x y : Mantissa) (hx : x.Normal)
   by_cases hs : s < 2 ^ 64
   · have ha : (addOrdered x y).value = s * A := by
       unfold addOrdered
-      rw [if_pos hs]
+      rw [ite_eq_left hs]
       rfl
     have hpay : (2 ^ 63 - 1) * R ≤ s * A := by
       by_cases hz : x.e = 0
@@ -101,7 +105,7 @@ theorem addOrdered_sound (x y : Mantissa) (hx : x.Normal)
       · have hn := hx.2 (Nat.pos_of_ne_zero hz)
         have hsn : 2 ^ 63 ≤ s := by
           dsimp [s, orderedSum]
-          omega
+          exact Nat.le_trans hn (Nat.le_add_right _ _)
         calc
           _ ≤ (2 ^ 63 - 1) * A := Nat.mul_le_mul_left _ (Nat.le_of_lt hR)
           _ ≤ s * A := Nat.mul_le_mul_right _ (by omega)
@@ -111,11 +115,13 @@ theorem addOrdered_sound (x y : Mantissa) (hx : x.Normal)
     · rw [ha, htotal, Nat.mul_add]
       calc
         _ ≤ (2 ^ 63 - 1) * (s * A) + s * A := Nat.add_le_add_left hpay _
-        _ = _ := by norm_num <;> ring
+        _ = _ := by
+          norm_num
+          ring
   · let D := (s % 2) * A
     have ha : (addOrdered x y).value = (s / 2) * (2 * A) := by
       unfold addOrdered
-      rw [if_neg hs]
+      rw [ite_eq_right hs]
       change (s / 2) * 2 ^ (x.e + 1) = _
       rw [pow_succ]
       ring
@@ -134,7 +140,9 @@ theorem addOrdered_sound (x y : Mantissa) (hx : x.Normal)
       rw [htotal]
       calc
         _ ≤ 2 ^ 63 * (2 * A) := Nat.mul_le_mul_left _ hloss
-        _ = 2 ^ 64 * A := by norm_num <;> ring
+        _ = 2 ^ 64 * A := by
+          norm_num
+          ring
         _ ≤ s * A := Nat.mul_le_mul_right _ (by omega)
         _ ≤ _ := by omega
     have heq : (addOrdered x y).value + (D + R) = x.value + y.value := by omega
@@ -144,7 +152,8 @@ theorem addOrdered_sound (x y : Mantissa) (hx : x.Normal)
       rw [Nat.mul_add] at hh
       have hk : 2 ^ 63 * (x.value + y.value) =
           (2 ^ 63 - 1) * (x.value + y.value) + (x.value + y.value) := by
-        norm_num <;> ring
+        norm_num
+        ring
       omega
 
 theorem addDown_normal (x y : Mantissa) (hx : x.Normal) (hy : y.Normal) :

@@ -51,7 +51,7 @@ theorem arrRead_pair (xs : Array Mantissa) (w k : ℕ) :
   split
   · rfl
   · rename_i h
-    rw [arrRead_out xs k (by omega), shiftRead, if_pos (by omega : w ≤ k),
+    rw [arrRead_out xs k (by omega), shiftRead, ite_eq_left (by omega : w ≤ k),
       arrRead_out xs (k-w) (by omega)]
     rfl
 
@@ -63,8 +63,8 @@ theorem arrRead_square (xs : Array Mantissa) (w k : ℕ) :
   split
   · rfl
   · rename_i h
-    rw [arrRead_out xs k (by omega), shiftRead, if_pos (by omega : 2*w ≤ k),
-      arrRead_out xs (k-2*w) (by omega), shiftRead, if_pos (by omega : w ≤ k),
+    rw [arrRead_out xs k (by omega), shiftRead, ite_eq_left (by omega : 2*w ≤ k),
+      arrRead_out xs (k-2*w) (by omega), shiftRead, ite_eq_left (by omega : w ≤ k),
       arrRead_out xs (k-w) (by omega)]
     rfl
 
@@ -107,14 +107,14 @@ theorem RowState.init_rep : RowState.init.Rep 1 := by
     refine ⟨.zero, ?_, ?_, Nat.zero_le _⟩
     · rw [arrRead_out _ _ (by simp [RowState.init])]
       rfl
-    · simp [Expr.exactValue]
+    · simp [Expr.exactValue, coeff_one]
 
 theorem RowState.shift_rep (s : RowState) (p : ℤ[X]) (h : s.Rep p) (w k : ℕ) :
     ∃ t : Expr, t.eval = shiftRead s.data w k ∧
       (t.exactValue : ℤ) = (X^w*p).coeff k ∧ t.depth ≤ s.depth := by
   rw [coeff_X_pow_mul']
   by_cases hk : w ≤ k
-  · simpa only [shiftRead, if_pos hk] using h (k-w)
+  · simpa only [shiftRead, ite_eq_left hk] using h (k-w)
   · refine ⟨.zero, ?_, ?_, Nat.zero_le _⟩
     · simp [Expr.eval, shiftRead, hk, mzero]
     · simp [Expr.exactValue, hk]
@@ -210,11 +210,11 @@ theorem RowState.check_sound (s : RowState) (p : ℤ[X]) (hrep : s.Rep p)
     p.coeff (k-1)*p.coeff (k+1) ≤ (p.coeff k)^2 := by
   by_cases hi : k < s.data.size
   · unfold RowState.check at hc
-    have hparts := Bool.and_eq_true.mp hc
+    have hparts := Bool.and_eq_true_iff.mp hc
     have hd : s.depth ≤ 2^23 := of_decide_eq_true hparts.1
     have hg := List.all_eq_true.mp hparts.2 k (List.mem_range.mpr hi)
     have hn : k ≠ 0 := by omega
-    simp only [if_neg hn] at hg
+    simp only [ite_eq_right hn] at hg
     obtain ⟨l, hl, hl', hld⟩ := hrep (k-1)
     obtain ⟨a, ha, ha', _⟩ := hrep k
     obtain ⟨r, hr, hr', hrd⟩ := hrep (k+1)

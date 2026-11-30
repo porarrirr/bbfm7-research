@@ -25,9 +25,9 @@ theorem ceilShift_ge (a d : ℕ) : a ≤ ceilShift a d * 2^d := by
   have hr := Nat.mod_lt a (show 0 < (2:ℕ)^d by positivity)
   unfold ceilShift
   by_cases h : a % 2^d = 0
-  · rw [if_pos h, Nat.add_zero, Nat.mul_comm]
+  · rw [ite_eq_left h, Nat.add_zero, Nat.mul_comm]
     omega
-  · rw [if_neg h, Nat.add_mul, Nat.one_mul, Nat.mul_comm (a / 2^d)]
+  · rw [ite_eq_right h, Nat.add_mul, Nat.one_mul, Nat.mul_comm (a / 2^d)]
     omega
 
 theorem align_floor (a ea e : ℕ) (h : ea ≤ e) :

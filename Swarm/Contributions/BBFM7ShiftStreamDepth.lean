@@ -56,7 +56,7 @@ theorem addOrdered_zero_exp (x y : Mantissa) (he : y.e ≤ x.e)
     change x.e = 0 at h
     have hy : y.e = 0 := by omega
     refine ⟨h, hy, ?_⟩
-    rw [if_pos hs]
+    rw [ite_eq_left hs]
     simp [Mantissa.value, orderedSum, h, hy]
   · change x.e + 1 = 0 at h
     omega
@@ -64,13 +64,13 @@ theorem addOrdered_zero_exp (x y : Mantissa) (he : y.e ≤ x.e)
 theorem addDown_zero_exp (x y : Mantissa) (h : (addDown x y).e = 0) :
     x.e = 0 ∧ y.e = 0 ∧ (addDown x y).value = x.value + y.value := by
   by_cases he : y.e ≤ x.e
-  · simpa only [addDown, if_pos he] using
-      addOrdered_zero_exp x y he (by simpa only [addDown, if_pos he] using h)
+  · simpa only [addDown, ite_eq_left he] using
+      addOrdered_zero_exp x y he (by simpa only [addDown, ite_eq_left he] using h)
   · have hh := addOrdered_zero_exp y x (by omega)
-      (by simpa only [addDown, if_neg he] using h)
-    exact ⟨hh.2.1, hh.1, by simpa only [addDown, if_neg he, Nat.add_comm] using hh.2.2⟩
+      (by simpa only [addDown, ite_eq_right he] using h)
+    exact ⟨hh.2.1, hh.1, by simpa only [addDown, ite_eq_right he, Nat.add_comm] using hh.2.2⟩
 
-def roundEps : ℝ := 1 / (2 : ℝ)^63
+noncomputable def roundEps : ℝ := 1 / (2 : ℝ)^63
 
 private theorem roundEps_nonneg : 0 ≤ roundEps := by norm_num [roundEps]
 private theorem roundEps_le_one : roundEps ≤ 1 := by norm_num [roundEps]
@@ -100,8 +100,8 @@ theorem accumulate_add (a b l r out : ℝ) (d e : ℕ)
     out ≤ a + b ∧
     (1 - ((max d e + 1 : ℕ) : ℝ) * roundEps) * (a + b) ≤ out := by
   let D : ℝ := ((max d e : ℕ) : ℝ)
-  have hd : (d : ℝ) ≤ D := by exact_mod_cast (le_max_left d e)
-  have he : (e : ℝ) ≤ D := by exact_mod_cast (le_max_right d e)
+  have hd : (d : ℝ) ≤ ((max d e : ℕ) : ℝ) := by exact_mod_cast (le_max_left d e)
+  have he : (e : ℝ) ≤ ((max d e : ℕ) : ℝ) := by exact_mod_cast (le_max_right d e)
   have hD : 0 ≤ D := by dsimp [D]; positivity
   have hld : (1 - D * roundEps) * a ≤ l :=
     (mul_le_mul_of_nonneg_right
@@ -199,9 +199,14 @@ theorem Expr.eval_accuracy (t : Expr) :
 theorem Expr.finite_accuracy (t : Expr) (hd : t.depth ≤ 2^23) :
     (1 - (2 : ℝ)^(-40 : ℤ)) * (t.exactValue : ℝ) ≤ (t.eval.value : ℝ) := by
   have h : (t.depth : ℝ) ≤ (2 : ℝ)^23 := by exact_mod_cast hd
+  have heps : (t.depth : ℝ) * roundEps ≤ (2 : ℝ)^(-40 : ℤ) := by
+    rw [roundEps]
+    calc
+      (t.depth : ℝ) * (1 / (2 : ℝ)^63) ≤ (2 : ℝ)^23 * (1 / (2 : ℝ)^63) :=
+        mul_le_mul_of_nonneg_right h (by positivity)
+      _ = (2 : ℝ)^(-40 : ℤ) := by norm_num
   have hq : 1 - (2 : ℝ)^(-40 : ℤ) ≤ 1 - (t.depth : ℝ) * roundEps := by
-    norm_num [roundEps] at h ⊢
-    linarith only [h]
+    linarith only [heps]
   exact (mul_le_mul_of_nonneg_right hq (by positivity)).trans t.eval_accuracy.2
 
 /-- Centered signed-index operations in the actual shift stream.
@@ -316,7 +321,7 @@ theorem finite_valuation_bound (m v : ℕ) (hm : 0 < m) (hm' : m ≤ 8191)
     have he : v = 13+(v-13) := by omega
     calc
       (2:ℕ)^13 = 2^13 * 1 := by simp
-      _ ≤ 2^13 * 2^(v-13) := Nat.mul_le_mul_left _ (by positivity)
+      _ ≤ 2^13 * 2^(v-13) := Nat.mul_le_mul_left _ (Nat.pow_pos (by norm_num))
       _ = 2^v := by rw [← pow_add, ← he]
   omega
 
