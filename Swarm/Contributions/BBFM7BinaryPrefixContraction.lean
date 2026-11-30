@@ -5,6 +5,8 @@ open Finset
 
 namespace Swarm.BBFM7.BinaryPrefixContraction
 
+set_option linter.deprecated false
+
 /-! Exact rational transition budget for the actual dyadic lag path.
 The path measure, switching involution, Fourier inversion and terminal
 margin are not formalized by this module. -/
@@ -89,8 +91,7 @@ theorem bit_tail_budget (a b t : ℕ) (ha : 1 ≤ a) (hb : b ≤ 1)
       interval_cases a <;> norm_num [tail, potential] at h ⊢ <;> linarith
     · have h := tail_antitone 2 t (by omega) (by omega)
       have hpot := potential_lower a
-      norm_num [tail] at h
-      norm_num
+      norm_num [tail] at h ⊢
       linarith only [h, hpot]
 
 /-- This is the actual truncated weighted row budget, not merely the
