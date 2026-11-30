@@ -148,6 +148,48 @@ shape: log-concavity need not be propagated through the individual
 `hλ` summands (some are non-unimodal); it only has to emerge from the
 exact diagonal lattice model above.
 
+## Concrete valuated-polymatroid target
+
+A particularly close theorem is Theorem B of Giansiracusa, Rincón,
+Schleis, and Ulirsch, *Log-concavity for independent sets of valuated
+matroids* (arXiv:2407.05808): for a valuated discrete polymatroid `P`
+of rank `r` on a finite set `E`, Murota's independent-set valuation
+`\hatν_P`, and `0 < q ≤ 1`, the sequence
+
+```text
+I_k(P) = Σ_{α ∈ Δ_E^k} q^(\hatν_P(α)) / α!
+```
+
+is ultra-log-concave in `k`.  This is relevant for three reasons:
+
+1. the `1/α!` normalization is exactly the kind of exponential
+   normalization that converts labelled slot choices into homogeneous
+   multiset factors such as `Q_c`;
+2. valuations are real-valued, so a finite positive integral weight
+   such as “the number of compatible partitions `A`” can in principle
+   be encoded by choosing `ν` with `q^ν` equal to that weight;
+3. the underlying ground set can be refined into unit atoms, making the
+   polymatroid cardinality parameter track binary weight rather than
+   the number of binary parts.
+
+The obstruction is sharp and worth recording.  If unit atoms are grouped
+into indivisible blocks of sizes `1,2,4,...`, the support consisting only
+of unions of whole blocks is generally not `M`-convex.  Already for one
+2-block `{x,y}` and two 1-blocks `{z},{w}`, the rank-2 support contains
+`{x,y}` and `{z,w}`, but basis exchange from `x` fails: replacing `x`
+by `z` leaves the partial block `{y,z}`.  Thus the naive indicator
+valuation is not M-convex.  Any successful application of the theorem
+must use a nontrivial real valuation, an extension/completion construction,
+or a different polymatroid ground structure rather than merely declaring
+partial blocks invalid.
+
+This is nevertheless a precise mathematical target: prove that the
+compatibility-count valuation of the binary complement model has the
+required M-convex exchange inequality, or construct a larger valuated
+polymatroid whose independent-set coefficients project to `numB`.
+Failure of the naive support is evidence, not a refutation of that wider
+approach.
+
 ## Status
 
 This note is evidence and a structural representation, not a terminal
