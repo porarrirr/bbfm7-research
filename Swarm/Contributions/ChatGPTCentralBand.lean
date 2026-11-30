@@ -196,12 +196,12 @@ lemma centralLayer_coeff (P : ℤ[X]) (c i k : ℕ) (hi : i ≤ c) :
       if i ≤ k ∧ k ≤ 2*c-i then firstDifference P (i : ℤ) else 0 := by
   rw [centralLayer, coeff_C_mul, coeff_X_pow_mul']
   by_cases hik : i ≤ k
-  · rw [if_pos hik, uniform_coeff]
+  · rw [ite_eq_left hik, uniform_coeff]
     by_cases hk : k ≤ 2*c-i
-    · rw [if_pos (by omega : k-i<2*(c-i)+1), if_pos ⟨hik,hk⟩, mul_one]
-    · rw [if_neg (by omega : ¬ k-i<2*(c-i)+1),
-        if_neg (fun h => hk h.2), mul_zero]
-  · rw [if_neg hik, if_neg (fun h => hik h.1), mul_zero]
+    · rw [ite_eq_left (by omega : k-i<2*(c-i)+1), ite_eq_left ⟨hik,hk⟩, mul_one]
+    · rw [ite_eq_right (by omega : ¬ k-i<2*(c-i)+1),
+        ite_eq_right (fun h => hk h.2), mul_zero]
+  · rw [ite_eq_right hik, ite_eq_right (fun h => hik h.1), mul_zero]
 
 lemma sum_firstDifferences (P : ℤ[X]) (k : ℕ) :
     (∑ i ∈ range (k+1), firstDifference P (i : ℤ)) = P.coeff k := by
@@ -225,12 +225,12 @@ theorem layer_decomposition (P : ℤ[X]) (c : ℕ) (h : HasShape P (2*c)) :
       intro i hi hnot
       have hi' := mem_range.mp hi
       have hnot' : ¬ i ≤ k := fun hik => hnot (mem_range.mpr (by omega))
-      rw [centralLayer_coeff _ _ _ _ (by omega), if_neg (fun hh => hnot' hh.1)]
+      rw [centralLayer_coeff _ _ _ _ (by omega), ite_eq_right (fun hh => hnot' hh.1)]
     rw [← hsum, ← sum_firstDifferences P k]
     apply sum_congr rfl
     intro i hi
     have hi' := mem_range.mp hi
-    rw [centralLayer_coeff _ _ _ _ (by omega), if_pos (by omega)]
+    rw [centralLayer_coeff _ _ _ _ (by omega), ite_eq_left (by omega)]
   have hsym (k : ℕ) (hk : k ≤ 2*c) : Q.coeff k = Q.coeff (2*c-k) := by
     change (∑ i ∈ range (c+1), centralLayer P c i).coeff k =
       (∑ i ∈ range (c+1), centralLayer P c i).coeff (2*c-k)
@@ -240,7 +240,7 @@ theorem layer_decomposition (P : ℤ[X]) (c : ℕ) (h : HasShape P (2*c)) :
     have hi' := mem_range.mp hi
     rw [centralLayer_coeff _ _ _ _ (by omega), centralLayer_coeff _ _ _ _ (by omega)]
     have he : (i ≤ k ∧ k ≤ 2*c-i) ↔ (i ≤ 2*c-k ∧ 2*c-k ≤ 2*c-i) := by omega
-    rw [he]
+    simp only [he]
   change P=Q
   ext k
   by_cases hk : k ≤ c
@@ -255,12 +255,12 @@ theorem layer_decomposition (P : ℤ[X]) (c : ℕ) (h : HasShape P (2*c)) :
       apply sum_eq_zero
       intro i hi
       have hi' := mem_range.mp hi
-      rw [centralLayer_coeff _ _ _ _ (by omega), if_neg (by omega)]
+      rw [centralLayer_coeff _ _ _ _ (by omega), ite_eq_right (by omega)]
 
 lemma intCoeff_C_mul_local (a : ℤ) (P : ℤ[X]) (z : ℤ) :
     intCoeff (C a*P) z = a*intCoeff P z := by
   unfold intCoeff
-  split_ifs <;> simp [coeff_C_mul]
+  split_ifs <;> simp
 
 lemma curvature_scale_shift (a : ℤ) (P : ℤ[X]) (i : ℕ) (z : ℤ) :
     curvature (C a*(X^i*P)) z = a*curvature P (z-i) := by
@@ -303,7 +303,7 @@ theorem source_smoothing_band (m s : ℕ) (hm : 49 ≤ m)
   have hQ := binomial_comp_square_shape (numB (m+1)) (2*center (m+1)) 2
     (by omega) (numB_shape (m+1) (by omega))
   have he : 2*(2*center (m+1))+2 = 2*c := by dsimp [c]; omega
-  rw [he] at hQ
+  simp only [he] at hQ
   have hb := binomial_central_band Q c m s hQ hs hT
   have hc := center_double (m+1)
   rw [show 2*(m+1)=2*m+2 by omega] at hc
