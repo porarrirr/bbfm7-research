@@ -49,8 +49,10 @@ lemma uniform_product_growth (P : ℤ[X]) (p : ℤ) (s : Finset ℕ) (L : ℕ �
     rw [prod_insert hi, show P*(uniform (L i)*∏ j ∈ s, uniform (L j)) =
       (P*∏ j ∈ s, uniform (L j))*uniform (L i) by ring]
     constructor
-    · exact coeff_mul_nonneg _ _ ih.1 (uniform_nonnegative _)
-    · have h := growth_mul _ 1 _ _ ih.1 (uniform_nonnegative _) ih.2 (uniform_growth _)
+    · exact coeff_mul_nonneg _ _ ih.1 (uniform_nonnegative (L i))
+    · have h := growth_mul (p+(s.card : ℤ)) 1
+        (P*∏ j ∈ s, uniform (L j)) (uniform (L i)) ih.1
+        (uniform_nonnegative (L i)) ih.2 (uniform_growth (L i))
       simpa only [card_insert_of_notMem hi, Nat.cast_add, Nat.cast_one, add_assoc] using h
 
 lemma source_growth_small (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 5) :
@@ -80,10 +82,14 @@ lemma source_growth_small (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 5) :
         rfl
       simp [h0,h1]
   interval_cases i
-  · have h1 : numB 1 = 1 := by simpa only [zero_mul,zero_add,numB_zero] using numB_odd 0
+  · have h1 : numB 1 = 1 := by
+      rw [show (1:ℕ)=2*0+1 by norm_num,numB_odd,numB_zero]
     rw [h1]
     intro k
-    simp [coeff_one]
+    by_cases hk0 : k = 0
+    · subst k
+      norm_num [coeff_one]
+    · simp [coeff_one,hk0]
   · simpa using h2
   · have he : numB 3 = numB 2 := numB_odd 1
     rw [he]
@@ -100,7 +106,8 @@ lemma source_growth_of_induction (m : ℕ)
   · exact source_growth_small i hi hs
   · have h := growth_of_pc _ _ _ (by omega) (numB_shape i (by omega))
       (numB_coeff_pos i (by omega) 0 (by omega)) (hpc i (by omega) him)
-    convert h using 1 <;> ring
+    convert h using 1
+    ring
 
 noncomputable def core (m i : ℕ) : ℤ[X] :=
   numB i * ∏ j ∈ Ico i m, uniform (jumpLength j)
@@ -108,14 +115,13 @@ noncomputable def core (m i : ℕ) : ℤ[X] :=
 lemma block_core (m i : ℕ) :
     sourceBlock m i = (1+X)^(2*i)*(core m i).comp (X^2) := by
   unfold core sourceBlock tailFactor
-  rw [mul_comp,prod_comp]
+  rw [mul_comp,Polynomial.prod_comp]
   have he : (∏ j ∈ Ico i m, (uniform (jumpLength j)).comp (X^2)) =
       ∏ j ∈ Ico i m, jump j := by
     apply prod_congr rfl
     intro j hj
     rw [jump_geometric]
-    simp only [uniform, Polynomial.sum_comp, pow_comp, X_comp, ← pow_mul]
-    simp only [Nat.mul_comm]
+    simp only [uniform, Polynomial.sum_comp, pow_comp, X_comp, ← pow_mul, Nat.mul_comm]
   rw [he]
   ring
 
@@ -129,7 +135,9 @@ theorem block_growth (m i : ℕ) (hi : 1 ≤ i) (him : i ≤ m)
     omega
   rw [he] at h
   have hh : Growth ((m : ℤ)+(i : ℤ)) (core m i) := by
-    convert h using 1 <;> ring
+    unfold core
+    convert h using 1
+    ring
   rw [block_core, ← show 2*i-1+1=2*i by omega]
   exact refinement_growth (core m i) _ _ _ hn hh (by omega) (by omega)
 
@@ -154,13 +162,13 @@ theorem binomial_mask_lower (Q : ℤ[X]) (r : ℕ)
       C (2 : ℤ)*X*(1+X)^(r+1)*Q.derivative.comp (X^2) := by
     cases r with
     | zero =>
-      simp [P, derivative_comp, derivative_X_sq, pow_succ]
+      simp [P, derivative_comp, pow_succ]
       ring
     | succ r =>
       dsimp [P]
       rw [derivative_mul, derivative_pow_succ, derivative_add, derivative_one,
         derivative_X, derivative_comp, derivative_X_sq]
-      simp only [zero_add,mul_one,Nat.cast_succ,C_add,C_1,C_ofNat,pow_succ]
+      simp only [zero_add,mul_one,C_add,C_1,C_ofNat,pow_succ]
       ring
   have hh := hnonneg k
   rw [← he,coeff_sub,coeff_C_mul,add_mul,one_mul,coeff_add,coeff_derivative] at hh
@@ -181,7 +189,8 @@ theorem block_lower (m i k : ℕ) :
     · intro P Q hp hq
       exact coeff_mul_nonneg _ _ hp hq
     · intro j
-      simp [coeff_one]
+      rw [coeff_one]
+      split_ifs <;> norm_num
     · intro t ht
       exact uniform_nonnegative _
   have hc : ∀ j, 0 ≤ (core m i).coeff j :=

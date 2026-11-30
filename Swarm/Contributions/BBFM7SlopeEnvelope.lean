@@ -21,7 +21,7 @@ theorem error_budget (m k : ℝ) (hk : 512 ≤ k) (hm : 1024*k ≤ m)
   have he : 6*k^3*(3+5*m/k^2)^2*k =
       54*k^4+180*m*k^2+150*m^2 := by
     field_simp [ne_of_gt hk0]
-    <;> ring
+    ring
   exact le_of_mul_le_mul_right (by rwa [he]) hk0
 
 /-- Normalized slope proximity follows from a relative error of order
@@ -40,7 +40,7 @@ theorem slope_of_error_budget (m k a a' b b' : ℝ)
   have hprod : (b-a)*(b'-a') ≤ d^2 := by
     calc
       _ ≤ |(b-a)*(b'-a')| := le_abs_self _
-      _ = |b-a|*|b'-a'| := abs_mul _ _
+      _ = |b-a| * |b'-a'| := abs_mul _ _
       _ ≤ d*d := mul_le_mul he he' (abs_nonneg _) hd
       _ = d^2 := by ring
   have hka : m ≤ k*a := by
@@ -53,14 +53,16 @@ theorem slope_of_error_budget (m k a a' b b' : ℝ)
     apply le_of_mul_le_mul_right _ hk0
     calc
       (6*k^2*((b-a)*(b'-a')))*k ≤ m^2 := by
-        convert hbig using 1 <;> ring
+        convert hbig using 1
+        ring
       _ ≤ (m*a)*k := by
         have h := mul_le_mul_of_nonneg_left hka hm0.le
-        convert h using 1 <;> ring
+        simpa [pow_two,mul_comm,mul_left_comm,mul_assoc] using h
   have hratio : 2*((b-a)/a)*(b'-a') ≤ m/(3*k^2) := by
-    rw [div_mul_eq_mul_div, ← mul_div_assoc]
+    have hform : 2*((b-a)/a)*(b'-a') = (2*(b-a)*(b'-a'))/a := by ring
+    rw [hform]
     apply (div_le_div_iff₀ ha0 (by positivity : 0 < 3*k^2)).mpr
-    convert hsmall using 1 <;> ring
+    nlinarith only [hsmall]
   exact hratio.trans hcurv
 
 /-- Curvature of a positive smoothing sequence in adjacent-ratio coordinates.
@@ -79,8 +81,8 @@ theorem curvature_from_pc (m k b b' : ℝ)
     have hn' := mul_neg_of_pos_of_neg hk0 hn
     linarith
   have hbu : b ≤ m+1 := by
-    have h := mul_nonneg (show 0 ≤ k-2 by linarith) (show 0 ≤ b by linarith)
-    linarith
+    have htarget : k*b ≤ k*(m+1) := by nlinarith only [hu,hk,hm,hk0]
+    exact le_of_mul_le_mul_left htarget hk0
   have hfac : 0 < b+2*m-2 := by linarith
   have hh : (b-1)^2 ≤ (b-b')*(b+2*m-2) := by nlinarith only [hpc]
   have hdiff : 0 ≤ b-b' := by
