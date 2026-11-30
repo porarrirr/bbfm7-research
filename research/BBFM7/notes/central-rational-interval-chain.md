@@ -70,19 +70,26 @@ t to include all remaining dyadic scales and zstar=exp(-128/m).
 Swarm/Contributions/BBFM7CentralIntervalChain.lean introduces
 power_gap, probability_power_gap, fine_mean_drift_ordered,
 fine_mean_drift, reference_split, adjacent_overlap, chain_covers,
-rational_chain_covers, initial_endpoint, final_endpoint, and
-central_certificate_covers.
+rational_chain_covers, initial_endpoint, final_endpoint,
+central_certificate_covers, reference_at_one_eq_center, and
+source_certificate_covers. The last two use the protected center_double
+and center_even_part lemmas to identify the reference center at tilt 1
+with BinaryResearch.center (2*m) when the depth includes all scales.
 
 These are proof candidates written using ordinary kernel-checked
 tactics, no placeholders or added axioms. The mathematical proof
 above establishes the fine-mean drift/coverage implication; it does
 not claim that the actual certificate sequence has been replayed.
 The final tilt comparison z_last<=exp(-128/m) (obtained in #162 by
-a 12-term positive log series) is still an explicit input. The equality
-of the full reference center at tilt 1 with the protected center,
-the source-level curvature at each accepted interval, the actual
+a 12-term positive log series) is still an explicit input. The
+source-level curvature at each accepted interval, the actual
 coarse-row checks, and the full original-row finite bridge must
 still be connected. This is not the terminal conjecture.
+
+Parallel PR #193 appeared during this work with an independent fine-mean
+and chain proof and a final-tilt power test. Issue #190 is also parallel.
+The direct protected-center endpoint identification is included here;
+compare the checked results before integrating to avoid duplication.
 
 Local lean/lake/gh absent and git DNS fails. The repository board CLI
 and pinned local check could not run; connector-equivalent claim,
