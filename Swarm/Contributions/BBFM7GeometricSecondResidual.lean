@@ -492,13 +492,43 @@ theorem geometric_pc_of_secondResidual (m : ℕ) (hm : 49 ≤ m)
     have hcurv : 0 ≤ curvature (geomResidual m) k := by
       rw [geometric_second_decomposition m hm, curvature_add]
       have he := correction_curvature m k
-      exact add_nonneg_of_nonneg_of_le (by omega : 0 ≤
-        curvature (uniform (2*jumpLength m)*secondResidual (2*m)) k)
-        (by omega)
+      have hc' : 4*amplitude (2*m+2) ≤
+          curvature (uniform (2*jumpLength m)*secondResidual (2*m)) k := hcore
+      omega
     apply pc_of_concave _ _ _ _ (by omega)
       (intCoeff_nonneg _ hG.nonneg _) (intCoeff_nonneg _ hG.nonneg _)
       (intCoeff_nonneg _ hG.nonneg _)
     unfold curvature at hcurv
     omega
+
+lemma pc_plateau (p a b : ℤ) (hp : 0 ≤ p) (ha : 0 ≤ a) (hab : a ≤ b) :
+    PowerConcaveAt p a b b := by
+  have h := mul_nonneg hp (mul_nonneg (ha.trans hab) (sub_nonneg.mpr hab))
+  unfold PowerConcaveAt
+  nlinarith only [h]
+
+/-- The two middle coefficients of the corrected geometric residual satisfy
+quantitative concavity without the second-residual PC hypothesis. -/
+theorem geometric_pc_middle (m : ℕ) (hm : 49 ≤ m) :
+    let c := center (2*m+2)
+    PowerConcaveAt (2*(m : ℤ)) ((geomResidual m).coeff (c-2))
+      ((geomResidual m).coeff (c-1)) ((geomResidual m).coeff c) ∧
+    PowerConcaveAt (2*(m : ℤ)) ((geomResidual m).coeff (c-1))
+      ((geomResidual m).coeff c) ((geomResidual m).coeff (c+1)) := by
+  let c := center (2*m+2)
+  have hc : 2 ≤ c := by
+    have h := center_window (2*m+2) (by omega)
+    omega
+  have hG := geometric_residual_shape m hm
+  have hmid := hG.symm c (by omega)
+  rw [show 2*c-1-c=c-1 by omega] at hmid
+  have hs := hG.symm (c+1) (by omega)
+  rw [show 2*c-1-(c+1)=c-2 by omega] at hs
+  have hinc := hG.mono (c-2) (by omega)
+  rw [show c-2+1=c-1 by omega] at hinc
+  have h := pc_plateau (2*(m : ℤ)) _ _ (by omega) (hG.nonneg _) hinc
+  change PowerConcaveAt _ _ _ _ ∧ PowerConcaveAt _ _ _ _
+  rw [hmid,hs]
+  exact ⟨h,(powerConcaveAt_reverse _ _ _ _).mp h⟩
 
 end Swarm.BBFM7.GeometricSecond
