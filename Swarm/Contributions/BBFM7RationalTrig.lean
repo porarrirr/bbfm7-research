@@ -59,6 +59,7 @@ theorem trigSmall_sound (n : ℕ) (q : ℚ) (hn : 0 < n) (hq : |q| ≤ 1) :
     intro i _
     rw [Complex.div_natCast_im]
     simp only [z, mul_pow, ← Complex.ofReal_pow, Complex.im_ofReal_mul, (iPower_sound i).2]
+  unfold trigSmall
   constructor
   · apply around_sound
     have h := (Complex.abs_re_le_norm (Complex.exp z-S)).trans hbound
@@ -88,7 +89,7 @@ theorem trigStep_sound (p : ℕ) (a : Box × Box) (x : ℝ)
     simpa only [pow_two] using round_sound (sub_sound (mul_sound hc hc) (mul_sound hs hs)) p
   have h₂ : Contains (roundBox (mul (point 2) (mul a.2 a.1)) p) (Real.sin (2*x)) := by
     rw [Real.sin_two_mul]
-    simpa only [Rat.cast_ofNat, mul_assoc] using
+    simpa [mul_assoc] using
       round_sound (mul_sound (point_sound (2:ℚ)) (mul_sound hs hc)) p
   exact ⟨clipUnit_sound h₁ (Real.neg_one_le_cos _) (Real.cos_le_one _),
     clipUnit_sound h₂ (Real.neg_one_le_sin _) (Real.sin_le_one _)⟩
