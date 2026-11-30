@@ -10,6 +10,8 @@ for the existing minimal-refinement power-concavity theorem.
 open Polynomial Finset BinaryResearch BinaryShape BinaryUniformPower
 
 namespace Swarm.BBFM7.BlockGrowth
+set_option linter.unusedSimpArgs false
+set_option linter.unnecessarySeqFocus false
 
 def Growth (q : ℤ) (P : ℤ[X]) : Prop :=
   ∀ k : ℕ, ((k : ℤ) + 1) * P.coeff (k+1) ≤ (q + (k : ℤ)) * P.coeff k
@@ -88,8 +90,10 @@ theorem growth_of_pc (p : ℤ) (P : ℤ[X]) (d : ℕ)
         exact add_nonneg hfirst hsecond
       have hr := sub_nonneg.mp (nonneg_of_mul_nonneg_right hprod hfactor)
       dsimp [a,b,c,t] at hr
-      push_cast
-      convert hr using 1 <;> ring
+      push_cast at hr ⊢
+      rw [show k + 1 + 1 = k + 2 by omega]
+      ring_nf at hr ⊢
+      exact hr
     · rw [hs.support (k+1) (by omega), hs.support (k+1+1) (by omega)]
       simp
 

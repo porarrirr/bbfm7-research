@@ -14,6 +14,8 @@ open Polynomial Finset BinaryResearch BinaryShape BinaryUniformPower
 open Swarm.BBFM7.BlockGrowth
 
 namespace Swarm.BBFM7.BlockContraction
+set_option linter.deprecated false
+set_option linter.unnecessarySeqFocus false
 
 noncomputable def lowerCore (m j : ℕ) : ℤ[X] :=
   numB j * ∏ i ∈ Ico (j+1) m, uniform (jumpLength i)
@@ -31,7 +33,7 @@ lemma lowerCore_comp (m j : ℕ) :
     (lowerCore m j).comp (X^2) =
       (numB j).comp (X^2) * tailFactor m (j+1) := by
   unfold lowerCore tailFactor
-  rw [mul_comp, prod_comp]
+  rw [mul_comp, Polynomial.prod_comp]
   congr 1
   apply Finset.prod_congr rfl
   intro i hi
@@ -137,8 +139,9 @@ theorem even_block_contraction (m j k : ℕ)
     · have hmono : H.coeff (k-2) ≤ H.coeff (k-1) := by
         have hh := hs.mono (k-2) (by omega)
         rwa [show k-2+1=k-1 by omega] at hh
-      exact add_le_add_left hmono _
-    · exact add_le_add_left (hs.nonneg (k-1)) _
+      simpa [add_comm] using add_le_add_left hmono (H.coeff k)
+    · have hnn := hs.nonneg (k-1)
+      nlinarith
   have hX : (X*H).coeff k=H.coeff (k-1) := by
     cases k with
     | zero => omega
@@ -164,7 +167,7 @@ assumption on their own power-concavity. Only the existing half-source
 double-PC induction hypotheses at the even block indices are used. -/
 theorem block_exponential (m j k t : ℕ) (hj : 6≤j) (he : Even j)
     (ht : j+2*t≤m) (hk : 1≤k) (hkc : k≤center (2*m))
-    (hpc : ∀ i : ℕ, 6≤i → i<m → Even i →
+    (hpc : ∀ i : ℕ, 6 ≤ i → i < m → Even i →
       PowerConcave (2*(i : ℤ)-1) (numB i)) :
     ((m : ℤ)+2*(k : ℤ))^t*(sourceBlock m j).coeff k ≤
       ((m : ℤ)+(k : ℤ))^t*(sourceBlock m (j+2*t)).coeff k := by
@@ -178,7 +181,7 @@ theorem block_exponential (m j k t : ℕ) (hj : 6≤j) (he : Even j)
   | succ t ih =>
     let i := j+2*t
     have hi : i<m := by dsimp [i]; omega
-    have hi2 : 6≤i := by dsimp [i]; omega
+    have hi2 : 6 ≤ i := by dsimp [i]; omega
     have hie : Even i := by
       obtain ⟨u,hu⟩ := he
       refine ⟨u+t,?_⟩

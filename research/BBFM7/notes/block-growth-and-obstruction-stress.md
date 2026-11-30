@@ -3,9 +3,12 @@
 Status: mathematical derivation and candidate Lean lemmas, not a terminal proof.
 Parent #1; reverse-variation stress test for #76. No changes to protected source.
 The existing doubled-power-concavity induction is the only induction hypothesis
-used for the block estimate. The environment has no Lean/Lake/gh executable and
-cannot resolve github.com for cloning; GitHub connector is used for the branch
-and board operations. Compilation and axiom audit remain pending.
+used for the block estimate. The candidate modules have now been repaired and kernel-compiled in the
+integration environment. `growth_of_pc`, `refinement_growth`,
+`even_block_contraction`, `block_exponential`, `source_block_lag`,
+`error_budget`, `slope_of_error_budget`, and the source growth/lower-ratio
+lemmas all report only the standard axioms. Compilation of the assembled
+growing-region endpoint and the terminal theorem remains pending.
 
 ## 1. Exact integer stress test
 

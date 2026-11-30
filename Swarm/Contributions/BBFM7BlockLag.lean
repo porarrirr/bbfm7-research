@@ -16,7 +16,8 @@ lemma sum_range_lag (f : ℕ → ℤ) (m : ℕ) :
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [sum_range_succ, ih, sum_range_succ]
+    rw [sum_range_succ, ih]
+    conv_rhs => rw [sum_range_succ]
     rw [sum_range_succ (f := f)]
     have he : (∑ i ∈ range m, (((m+1 : ℕ) : ℤ)-(i : ℤ))*f i) =
         (∑ i ∈ range m, ((m : ℤ)-(i : ℤ))*f i) + ∑ i ∈ range m, f i := by

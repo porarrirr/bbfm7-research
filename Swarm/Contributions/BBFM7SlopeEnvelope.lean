@@ -7,6 +7,7 @@ coefficient estimates; the accompanying note derives the latter from the
 actual source blocks.
 -/
 namespace Swarm.BBFM7.SlopeEnvelope
+set_option linter.unnecessarySeqFocus false
 
 theorem error_budget (m k : ℝ) (hk : 512 ≤ k) (hm : 1024*k ≤ m)
     (hc : 256*k^3 ≤ m^2) :
@@ -39,8 +40,8 @@ theorem slope_of_error_budget (m k a a' b b' : ℝ)
   have hd : 0 ≤ d := by dsimp [d]; positivity
   have hprod : (b-a)*(b'-a') ≤ d^2 := by
     calc
-      _ ≤ |(b-a)*(b'-a')| := le_abs_self _
-      _ = |b-a|*|b'-a'| := abs_mul _ _
+      (b-a)*(b'-a') ≤ |(b-a)*(b'-a')| := le_abs_self _
+      _ = |b-a| * |b'-a'| := abs_mul _ _
       _ ≤ d*d := mul_le_mul he he' (abs_nonneg _) hd
       _ = d^2 := by ring
   have hka : m ≤ k*a := by
@@ -53,14 +54,18 @@ theorem slope_of_error_budget (m k a a' b b' : ℝ)
     apply le_of_mul_le_mul_right _ hk0
     calc
       (6*k^2*((b-a)*(b'-a')))*k ≤ m^2 := by
-        convert hbig using 1 <;> ring
+        simpa [pow_succ,mul_assoc,mul_left_comm,mul_comm] using hbig
       _ ≤ (m*a)*k := by
         have h := mul_le_mul_of_nonneg_left hka hm0.le
-        convert h using 1 <;> ring
+        simpa [pow_two,mul_assoc,mul_left_comm,mul_comm] using h
   have hratio : 2*((b-a)/a)*(b'-a') ≤ m/(3*k^2) := by
-    rw [div_mul_eq_mul_div, ← mul_div_assoc]
-    apply (div_le_div_iff₀ ha0 (by positivity : 0 < 3*k^2)).mpr
-    convert hsmall using 1 <;> ring
+    have hz : 0 < 3*k^2 := by positivity
+    have htarget : 2*((b-a)/a)*(b'-a') = (2*((b-a)*(b'-a')))/a := by ring
+    rw [htarget]
+    apply (div_le_iff₀ ha0).mpr
+    rw [div_mul_eq_mul_div]
+    apply (le_div_iff₀ hz).mpr
+    nlinarith only [hsmall]
   exact hratio.trans hcurv
 
 /-- Curvature of a positive smoothing sequence in adjacent-ratio coordinates.
@@ -79,7 +84,11 @@ theorem curvature_from_pc (m k b b' : ℝ)
     have hn' := mul_neg_of_pos_of_neg hk0 hn
     linarith
   have hbu : b ≤ m+1 := by
-    have h := mul_nonneg (show 0 ≤ k-2 by linarith) (show 0 ≤ b by linarith)
+    have hsub : k*(b-1) ≤ 2*m-1 := by linarith
+    have hdiv : b-1 ≤ (2*m-1)/k := (le_div_iff₀ hk0).mpr (by simpa [mul_comm] using hsub)
+    have hscale : (2*m-1)/k ≤ m := by
+      apply (div_le_iff₀ hk0).mpr
+      nlinarith
     linarith
   have hfac : 0 < b+2*m-2 := by linarith
   have hh : (b-1)^2 ≤ (b-b')*(b+2*m-2) := by nlinarith only [hpc]

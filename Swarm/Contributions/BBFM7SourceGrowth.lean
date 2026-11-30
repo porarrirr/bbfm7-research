@@ -9,6 +9,8 @@ open Polynomial Finset BinaryResearch BinaryShape BinaryUniformPower BinaryCerti
 open Swarm.BBFM7.BlockGrowth Swarm.BBFM7.BlockContraction Swarm.BBFM7.BlockLag
 
 namespace Swarm.BBFM7.SourceGrowth
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
 
 lemma growth_mul (p q : ℤ) (P Q : ℤ[X])
     (hP : ∀ k, 0 ≤ P.coeff k) (hQ : ∀ k, 0 ≤ Q.coeff k)
@@ -50,7 +52,8 @@ lemma uniform_product_growth (P : ℤ[X]) (p : ℤ) (s : Finset ℕ) (L : ℕ �
       (P*∏ j ∈ s, uniform (L j))*uniform (L i) by ring]
     constructor
     · exact coeff_mul_nonneg _ _ ih.1 (uniform_nonnegative _)
-    · have h := growth_mul _ 1 _ _ ih.1 (uniform_nonnegative _) ih.2 (uniform_growth _)
+    · have h : Growth (p + (s.card : ℤ) + 1) ((P * ∏ j ∈ s, uniform (L j)) * uniform (L i)) :=
+        growth_mul _ 1 _ _ ih.1 (uniform_nonnegative _) ih.2 (uniform_growth _)
       simpa only [card_insert_of_notMem hi, Nat.cast_add, Nat.cast_one, add_assoc] using h
 
 lemma source_growth_small (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 5) :
@@ -80,10 +83,12 @@ lemma source_growth_small (i : ℕ) (hi : 1 ≤ i) (hi' : i ≤ 5) :
         rfl
       simp [h0,h1]
   interval_cases i
-  · have h1 : numB 1 = 1 := by simpa only [zero_mul,zero_add,numB_zero] using numB_odd 0
+  · have h1 : numB 1 = 1 := by simpa [numB_zero] using numB_odd 0
     rw [h1]
     intro k
-    simp [coeff_one]
+    cases k with
+    | zero => simp [coeff_one]
+    | succ k => simp [coeff_one]
   · simpa using h2
   · have he : numB 3 = numB 2 := numB_odd 1
     rw [he]
@@ -108,14 +113,13 @@ noncomputable def core (m i : ℕ) : ℤ[X] :=
 lemma block_core (m i : ℕ) :
     sourceBlock m i = (1+X)^(2*i)*(core m i).comp (X^2) := by
   unfold core sourceBlock tailFactor
-  rw [mul_comp,prod_comp]
+  rw [mul_comp,Polynomial.prod_comp]
   have he : (∏ j ∈ Ico i m, (uniform (jumpLength j)).comp (X^2)) =
       ∏ j ∈ Ico i m, jump j := by
     apply prod_congr rfl
     intro j hj
     rw [jump_geometric]
     simp only [uniform, Polynomial.sum_comp, pow_comp, X_comp, ← pow_mul]
-    simp only [Nat.mul_comm]
   rw [he]
   ring
 
@@ -129,6 +133,7 @@ theorem block_growth (m i : ℕ) (hi : 1 ≤ i) (him : i ≤ m)
     omega
   rw [he] at h
   have hh : Growth ((m : ℤ)+(i : ℤ)) (core m i) := by
+    unfold core
     convert h using 1 <;> ring
   rw [block_core, ← show 2*i-1+1=2*i by omega]
   exact refinement_growth (core m i) _ _ _ hn hh (by omega) (by omega)
@@ -181,7 +186,8 @@ theorem block_lower (m i k : ℕ) :
     · intro P Q hp hq
       exact coeff_mul_nonneg _ _ hp hq
     · intro j
-      simp [coeff_one]
+      rw [coeff_one]
+      split_ifs <;> norm_num
     · intro t ht
       exact uniform_nonnegative _
   have hc : ∀ j, 0 ≤ (core m i).coeff j :=
