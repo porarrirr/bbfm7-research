@@ -48,8 +48,12 @@ theorem scaled_pc (K t M a b c S : ℚ)
   have hmul := mul_le_mul_of_nonneg_left hD hM
   have hbc : K*(b*c) ≤ K*((4*M+2)*(b^2-a*c)) := by
     nlinarith only [hmul,htop,mul_nonneg (show 0 ≤ 2*K by positivity) hDnn]
-  have hbc' := (mul_le_mul_iff_right₀ hKpos).mp (show
-    (b*c)*K ≤ ((4*M+2)*(b^2-a*c))*K by simpa only [mul_comm] using hbc)
+  have hbcright : (b*c)*K ≤ ((4*M+2)*(b^2-a*c))*K := by
+    calc
+      (b*c)*K = K*(b*c) := by ring
+      _ ≤ K*((4*M+2)*(b^2-a*c)) := hbc
+      _ = ((4*M+2)*(b^2-a*c))*K := by ring
+  have hbc' := (mul_le_mul_iff_left₀ hKpos).mp hbcright
   have hprod : (b-a)*(c-b) ≤ b*c := by
     nlinarith only [mul_nonneg hb (sub_nonneg.mpr hab),mul_nonneg ha hc]
   exact hprod.trans hbc'
@@ -79,7 +83,7 @@ lemma scaledMoment_upper_step (m r : ℕ) (w : ℕ → ℚ)
       nlinarith only [hh',hs']
     · have hz : j.choose (r+1)=0 := Nat.choose_eq_zero_of_lt (by omega)
       simp only [chooseQ,hz,Nat.cast_zero,zero_mul,mul_zero]
-      positivity
+      exact mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (Nat.cast_nonneg _) (hw j))
   have hs := mul_le_mul_of_nonneg_left h (show 0 ≤ 2*(2:ℚ)^r by positivity)
   unfold scaledMoment
   rw [pow_succ]
@@ -171,7 +175,10 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
     rw [hpow2]
     dsimp [M]
     simp only [pow_one] at hscale
-    nlinarith only [hscale]
+    calc
+      (2:ℚ)^(k-1)*binomialMoment m (k-1) sourceWeight ≤
+          2^(k-1)*(2*K/↑m*binomialMoment m k sourceWeight) := hscale
+      _ = (K/↑m)*(2*2^(k-1)*binomialMoment m k sourceWeight) := by ring
   have hKt : K/M ≤ t := by
     dsimp [t]
     apply div_le_div_of_nonneg_right _ hM.le
@@ -229,8 +236,10 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
       linarith
     have h1 := mul_le_mul_of_nonneg_right hs hS
     have h2 := mul_le_mul_of_nonneg_right hKcmp
-      (mul_nonneg hS (scaledMoment_nonneg _ _ _ sourceWeight_nonneg))
+      (mul_nonneg hS (scaledMoment_nonneg m (k+1) sourceWeight sourceWeight_nonneg))
     have h3 := mul_le_mul_of_nonneg_left hh hKpos.le
+    change 2*K*(S*sourceMoment m (k+1)) ≤
+      3*(↑k+1)*(S*sourceMoment m (k+1)) at h2
     nlinarith only [h1,h2,h3]
   have hp := scaled_pc K t M a b c S hK ht hM.le hbudget ha hab hc hS hmid hcross htop
   have hq2 : 0 < q^2 := by positivity
@@ -239,10 +248,18 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
       q^2*((4*M+2)*(residualQ m k^2-residualQ m (k-1)*residualQ m (k+1))) := by
     dsimp [a,b,c] at hp
     nlinarith only [hp]
-  have hp'' := (mul_le_mul_iff_right₀ hq2).mp
-    (show ((residualQ m k-residualQ m (k-1))*(residualQ m (k+1)-residualQ m k))*q^2 ≤
-      ((4*M+2)*(residualQ m k^2-residualQ m (k-1)*residualQ m (k+1)))*q^2
-      by simpa only [mul_comm] using hp')
+  have hpcomm : ((residualQ m k-residualQ m (k-1))*
+      (residualQ m (k+1)-residualQ m k))*q^2 ≤
+      ((4*M+2)*(residualQ m k^2-residualQ m (k-1)*residualQ m (k+1)))*q^2 := by
+    calc
+      ((residualQ m k-residualQ m (k-1))*(residualQ m (k+1)-residualQ m k))*q^2
+          = q^2*((residualQ m k-residualQ m (k-1))*
+              (residualQ m (k+1)-residualQ m k)) := by ring
+      _ ≤ q^2*((4*M+2)*(residualQ m k^2-
+              residualQ m (k-1)*residualQ m (k+1))) := hp'
+      _ = ((4*M+2)*(residualQ m k^2-
+              residualQ m (k-1)*residualQ m (k+1)))*q^2 := by ring
+  have hp'' := (mul_le_mul_iff_left₀ hq2).mp hpcomm
   unfold PowerConcaveAt
   dsimp [M,residualQ] at hp''
   exact_mod_cast hp''
