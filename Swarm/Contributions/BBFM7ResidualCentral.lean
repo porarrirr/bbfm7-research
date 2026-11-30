@@ -164,6 +164,22 @@ theorem residual_central_pc (m u : ℕ) (p : ℤ) (hm : 1024≤m)
     (intCoeff_nonneg R hs.nonneg z) hl hr
     (residual_central_curvature m u hm hu hb)
 
+
+/-- Index form of the unconditional central residual PC band. -/
+theorem residual_central_pc_at_index (r k : ℕ) (p : ℤ) (hm : 1024≤r)
+    (hp : 1≤p) (hu : 1≤center (2*r)-1-k)
+    (hb : 64*((center (2*r)-1-k)+1)^2≤r) :
+    PowerConcaveAt p (intCoeff (residual (2*r)) ((k:ℤ)-1))
+      (intCoeff (residual (2*r)) k) (intCoeff (residual (2*r)) ((k:ℤ)+1)) := by
+  let u := center (2*r)-1-k
+  have hz : (center (2*r):ℤ)-1-(u:ℤ)=(k:ℤ) := by dsimp [u]; omega
+  have h := residual_central_pc r u p hm hp (by dsimp [u]; omega) (by dsimp [u]; omega)
+  dsimp only at h
+  rw [hz] at h
+  exact h
+
+#print axioms residual_central_pc_at_index
+
 #print axioms top_residual_margin
 #print axioms residual_central_curvature
 #print axioms residual_central_pc
