@@ -113,10 +113,10 @@ theorem reciprocal_slope_clear (a0 a1 a2 b0 b1 b2 : ℝ)
     (show 0 ≤ a1*a2*b1*b2 by positivity)
   have hl : (2 * (a0/a1-b0/b1) * (a1/a2-b1/b2)) *
       (a1*a2*b1*b2) = 2 * (a0*b1-b0*a1) * (b2*a1-a2*b1) := by
-    field_simp [ne_of_gt ha1, ne_of_gt ha2, ne_of_gt hb1, ne_of_gt hb2] <;> ring
+    field_simp [ne_of_gt ha1, ne_of_gt ha2, ne_of_gt hb1, ne_of_gt hb2]
   have hr : ((a1/a2) * (b1/b2-b0/b1)) * (a1*a2*b1*b2) =
       a1^2 * (b1^2-b0*b2) := by
-    field_simp [ne_of_gt ha1, ne_of_gt ha2, ne_of_gt hb1, ne_of_gt hb2] <;> ring
+    field_simp [ne_of_gt ha1, ne_of_gt ha2, ne_of_gt hb1, ne_of_gt hb2]
   rw [hl, hr] at hs
   exact hs
 
