@@ -26,13 +26,15 @@ lemma prob_sub {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
   unfold prob
   have ha : 1 + x ≠ 0 := by positivity
   have hb : 1 + y ≠ 0 := by positivity
-  field_simp [ha, hb] <;> ring
+  field_simp [ha, hb]
+  ring
 
 lemma prob_mono {x y : ℝ} (hy : 0 < y) (hxy : y ≤ x) :
     prob y ≤ prob x := by
   apply sub_nonneg.mp
   rw [prob_sub (hy.le.trans hxy) hy.le]
-  exact div_nonneg (sub_nonneg.mpr hxy) (by positivity)
+  exact div_nonneg (sub_nonneg.mpr hxy)
+    (mul_nonneg (by linarith [hy.le.trans hxy]) (by linarith [hy.le]))
 
 lemma prob_gap {x y : ℝ} (hy : 0 < y) (hxy : y ≤ x) :
     prob x - prob y ≤ gap x y / 4 := by
@@ -46,7 +48,7 @@ lemma prob_gap {x y : ℝ} (hy : 0 < y) (hxy : y ≤ x) :
       div_le_div_of_nonneg_left (sub_nonneg.mpr hxy) (by positivity) hd
     _ = _ := by
       unfold gap
-      field_simp [ne_of_gt hy] <;> ring
+      field_simp [ne_of_gt hy]
 
 lemma gap_square (x y : ℝ) : 2 * gap x y ≤ gap (x^2) (y^2) := by
   simp only [gap, ← div_pow]
@@ -183,11 +185,13 @@ theorem interval_overlap (m s : ℕ) {z z' : ℝ} (hz' : 0 < z') (hz : z' ≤ z)
   have hc : |c-c'| + (M+1)/2*g ≤ h+h' := hcheck
   change |(fineMean m s z + W*c) - (fineMean m s z' + W*c')| ≤ W*h+W*h'
   calc
-    _ = |(fineMean m s z - fineMean m s z') + W*(c-c')| := by congr 1 <;> ring
+    _ = |(fineMean m s z - fineMean m s z') + W*(c-c')| := by
+      congr 1
+      ring
     _ ≤ |fineMean m s z - fineMean m s z'| + |W*(c-c')| := abs_add_le _ _
     _ = (fineMean m s z - fineMean m s z') + W*|c-c'| := by
       rw [abs_of_nonneg hd, abs_mul, abs_of_nonneg hW]
-    _ ≤ W*((M+1)/2*g) + W*|c-c'| := add_le_add_right hgap _
+    _ ≤ W*((M+1)/2*g) + W*|c-c'| := add_le_add_left hgap _
     _ = W*(|c-c'| + (M+1)/2*g) := by ring
     _ ≤ W*(h+h') := mul_le_mul_of_nonneg_left hc hW
     _ = _ := by ring
@@ -229,12 +233,18 @@ theorem final_tilt_of_power (M : ℕ) (hM : 256 ≤ M) (y : ℝ)
   have hb : 0 ≤ 1 - 4/(M:ℝ) := by
     have h : 4/(M:ℝ) ≤ 1 := (div_le_iff₀ hmpos).2 (by linarith)
     linarith
+  have hexp0 := Real.add_one_le_exp (-(4:ℝ)/(M:ℝ))
   have hexp : 1 - 4/(M:ℝ) ≤ Real.exp (-(4:ℝ)/(M:ℝ)) := by
-    linarith only [Real.add_one_le_exp (-(4:ℝ)/(M:ℝ))]
+    convert hexp0 using 1
+    ring
   calc
     _ ≤ (1 - 4/(M:ℝ))^32 := hy
     _ ≤ (Real.exp (-(4:ℝ)/(M:ℝ)))^32 := pow_le_pow_left₀ hb hexp _
-    _ = _ := by rw [exp_pow_nat]; congr 1 <;> norm_num <;> ring
+    _ = _ := by
+      rw [exp_pow_nat]
+      congr 1
+      norm_num
+      ring
 
 
 /-- The precise scaled integer inequality in the C++ reproducer implies
@@ -245,14 +255,15 @@ theorem rational_overlap_test (M n n' q c c' h8 h8' : ℝ)
     |c-c'| + (M+1)/2 * gap (n/q) (n'/q) ≤ h8/8+h8'/8 := by
   have heq : gap (n/q) (n'/q) = (n-n')/n' := by
     unfold gap
-    field_simp [ne_of_gt hq, ne_of_gt hn'] <;> ring
+    field_simp [ne_of_gt hq, ne_of_gt hn']
   rw [heq]
   calc
     _ = (8 * |c-c'| * n' + 4*(M+1)*(n-n'))/(8*n') := by
-      field_simp [ne_of_gt hn'] <;> ring
+      field_simp [ne_of_gt hn']
+      ring
     _ ≤ ((h8+h8')*n')/(8*n') :=
       div_le_div_of_nonneg_right hcheck (by positivity)
-    _ = _ := by field_simp [ne_of_gt hn'] <;> ring
+    _ = _ := by field_simp [ne_of_gt hn']
 
 /-- The last coarse tilt comparison can be checked using Nat powers. -/
 theorem final_grid_of_cross (M n q : ℕ) (hM : 256 ≤ M) (hq : 0 < q)
@@ -267,7 +278,7 @@ theorem final_grid_of_cross (M n q : ℕ) (hM : 256 ≤ M) (hq : 0 < q)
     exact_mod_cast hcheck
   rw [hsub] at hc
   rw [show 1-4/(M:ℝ) = ((M:ℝ)-4)/(M:ℝ) by
-    field_simp [ne_of_gt hm] <;> ring, div_pow]
+    field_simp [ne_of_gt hm], div_pow]
   exact (div_le_div_iff₀ hq' (pow_pos hm _)).2 (by
     simpa only [mul_comm] using hc)
 
@@ -290,7 +301,11 @@ theorem final_root_bound (m M W : ℕ) (hM : 256 ≤ M) (hW : 0 < W)
     calc
       _ ≤ Real.exp (-(128:ℝ)/(M:ℝ)) := final_tilt_of_power M hM _ hy
       _ ≤ Real.exp ((-(128:ℝ)*(W:ℝ))/(m:ℝ)) := Real.exp_le_exp.mpr harg
-      _ = _ := by dsimp [zref]; rw [exp_pow_nat]; congr 1 <;> ring
+      _ = _ := by
+        dsimp [zref]
+        rw [exp_pow_nat]
+        congr 1
+        ring
   change z ≤ zref
   by_contra! h
   have hW1 : W-1+1 = W := by omega
@@ -322,7 +337,7 @@ theorem final_left_endpoint (m s t : ℕ) (z zref c h : ℝ)
   change fineMean m s z + W*(c-h) ≤ _
   calc
     _ ≤ fineMean m s z + W*(fineMean (m/(2:ℕ)^s) t (z^((2:ℕ)^s)) -
-        5*(M+1)/128) := add_le_add_left (mul_le_mul_of_nonneg_left hcheck hW) _
+        5*(M+1)/128) := add_le_add_right (mul_le_mul_of_nonneg_left hcheck hW) _
     _ = fineMean m (s+t) z - W*(5*(M+1)/128) := by
       rw [fineMean_split]
       dsimp [W]
