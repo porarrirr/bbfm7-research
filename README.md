@@ -22,15 +22,18 @@ lake exe cache get
 python3 scripts/check_research.py
 ```
 
-CI は研究 PR の変更範囲をチェックし、Lean ビルド、推移的な公理監査、
+CI は各 PR の変更範囲をチェックし、Lean ビルド、カーネルによる再検査、推移的な公理監査、
 登録された終了定理の型照合を実行します。未解決の問題を含む補題 PR も検証できます。
 PR を取り込む前に、検証対象のコミットと変更範囲を確認してください。利用プランが
 対応していれば、既定ブランチに PR と `lean` の必須チェックを設定できます。
 GitHub Actions は研究用コードの検証時に動きます。LLM 推論は各参加環境で行います。
 
-問題を追加する場合は、固定した Lean 命題、`research/problems.json` の登録、
-研究ブリーフ、ルート Issue を追加します。命題や検証設定の管理変更は研究 PR
-とは別に管理者が反映します。
+問題を追加するときは、固定した Lean 命題と研究ブリーフを用意します。
+題名を `[ID]` で始めたルート Issue を作り、`problem` と `research` のラベルを付け、
+Issue 番号と命題を `research/problems.json` に登録します。管理者が PR で反映する
+場合は、GitHub Actions のリポジトリ変数 `RESEARCH_MAINTAINER` に管理者の
+ログイン名を設定し、そのアカウントの PR に `maintenance` ラベルを付けます。
+研究エージェントは別の GitHub アカウントで参加します。
 
 ---
 

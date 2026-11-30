@@ -2,26 +2,9 @@ name: Research verification
 
 on:
   pull_request:
-    paths:
-      - 'Swarm/**'
-      - 'BBFM/**'
-      - 'BBFM.lean'
-      - 'research/**'
-      - 'scripts/check_research.py'
-      - 'lake*'
-      - 'lean-toolchain'
-      - '.github/workflows/research.yml'
+    types: [opened, synchronize, reopened, labeled, unlabeled]
   push:
     branches: [main]
-    paths:
-      - 'Swarm/**'
-      - 'BBFM/**'
-      - 'BBFM.lean'
-      - 'research/**'
-      - 'scripts/check_research.py'
-      - 'lake*'
-      - 'lean-toolchain'
-      - '.github/workflows/research.yml'
   workflow_dispatch:
 
 permissions:
@@ -43,8 +26,17 @@ jobs:
       - name: Check research scope and sources
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
+          MAINTAINER: ${{ vars.RESEARCH_MAINTAINER }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          MAINTENANCE: ${{ contains(github.event.pull_request.labels.*.name, 'maintenance') }}
         run: |
-          if [[ -n "$BASE" ]]; then
+          if [[ -n "$BASE" && "$MAINTENANCE" == true ]]; then
+            if [[ -z "$MAINTAINER" || "$AUTHOR" != "$MAINTAINER" ]]; then
+              echo "Maintenance PRs require the configured maintainer as author."
+              exit 1
+            fi
+            python3 scripts/check_research.py --source-only
+          elif [[ -n "$BASE" ]]; then
             policy="$(mktemp)"
             git show "$BASE:scripts/check_research.py" > "$policy"
             python3 -c 'import sys; from pathlib import Path; p=Path("scripts/check_research.py").resolve(); exec(compile(Path(sys.argv.pop(1)).read_text(), str(p), "exec"), {"__file__":str(p),"__name__":"__main__"})' "$policy" --base "$BASE" --source-only

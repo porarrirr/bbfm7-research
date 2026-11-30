@@ -2,10 +2,19 @@ open Lean Elab Command
 
 private def auditEndpoint (env : Environment) (id target : Name) : CommandElabM Unit := do
   let proposition := mkConst target
+  let expectedModule := `Swarm.Contributions.Results ++ id
+  let proofName := (`Swarm.Results ++ id).str "proof"
+  let refutationName := (`Swarm.Results ++ id).str "refutation"
+  if (env.find? proofName).isSome && (env.find? refutationName).isSome then
+    throwError "{id} has both a proof and a refutation"
   let mut solved := false
   for (suffix, expected) in [("proof", proposition), ("refutation", mkApp (mkConst ``Not) proposition)] do
     let name := ((`Swarm.Results ++ id).str suffix)
     if let some info := env.find? name then
+      let some index := env.getModuleIdxFor? name
+        | throwError "{name} has no module"
+      unless env.header.moduleNames[index]! == expectedModule do
+        throwError "{name} must be in {expectedModule}"
       let .thmInfo theoremInfo := info
         | throwError "{name} must be a theorem"
       unless theoremInfo.type == expected do

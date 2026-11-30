@@ -14,7 +14,9 @@ IDENTIFIER = r"[A-Za-z][A-Za-z0-9_]*"
 DOTTED = rf"{IDENTIFIER}(\.{IDENTIFIER})*"
 FORBIDDEN = re.compile(
     r"\b(sorry|admit|axiom|native_decide|run_cmd|run_elab|run_tac|unsafe"
-    r"|elab|macro|initialize|implemented_by|extern|debug\.skipKernelTC)\b"
+    r"|elab|elab_rules|macro|macro_rules|syntax|initialize|builtin_initialize"
+    r"|implemented_by|extern|debug\.skipKernelTC)\b"
+    r"|#(?:eval!?|reduce)\b"
     r"|\+native\b"
 )
 
@@ -25,12 +27,14 @@ def run(*args):
 
 def check_scope(base):
     paths = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD"],
+        ["git", "diff", "--no-renames", "--name-status", "-z", base, "HEAD"],
         cwd=ROOT,
     ).decode().split("\0")
-    for path in filter(None, paths):
+    entries = iter(paths[:-1])
+    for status, path in zip(entries, entries):
         if re.fullmatch(r"Swarm/Contributions/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+\.lean", path):
-            pass
+            if status != "A":
+                raise SystemExit(f"Research PRs only add Lean modules: {path}")
         elif re.fullmatch(r"research/[A-Za-z0-9_]+/notes/[A-Za-z0-9_.-]+\.md", path):
             pass
         else:
@@ -49,6 +53,7 @@ def main():
     problems = json.loads((ROOT / "research/problems.json").read_text())
     imports = {"Lean", "Lean.Util.CollectAxioms"}
     endpoints = []
+    contributions = []
     for key, problem in sorted(problems.items()):
         module, target = problem["module"], problem["target"]
         if not re.fullmatch(IDENTIFIER, key) or not all(
@@ -65,13 +70,16 @@ def main():
         if match:
             raise SystemExit(f"Forbidden token {match[0]!r}: {path.relative_to(ROOT)}")
         imports.add(module)
+        contributions.append(module)
     if args.source_only:
         print("Research source checks passed.")
         return
+    audit = (ROOT / "Swarm/Audit.lean.in").read_text()
     run("lake", "build", "Swarm", *("+" + module for module in sorted(
         {problem["module"] for problem in problems.values()}
     )))
-    audit = (ROOT / "Swarm/Audit.lean.in").read_text()
+    if contributions:
+        run("lake", "env", "leanchecker", *contributions)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "Audit.lean"
         path.write_text(
