@@ -50,7 +50,9 @@ the input. -/
 theorem metric_budget {ι : Type*} (s : Finset ι) (d l K : ι → ℝ)
     (H C : ι → ι → ℝ)
     (hd : ∀ i ∈ s, 0 ≤ d i) (hl : ∀ i ∈ s, 0 ≤ l i)
-    (hH : ∀ i ∈ s, ∀ j ∈ s, |K j - K i| ≤ H i j)
+    (hH : ∀ i ∈ s, ∀ j ∈ s,
+      0 ≤ H i j * |d i * l j - l i * d j| +
+        (K j - K i) * (d i * l j - l i * d j))
     (hC : ∀ i ∈ s, ∀ j ∈ s, C i j ≤ K i + K j) :
     0 ≤ (∑ i ∈ s, ∑ j ∈ s, H i j * |d i * l j - l i * d j|) / 2 +
       2 * (∑ i ∈ s, d i) * (∑ i ∈ s, K i * l i) -
@@ -62,13 +64,7 @@ theorem metric_budget {ι : Type*} (s : Finset ι) (d l K : ι → ℝ)
     intro i hi
     apply Finset.sum_nonneg
     intro j hj
-    have h : -((K j - K i) * (d i * l j - l i * d j)) ≤
-        H i j * |d i * l j - l i * d j| := by
-      calc
-        _ ≤ |(K j - K i) * (d i * l j - l i * d j)| := neg_le_abs _
-        _ = |K j - K i| * |d i * l j - l i * d j| := abs_mul _ _
-        _ ≤ _ := mul_le_mul_of_nonneg_right (hH i hi j hj) (abs_nonneg _)
-    linarith
+    exact hH i hi j hj
   simp only [Finset.sum_add_distrib] at hs
   rw [antisymmetric_sum s d l K] at hs
   have hc :
@@ -94,13 +90,42 @@ theorem metric_budget {ι : Type*} (s : Finset ι) (d l K : ι → ℝ)
       _ = _ := by simp only [sum_prod]
   linarith only [hs, hc]
 
+/-- The ordered triangle inequality suffices: only the direction
+K(i)-K(j) <= H(i,j) for i<j is needed. -/
+theorem ordered_pointwise {ι : Type*} [LinearOrder ι] (s : Finset ι)
+    (d l K : ι → ℝ) (H : ι → ι → ℝ)
+    (hsym : ∀ i j, H i j = H j i)
+    (hD : ∀ i ∈ s, ∀ j ∈ s, i < j →
+      0 ≤ d i * l j - l i * d j)
+    (htri : ∀ i ∈ s, ∀ j ∈ s, i < j → K i - K j ≤ H i j) :
+    ∀ i ∈ s, ∀ j ∈ s,
+      0 ≤ H i j * |d i * l j - l i * d j| +
+        (K j - K i) * (d i * l j - l i * d j) := by
+  intro i hi j hj
+  rcases lt_trichotomy i j with hij | he | hji
+  · rw [abs_of_nonneg (hD i hi j hj hij)]
+    have hp := mul_nonneg
+      (show 0 ≤ H i j + (K j - K i) by linarith only [htri i hi j hj hij])
+      (hD i hi j hj hij)
+    linarith only [hp]
+  · subst j
+    simp [mul_comm]
+  · have heq : d i * l j - l i * d j = -(d j * l i - l j * d i) := by ring
+    rw [heq, abs_neg, hsym i j, abs_of_nonneg (hD j hj i hi hji)]
+    have hp := mul_nonneg
+      (show 0 ≤ H j i + (K i - K j) by linarith only [htri j hj i hi hji])
+      (hD j hj i hi hji)
+    linarith only [hp]
+
 /-- With two central differences there is an extra bridge charge.
 A triangle inequality pays it from the central edge. -/
 theorem metric_budget_two_bridges {ι : Type*} (s : Finset ι)
     (d l A B : ι → ℝ) (H C : ι → ι → ℝ) (q w : ℝ)
     (hd : ∀ i ∈ s, 0 ≤ d i) (hl : ∀ i ∈ s, 0 ≤ l i) (hq : 0 ≤ q)
     (hH : ∀ i ∈ s, ∀ j ∈ s,
-      |(A j + B j) / 2 - (A i + B i) / 2| ≤ H i j)
+      0 ≤ H i j * |d i * l j - l i * d j| +
+        ((A j + B j) / 2 - (A i + B i) / 2) *
+          (d i * l j - l i * d j))
     (hC : ∀ i ∈ s, ∀ j ∈ s,
       C i j ≤ (A i + B i) / 2 + (A j + B j) / 2)
     (hAB : ∀ i ∈ s, B i ≤ A i + 2 * w) :
@@ -169,19 +194,18 @@ theorem wedge_triangle (i t j a b c : ℝ)
   rcases eq_or_lt_of_le ha with ha0 | ha'
   · rw [← ha0]
     simp only [mul_zero, zero_mul, zero_add]
-    positivity
-  rcases eq_or_lt_of_le hc with hc0 | hc'
+    exact mul_nonneg (mul_nonneg (sub_nonneg.mpr htj) hb) hc with hc0 | hc'
   · rw [← hc0]
     simp only [mul_zero, add_zero]
-    positivity
+    exact mul_nonneg (mul_nonneg (sub_nonneg.mpr hit) ha) hb
   have hb' := hmid ha' hc'
   have h := mul_le_mul_of_nonneg_right (hsec ha' hb' hc') (show 0 ≤ a * b * c by positivity)
   have hleft : (j - i) / b * (a * b * c) = (j - i) * a * c := by
-    field_simp
+    field_simp [ne_of_gt hb']
     <;> ring
   have hright : ((j - t) / a + (t - i) / c) * (a * b * c) =
       (t - i) * a * b + (j - t) * b * c := by
-    field_simp
+    field_simp [ne_of_gt ha', ne_of_gt hc']
     <;> ring
   rwa [hleft, hright] at h
 
@@ -199,8 +223,8 @@ theorem reciprocal_midpoint (a b c : ℝ) (ha : 0 < a) (hb : 0 < b)
     by_contra! hn
     have hp := mul_pos (sub_pos.mpr hn) (show 0 < 2*a*c+b*(a+c) by positivity)
     nlinarith only [hp,h2]
-  have he : (1/a+1/c)* (a*b*c) = b*(a+c) := by field_simp <;> ring
-  have hf : (2/b)*(a*b*c) = 2*a*c := by field_simp <;> ring
+  have he : (1/a+1/c)* (a*b*c) = b*(a+c) := by field_simp [ne_of_gt ha, ne_of_gt hc] <;> ring
+  have hf : (2/b)*(a*b*c) = 2*a*c := by field_simp [ne_of_gt hb] <;> ring
   apply le_of_mul_le_mul_right _ (show 0 < a*b*c by positivity)
   rw [he,hf]
   exact h3
@@ -212,7 +236,7 @@ theorem clipping_margin_identity (x t : ℝ) (hx : x + 1 ≠ 0)
     (x+t)*(x+1-t)/(x+1) - x/(t+1) +
       t*(t-1)/((x+1)*(x+2)) =
       t*(x+1-t)*(x+t+1)/((x+2)*(t+1)) := by
-  field_simp
+  field_simp [hx, hx', ht]
   <;> ring
 
 end BBFM7.ReflectedWedgeMetric
