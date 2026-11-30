@@ -66,7 +66,7 @@ lemma pc_neighbor_bound (p a b c : ℤ)
   have h1 := mul_nonneg hb.le hc
   have h2 := mul_nonneg (show 0 ≤ p-1 by omega) (mul_nonneg ha hc)
   have h3 : 0 ≤ b*((p+1)*b-a) := by nlinarith only [h1,h2,hpc]
-  exact sub_nonneg.mp (nonneg_of_mul_nonneg_left h3 hb)
+  exact sub_nonneg.mp (nonneg_of_mul_nonneg_right h3 hb)
 
 /-- At the odd central crossing, the sign change doubles the central
 difference. Even in the maximal-gap case, the neighboring PC bound
@@ -115,7 +115,7 @@ theorem antidiagonal_extend (f : ℤ → ℤ) (M H : ℤ) (hMH : M ≤ H)
   have h2 := mul_le_mul_of_nonneg_right h0 (hn i)
   have h3 : f t*(f (i+1)*f (j+1)) ≤ f t*(f i*f j) := by
     nlinarith only [h1,h2]
-  exact (mul_le_mul_left (hpos t ht0 htM)).mp h3
+  exact (mul_le_mul_iff_right₀ (hpos t ht0 htM)).mp h3
 
 /-- An ordered binomial wedge has distance at most (p+1)/2 whenever
 both entries in its positive product are nonzero. -/

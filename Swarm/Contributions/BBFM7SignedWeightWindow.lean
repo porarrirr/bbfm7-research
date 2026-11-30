@@ -9,15 +9,15 @@ apart from the local forcing. -/
 structure NormalRec (q u : ℤ → ℕ → ℝ) (g : ℕ → ℝ) : Prop where
   zero : ∀ a, u a 0 = q a 0
   one : ∀ a, u a 1 = q a 1 + u a 0 + u (a+1) 0
-  step : ∀ a d, u a (d+2) = q a (d+2) + u a (d+1) +
-    u (a+1) (d+1) - u (a+1) d + g d * u (a+1) d
+  step : ∀ a (d : ℕ), u a ((d+2 : ℕ)) = q a ((d+2 : ℕ)) + u a ((d+1 : ℕ)) +
+    u (a+1) ((d+1 : ℕ)) - u (a+1) d + g d * u (a+1) d
 
 /-- Positivity on the active window implies positivity on the entire
 triangle, even when the original recurrence has a negative coefficient. -/
 theorem nonneg_trim (q u : ℤ → ℕ → ℝ) (g : ℕ → ℝ)
     (h : NormalRec q u g) (hg : ∀ d, 0 ≤ g d) (l r : ℤ)
-    (hq : ∀ a d, a < l ∨ r < a+(d:ℤ) → q a d = 0)
-    (hactive : ∀ a d, l ≤ a → a+(d:ℤ) ≤ r → 0 ≤ u a d) :
+    (hq : ∀ a (d : ℕ), a < l ∨ r < a+(d:ℤ) → q a d = 0)
+    (hactive : ∀ a (d : ℕ), l ≤ a → a+(d:ℤ) ≤ r → 0 ≤ u a d) :
     ∀ d a, 0 ≤ u a d := by
   have H : ∀ d : ℕ, (∀ a : ℤ, 0 ≤ u a d) ∧
       (∀ a : ℤ, a < l → u (a+1) d ≤ u a (d+1)) ∧
@@ -67,8 +67,8 @@ E_(a,b) = D_p(a-1,b) in monomials. -/
 structure RawRec (p : ℝ) (q w : ℤ → ℕ → ℝ) : Prop where
   zero : ∀ a, (p+1)*w a 0 = q a 0
   one : ∀ a, (p+2)*w a 1 = q a 1 + w a 0 + w (a+1) 0
-  step : ∀ a d, (p+((d:ℝ)+2)+1)*w a (d+2) =
-    q a (d+2) + ((d:ℝ)+2)*(w a (d+1)+w (a+1) (d+1)) +
+  step : ∀ a (d : ℕ), (p+((d:ℝ)+2)+1)*w a ((d+2 : ℕ)) =
+    q a ((d+2 : ℕ)) + ((d:ℝ)+2)*(w a ((d+1 : ℕ))+w (a+1) ((d+1 : ℕ))) +
       (p-((d:ℝ)+2)+1)*w (a+1) d
 
 noncomputable def scale (p : ℝ) : ℕ → ℝ
@@ -109,7 +109,9 @@ lemma normalize_step (p d S q x y z w : ℝ) (hp : 0 ≤ p) (hd : 1 < d)
   calc
     _ = S/d*((p+d+1)*w) := by ring
     _ = S/d*(q+d*(x+y)+(p-d+1)*z) := by rw [h]
-    _ = _ := by field_simp [hd0, hd1, hpd] <;> ring
+    _ = _ := by
+      field_simp [hd0, hd1, hpd]
+      ring
 
 noncomputable def weighted (p : ℝ) (w : ℤ → ℕ → ℝ) (a : ℤ) (d : ℕ) : ℝ :=
   scale p d * w a d
@@ -145,15 +147,18 @@ theorem normal_of_raw (p : ℝ) (q w : ℤ → ℕ → ℝ) (hp : 0 ≤ p)
     have hs2 : scale p (d+2) =
         scale p (d+1)*(p+((d:ℝ)+2)+1)/((d:ℝ)+2) := by
       rw [scale_succ p (d+1)]
-      push_cast <;> ring
+      push_cast
+      ring
     have hs0 : scale p d =
         scale p (d+1)*(((d:ℝ)+2)-1)/(p+((d:ℝ)+2)) := by
       rw [scale_succ p d]
-      field_simp [hD1, hpd] <;> ring
+      field_simp [hD1, hpd]
+      ring
     have hsQ : scale p (d+2)/(p+((d+2:ℕ):ℝ)+1) =
         scale p (d+1)/((d:ℝ)+2) := by
       rw [hs2]
-      push_cast <;> field_simp [hD, hpd1] <;> ring
+      push_cast
+      field_simp [hD, hpd1]
     simp only [weighted, scaledSource]
     rw [hsQ, hs2, hs0]
     unfold gain
@@ -163,15 +168,15 @@ theorem normal_of_raw (p : ℝ) (q w : ℤ → ℕ → ℝ) (hp : 0 ≤ p)
 canonical weights. -/
 theorem raw_nonneg_trim (p : ℝ) (q w : ℤ → ℕ → ℝ) (hp : 0 ≤ p)
     (h : RawRec p q w) (l r : ℤ)
-    (hq : ∀ a d, a < l ∨ r < a+(d:ℤ) → q a d = 0)
-    (hactive : ∀ a d, l ≤ a → a+(d:ℤ) ≤ r → 0 ≤ w a d) :
+    (hq : ∀ a (d : ℕ), a < l ∨ r < a+(d:ℤ) → q a d = 0)
+    (hactive : ∀ a (d : ℕ), l ≤ a → a+(d:ℤ) ≤ r → 0 ≤ w a d) :
     ∀ d a, 0 ≤ w a d := by
   have hh := nonneg_trim (scaledSource p q) (weighted p w) (gain p)
     (normal_of_raw p q w hp h) (gain_nonneg p hp) l r
     (fun a d ha => by simp [scaledSource, hq a d ha])
     (fun a d ha hb => mul_nonneg (scale_pos p hp d).le (hactive a d ha hb))
   intro d a
-  exact nonneg_of_mul_nonneg_left (hh d a) (scale_pos p hp d)
+  exact nonneg_of_mul_nonneg_right (hh d a) (scale_pos p hp d)
 
 noncomputable def folded (r D : ℤ) (B : ℤ → ℝ) (s i : ℤ) : ℝ :=
   if 0 ≤ i ∧ 2*i < D ∧ 2*s < 2*D+r then
@@ -251,7 +256,7 @@ theorem folded_raw_nonneg (p : ℝ) (r D k : ℤ) (B : ℤ → ℝ)
     (w : ℤ → ℕ → ℝ) (hp : 0 ≤ p)
     (hz : ∀ t, t < 0 ∨ r < t → B t = 0)
     (h : RawRec p (foldedSource p r D k B) w)
-    (hactive : ∀ a d, max 0 ((k-r)/2) ≤ a →
+    (hactive : ∀ a (d : ℕ), max 0 ((k-r)/2) ≤ a →
       a+(d:ℤ) ≤ min ((D-1)/2) ((k+1)/2) → 0 ≤ w a d) :
     ∀ d a, 0 ≤ w a d := by
   apply raw_nonneg_trim p _ w hp h (max 0 ((k-r)/2))
