@@ -98,10 +98,10 @@ theorem geometric_source_pc_of_residual (m : ℕ) (hm : 49≤m)
       · have hL := geometric_intCoeff_below m ((k : ℤ)-1) (by omega)
         have hM := geometric_intCoeff_below m k (by omega)
         have hU := geometric_intCoeff_le_odd m ho ((k : ℤ)+1)
-        have hLn : 0≤intCoeff (uniform (2*jumpLength m)*residual (2*m)) ((k : ℤ)-1) := by
+        have hLn : 0 ≤ intCoeff (uniform (2*jumpLength m)*residual (2*m)) ((k : ℤ)-1) := by
           rw [← hL]
           exact intCoeff_nonneg _ hshape.nonneg _
-        have hMn : 0≤intCoeff (uniform (2*jumpLength m)*residual (2*m)) k := by
+        have hMn : 0 ≤ intCoeff (uniform (2*jumpLength m)*residual (2*m)) k := by
           rw [← hM]
           exact intCoeff_nonneg _ hshape.nonneg _
         rw [hL,hM]
