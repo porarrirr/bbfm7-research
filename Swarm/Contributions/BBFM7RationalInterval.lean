@@ -75,7 +75,8 @@ theorem mul_sound {a b : Box} {x y : ℝ}
   obtain ⟨hl, hu⟩ := linear_bounds (a.lo:ℝ) (a.hi:ℝ) x y ha.1 ha.2
   obtain ⟨hl₀, hu₀⟩ := linear_bounds (b.lo:ℝ) (b.hi:ℝ) y (a.lo:ℝ) hb.1 hb.2
   obtain ⟨hl₁, hu₁⟩ := linear_bounds (b.lo:ℝ) (b.hi:ℝ) y (a.hi:ℝ) hb.1 hb.2
-  simp only [mul_comm y, mul_comm (b.lo:ℝ), mul_comm (b.hi:ℝ)] at hl₀ hu₀ hl₁ hu₁
+  rw [mul_comm (b.lo:ℝ) (a.lo:ℝ), mul_comm (b.hi:ℝ) (a.lo:ℝ), mul_comm y (a.lo:ℝ)] at hl₀ hu₀
+  rw [mul_comm (b.lo:ℝ) (a.hi:ℝ), mul_comm (b.hi:ℝ) (a.hi:ℝ), mul_comm y (a.hi:ℝ)] at hl₁ hu₁
   unfold Contains mul
   simp only [Rat.cast_min, Rat.cast_max, Rat.cast_mul]
   constructor
@@ -181,11 +182,11 @@ theorem expPoint_sound (p n k : ℕ) (q : ℚ) (hn : 0 < n)
     (hq : |q/(2:ℚ)^k| ≤ 1) :
     Contains (expPoint p n k q) (Real.exp (q:ℝ)) := by
   have h := expDouble_sound p k _ _ (round_sound (expSmall_sound n (q/2^k) hn hq) p)
-  unfold expPoint
-  push_cast at h
-  convert h using 1
-  congr 1
-  field_simp [show (2:ℝ)^k ≠ 0 by positivity]
+  have he : (2:ℝ)^k*((q/(2:ℚ)^k:ℚ):ℝ) = (q:ℝ) := by
+    push_cast
+    field_simp [show (2:ℝ)^k ≠ 0 by positivity]
+  rw [he] at h
+  exact h
 
 theorem expBox_sound (p n k : ℕ) (a : Box) (x : ℝ) (ha : Contains a x)
     (hn : 0 < n) (hl : |a.lo/(2:ℚ)^k| ≤ 1) (hu : |a.hi/(2:ℚ)^k| ≤ 1) :
@@ -214,6 +215,8 @@ theorem logSmall_sound (n : ℕ) (q : ℚ) (hq : 0 < q) :
     · apply (div_lt_iff₀ hd).2
       linarith
   have he : (1+r)/(1-r) = (q:ℝ) := by
+    have hr1 : 1-r ≠ 0 := by linarith [(abs_lt.mp hr).2]
+    apply (div_eq_iff hr1).2
     dsimp [r]
     field_simp [hd.ne'] <;> ring
   have hs := Real.sum_range_sub_log_div_le hr n
