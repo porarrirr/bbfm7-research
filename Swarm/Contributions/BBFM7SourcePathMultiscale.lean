@@ -41,7 +41,7 @@ theorem prefix_shift_of_blocks (m a h : ℕ) (hm : a+h ≤ m)
       rw [Finset.mul_sum]
     _ ≤ _ := by
       apply mul_le_mul_of_nonneg_left _ hC
-      rw [show a+h+1 = h+(a+1) by omega, Finset.sum_range_add]
+      rw [show a+h+1 = h+(a+1) by omega, Finset.sum_range_add (fun j => mass z (sourceBlock m j)) h (a+1)]
       exact le_add_of_nonneg_left (Finset.sum_nonneg (fun j _ =>
         mass_nonnegative z hz _ (sourceBlock_nonneg m j)))
 
@@ -58,7 +58,7 @@ lemma block_factor_shift (m j h : ℕ) (hm : j+h ≤ m)
     pow_add A (2*j) (2*h), pow_mul A 2 h]
   have hA : 0 < A := by dsimp [A]; positivity
   have hn : (A^2)^h ≠ 0 := pow_ne_zero h (pow_ne_zero 2 (ne_of_gt hA))
-  field_simp [hn] <;> ring
+  field_simp [hn, ne_of_gt hA] <;> ring
 
 lemma block_shift_of_child (m j h : ℕ) (hm : j+h ≤ m)
     (z C : ℝ) (hz : 0 < z)
@@ -130,6 +130,90 @@ theorem actual_excess_multiscale_tail (d m a b h : ℕ)
   rw [Finset.mul_sum]
   exact Finset.sum_le_sum (fun i _ =>
     actual_excess_multiscale_pointwise d m a b i h ha z hz)
+
+
+lemma rho_fine_upper (z : ℝ) (hlo : 3/5 ≤ z) (hhi : z ≤ 1) :
+    rho z ≤ 8/15 := by
+  have hz : 0 < z := by linarith
+  unfold rho
+  apply (div_le_iff₀ (show 0 < (1+z)^2 by positivity)).2
+  have hs := mul_nonneg (sub_nonneg.mpr hlo) (sub_nonneg.mpr hhi)
+  nlinarith only [hs, hlo]
+
+lemma rho_coarse_upper (z : ℝ) (hlo : 3/8 ≤ z) (hhi : z ≤ 1) :
+    rho z ≤ 73/121 := by
+  have hz : 0 < z := by linarith
+  unfold rho
+  apply (div_le_iff₀ (show 0 < (1+z)^2 by positivity)).2
+  have hs := mul_nonneg (sub_nonneg.mpr hlo) (sub_nonneg.mpr hhi)
+  nlinarith only [hs, hlo]
+
+/-- The last fine level has a larger next-stride ratio than an interior
+fine level, so use the weaker 73/121 for that ratio uniformly. -/
+theorem actual_fine_two_step (m a b e : ℕ) (ha : a ≤ m)
+    (z : ℝ) (hlo : 3/5 ≤ z) (hhi : z ≤ 1) (hcoarse : 3/8 ≤ z^2) :
+    excessWeight m a b z (e+2) ≤
+      (4672/27225)*excessWeight m a b z e := by
+  have hz : 0 < z := by linarith
+  have hz2 : z^2 ≤ 1 := by
+    have hp := mul_nonneg (sub_nonneg.mpr hhi) (show 0 ≤ 1+z by positivity)
+    nlinarith only [hp]
+  have h1 := rho_fine_upper z hlo hhi
+  have h2 := rho_coarse_upper (z^2) hcoarse hz2
+  have hp := mul_le_mul h1 h1 (rho_nonneg z) (show 0 ≤ (8/15:ℝ) by norm_num)
+  have hp' : rho z ^ 2 ≤ (8/15:ℝ)^2 := by simpa only [pow_two] using hp
+  have hh := mul_le_mul hp' h2 (rho_nonneg (z^2)) (sq_nonneg (8/15:ℝ))
+  have hf : multiRatio 2 z 2 ≤ (4672/27225:ℝ) := by
+    norm_num [multiRatio] at hh ⊢
+    exact hh
+  exact (actual_excess_multiscale_pointwise 1 m a b e 2 ha z hz).trans
+    (mul_le_mul_of_nonneg_right hf (excessWeight_nonneg m a b z hz.le e))
+
+/-- Scalar payment after summing the exact two-scale tail bound.
+All terms are unnormalized; S0 is the total path weight. -/
+theorem two_scale_moment_budget (S0 S1 S2 : ℝ) (h0 : 0 ≤ S0)
+    (h1 : (1-4672/27225)*S1 ≤ (8/15+4672/27225)*S0)
+    (h2 : (1-4672/27225)*S2 ≤
+      (8/15+3*(4672/27225))*S0+4*(4672/27225)*S1) :
+    S1 ≤ (6/7)*S0 ∧ S2 ≤ 2*S0 := by
+  constructor
+  · linarith only [h1, h0]
+  · linarith only [h1, h2, h0]
+
+/-- This sharper invariant is paid by the exact two-scale excess moments,
+rather than the one-scale geometric moments used in PR #162. -/
+theorem lag_square_invariant_13 {ι : Type*} (s : Finset ι) (w l p e : ι → ℝ)
+    (hw : ∀ i ∈ s, 0 ≤ w i) (hl : ∀ i ∈ s, 0 ≤ l i)
+    (hp : ∀ i ∈ s, 0 ≤ p i) (he : ∀ i ∈ s, 0 ≤ e i)
+    (hrec : ∀ i ∈ s, l i ≤ (p i+1)/2+e i)
+    (hW : (∑ i ∈ s, w i) = 1)
+    (hP : (∑ i ∈ s, w i*(p i)^2) ≤ 13)
+    (hE : (∑ i ∈ s, w i*e i) ≤ 6/7)
+    (hE2 : (∑ i ∈ s, w i*(e i)^2) ≤ 2) :
+    (∑ i ∈ s, w i*(l i)^2) ≤ 13 := by
+  have hsum :
+      (∑ i ∈ s, w i*(l i)^2) ≤
+        ∑ i ∈ s, w i*((p i)^2/2+2*(e i)^2+2*e i+1/2) :=
+    Finset.sum_le_sum (fun i hi =>
+      mul_le_mul_of_nonneg_left
+        (lag_square_pointwise _ _ _ (hl i hi) (hp i hi) (he i hi) (hrec i hi))
+        (hw i hi))
+  have hid :
+      (∑ i ∈ s, w i*((p i)^2/2+2*(e i)^2+2*e i+1/2)) =
+        (1/2)*(∑ i ∈ s, w i*(p i)^2) + 2*(∑ i ∈ s, w i*(e i)^2) +
+          2*(∑ i ∈ s, w i*e i) + (1/2)*(∑ i ∈ s, w i) := by
+    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+    apply Finset.sum_congr rfl
+    intro i hi
+    ring
+  rw [hid, hW] at hsum
+  linarith only [hsum, hP, hE, hE2]
+
+/-- The original central certificate therefore has four extra square
+units of slack even when W=2 (the positive core previously used W>=8). -/
+theorem central_budget_saving (A D U : ℝ) (hU : 0 ≤ U) :
+    A+5/4+D^2+(3+U)^2+4 ≤ A+2+D^2+(7/2+U)^2 := by
+  nlinarith only [hU]
 
 #print axioms prefix_multiscale
 #print axioms actual_excess_multiscale_tail
