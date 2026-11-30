@@ -8,7 +8,7 @@ positive core and source. Uses the exact literal path and conditional-tail
 theorems of #180; no LC/PC or numerical interval hypothesis.
 -/
 
-open Polynomial Finset
+open Polynomial Finset BinaryResearch
 open scoped BigOperators
 open Swarm.BBFM7.LiteralDyadicPaths
 
@@ -333,8 +333,8 @@ theorem family_high_arc (d m lo q : ℕ) (hm : 8192 ≤ m)
 theorem source_high_arc (d m : ℕ) (hm : 8192 ≤ m) (hd : m < 2^(d+1))
     (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) (hz : 15/16 ≤ z) (hz1 : z ≤ 1)
     (hre : t.re ≤ (63/65)*z) :
-    ‖evalC t (BBFM.numB (2*m))‖ ≤
-      2*Real.exp (-(m:ℝ)/150)*evalR z (BBFM.numB (2*m)) := by
+    ‖evalC t (numB (2*m))‖ ≤
+      2*Real.exp (-(m:ℝ)/150)*evalR z (numB (2*m)) := by
   have h := family_high_arc d m 0 0 hm (by decide) (by decide) t z ht hz hz1 hre
   rwa [family_source, paths_eq_numB (d+1) m hd] at h
 
@@ -361,12 +361,12 @@ theorem high_arc_cos (theta : ℝ) (hlo : 1/4 ≤ theta) (hhi : theta ≤ Real.p
   have hs' : (383:ℝ)/3072 ≤ Real.sin (1/8) := by
     norm_num at hs ⊢
     linarith
-  have hc := Real.cos_two_mul (1/8:ℝ)
+  have hc := Real.cos_two_mul_eq_one_sub (1/8:ℝ)
   have hsq : (383/3072:ℝ)^2 ≤ Real.sin (1/8)^2 :=
     pow_le_pow_left₀ (by norm_num) hs' 2
   have h0 : Real.cos (1/4:ℝ) ≤ 63/65 := by
     norm_num at hc
-    nlinarith only [hc, hsq, Real.sin_sq_add_cos_sq (1/8)]
+    nlinarith only [hc, hsq]
   exact (Real.cos_le_cos_of_nonneg_of_le_pi (by norm_num) hhi hlo).trans h0
 
 /-- The row-uniform high-tail volume bound, with a monotonicity proof
@@ -402,8 +402,8 @@ theorem high_tail_scalar (m : ℝ) (hm : 8192 ≤ m) :
     have he : Real.exp ((78:ℝ)*(7/10)) < Real.exp (8192/150) :=
       Real.exp_lt_exp.mpr (by norm_num)
     have hb := hp.trans_lt he
-    rw [Real.exp_neg]
-    exact (one_div_lt_one_div_of_lt (by positivity) hb)
+    rw [show -(8192:ℝ)/150 = -(8192/150) by ring, Real.exp_neg, ← one_div]
+    exact one_div_lt_one_div_of_lt (by positivity) hb
   have h := high_volume m hm
   calc
     _ = (16/3:ℝ)*(m^3*Real.exp (-m/150)) := by ring
@@ -413,8 +413,144 @@ theorem high_tail_scalar (m : ℝ) (hm : 8192 ≤ m) :
       mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hE (by norm_num)) (by norm_num)
     _ < _ := by norm_num
 
+/-- The exponential complex circle is exactly the tilt and angle
+required in the source Fourier inversion, not a free complex parameter. -/
+theorem family_high_frequency (d m lo q : ℕ) (hm : 8192 ≤ m)
+    (hlo : lo ≤ 1) (hq : q ≤ 2*lo) (lam theta : ℝ)
+    (hlam : 0 ≤ lam) (hlam' : lam ≤ 1/16)
+    (htheta : 1/4 ≤ theta) (htheta' : theta ≤ Real.pi) :
+    ‖evalC (Complex.exp ⟨-lam, theta⟩) (family d m lo q)‖ ≤
+      2*Real.exp (-(m:ℝ)/150)*
+        evalR (Real.exp (-lam)) (family d m lo q) := by
+  let t : ℂ := Complex.exp ⟨-lam, theta⟩
+  let z : ℝ := Real.exp (-lam)
+  have ht : ‖t‖ = z := by
+    dsimp [t, z]
+    exact Complex.norm_exp _
+  have hz : 15/16 ≤ z := by
+    dsimp [z]
+    linarith only [hlam', Real.add_one_le_exp (-lam)]
+  have hz1 : z ≤ 1 := by
+    dsimp [z]
+    simpa using Real.exp_le_exp.mpr (show -lam ≤ 0 by linarith)
+  have hre : t.re ≤ (63/65)*z := by
+    change (Complex.exp ⟨-lam,theta⟩).re ≤ _
+    rw [Complex.exp_re]
+    change z * Real.cos theta ≤ _
+    simpa only [mul_comm] using
+      (mul_le_mul_of_nonneg_left (high_arc_cos theta htheta htheta')
+        (Real.exp_pos (-lam)).le)
+  exact family_high_arc d m lo q hm hlo hq t z ht hz hz1 hre
+
+/-- A two-scale envelope can be transported through every deeper
+source suffix. Unlike independent-path approximations, the sum
+is bounded term by term for the actual constrained continuation. -/
+lemma local_group_le (t : ℂ) (z G : ℝ) (ht : ‖t‖ = z)
+    (hG : 0 ≤ G) (m j w : ℕ) (hj : j ≤ m)
+    (h1 : ‖1+t^w‖^2 ≤ G*(1+z^w)^2)
+    (h2 : ‖1+t^(2*w)‖ ≤ G*(1+z^(2*w))) :
+    ‖1+t^w‖^(2*j)*‖1+t^(2*w)‖^(m-j) ≤
+      G^m*((1+z^w)^(2*j)*(1+z^(2*w))^(m-j)) := by
+  have hz : 0 ≤ z := ht ▸ norm_nonneg t
+  rw [pow_mul]
+  calc
+    _ ≤ (G*(1+z^w)^2)^j*(G*(1+z^(2*w)))^(m-j) := by
+      apply mul_le_mul
+      · exact pow_le_pow_left₀ (by positivity) h1 _
+      · exact pow_le_pow_left₀ (norm_nonneg _) h2 _
+      · positivity
+      · positivity
+    _ = _ := by
+      simp only [mul_pow, ← pow_mul, ← pow_add]
+      rw [show j+(m-j)=m by omega]
+      ring
+
+
+/-- Exact one-layer damping bound retaining the actual downstream
+conditional continuation; no hypothesis on its coefficients. -/
+theorem one_layer_envelope (t : ℂ) (z G : ℝ)
+    (ht : ‖t‖ = z) (hG : 0 ≤ G)
+    (d m a w : ℕ) (ha : a ≤ m)
+    (g1 : ‖1+t^w‖^2 ≤ G*(1+z^w)^2)
+    (g2 : ‖1+t^(2*w)‖ ≤ G*(1+z^(2*w))) :
+    ‖evalC t (paths (d+1) m a w)‖ ≤
+      G^m*evalR z (paths (d+1) m a w) := by
+  have hz : 0 ≤ z := ht ▸ norm_nonneg t
+  simp only [paths, map_sum, map_mul, map_pow, map_add, map_one,
+    evalC_X, evalR_X']
+  calc
+    _ ≤ ∑ j ∈ range (a+1),
+        ‖(1+t^w)^(2*j)*(1+t^(2*w))^(m-j)*
+          evalC t (paths d (m/2) (j/2) (2*w))‖ := norm_sum_le _ _
+    _ ≤ _ := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro j hj
+      have hj' : j ≤ m := by have := mem_range.mp hj; omega
+      have hs := norm_eval_paths_le t z ht d (m/2) (j/2) (2*w)
+      rw [norm_mul, norm_mul, norm_pow, norm_pow]
+      calc
+        _ ≤ (G^m*((1+z^w)^(2*j)*(1+z^(2*w))^(m-j))) *
+              evalR z (paths d (m/2) (j/2) (2*w)) :=
+          mul_le_mul (local_group_le t z G ht hG m j w hj' g1 g2)
+            hs (norm_nonneg _) (by positivity)
+        _ = _ := by ring
+
+/-- If a common downstream envelope holds at a selected depth, it
+propagates through the preceding actual layer with its positive
+weights. It also permits multiplying two consecutive envelopes. -/
+theorem envelope_lift (t : ℂ) (z G H : ℝ)
+    (ht : ‖t‖ = z) (hG : 0 ≤ G) (hH : 0 ≤ H)
+    (d m a w : ℕ) (ha : a ≤ m)
+    (g1 : ‖1+t^w‖^2 ≤ G*(1+z^w)^2)
+    (g2 : ‖1+t^(2*w)‖ ≤ G*(1+z^(2*w)))
+    (hs : ∀ j ≤ a, ‖evalC t (paths d (m/2) (j/2) (2*w))‖ ≤
+      H*evalR z (paths d (m/2) (j/2) (2*w))) :
+    ‖evalC t (paths (d+1) m a w)‖ ≤
+      (G^m*H)*evalR z (paths (d+1) m a w) := by
+  have hz : 0 ≤ z := ht ▸ norm_nonneg t
+  simp only [paths, map_sum, map_mul, map_pow, map_add, map_one,
+    evalC_X, evalR_X']
+  calc
+    _ ≤ ∑ j ∈ range (a+1),
+        ‖(1+t^w)^(2*j)*(1+t^(2*w))^(m-j)*
+          evalC t (paths d (m/2) (j/2) (2*w))‖ := norm_sum_le _ _
+    _ ≤ _ := by
+      rw [mul_sum]
+      apply sum_le_sum
+      intro j hj
+      have hja : j ≤ a := by have := mem_range.mp hj; omega
+      rw [norm_mul, norm_mul, norm_pow, norm_pow]
+      have hS := norm_eval_paths_le t z ht d (m/2) (j/2) (2*w)
+      have hS0 := (norm_nonneg _).trans hS
+      calc
+        _ ≤ (G^m*((1+z^w)^(2*j)*(1+z^(2*w))^(m-j))) *
+              (H*evalR z (paths d (m/2) (j/2) (2*w))) :=
+          mul_le_mul (local_group_le t z G ht hG m j w (hja.trans ha) g1 g2)
+            (hs j hja) (norm_nonneg _) (by positivity)
+        _ = _ := by ring
+
+theorem two_layer_envelope (t : ℂ) (z G H : ℝ)
+    (ht : ‖t‖ = z) (hG : 0 ≤ G) (hH : 0 ≤ H)
+    (d m a w : ℕ) (ha : a ≤ m)
+    (g1 : ‖1+t^w‖^2 ≤ G*(1+z^w)^2)
+    (g2 : ‖1+t^(2*w)‖ ≤ G*(1+z^(2*w)))
+    (h1 : ‖1+t^(2*w)‖^2 ≤ H*(1+z^(2*w))^2)
+    (h2 : ‖1+t^(2*(2*w))‖ ≤ H*(1+z^(2*(2*w)))) :
+    ‖evalC t (paths (d+2) m a w)‖ ≤
+      (G^m*H^(m/2))*evalR z (paths (d+2) m a w) := by
+  exact envelope_lift t z G (H^(m/2)) ht hG (by positivity)
+    (d+1) m a w ha g1 g2
+    (fun j hj => one_layer_envelope t z H ht hH d (m/2) (j/2) (2*w)
+      (by omega) h1 h2)
+
+
 end
 
+#print axioms family_high_frequency
+#print axioms one_layer_envelope
+#print axioms envelope_lift
+#print axioms two_layer_envelope
 #print axioms norm_eval_paths_le
 #print axioms root_bad_le
 #print axioms source_high_arc
