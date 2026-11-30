@@ -26,8 +26,12 @@ theorem exp_poly_sound (q : ℚ) (n : ℕ) (hn : 0 < n)
   have h0 : 0 ≤ (q : ℝ) := by exact_mod_cast hq
   have h1 : (q : ℝ) ≤ 1 := by exact_mod_cast hq'
   constructor
-  · simpa [expPoly] using Real.sum_le_exp_of_nonneg h0 n
-  · simpa [expUpper, expPoly] using Real.exp_bound' h0 h1 hn
+  · unfold expPoly
+    push_cast
+    exact Real.sum_le_exp_of_nonneg h0 n
+  · unfold expUpper expPoly
+    push_cast
+    exact Real.exp_bound' h0 h1 hn
 
 theorem exp_poly_positive (q : ℚ) (n : ℕ) (hn : 0 < n) (hq : 0 ≤ q) :
     0 < expPoly q n := by
@@ -61,7 +65,7 @@ theorem positive_exp_bounds_sound (q : ℚ) (n m : ℕ)
     push_cast
     have hmR : (m : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
     field_simp
-  refine ⟨by simp only [positiveExpBounds]; positivity, ?_, ?_⟩
+  refine ⟨pow_pos hp _, ?_, ?_⟩
   · simpa only [positiveExpBounds, Rat.cast_pow, heq] using
       (pow_le_pow_left₀ hpR.le hl m)
   · simpa only [positiveExpBounds, Rat.cast_pow, heq] using
@@ -96,10 +100,9 @@ theorem exp_square_step (x l u L U : ℝ)
     (hl0 : 0 ≤ l) (hl : l ≤ Real.exp x) (hu : Real.exp x ≤ u)
     (hL : L ≤ l ^ 2) (hU : u ^ 2 ≤ U) :
     L ≤ Real.exp (2 * x) ∧ Real.exp (2 * x) ≤ U := by
-  rw [two_mul, Real.exp_add]
-  have h1 := pow_le_pow_left₀ hl0 hl 2
-  have h2 := pow_le_pow_left₀ (Real.exp_pos x).le hu 2
-  constructor <;> linarith [h1, h2, hL, hU, sq (Real.exp x)]
+  rw [two_mul, Real.exp_add, ← pow_two]
+  exact ⟨hL.trans (pow_le_pow_left₀ hl0 hl 2),
+    (pow_le_pow_left₀ (Real.exp_pos x).le hu 2).trans hU⟩
 
 -- Direct finite checker for logarithm bounds via inverse exponentiation.
 -- It handles log1p by replacing y with 1+y; no sign restriction on the
@@ -123,27 +126,22 @@ theorem log_check_sound (y lo hi : ℚ) (n m : ℕ)
 -- A second, rapidly convergent log enclosure on [1,2]. Larger/smaller
 -- positive arguments can be scaled by powers of two, using Real.log_mul.
 def logOdd (q : ℚ) (n : ℕ) : ℚ :=
-  ∑ i ∈ Finset.range n, q ^ (2*i+1) / ((2*i+1 : ℕ) : ℚ)
+  ∑ i ∈ Finset.range n, q ^ (2*i+1) / (2*(i : ℚ)+1)
 
 def logOddError (q : ℚ) (n : ℕ) : ℚ :=
   q ^ (2*n+1) / (1-q^2)
 
 theorem log_odd_sound (q : ℚ) (n : ℕ) (hq : 0 ≤ q) (hq' : q < 1) :
-    (2 * logOdd q n : ℚ) ≤ Real.log ((1+(q : ℝ))/(1-(q : ℝ))) ∧
+    ((2 * logOdd q n : ℚ) : ℝ) ≤ Real.log ((1+(q : ℝ))/(1-(q : ℝ))) ∧
       Real.log ((1+(q : ℝ))/(1-(q : ℝ))) ≤
-        (2 * (logOdd q n + logOddError q n) : ℚ) := by
+        ((2 * (logOdd q n + logOddError q n) : ℚ) : ℝ) := by
   have h0 : 0 ≤ (q : ℝ) := by exact_mod_cast hq
   have h1 : (q : ℝ) < 1 := by exact_mod_cast hq'
   have hl := Real.sum_range_le_log_div h0 h1 n
   have hu := Real.log_div_le_sum_range_add h0 h1 n
-  constructor
-  · push_cast
-    simp only [logOdd, Rat.cast_sum, Rat.cast_div, Rat.cast_pow, Rat.cast_natCast]
-    linarith
-  · push_cast
-    simp only [logOdd, logOddError, Rat.cast_sum, Rat.cast_div, Rat.cast_pow,
-      Rat.cast_natCast, Rat.cast_add, Rat.cast_sub, Rat.cast_one]
-    linarith
+  unfold logOdd logOddError
+  push_cast
+  constructor <;> linarith
 
 def sqrtCheck (x lo hi : ℚ) : Bool :=
   decide (0 ≤ lo ∧ 0 ≤ hi ∧ lo^2 ≤ x ∧ x ≤ hi^2)
@@ -159,8 +157,8 @@ theorem sqrt_check_sound (x lo hi : ℚ) (h : sqrtCheck x lo hi = true) :
   have hx : 0 ≤ (x : ℝ) := (sq_nonneg (lo : ℝ)).trans h1R
   have hs := Real.sq_sqrt hx
   have hs0 := Real.sqrt_nonneg (x : ℝ)
-  constructor <;> nlinarith [sq_nonneg ((lo : ℝ)-Real.sqrt x),
-    sq_nonneg ((hi : ℝ)-Real.sqrt x)]
+  exact ⟨(sq_le_sq₀ hlR hs0).1 (by simpa only [hs] using h1R),
+    (sq_le_sq₀ hs0 huR).1 (by simpa only [hs] using h2R)⟩
 
 -- Exact rational real/imaginary parts of powers of i*q and Taylor sums.
 def imagTerm (q : ℚ) : ℕ → ℚ × ℚ
@@ -264,5 +262,75 @@ theorem arctan_upper (a x : ℝ) (ha : |a| ≤ 2) (hc : 0 < Real.cos a)
   apply Real.arctan_mono
   rw [Real.tan_eq_sin_div_cos]
   exact (le_div_iff₀ hc).2 h
+
+-- Fully rational tests of the two endpoint inequalities for arctangent.
+-- The sign of x matters when selecting a cosine enclosure.
+def atanLowerCheck (x a : ℚ) (n : ℕ) : Bool :=
+  let c := (trigPoly a n).1
+  let s := (trigPoly a n).2
+  let e := trigError a n
+  decide (|a| ≤ 2 ∧ |a| / ((n : ℚ)+1) ≤ 1/2 ∧
+    0 < c-e ∧ s+e ≤ x * (if 0 ≤ x then c-e else c+e))
+
+def atanUpperCheck (x a : ℚ) (n : ℕ) : Bool :=
+  let c := (trigPoly a n).1
+  let s := (trigPoly a n).2
+  let e := trigError a n
+  decide (|a| ≤ 2 ∧ |a| / ((n : ℚ)+1) ≤ 1/2 ∧
+    0 < c-e ∧ x * (if 0 ≤ x then c+e else c-e) ≤ s-e)
+
+theorem atan_lower_check_sound (x a : ℚ) (n : ℕ)
+    (h : atanLowerCheck x a n = true) : (a : ℝ) ≤ Real.arctan x := by
+  unfold atanLowerCheck at h
+  obtain ⟨ha, hn, hpos, htest⟩ := of_decide_eq_true h
+  obtain ⟨hc, hs⟩ := trig_poly_sound a n hn
+  have haR : |(a : ℝ)| ≤ 2 := by exact_mod_cast ha
+  have hp : 0 < ((trigPoly a n).1 : ℝ) - (trigError a n : ℝ) := by
+    exact_mod_cast hpos
+  obtain ⟨hc1, hc2⟩ := abs_le.mp hc
+  obtain ⟨_, hs2⟩ := abs_le.mp hs
+  apply arctan_lower _ _ haR (by linarith)
+  by_cases hx : 0 ≤ x
+  · have hxR : 0 ≤ (x : ℝ) := by exact_mod_cast hx
+    simp only [if_pos hx] at htest
+    have ht : ((trigPoly a n).2 : ℝ) + (trigError a n : ℝ) ≤
+        (x : ℝ) * (((trigPoly a n).1 : ℝ) - (trigError a n : ℝ)) := by
+      exact_mod_cast htest
+    exact (by linarith : Real.sin a ≤ ((trigPoly a n).2 : ℝ) + (trigError a n : ℝ)).trans
+      (ht.trans (mul_le_mul_of_nonneg_left (by linarith) hxR))
+  · have hxR : (x : ℝ) ≤ 0 := by exact_mod_cast (le_of_not_ge hx)
+    simp only [if_neg hx] at htest
+    have ht : ((trigPoly a n).2 : ℝ) + (trigError a n : ℝ) ≤
+        (x : ℝ) * (((trigPoly a n).1 : ℝ) + (trigError a n : ℝ)) := by
+      exact_mod_cast htest
+    exact (by linarith : Real.sin a ≤ ((trigPoly a n).2 : ℝ) + (trigError a n : ℝ)).trans
+      (ht.trans (mul_le_mul_of_nonpos_left (by linarith) hxR))
+
+theorem atan_upper_check_sound (x a : ℚ) (n : ℕ)
+    (h : atanUpperCheck x a n = true) : Real.arctan x ≤ (a : ℝ) := by
+  unfold atanUpperCheck at h
+  obtain ⟨ha, hn, hpos, htest⟩ := of_decide_eq_true h
+  obtain ⟨hc, hs⟩ := trig_poly_sound a n hn
+  have haR : |(a : ℝ)| ≤ 2 := by exact_mod_cast ha
+  have hp : 0 < ((trigPoly a n).1 : ℝ) - (trigError a n : ℝ) := by
+    exact_mod_cast hpos
+  obtain ⟨hc1, hc2⟩ := abs_le.mp hc
+  obtain ⟨hs1, _⟩ := abs_le.mp hs
+  apply arctan_upper _ _ haR (by linarith)
+  by_cases hx : 0 ≤ x
+  · have hxR : 0 ≤ (x : ℝ) := by exact_mod_cast hx
+    simp only [if_pos hx] at htest
+    have ht : (x : ℝ) * (((trigPoly a n).1 : ℝ) + (trigError a n : ℝ)) ≤
+        ((trigPoly a n).2 : ℝ) - (trigError a n : ℝ) := by
+      exact_mod_cast htest
+    exact (mul_le_mul_of_nonneg_left (by linarith) hxR).trans
+      (ht.trans (by linarith))
+  · have hxR : (x : ℝ) ≤ 0 := by exact_mod_cast (le_of_not_ge hx)
+    simp only [if_neg hx] at htest
+    have ht : (x : ℝ) * (((trigPoly a n).1 : ℝ) - (trigError a n : ℝ)) ≤
+        ((trigPoly a n).2 : ℝ) - (trigError a n : ℝ) := by
+      exact_mod_cast htest
+    exact (mul_le_mul_of_nonpos_left (by linarith) hxR).trans
+      (ht.trans (by linarith))
 
 end Swarm.BBFM7.RationalTranscendentals
