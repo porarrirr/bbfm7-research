@@ -1,10 +1,11 @@
-import Mathlib
+import Mathlib.Data.Real.Basic
+import Mathlib.Tactic
 
 /-!
 # Scalar certificates for the relative advance-curvature argument
 
 The source-level transport calculation is in
-`research/BBFM7/advance-curvature-payment.md`.
+`research/BBFM7/notes/advance-curvature-payment.md`.
 This file isolates its division-free algebra. It does not assert the
 source-level transport theorem or the main conjecture.
 -/
@@ -26,7 +27,7 @@ theorem interior_wedge_budget
       (x*y)*w^2 = (x*w)*(y*w) := by ring
       _ ≤ (4*y*l)*(4*x*r) := h
       _ = (x*y)*(16*l*r) := by ring
-  have hs := (mul_le_mul_iff_left₀ (mul_pos hx hy)).mp h'
+  have hs := (mul_le_mul_iff_right₀ (mul_pos hx hy)).mp h'
   by_contra! hn
   have hp := mul_pos (show 0 < w - 2*(l+r) by linarith)
     (show 0 < w + 2*(l+r) by linarith)
@@ -36,9 +37,9 @@ theorem interior_wedge_budget
 a uniform relative curvature bound. X is the cross determinant of H. -/
 theorem aggregate_flux_budget
     (a b c d L M R X : ℝ)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d)
+    (_ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 ≤ d)
     (hab : a ≤ b) (hbc : b ≤ c) (hcb : c ≤ 3*b) (hdc : d ≤ 3*c)
-    (hL : 0 ≤ L) (hM : 0 ≤ M) (hR : 0 ≤ R) (hX : 0 ≤ X)
+    (hL : 0 ≤ L) (hM : 0 ≤ M) (hR : 0 ≤ R) (_hX : 0 ≤ X)
     (hLX : L ≤ X) (hRX : R ≤ X) (hMLR : M ≤ 5*(L+R)) :
     c*(c+d)*L + (a+b)*(c+d)*M + b*(a+b)*R ≤ 94*b*c*X := by
   have hcd : c+d ≤ 12*b := by linarith
@@ -94,24 +95,24 @@ theorem small_component_drift
     (hid : uB*y^2 = y*(da-db)+vA*x*y)
     (hmix : 2*x*y ≤ db) :
     y^2 ≤ T^2*(2*da+3*db) := by
-  have habs : y*(da-db) ≤ |y|*(da+db) := by
+  have habs : y*(da-db) ≤ |y| * (da+db) := by
     by_cases h : 0 ≤ y
     · rw [abs_of_nonneg h]
       nlinarith only [mul_nonneg h hdb]
     · rw [abs_of_neg (lt_of_not_ge h)]
       nlinarith only [mul_nonneg (neg_nonneg.mpr (le_of_lt (lt_of_not_ge h))) hda]
   have hmix' : x*y ≤ db/2 := by linarith
-  have hmain : uB*y^2 ≤ |y|*(da+db)+vA*(db/2) := by
+  have hmain : uB*y^2 ≤ |y| * (da+db)+vA*(db/2) := by
     have hh := mul_le_mul_of_nonneg_left hmix' hvA
     nlinarith only [hid,habs,hh]
   have hpay := mul_le_mul_of_nonneg_left hmain hvB
-  have h1 : vB*|y| ≤ T^2 := by
+  have h1 : vB * |y| ≤ T^2 := by
     calc
-      vB*|y| ≤ T*T := mul_le_mul hB hy (abs_nonneg _) hT
+      vB * |y| ≤ T*T := mul_le_mul hB hy (abs_nonneg _) hT
       _ = T^2 := by ring
-  have h2 : vB*vA ≤ T^2 := by
+  have h2 : vB * vA ≤ T^2 := by
     calc
-      vB*vA ≤ T*T := mul_le_mul hB hA hvA hT
+      vB * vA ≤ T*T := mul_le_mul hB hA hvA hT
       _ = T^2 := by ring
   have h3 := mul_le_mul_of_nonneg_right h1 (add_nonneg hda hdb)
   have h4 := mul_le_mul_of_nonneg_right h2 (show 0 ≤ db/2 by positivity)
