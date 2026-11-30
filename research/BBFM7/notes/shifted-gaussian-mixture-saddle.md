@@ -478,3 +478,33 @@ command could not be run. Required next check:
 python3 scripts/check_research.py --base origin/main.
 Root #1 remains open; do not merge based on these
 external computations alone.
+
+
+## Concurrent update before opening the PR
+
+PR #147 (head d137d99f4f57bc5f0b1dc772cd1716cb13c3648c,
+shifted-unit-saddle.md, Section 8) gives a mathematical proof
+candidate for the entire lower prefix through c-13m at
+m>=2^19, using its sharper unit-tilt saddle and cubic edge
+together with #142/#143. The new interval in Section 9
+overlaps #142 at lambda=4096/m; it therefore attaches to
+this smaller row threshold without using the previous
+astronomical cubic-edge cutoff. Subject to correctness of
+all those still-unformalized analytic results, every
+m>=2^19 now has the entire prefix 0<=k<=c-(19/2)m (and
+its reflected core counterpart) with relative margin
+>=1/(60m^2). This is an analytic combination, not a
+verified theorem on the default branch.
+
+PR #140's updated second-stage certificate (head
+beab38255ccb1f00281e518940f3fdaba44ac915) supplies a
+mathematical central-side core margin through 11H/2
+for m>=2^22, H=2^floor(log2 m). Combining #134, #140
+and #141 at the same non-verified mathematical level
+covers the central region through max(11H/2,4m).
+Together with the present result and the edge-side
+combination above, the remaining large-row shoulder
+is between this central radius and 19m/2 (up to the
+integer core-center offset). Neither this shoulder nor
+the finite-row closure nor the full Lean formalization
+is established. No terminal theorem was added.
