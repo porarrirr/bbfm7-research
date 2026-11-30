@@ -217,7 +217,17 @@ theorem curvature_from_fixedpoint (D : ℕ) (l c r L C R B Q : ℝ)
   have hr' := (abs_le.mp hr).1
   have hh := div_le_div_of_nonneg_right hcheck (show 0 ≤ (2 : ℝ)^60 by positivity)
   norm_num at hl' hc' hr' hh ⊢
-  linarith only [hl', hc', hr', hh]
+  nlinarith only [hl', hc', hr', hh]
+
+/-- The exponent-alignment operation is exact downward natural division.
+The lost amount is strictly less than the common alignment unit. -/
+theorem align_floor (a d : ℕ) (u : ℝ) (hd : 0 < d) (hu : 0 ≤ u) :
+    (((a/d : ℕ) : ℝ) * (d : ℝ))*u ≤ (a : ℝ)*u ∧
+    (a : ℝ)*u - (((a/d : ℕ) : ℝ)*(d : ℝ))*u ≤ (d : ℝ)*u := by
+  have h := floor_mul a d hd
+  have h1 := mul_le_mul_of_nonneg_right h.1 hu
+  have h2 := mul_le_mul_of_nonneg_right (le_of_lt h.2) hu
+  exact ⟨h1, by nlinarith only [h2]⟩
 
 /-- End-to-end normalization of the actual integer array. A nonzero
 maximum aligned mantissa supplies both positive total mass and the
@@ -278,7 +288,7 @@ theorem fixedpoint_array_sound (D : ℕ) (w v : ℕ → ℝ) (a : ℕ → ℕ) (
   have hratio : A i/T = (a i : ℝ)/(Tn : ℝ) := by
     rw [hTeq]
     dsimp [A]
-    field_simp [ne_of_gt hu, ne_of_gt hTnR]
+    field_simp [ne_of_gt hu, ne_of_gt hTnR] <;> ring
   have hf0 := probability_floor (a i) Tn (2^60) hTn (by positivity)
   have hf : 0 ≤ A i/T - (((2^60*a i)/Tn : ℕ) : ℝ)/(2 : ℝ)^60 ∧
       A i/T - (((2^60*a i)/Tn : ℕ) : ℝ)/(2 : ℝ)^60 ≤ 1/(2 : ℝ)^60 := by
