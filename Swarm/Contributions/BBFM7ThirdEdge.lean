@@ -1,5 +1,6 @@
 import BBFM.Binary.SourceEdge
 import BBFM.Binary.CorrectionBounds
+import BBFM.Binary.CentralSlope
 
 open Polynomial Finset
 open BinaryResearch
@@ -66,7 +67,8 @@ lemma choose_four_scaled (m : ℕ) :
       (m + 1 : ℤ) * (2 * m + 1) * m * (2 * m - 1) := by
   by_cases hm : m = 0
   · subst m
-    norm_num
+    have hz : (2 : ℕ).choose 4 = 0 := Nat.choose_eq_zero_of_lt (by decide)
+    norm_num [hz]
   have hn := Nat.choose_succ_right_eq (2 * m + 2) 3
   have h : ((2 * m + 2).choose 4 : ℤ) * 4 =
       ((2 * m + 2).choose 3 : ℤ) * ((2 * m + 2 - 3 : ℕ) : ℤ) := by
@@ -108,21 +110,18 @@ lemma coeff_two_bound_even (m : ℕ) :
 
 lemma coeff_two_bound (n : ℕ) :
     (numB n).coeff 2 ≤ (n : ℤ)^2 * b n := by
-  rcases Nat.mod_two_eq_zero_or_one n with he | ho
-  · have hn : n = 2 * (n / 2) := by omega
-    rw [hn]
-    have h := coeff_two_bound_even (n / 2)
-    push_cast at h ⊢
-    have hz := mul_nonneg (sq_nonneg ((n / 2 : ℕ) : ℤ)) (b_nonneg (2 * (n / 2)))
-    nlinarith only [h, hz]
-  · have hn : n = 2 * (n / 2) + 1 := by omega
-    rw [hn, numB_odd, b_odd]
-    have h := coeff_two_bound_even (n / 2)
-    push_cast at h ⊢
-    have hz := mul_nonneg
-      (show 0 ≤ 2 * ((n / 2 : ℕ) : ℤ)^2 + 4 * ((n / 2 : ℕ) : ℤ) + 1 by positivity)
-      (b_nonneg (2 * (n / 2)))
-    nlinarith only [h, hz]
+  let m := n / 2
+  have he : numB n = numB (2*m) := numB_even_part n
+  have hb : b n = b (2*m) := by
+    rw [← numB_coeff_zero, ← numB_coeff_zero, he]
+  rw [he,hb]
+  have hn : 2*m ≤ n := by dsimp [m]; omega
+  have hn' : 2*(m : ℤ) ≤ (n : ℤ) := by exact_mod_cast hn
+  have hsq : 2*(m : ℤ)^2 ≤ (n : ℤ)^2 := by
+    have h := mul_nonneg (sub_nonneg.mpr hn')
+      (show 0 ≤ (n : ℤ)+2*(m : ℤ) by positivity)
+    nlinarith only [h,sq_nonneg (m : ℤ)]
+  exact (coeff_two_bound_even m).trans (mul_le_mul_of_nonneg_right hsq (b_nonneg _))
 
 lemma coeff_three_lower_step (m : ℕ) :
     3 * (numB (2 * m + 2)).coeff 3 ≥
