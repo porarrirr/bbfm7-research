@@ -42,7 +42,8 @@ theorem tail_le_of_cross (p q : ℕ → ℝ) (N k : ℕ) (hk : k ≤ N)
     tail q N k ≤ tail p N k := by
   have hm : prefix p k * tail q N k ≤ prefix q k * tail p N k := by
     unfold prefix tail
-    simp only [Finset.sum_mul, Finset.mul_sum]
+    rw [Finset.sum_mul, Finset.sum_mul]
+    simp only [Finset.mul_sum]
     apply sum_le_sum
     intro i hi
     apply sum_le_sum
@@ -298,7 +299,89 @@ theorem slope_of_signed_charges (a b c d e f P₀ N₀ P₁ N₁ : ℝ)
   rw [← h₀, ← h₁] at hprod
   nlinarith only [hprod, hbudget]
 
+/-- The joint numerator is allowed to be any finite nonnegative-source
+field, provided it vanishes on zero posterior mass.  Its sum divided by
+the normalizer is exactly the posterior expectation. -/
+def localRatio (f g : ℕ → ℝ) (L k u : ℕ) : ℝ :=
+  g u / mass f L k u
+
+theorem ratio_expectation (f g : ℕ → ℝ) (L k N : ℕ)
+    (h : 0 < normalizer f L k N)
+    (hz : ∀ u ∈ range N, mass f L k u = 0 → g u = 0) :
+    (∑ u ∈ range N, posterior f L k N u * localRatio f g L k u) =
+      prefix g N / normalizer f L k N := by
+  unfold prefix
+  rw [Finset.sum_div]
+  apply sum_congr rfl
+  intro u hu
+  unfold posterior localRatio
+  by_cases hm : mass f L k u = 0
+  · simp [hm, hz u hu hm]
+  · field_simp [hm, h.ne'] <;> ring
+
+def stepPos (f g g' : ℕ → ℝ) (L k N : ℕ) : ℝ :=
+  posCharge (posterior f L k N) (posterior f L (k+1) N)
+    (localRatio f g L k) (localRatio f g' L (k+1)) N
+
+def stepNeg (f g g' : ℕ → ℝ) (L k N : ℕ) : ℝ :=
+  negCharge (posterior f L k N) (posterior f L (k+1) N)
+    (localRatio f g L k) (localRatio f g' L (k+1)) N
+
+theorem step_balance (f g g' : ℕ → ℝ) (L k N : ℕ)
+    (hf : ∀ i, 0 ≤ f i) (hN : f N = 0)
+    (hLC : ∀ i j, i ≤ j → f (j+1)*f i ≤ f (i+1)*f j)
+    (h₀ : 0 < normalizer f L k N)
+    (h₁ : 0 < normalizer f L (k+1) N)
+    (hz₀ : ∀ u ∈ range N, mass f L k u = 0 → g u = 0)
+    (hz₁ : ∀ u ∈ range N, mass f L (k+1) u = 0 → g' u = 0) :
+    0 ≤ stepPos f g g' L k N ∧ 0 ≤ stepNeg f g g' L k N ∧
+      prefix g' N / normalizer f L (k+1) N -
+        prefix g N / normalizer f L k N =
+        stepPos f g g' L k N - stepNeg f g g' L k N := by
+  have hb := charges_nonneg (posterior f L k N) (posterior f L (k+1) N)
+    (localRatio f g L k) (localRatio f g' L (k+1)) N
+    (fun u hu => posterior_flow_bounds f L k N u (mem_range.mp hu) hf hN hLC h₀ h₁)
+  have he : flow (posterior f L k N) (posterior f L (k+1) N) N = 0 := by
+    unfold flow
+    rw [posterior_total f L k N h₀, posterior_total f L (k+1) N h₁]
+    ring
+  have hs := signed_charge_balance (posterior f L k N) (posterior f L (k+1) N)
+    (localRatio f g L k) (localRatio f g' L (k+1)) N he
+  rw [ratio_expectation f g' L (k+1) N h₁ hz₁,
+      ratio_expectation f g L k N h₀ hz₀] at hs
+  exact ⟨hb.1, hb.2, hs.symm⟩
+
+/-- The full generic posterior-to-mixed-slope implication. The three
+numerator fields must be the actual source fields in an application. -/
+theorem posterior_mixed_slope (f g₀ g₁ g₂ : ℕ → ℝ) (L k N : ℕ)
+    (hf : ∀ i, 0 ≤ f i) (hN : f N = 0)
+    (hLC : ∀ i j, i ≤ j → f (j+1)*f i ≤ f (i+1)*f j)
+    (h₀ : 0 < normalizer f L k N)
+    (h₁ : 0 < normalizer f L (k+1) N)
+    (h₂ : 0 < normalizer f L (k+1+1) N)
+    (hz₀ : ∀ u ∈ range N, mass f L k u = 0 → g₀ u = 0)
+    (hz₁ : ∀ u ∈ range N, mass f L (k+1) u = 0 → g₁ u = 0)
+    (hz₂ : ∀ u ∈ range N, mass f L (k+1+1) u = 0 → g₂ u = 0)
+    (hbudget :
+      2*max (stepPos f g₀ g₁ L k N * stepPos f g₁ g₂ L (k+1) N)
+        (stepNeg f g₀ g₁ L k N * stepNeg f g₁ g₂ L (k+1) N) ≤
+        (prefix g₁ N / normalizer f L (k+1) N)^2 *
+          (normalizer f L (k+1) N^2 /
+            (normalizer f L k N * normalizer f L (k+1+1) N)-1)) :
+    2*(prefix g₀ N * normalizer f L (k+1) N -
+          normalizer f L k N * prefix g₁ N) *
+      (normalizer f L (k+1+1) N * prefix g₁ N -
+          prefix g₂ N * normalizer f L (k+1) N) ≤
+      (prefix g₁ N)^2 *
+        ((normalizer f L (k+1) N)^2 -
+          normalizer f L k N * normalizer f L (k+1+1) N) := by
+  obtain ⟨hP₀,hM₀,hD₀⟩ := step_balance f g₀ g₁ L k N hf hN hLC h₀ h₁ hz₀ hz₁
+  obtain ⟨hP₁,hM₁,hD₁⟩ := step_balance f g₁ g₂ L (k+1) N hf hN hLC h₁ h₂ hz₁ hz₂
+  exact slope_of_signed_charges _ _ _ _ _ _ _ _ _ _ h₀ h₁ h₂
+    hP₀ hM₀ hP₁ hM₁ hD₀ hD₁ hbudget
+
 end
+#print axioms posterior_mixed_slope
 #print axioms posterior_flow_bounds
 #print axioms signed_charge_balance
 #print axioms slope_of_signed_charges
