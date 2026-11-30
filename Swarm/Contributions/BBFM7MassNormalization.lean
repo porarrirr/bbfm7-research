@@ -45,32 +45,33 @@ lemma M_step (m : ℕ) :
   rw [show 2*(m+1)=2*m+2 by omega, numB_even_recurrence]
   simp [eval_mul, eval_add, eval_pow, eval_comp, jump_eval_one, numB_even_part (m+1)]
 
+lemma pow20_le_pow25 (h : ℕ) : (20 : ℤ)^h ≤ 25^h :=
+  pow_le_pow_left₀ (by norm_num) (by norm_num) _
+
+lemma even_power_product (h : ℕ) : (2 : ℤ)^(2*h)*5^h = 20^h := by
+  rw [pow_mul, ← mul_pow]
+  norm_num
+
+lemma five_even_power (h : ℕ) : (5 : ℤ)^(2*h) = 25^h := by
+  rw [pow_mul]
+  norm_num
+
 lemma exponential_budget (m : ℕ) (hm : 0 < m) :
     (2 : ℤ)^m * 5^(m/2) ≤ 4 * 5^(m-1) := by
   rcases Nat.even_or_odd' m with ⟨h, hh | hh⟩
   · have hp : 0 < h := by omega
-    rw [hh, show 2*h/2=h by omega, show 2*h=2*(h-1)+2 by omega,
-      show 2*(h-1)+2-1=2*(h-1)+1 by omega,
-      show h=(h-1)+1 by omega, pow_add, pow_mul]
-    -- Use 20^(h-1) <= 25^(h-1).
-    have hpow : (20 : ℤ)^(h-1) ≤ 25^(h-1) :=
-      pow_le_pow_left₀ (by norm_num) (by norm_num) _
-    -- Avoid depending on normalization of the previous rewrites.
-    simp only [pow_succ] at *
-    try norm_num at *
-    first
-    | simpa [pow_mul, pow_add, mul_pow, mul_assoc, mul_left_comm, mul_comm] using
-        mul_le_mul_of_nonneg_left hpow (show (0 : ℤ) ≤ 20 by norm_num)
-    | nlinarith
-  · subst m
-    rw [show (2*h+1)/2=h by omega, show 2*h+1-1=2*h by omega, pow_succ, pow_mul,
-      pow_mul]
-    have hpow : (20 : ℤ)^h ≤ 25^h :=
-      pow_le_pow_left₀ (by norm_num) (by norm_num) _
-    have hz : 0 ≤ (25 : ℤ)^h := by positivity
-    norm_num at *
-    rw [← mul_pow]
-    nlinarith
+    obtain ⟨q, rfl⟩ : ∃ q : ℕ, h=q+1 := ⟨h-1, by omega⟩
+    rw [hh, show 2*(q+1)/2=q+1 by omega, even_power_product,
+      show 2*(q+1)-1=2*q+1 by omega, pow_succ (20 : ℤ),
+      pow_succ (5 : ℤ), five_even_power]
+    linarith [pow20_le_pow25 q]
+  · rw [hh, show (2*h+1)/2=h by omega, show 2*h+1-1=2*h by omega,
+      pow_succ (2 : ℤ), five_even_power]
+    calc
+      (2 : ℤ)^(2*h)*2*5^h = 2*20^h := by rw [← even_power_product]; ring
+      _ ≤ 4*25^h := by
+        have hz : 0 ≤ (25 : ℤ)^h := by positivity
+        linarith [pow20_le_pow25 h]
 
 /-- An exponential upper bound for the exact normalized source mass. -/
 theorem M_le (m : ℕ) : M m ≤ A m * 5^m := by
