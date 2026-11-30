@@ -24,7 +24,7 @@ def RatioOrder (f g : ℤ → ℝ) : Prop :=
 theorem cut_eq_of_le {D i : ℤ} {g : ℤ → ℝ}
     (h : Antisymmetric D g) (hi : 2 * i ≤ D) : cut D g i = g i := by
   by_cases hlt : 2 * i < D
-  · exact if_pos hlt
+  · exact ite_eq_left hlt
   · have he : D - i = i := by omega
     have hz := h i
     rw [he] at hz
@@ -36,31 +36,21 @@ theorem cut_duplicate (D : ℤ) (g : ℤ → ℝ) (h : Antisymmetric D g) :
       cut (2 * D + 1) (duplicateSequence (cut D g)) := by
   funext i
   by_cases hi : 2 * i < 2 * D + 1
-  · calc
-      _ = duplicateSequence g i := if_pos hi
-      _ = duplicateSequence (cut D g) i := by
-        unfold duplicateSequence
-        rw [cut_eq_of_le h (by omega : 2 * (i / 2) ≤ D)]
-      _ = _ := (if_pos hi).symm
-  · calc
-      _ = 0 := if_neg hi
-      _ = _ := (if_neg hi).symm
+  · simp only [cut, ite_eq_left hi]
+    unfold duplicateSequence
+    rw [cut_eq_of_le h (by omega : 2 * (i / 2) ≤ D)]
+  · simp [cut, hi]
 
 theorem cut_bernoulli (D : ℤ) (g : ℤ → ℝ) (h : Antisymmetric D g) :
     cut (D + 1) (bernoulliSequence g) =
       cut (D + 1) (bernoulliSequence (cut D g)) := by
   funext i
   by_cases hi : 2 * i < D + 1
-  · calc
-      _ = bernoulliSequence g i := if_pos hi
-      _ = bernoulliSequence (cut D g) i := by
-        unfold bernoulliSequence
-        rw [cut_eq_of_le h (by omega : 2 * i ≤ D),
-          cut_eq_of_le h (by omega : 2 * (i - 1) ≤ D)]
-      _ = _ := (if_pos hi).symm
-  · calc
-      _ = 0 := if_neg hi
-      _ = _ := (if_neg hi).symm
+  · simp only [cut, ite_eq_left hi]
+    unfold bernoulliSequence
+    rw [cut_eq_of_le h (by omega : 2 * i ≤ D),
+      cut_eq_of_le h (by omega : 2 * (i - 1) ≤ D)]
+  · simp [cut, hi]
 
 theorem antisymmetric_duplicate {D : ℤ} {g : ℤ → ℝ}
     (h : Antisymmetric D g) :
@@ -112,9 +102,9 @@ theorem cut_positiveInterval (D : ℤ) (f : ℤ → ℝ)
     simp [cut, hn] at hk
   have hii : 2 * i < D := by omega
   have hij' : 2 * j < D := by omega
-  simp only [cut, if_pos hii] at hi
-  simp only [cut, if_pos hik] at hk
-  simp only [cut, if_pos hij']
+  simp only [cut, ite_eq_left hii] at hi
+  simp only [cut, ite_eq_left hik] at hk
+  simp only [cut, ite_eq_left hij']
   exact h i j k hij hjk hi hk
 
 theorem folded_positiveInterval (r : ℕ) (D : ℤ) (f : ℤ → ℝ)

@@ -126,8 +126,13 @@ theorem wedge_ordered_triangle (b : ℤ → ℝ)
     have hmid := reciprocal_midpoint (b k) (b (k + 1)) (b (k + 2)) ha hb hc (hLC k)
     unfold diff
     rw [show k + 1 + 1 = k + 2 by omega]
-    dsimp only
-    linarith only [hmid]
+    have hnon : 0 ≤ (1 / b k + 1 / b (k + 2)) - 2 / b (k + 1) :=
+      sub_nonneg.mpr hmid
+    have hdiff : (1 / b (k + 2) - 1 / b (k + 1)) -
+        (1 / b (k + 1) - 1 / b k) =
+        (1 / b k + 1 / b (k + 2)) - 2 / b (k + 1) := by ring
+    rw [← hdiff] at hnon
+    exact sub_nonneg.mp hnon
   have hsec := convex_secant (fun x => 1 / b x) i t j hit htj hconv
   simpa [div_eq_mul_inv] using hsec
 

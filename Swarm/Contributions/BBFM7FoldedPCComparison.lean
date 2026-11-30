@@ -1,5 +1,5 @@
 import Swarm.Contributions.BBFM7FoldedComparison
-import Mathlib
+import Mathlib.Tactic
 
 /-! Scalar power-concavity comparison at a matched (or approximated)
 adjacent ratio. The argument uses an explicit error bound, not a
@@ -12,7 +12,7 @@ open BinaryRealSign
 def pcExpr (p a b c : ℝ) : ℝ :=
   (p + 1) * b^2 - b * (a + c) - (p - 1) * a * c
 
-def ratioBound (p r : ℝ) : ℝ := ((p + 1) * r - 1) / (r + p - 1)
+noncomputable def ratioBound (p r : ℝ) : ℝ := ((p + 1) * r - 1) / (r + p - 1)
 
 theorem pc_iff_ratio (p a b c : ℝ) (hp : 1 ≤ p)
     (ha : 0 < a) (hb : 0 < b) :
@@ -27,7 +27,7 @@ theorem pc_iff_ratio (p a b c : ℝ) (hp : 1 ≤ p)
       ((p + 1) * b - a) / (b + (p - 1) * a) := by
     unfold ratioBound
     field_simp [ne_of_gt ha, ne_of_gt hd, ne_of_gt hr]
-    <;> ring
+    ring
   rw [he, div_le_div_iff₀ hb hd]
   unfold pcExpr
   constructor <;> intro h <;> linarith only [h]
@@ -40,7 +40,7 @@ theorem ratio_difference_identity (p r s : ℝ) (hp : 1 ≤ p)
   have h2 : r + p - 1 ≠ 0 := by linarith
   unfold ratioBound
   field_simp [h1,h2]
-  <;> ring
+  ring
 
 /-- A quantitative form of continuity and monotonicity of the extremal
 ratio recurrence on the positive domain. -/
@@ -103,8 +103,11 @@ theorem pc_of_nearby_references (p : ℝ) (F : ℤ → ℝ) (k : ℤ)
     have he := (div_lt_div_iff₀ hFa hGa).1 hlo
     simpa only [mul_comm] using he
   have hnext := ratio_drop_of_intervals F G k hGa hGb hGc hinterval hdrop
+  have hnext' : F (k + 1) * G k ≤ G (k + 1) * F k := by
+    rw [mul_comm (G (k + 1)) (F k)]
+    exact hnext
   have hratio : F (k + 1) / F k ≤ G (k + 1) / G k :=
-    (div_le_div_iff₀ hFb hGb).2 hnext
+    (div_le_div_iff₀ hFb hGb).2 hnext'
   have hG := (pc_iff_ratio p _ _ _ hp hGa hGb).1 hGpc
   have hbound : F (k + 1) / F k ≤ ratioBound p s := hratio.trans hG
   have hδbound : δ ≤ ratioBound p s - ratioBound p r := by
@@ -116,7 +119,6 @@ theorem pc_of_nearby_references (p : ℝ) (F : ℤ → ℝ) (k : ℤ)
   have he : p^2 * ε = δ * r^2 / 2 := by
     dsimp [ε]
     field_simp [ne_of_gt hp0]
-    <;> ring
   rw [he] at hupper
   have hpositive : 0 < δ * r^2 := mul_pos hδ (sq_pos_of_pos hr)
   linarith only [hprod,hdiff,hupper,hpositive]

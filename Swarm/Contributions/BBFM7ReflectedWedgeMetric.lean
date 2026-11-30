@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Tactic
 
 /-!
 # Reflected dyadic refinement: metric budget
@@ -144,7 +144,6 @@ theorem metric_budget_two_bridges {ι : Type*} (s : Finset ι)
         ring
       _ = _ := by
         simp only [div_eq_mul_inv, Finset.sum_mul]
-  dsimp only at hb
   rw [he] at hb
   have hbridge :
       -(2 * w * (∑ i ∈ s, d i)) ≤ ∑ i ∈ s, (A i - B i) * d i := by
@@ -194,7 +193,8 @@ theorem wedge_triangle (i t j a b c : ℝ)
   rcases eq_or_lt_of_le ha with ha0 | ha'
   · rw [← ha0]
     simp only [mul_zero, zero_mul, zero_add]
-    exact mul_nonneg (mul_nonneg (sub_nonneg.mpr htj) hb) hc with hc0 | hc'
+    exact mul_nonneg (mul_nonneg (sub_nonneg.mpr htj) hb) hc
+  rcases eq_or_lt_of_le hc with hc0 | hc'
   · rw [← hc0]
     simp only [mul_zero, add_zero]
     exact mul_nonneg (mul_nonneg (sub_nonneg.mpr hit) ha) hb
@@ -202,11 +202,10 @@ theorem wedge_triangle (i t j a b c : ℝ)
   have h := mul_le_mul_of_nonneg_right (hsec ha' hb' hc') (show 0 ≤ a * b * c by positivity)
   have hleft : (j - i) / b * (a * b * c) = (j - i) * a * c := by
     field_simp [ne_of_gt hb']
-    <;> ring
   have hright : ((j - t) / a + (t - i) / c) * (a * b * c) =
       (t - i) * a * b + (j - t) * b * c := by
     field_simp [ne_of_gt ha', ne_of_gt hc']
-    <;> ring
+    ring
   rwa [hleft, hright] at h
 
 /-- Local log-concavity gives local convexity of the reciprocal sequence. -/
@@ -223,8 +222,11 @@ theorem reciprocal_midpoint (a b c : ℝ) (ha : 0 < a) (hb : 0 < b)
     by_contra! hn
     have hp := mul_pos (sub_pos.mpr hn) (show 0 < 2*a*c+b*(a+c) by positivity)
     nlinarith only [hp,h2]
-  have he : (1/a+1/c)* (a*b*c) = b*(a+c) := by field_simp [ne_of_gt ha, ne_of_gt hc] <;> ring
-  have hf : (2/b)*(a*b*c) = 2*a*c := by field_simp [ne_of_gt hb] <;> ring
+  have he : (1/a+1/c)* (a*b*c) = b*(a+c) := by
+    field_simp [ne_of_gt ha, ne_of_gt hc]
+    ring
+  have hf : (2/b)*(a*b*c) = 2*a*c := by
+    field_simp [ne_of_gt hb]
   apply le_of_mul_le_mul_right _ (show 0 < a*b*c by positivity)
   rw [he,hf]
   exact h3
@@ -237,6 +239,6 @@ theorem clipping_margin_identity (x t : ℝ) (hx : x + 1 ≠ 0)
       t*(t-1)/((x+1)*(x+2)) =
       t*(x+1-t)*(x+t+1)/((x+2)*(t+1)) := by
   field_simp [hx, hx', ht]
-  <;> ring
+  ring
 
 end BBFM7.ReflectedWedgeMetric
