@@ -52,7 +52,7 @@ where
     d_i = g_(i+1)-g_i,
     D_p(i,j) = p*(g_(i+1)*g_j-g_i*g_(j+1))-(j-i)*d_i*d_j.
 
-All sums are finite after dropping the zero differences. This identity
+All sums are finite by the mask support; outside the joint coefficient support both consecutive coefficients vanish. This identity
 can also be obtained by expanding both sides using the two Pascal
 summands and the binomial adjacent identity.
 
@@ -288,7 +288,9 @@ The transformed reference ratios form a continuous family on
 the concatenated parameter interval [-1,1], bounded by the
 ratios of T(V_1),T(U_1); these bound rho. Positivity on the
 entire clipped support follows directly from the step-by-step
-positive-half transformation. If rho is less than the upper
+positive-half transformation. When D is even the duplication
+stage has one extra zero at its last lower index; the first
+Bernoulli step fills it, and p>=1. If rho is less than the upper
 endpoint, take transformed profiles with ratios strictly greater
 than rho, converging to rho, using the intermediate value theorem.
 For every such profile H, the output comparison T(f)/H strictly
@@ -342,6 +344,56 @@ center parities, N=p+2, every clipped index), and the exact metric
 grouping for the increasing cases in this set, using rational
 arithmetic. No counterexample in those tests.
 
+A second exact rational stress test generated 450 arbitrary PC input
+sequences by choosing each adjacent ratio between the backward endpoint
+bound (N-i)/(p+N-i) and the forward extremal recurrence bound, for
+p=1..30 and N>=p+1. Both reflection parities gave 900 cases and
+44,904 output PC triples, all nonnegative. Reproducer:
+
+```python
+from fractions import Fraction as Q
+from random import Random
+from math import comb
+rng=Random(20261130)
+def pc(p,a,b,c): return (p+1)*b*b-b*(a+c)-(p-1)*a*c>=0
+def B(n,k): return comb(n,k) if 0<=k<=n else 0
+count=triples=0
+for p in range(1,31):
+    for trial in range(15):
+        N=p+1+rng.randrange(8)
+        r=Q(p+1); f=[Q(1)]
+        for i in range(N):
+            hi=r if i==0 else ((p+1)*r-1)/(r+p-1)
+            lo=Q(N-i,p+N-i)
+            assert hi>=lo
+            a=Q(rng.randrange(0,17),16)
+            r=lo+a*(hi-lo)
+            f.append(f[-1]*r)
+        z=[0]+f+[0]
+        assert all(pc(p,*z[k:k+3]) for k in range(N+1))
+        for D in (2*N+1,2*N+2):
+            L=p+1
+            G=[sum(f[i]*(B(L,k-2*i)-B(L,k-2*(D-i)))
+                   for i in range(N+1))
+               for k in range((2*D+L-1)//2+1)]
+            assert min(G)>0
+            z=[0]+G+[0]
+            assert all(pc(p,*z[k:k+3]) for k in range(len(G)))
+            count+=1; triples+=len(G)
+print(count,triples)
+# 900 44904
+```
+
+## Additional Lean candidates
+
+* BBFM7ReflectedBridgeBudget: derives the one/two-center budget from
+  the ordered triangle alone, with a unified reflected index.
+* BBFM7WedgeSecant: local LC and interval positivity imply the ordered
+  wedge triangle via discrete reciprocal convexity and telescoping.
+* BBFM7FoldedPCComparison: the scalar approximate-profile comparison
+  step, with an explicit quantitative ratio-recurrence bound. This
+  avoids needing to select a convergent subsequence of profile parameters.
+
 ## Remaining Lean integration
 
 The proof of the generic signed-closure statement above is at the
@@ -349,9 +401,9 @@ analytic level. The submitted modules isolate the exact finite-sum
 and comparison mechanisms. The metric lemma already uses the ordered/pointwise hypothesis
 in Sections 3--5; the stronger absolute-value distance hypothesis
 is not automatic from the ordered binomial triangle. Remaining work is formal
-assembly with the nonlocal defect identity from #71, the binomial
-reciprocal secant inequality, finite-support/profile comparison
-and the clipping inequality. Then specialize the resulting closure
+assembly with the nonlocal defect identity from #71, instantiation
+of the stride-two binomial LC row, finite-support reference-profile
+construction and parameter interpolation, and the clipping inequality. Then specialize the resulting closure
 to the slope recurrence and address the BBFM7 mixed-slope budget.
 Neither the mixed-slope inequality nor the registered conjecture
 is claimed here.
