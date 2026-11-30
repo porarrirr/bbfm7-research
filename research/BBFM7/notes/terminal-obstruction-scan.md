@@ -218,3 +218,17 @@ if __name__ == "__main__":
 The scan motivated a proof of the boundary case. `Swarm.BBFM7.VariationBoundary.corrected_variation_budget_zero` proves the corrected-source variation budget at `k=0` for every `r ≥ 2` at parameter `4*r+2`; the proof uses only the exact first-moment balance and a crude positive-envelope estimate. Consequently `terminal_variation_budget_zero` discharges the `k=0` instance of the terminal family for every `m ≥ 50`.
 
 `Swarm.BBFM7.VariationBoundary.revisedConjecture7_of_interior_variation_and_slope` therefore strengthens the terminal compression: it proves `BBFM.RevisedConjecture7` assuming corrected-source variation only for positive lower-half indices (`1 ≤ k`) plus the same slope-proximity family. This is still a conditional reduction, not a terminal proof.
+
+## Negative second variation
+
+`Swarm.BBFM7.VariationBoundary.variationBudget_iff_negVariation` rewrites the variation budget exactly as
+
+```text
+negVariation (polyGap p P) k ≤ polyGap p P k
+```
+
+so positive second differences cancel against the first-difference term in the original budget.  The dangerous part is only the cumulative negative second variation of the known gap sequence.
+
+A second exact scan in this form also passed for every lower-half index with `10 ≤ r ≤ 80`.  The maximum negative-variation/gap ratio was below `0.10` throughout the terminal range `45 ≤ r ≤ 80`: examples are `0.0258248030` at `r=49`, `0.0263716840` at `r=50`, `0.0939636438` at the dyadic case `r=64`, and `0.0462723649` at `r=80`.  Thus the terminal input is not merely numerically true; in negative-variation form it has roughly an order-of-magnitude margin in the tested terminal range.  Dyadic spikes remain visible but decrease after each power-of-two block.
+
+The remaining variation proof can therefore be framed as a concave-run/negative-curvature budget rather than control of all signed second differences.
