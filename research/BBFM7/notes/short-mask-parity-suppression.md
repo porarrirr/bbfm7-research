@@ -106,8 +106,10 @@ subproduct cone recursively, proves shift/difference closure,
 nonnegativity and the full-product cross-multiplied ratio bound,
 and formalizes the all-order suppression (PAR) in the generic
 form where the uniform ratio bound is supplied. It also formalizes
-the relative-error compensation of Section 5. The explicit
-telescoping bounds and comparison assembly are mathematical below,
+the relative-error compensation of Section 5. The companion candidate BBFM7ParityProfileBounds.lean proves the two
+explicit telescoping ratio bounds in cross-multiplied form and instantiates
+(PAR) as explicit_local_suppression and explicit_sqrt_suppression.
+The comparison assembly and curvature budget remain mathematical,
 not claimed as already formalized in Lean.
 
 ## 4. Curvature pays the parity perturbation
@@ -210,8 +212,9 @@ The linear dyadic transform G=(1+X)^r f(X^2) is duplication
 followed by r-1 ordinary Bernoulli steps. Each step preserves
 the positive-interval property; for a Bernoulli step, a hole
 between two positive outputs would require a hole between
-positive inputs (if a positive input lies on a zero output,
-the adjacent negative input creates the contradiction).
+positive inputs (at positive output endpoints i<l, choose positive inputs in
+{i-1,i} and {l-1,l}; for every i<j<l both j-1 and j lie between
+those chosen indices and are positive).
 This closure is already verified in the repository's
 SignInterval/real analogue. The transform also preserves
 MLR order: the kernel choose(r,k-2i) has nonnegative ordered
@@ -380,9 +383,9 @@ Board and branch operations used the GitHub connector in place
 of the prescribed CLI. The generic cone and compensation Lean
 lemmas are candidates, not locally kernel-checked.
 Run `python3 scripts/check_research.py --base origin/main`
-on the pinned toolchain. Formalize the explicit product ratio
-bounds, binomial determinant margin and variable-mask comparison
-transfer, then the actual neighboring block application.
+on the pinned toolchain. Formalize the binomial determinant margin and variable-mask comparison
+transfer, then the actual neighboring block application; check both new
+Lean modules with the pinned compiler.
 The important mathematical next step is the full-source
 cross-pair budget with actual upper-block concentration weights
 (#110), or an alternative direct source mixture theorem, and the
