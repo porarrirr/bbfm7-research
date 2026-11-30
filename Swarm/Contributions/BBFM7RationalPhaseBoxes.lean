@@ -178,4 +178,54 @@ theorem phaseBoxes_sound (p n : ℕ) (sc : LogScales)
   · convert hl2 using 1 <;> push_cast <;> ring
   · simpa using hratio
 
+/-- Compute every intermediate input enclosure from the continuous tilt and
+frequency boxes; the certificate supplies only the rational scales. -/
+def phaseInputs (p n : ℕ) (t beta : Box) : Box × Box × (Box × Box) × (Box × Box) :=
+  let z := expBox p n 7 (neg t)
+  let x := mul t beta
+  (z, x, trigBox p n 10 x, trigBox p n 10 (mul (point 2) x))
+
+def phaseInputCheck (p n : ℕ) (t beta : Box) : Bool :=
+  let a := phaseInputs p n t beta
+  decide (0 < n ∧ |(neg t).lo/(2:ℚ)^7| ≤ 1 ∧
+    |(neg t).hi/(2:ℚ)^7| ≤ 1 ∧
+    |middle a.2.1/(2:ℚ)^10| ≤ 1 ∧
+    |middle (mul (point 2) a.2.1)/(2:ℚ)^10| ≤ 1) &&
+    phaseCheck p a.1 a.2.2.1.1 a.2.2.2.1
+
+def literalPhaseBoxes (p n : ℕ) (sc : LogScales) (t beta : Box) : PhaseBoxes :=
+  let a := phaseInputs p n t beta
+  phaseBoxes p n sc a.1 a.2.1 a.2.2.1.1 a.2.2.1.2 a.2.2.2.1 a.2.2.2.2
+
+theorem literalPhaseBoxes_sound (p n : ℕ) (sc : LogScales) (t beta : Box)
+    (T B : ℝ) (ht : Contains t T) (hb : Contains beta B)
+    (hcheck : phaseInputCheck p n t beta = true) :
+    let d := literalPhaseBoxes p n sc t beta
+    let Z := Real.exp (-T)
+    let X := T*B
+    let pr := Z/(1+Z)
+    let pr2 := Z^2/(1+Z^2)
+    let g := Real.arctan (Z*Real.sin X/(1+Z*Real.cos X))
+    let g2 := Real.arctan (Z^2*Real.sin (2*X)/(1+Z^2*Real.cos (2*X)))
+    let m1 := 1-4*pr*(1-pr)*Real.sin (X/2)^2
+    let m2 := 1-4*pr2*(1-pr2)*Real.sin X^2
+    Contains d.alpha (pr*X-g) ∧
+    Contains d.carry (2*g-g2) ∧
+    Contains d.logOne (Real.log m1) ∧
+    Contains d.logTwo (Real.log m2/2) ∧
+    Contains d.ratio ((1-2*(pr*(1-pr)))*Real.sqrt m2/m1) := by
+  unfold phaseInputCheck at hcheck
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hcheck
+  obtain ⟨⟨hn, hel, heu, htr, htr2⟩, hd⟩ := hcheck
+  let a := phaseInputs p n t beta
+  have hz : Contains a.1 (Real.exp (-T)) := expBox_sound p n 7 _ _
+    (neg_sound ht) hn hel heu
+  have hx : Contains a.2.1 (T*B) := mul_sound ht hb
+  have hx2 : Contains (mul (point 2) a.2.1) (2*(T*B)) := by
+    simpa using mul_sound (point_sound (2:ℚ)) hx
+  obtain ⟨hc, hs⟩ := trigBox_sound p n 10 a.2.1 _ hx hn htr
+  obtain ⟨hc2, hs2⟩ := trigBox_sound p n 10 (mul (point 2) a.2.1) _ hx2 hn htr2
+  exact phaseBoxes_sound p n sc a.1 a.2.1 a.2.2.1.1 a.2.2.1.2 a.2.2.2.1 a.2.2.2.2
+    _ _ hz hx hc hs hc2 hs2 (Real.exp_pos _).le hd
+
 end Swarm.BBFM7.RationalInterval
