@@ -12,22 +12,22 @@ open Finset
 
 noncomputable section
 
-def prefix (f : ℕ → ℝ) (k : ℕ) : ℝ := ∑ i ∈ range k, f i
+def pref (f : ℕ → ℝ) (k : ℕ) : ℝ := ∑ i ∈ range k, f i
 
 def tail (f : ℕ → ℝ) (N k : ℕ) : ℝ :=
   ∑ i ∈ (range N).filter (fun i => ¬ i < k), f i
 
 lemma prefix_succ (f : ℕ → ℝ) (k : ℕ) :
-    prefix f (k+1) = prefix f k + f k := by
-  simp only [prefix, sum_range_succ]
+    pref f (k+1) = pref f k + f k := by
+  simp only [pref, sum_range_succ]
 
 lemma prefix_tail (f : ℕ → ℝ) (N k : ℕ) (hk : k ≤ N) :
-    prefix f k + tail f N k = prefix f N := by
+    pref f k + tail f N k = pref f N := by
   have hf : (range N).filter (fun i => i < k) = range k := by
     ext i
     simp only [mem_filter, mem_range]
     omega
-  unfold prefix tail
+  unfold pref tail
   rw [← hf, sum_filter, sum_filter, ← sum_add_distrib]
   apply sum_congr rfl
   intro i hi
@@ -36,12 +36,12 @@ lemma prefix_tail (f : ℕ → ℝ) (N k : ℕ) (hk : k ≤ N) :
 /-- Even a subprobability of total mass at most one is stochastically
 dominated if the ordered likelihood-ratio inequality points downward. -/
 theorem tail_le_of_cross (p q : ℕ → ℝ) (N k : ℕ) (hk : k ≤ N)
-    (hp : ∀ i, 0 ≤ p i) (hpt : prefix p N = 1)
-    (hqt : prefix q N ≤ 1)
+    (hp : ∀ i, 0 ≤ p i) (hpt : pref p N = 1)
+    (hqt : pref q N ≤ 1)
     (hcross : ∀ i j, i ≤ j → q j * p i ≤ q i * p j) :
     tail q N k ≤ tail p N k := by
-  have hm : prefix p k * tail q N k ≤ prefix q k * tail p N k := by
-    unfold prefix tail
+  have hm : pref p k * tail q N k ≤ pref q k * tail p N k := by
+    unfold pref tail
     rw [Finset.sum_mul, Finset.sum_mul]
     simp only [Finset.mul_sum]
     apply sum_le_sum
@@ -56,16 +56,16 @@ theorem tail_le_of_cross (p q : ℕ → ℝ) (N k : ℕ) (hk : k ≤ N)
   have ht : 0 ≤ tail p N k := by
     unfold tail
     exact sum_nonneg (fun i _ => hp i)
-  have hx : (prefix p k + tail p N k) * tail q N k ≤
-      (prefix q k + tail q N k) * tail p N k := by
+  have hx : (pref p k + tail p N k) * tail q N k ≤
+      (pref q k + tail q N k) * tail p N k := by
     nlinarith only [hm]
   rw [hA, hB, hpt, one_mul] at hx
   exact hx.trans (by simpa only [one_mul] using mul_le_mul_of_nonneg_right hqt ht)
 
 lemma prefix_shift (f : ℕ → ℝ) (N : ℕ) :
-    f 0 + prefix (fun i => f (i+1)) N = prefix f (N+1) := by
+    f 0 + pref (fun i => f (i+1)) N = pref f (N+1) := by
   induction N with
-  | zero => simp [prefix]
+  | zero => simp [pref]
   | succ n ih =>
     rw [prefix_succ (fun i => f (i+1)) n, prefix_succ f (n+1)]
     linarith only [ih]
@@ -74,23 +74,23 @@ lemma prefix_shift (f : ℕ → ℝ) (N : ℕ) :
 The shifted distribution is deliberately treated as a subprobability. -/
 theorem interlacing (p q : ℕ → ℝ) (N u : ℕ) (hu : u ≤ N)
     (hp : ∀ i, 0 ≤ p i) (hq : ∀ i, 0 ≤ q i)
-    (hpt : prefix p N = 1) (hqt : prefix q N = 1) (hqN : q N = 0)
+    (hpt : pref p N = 1) (hqt : pref q N = 1) (hqN : q N = 0)
     (hf : ∀ i j, i ≤ j → p j * q i ≤ p i * q j)
     (hs : ∀ i j, i ≤ j → q (j+1) * p i ≤ q (i+1) * p j) :
-    prefix q u ≤ prefix p u ∧ prefix p u ≤ prefix q (u+1) := by
+    pref q u ≤ pref p u ∧ pref p u ≤ pref q (u+1) := by
   have hdown := tail_le_of_cross q p N u hu hq hqt hpt.le hf
   have hP := prefix_tail p N u hu
   have hQ := prefix_tail q N u hu
   have hshift := prefix_shift q N
   rw [prefix_succ q N, hqt, hqN, add_zero] at hshift
-  have hst : prefix (fun i => q (i+1)) N ≤ 1 := by
+  have hst : pref (fun i => q (i+1)) N ≤ 1 := by
     linarith only [hshift, hq 0]
   have hup := tail_le_of_cross p (fun i => q (i+1)) N u hu hp hpt hst hs
   have hS := prefix_tail (fun i => q (i+1)) N u hu
   have hSu := prefix_shift q u
   constructor <;> linarith only [hdown, hP, hQ, hpt, hqt, hshift, hup, hS, hSu]
 
-def flow (p q : ℕ → ℝ) (u : ℕ) : ℝ := prefix p u - prefix q u
+def flow (p q : ℕ → ℝ) (u : ℕ) : ℝ := pref p u - pref q u
 
 lemma flow_succ (p q : ℕ → ℝ) (u : ℕ) :
     flow p q (u+1) = flow p q u + p u - q u := by
@@ -99,8 +99,8 @@ lemma flow_succ (p q : ℕ → ℝ) (u : ℕ) :
   ring
 
 theorem flow_bounds (p q : ℕ → ℝ) (u : ℕ)
-    (h₀ : prefix q (u+1) ≤ prefix p (u+1))
-    (h₁ : prefix p u ≤ prefix q (u+1)) :
+    (h₀ : pref q (u+1) ≤ pref p (u+1))
+    (h₁ : pref p u ≤ pref q (u+1)) :
     0 ≤ flow p q (u+1) ∧ flow p q (u+1) ≤ p u := by
   unfold flow
   rw [prefix_succ p u]
@@ -112,7 +112,7 @@ theorem transport_balance (p q g : ℕ → ℝ) (N : ℕ) :
       ((p u - flow p q (u+1))*g u + flow p q (u+1)*g (u+1))) =
     (∑ u ∈ range N, q u*g u) + flow p q N*g N := by
   induction N with
-  | zero => simp [flow, prefix]
+  | zero => simp [flow, pref]
   | succ n ih =>
     rw [sum_range_succ, sum_range_succ, ih, flow_succ]
     ring
@@ -197,15 +197,15 @@ lemma kernel_nonneg (L k u : ℕ) : 0 ≤ kernel L k u := by
 
 def mass (f : ℕ → ℝ) (L k u : ℕ) : ℝ := f u * kernel L k u
 
-def normalizer (f : ℕ → ℝ) (L k N : ℕ) : ℝ := prefix (mass f L k) N
+def normalizer (f : ℕ → ℝ) (L k N : ℕ) : ℝ := pref (mass f L k) N
 
 def posterior (f : ℕ → ℝ) (L k N u : ℕ) : ℝ :=
   mass f L k u / normalizer f L k N
 
 lemma posterior_total (f : ℕ → ℝ) (L k N : ℕ)
     (h : 0 < normalizer f L k N) :
-    prefix (posterior f L k N) N = 1 := by
-  unfold prefix posterior
+    pref (posterior f L k N) N = 1 := by
+  unfold pref posterior
   rw [← sum_div]
   change normalizer f L k N / normalizer f L k N = 1
   exact div_self h.ne'
@@ -229,8 +229,8 @@ theorem posterior_interlacing (f : ℕ → ℝ) (L k N u : ℕ) (hu : u ≤ N)
     (hLC : ∀ i j, i ≤ j → f (j+1)*f i ≤ f (i+1)*f j)
     (h₀ : 0 < normalizer f L k N)
     (h₁ : 0 < normalizer f L (k+1) N) :
-    prefix (posterior f L (k+1) N) u ≤ prefix (posterior f L k N) u ∧
-      prefix (posterior f L k N) u ≤ prefix (posterior f L (k+1) N) (u+1) := by
+    pref (posterior f L (k+1) N) u ≤ pref (posterior f L k N) u ∧
+      pref (posterior f L k N) u ≤ pref (posterior f L (k+1) N) (u+1) := by
   apply interlacing _ _ N u hu
     (fun i => posterior_nonneg f L k N i hf h₀)
     (fun i => posterior_nonneg f L (k+1) N i hf h₁)
@@ -279,10 +279,10 @@ theorem slope_of_ratio_budget (a b c d e f : ℝ)
     2*(a*e-d*b)*(f*b-c*e) ≤ b^2*(e^2-d*f) := by
   have hl : (2*(a/d-b/e)*(b/e-c/f))*(d*f*e^2) =
       2*(a*e-d*b)*(f*b-c*e) := by
-    field_simp [hd.ne', he.ne', hf.ne'] <;> ring
+    field_simp [hd.ne', he.ne', hf.ne']
   have hr : ((b/e)^2*(e^2/(d*f)-1))*(d*f*e^2) =
       b^2*(e^2-d*f) := by
-    field_simp [hd.ne', he.ne', hf.ne'] <;> ring
+    field_simp [hd.ne', he.ne', hf.ne']
   have hh := mul_le_mul_of_nonneg_right h (by positivity : 0 ≤ d*f*e^2)
   rwa [hl, hr] at hh
 
@@ -309,15 +309,15 @@ theorem ratio_expectation (f g : ℕ → ℝ) (L k N : ℕ)
     (h : 0 < normalizer f L k N)
     (hz : ∀ u ∈ range N, mass f L k u = 0 → g u = 0) :
     (∑ u ∈ range N, posterior f L k N u * localRatio f g L k u) =
-      prefix g N / normalizer f L k N := by
-  unfold prefix
+      pref g N / normalizer f L k N := by
+  unfold pref
   rw [Finset.sum_div]
   apply sum_congr rfl
   intro u hu
   unfold posterior localRatio
   by_cases hm : mass f L k u = 0
   · simp [hm, hz u hu hm]
-  · field_simp [hm, h.ne'] <;> ring
+  · field_simp [hm, h.ne']
 
 def stepPos (f g g' : ℕ → ℝ) (L k N : ℕ) : ℝ :=
   posCharge (posterior f L k N) (posterior f L (k+1) N)
@@ -335,8 +335,8 @@ theorem step_balance (f g g' : ℕ → ℝ) (L k N : ℕ)
     (hz₀ : ∀ u ∈ range N, mass f L k u = 0 → g u = 0)
     (hz₁ : ∀ u ∈ range N, mass f L (k+1) u = 0 → g' u = 0) :
     0 ≤ stepPos f g g' L k N ∧ 0 ≤ stepNeg f g g' L k N ∧
-      prefix g' N / normalizer f L (k+1) N -
-        prefix g N / normalizer f L k N =
+      pref g' N / normalizer f L (k+1) N -
+        pref g N / normalizer f L k N =
         stepPos f g g' L k N - stepNeg f g g' L k N := by
   have hb := charges_nonneg (posterior f L k N) (posterior f L (k+1) N)
     (localRatio f g L k) (localRatio f g' L (k+1)) N
@@ -365,14 +365,14 @@ theorem posterior_mixed_slope (f g₀ g₁ g₂ : ℕ → ℝ) (L k N : ℕ)
     (hbudget :
       2*max (stepPos f g₀ g₁ L k N * stepPos f g₁ g₂ L (k+1) N)
         (stepNeg f g₀ g₁ L k N * stepNeg f g₁ g₂ L (k+1) N) ≤
-        (prefix g₁ N / normalizer f L (k+1) N)^2 *
+        (pref g₁ N / normalizer f L (k+1) N)^2 *
           (normalizer f L (k+1) N^2 /
             (normalizer f L k N * normalizer f L (k+1+1) N)-1)) :
-    2*(prefix g₀ N * normalizer f L (k+1) N -
-          normalizer f L k N * prefix g₁ N) *
-      (normalizer f L (k+1+1) N * prefix g₁ N -
-          prefix g₂ N * normalizer f L (k+1) N) ≤
-      (prefix g₁ N)^2 *
+    2*(pref g₀ N * normalizer f L (k+1) N -
+          normalizer f L k N * pref g₁ N) *
+      (normalizer f L (k+1+1) N * pref g₁ N -
+          pref g₂ N * normalizer f L (k+1) N) ≤
+      (pref g₁ N)^2 *
         ((normalizer f L (k+1) N)^2 -
           normalizer f L k N * normalizer f L (k+1+1) N) := by
   obtain ⟨hP₀,hM₀,hD₀⟩ := step_balance f g₀ g₁ L k N hf hN hLC h₀ h₁ hz₀ hz₁
