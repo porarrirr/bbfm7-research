@@ -187,6 +187,71 @@ theorem bernoulli_product_error (l : List (ℝ × ℝ)) (theta phase : ℝ)
   obtain ⟨b,hb,rfl⟩ := List.mem_map.mp ha
   exact valid_bernoulli b.1 (b.2*theta) (hp b hb).1 (hp b hb).2
 
+/-- The centered reference version used in the outer saddle estimate.
+The common retained damping D must dominate every at-most-two-omission
+product; it is not required to bound an undamped error. -/
+theorem common_damping_centered_error (l : List Factor) (h : ∀ a ∈ l, Valid a)
+    (phase D : ℝ) (hD : retained 2 l ≤ D) :
+    |Real.cos phase * ((l.map toComplex).prod).re -
+      Real.sin phase * ((l.map toComplex).prod).im -
+      (l.map Factor.gauss).prod| ≤
+    D*(sumE l+(|phase|+sumI l)^2/2) := by
+  obtain ⟨si,se,sp⟩ := raw_nonneg l h
+  have d0 := retained_nonneg l h 2
+  have hd : 0 ≤ D := d0.trans hD
+  have d1 : retained 1 l ≤ D := (retained_mono l h 1).trans hD
+  have d2 : retained 0 l ≤ D := (retained_mono l h 0).trans d1
+  have g : |(l.map Factor.gauss).prod| ≤ D := by
+    rw [← gauss_fold]
+    exact (valid_fold l h).2.2.1.trans (by rw [damp_fold]; exact d2)
+  have hc : |Real.cos phase-1| ≤ phase^2/2 := by
+    rw [abs_of_nonpos (sub_nonpos.mpr (Real.cos_le_one phase))]
+    linarith [Real.one_sub_sq_div_two_le_cos (x := phase)]
+  let R := Real.cos phase * ((l.map toComplex).prod).re -
+    Real.sin phase * ((l.map toComplex).prod).im
+  let G := (l.map Factor.gauss).prod
+  change |R-G| ≤ _
+  calc
+    _ = |(R-Real.cos phase*G)+(Real.cos phase-1)*G| := by congr 1 <;> ring
+    _ ≤ |R-Real.cos phase*G|+|(Real.cos phase-1)*G| := abs_add_le _ _
+    _ ≤ (retained 1 l*sumE l+retained 2 l*pairI l+
+      |Real.sin phase|*(retained 1 l*sumI l))+(phase^2/2)*D := by
+      apply add_le_add (rotated_product_error l h phase)
+      rw [abs_mul]
+      exact mul_le_mul hc g (abs_nonneg _) (by positivity)
+    _ ≤ (D*sumE l+D*pairI l+|phase|*(D*sumI l))+(phase^2/2)*D := by
+      apply add_le_add_right
+      apply add_le_add
+      · exact add_le_add (mul_le_mul_of_nonneg_right d1 se)
+          (mul_le_mul_of_nonneg_right hD sp)
+      · exact mul_le_mul (Real.abs_sin_le_abs (x := phase))
+          (mul_le_mul_of_nonneg_right d1 si)
+          (mul_nonneg (retained_nonneg l h 1) si) (abs_nonneg _)
+    _ ≤ (D*sumE l+D*((sumI l)^2/2)+|phase|*(D*sumI l))+(phase^2/2)*D :=
+      add_le_add_right (add_le_add_right
+        (add_le_add_left (mul_le_mul_of_nonneg_left (pairI_le_square l) hd) _) _) _
+    _ = _ := by
+      have hh := sq_abs phase
+      linear_combination -(D/2)*hh
+
+/-- The full centered error for the actual Bernoulli list; only the
+retained damping estimate for the given list remains to be supplied. -/
+theorem bernoulli_centered_error (l : List (ℝ × ℝ)) (theta phase D : ℝ)
+    (hp : ∀ a ∈ l, 0 ≤ a.1 ∧ a.1 ≤ 1)
+    (hD : retained 2 (l.map (fun a => bernoulli a.1 (a.2*theta))) ≤ D) :
+    let fs := l.map (fun a => bernoulli a.1 (a.2*theta))
+    |Real.cos phase * ((fs.map toComplex).prod).re -
+      Real.sin phase * ((fs.map toComplex).prod).im -
+      (fs.map Factor.gauss).prod| ≤
+    D*(sumE fs+(|phase|+sumI fs)^2/2) := by
+  dsimp only
+  apply common_damping_centered_error _ _ phase D hD
+  intro a ha
+  obtain ⟨b,hb,rfl⟩ := List.mem_map.mp ha
+  exact valid_bernoulli b.1 (b.2*theta) (hp b hb).1 (hp b hb).2
+
+#print axioms common_damping_centered_error
+#print axioms bernoulli_centered_error
 #print axioms cos_fourth_upper
 #print axioms exp_neg_quadratic
 #print axioms valid_bernoulli
