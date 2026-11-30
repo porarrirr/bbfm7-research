@@ -302,3 +302,24 @@ object at the raw level and is the intended induction geometry.  The remaining
 problems are now quantitative: shape/PC control of `halfCore`, binomial
 refinement of the smoothing summand, and synchronized addition; no terminal
 proof is implied by this algebraic reduction.
+
+### Corrected raw-recurrence ingredient scan
+
+A corrected indexing scan of the exact raw recurrence through `m=60` found, for
+every `5≤m≤60` and every internal coefficient index:
+
+* the ordinary-uniform geometric summand
+  `uniform (2*jumpLength(m-1)) * halfCore (m-1)` is coefficientwise LC;
+* the full binomial smoothing summand
+  `(1+X)^(2m) * (numB m).comp (X^2)` is coefficientwise LC; and
+* the pointwise mixed-LC inequality
+  `A_{k-1}B_{k+1}+B_{k-1}A_{k+1} ≤ 2A_kB_k`
+  has no violations.
+
+An earlier experimental script with incorrect recurrence indexing produced
+spurious mixed-LC failures near the upper edge; those rows are superseded by
+this corrected scan.  Consequently the exact three-hypothesis `add_lc` route is
+empirically viable for the raw positive core.  The remaining theoretical
+bottlenecks are induction through one inverse Bernoulli factor (raw/half/core)
+and a proof of smoothing plus mixed-LC synchronization.  This is computational
+evidence only.
