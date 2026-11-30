@@ -16,7 +16,8 @@ theorem unit_shift_budget (z : ℝ) (hz : 0 ≤ z) :
       2*(1-(1+z^2)/(1+z)^2) -
         (2*(z/(1+z)-z^2/(1+z^2)))*(1+(1+z^2)/(1+z)^2) =
       4*z^2*(2*z^2+z+1)/((1+z)^3*(1+z^2)) := by
-    field_simp [ne_of_gt h1, ne_of_gt h2] <;> ring
+    field_simp [ne_of_gt h1, ne_of_gt h2]
+    ring
   have hp : 0 ≤ 4*z^2*(2*z^2+z+1)/((1+z)^3*(1+z^2)) := by
     positivity
   linarith
