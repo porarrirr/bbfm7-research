@@ -61,7 +61,7 @@ lemma coeff_three_increment_bound (m : ℕ) :
   rw [coeff_three_even]
   nlinarith only [hbound, hc]
 
-def moment (p m : ℕ) : ℤ :=
+noncomputable def moment (p m : ℕ) : ℤ :=
   ∑ j ∈ range (m + 1), (j : ℤ)^p * b j
 
 lemma moment_succ (p m : ℕ) :
