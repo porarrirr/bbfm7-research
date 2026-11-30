@@ -309,11 +309,20 @@ for m in range(1,8):
   assert all(D[a]+D[a+m]>=0 for a in range(1,m))
 ~~~
 
-## Verification limitations
+## Verification status
 
-No Lean, Lake or gh executable is installed in the local environment.
-Direct GitHub clone/DNS is unavailable. Board operations and branch
-updates used the GitHub API equivalent. The new Lean file is a
-candidate until the actual Research CI, including the kernel and
-axiom audit, passes. Existing main and protected files were not
-edited. No terminal proof/refutation file is claimed.
+The original candidate branch reported that no local Lean, Lake or GitHub
+executable was available.  In this verification branch the file was repaired
+for the pinned Lean 4.34.0-rc2/mathlib toolchain and kernel-compiled with
+
+```sh
+lake env lean -M6144 -DwarningAsError=true Swarm/Contributions/BBFM7CyclicDefects.lean
+```
+
+The command exited successfully.  Its reported axioms were only
+`[propext, Classical.choice, Quot.sound]` for
+`Swarm.BBFM7.CyclicDefects.mask_wronskian_nonneg` and
+`[propext, Quot.sound]` for
+`Swarm.BBFM7.CyclicDefects.high_mask_telescoping`.
+Existing main and protected files were not edited.  No terminal
+proof/refutation file is claimed.

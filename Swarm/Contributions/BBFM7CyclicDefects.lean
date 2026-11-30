@@ -40,12 +40,14 @@ theorem mask_shape (a q : ℕ) (ha : 1 ≤ a) :
       mask a q := by
     simp only [mask, Z, Y, pow_comp, add_comp, one_comp, X_comp, ← pow_mul]
   rw [he] at h
-  convert h using 1 <;> omega
+  convert h using 1
+  omega
 
 private lemma derivative_Z_euler : (1+X)*derivative Z = C (2 : ℤ)*Z := by
   unfold Z
   rw [derivative_pow_succ (1+X) 1]
-  norm_num [derivative_add, derivative_X] <;> ring
+  norm_num [derivative_add, derivative_X]
+  ring
 
 private lemma derivative_Z_pow_euler (a : ℕ) :
     (1+X)*derivative (Z^a) = C (2*(a : ℤ))*Z^a := by
@@ -63,7 +65,7 @@ private lemma derivative_Z_pow_euler (a : ℕ) :
           ring
 
 private lemma derivative_Y : derivative Y = C (2 : ℤ)*X := by
-  simp [Y, derivative_add, derivative_X_sq]
+  simp [Y, derivative_add]
 
 /-- Euler identity for a mixed paired mask and its one-fewer-pair kernel. -/
 theorem mask_euler (a q : ℕ) :
@@ -78,7 +80,6 @@ theorem mask_euler (a q : ℕ) :
     ring
   unfold mask
   rw [hprod, derivative_Z_pow_euler, derivative_pow_succ, derivative_Y]
-  push_cast
   rw [show (2 : ℤ)*((a : ℤ)+(q : ℤ)+1)=2*(a : ℤ)+2*((q : ℤ)+1) by ring]
   simp only [C_add, C_mul, C_1, pow_succ Y q]
   unfold Y
@@ -104,7 +105,7 @@ private lemma mask_euler_coeff (a q k : ℕ) :
         rw [mul_assoc, coeff_C_mul, sub_mul, one_mul, coeff_sub, coeff_X_mul]
       rw [coeff_sub, coeff_C_mul, add_mul, one_mul, coeff_add, coeff_X_mul,
         coeff_derivative, coeff_derivative, hR] at h
-      simp only [prevCoeff, Nat.succ_ne_zero, if_false, Nat.succ_sub_one]
+      simp only [prevCoeff, Nat.succ_ne_zero, ite_false, Nat.succ_sub_one]
       push_cast at h ⊢
       nlinarith only [h]
 
@@ -161,7 +162,7 @@ theorem mask_wronskian_nonneg (a q k : ℕ) (ha : 1 ≤ a) (hk : k ≤ a+q) :
   have hp : 0 ≤ (2*((q : ℤ)+1)*((mask a q).coeff k-prevCoeff (mask a q) k))*
       (Z^(a+q+1)).coeff k := mul_nonneg (mul_nonneg (by positivity) hc) hb
   rw [← he'] at hp
-  exact (mul_le_mul_left₀ (show 0 < (k : ℤ)+1 by positivity)).mp (by simpa using hp)
+  exact nonneg_of_mul_nonneg_right hp (show 0 < (k : ℤ)+1 by positivity)
 
 section Ring
 variable {R : Type*} [CommRing R]
