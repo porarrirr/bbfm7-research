@@ -8,14 +8,14 @@ namespace Swarm.BBFM7ComplementRows
 
 /-- Capacity n, occupied binary-partition weight a. Unlike the diagonal,
 a can exceed n. Multiplicities exceeding capacity contribute zero. -/
-noncomputable def capacitySummand (n : ℕ) {a : ℕ} (p : Part a) : ℤ[X] := by
+noncomputable def capacitySummand (n : ℕ) {a : ℕ} (p : BinaryResearch.Part a) : ℤ[X] := by
   classical
   exact if ∀ j : ℕ, p.val.parts.count (2 ^ j) ≤ n / 2 ^ j then
     ∏ j ∈ range (n + 1), (1 + X ^ (2 ^ j)) ^ (n / 2 ^ j - p.val.parts.count (2 ^ j))
   else 0
 
 noncomputable def capacityRow (n a : ℕ) : ℤ[X] :=
-  ∑ p : Part a, capacitySummand n p
+  ∑ p : BinaryResearch.Part a, capacitySummand n p
 
 noncomputable def capacityFactor (n a : ℕ) : ℤ[X] :=
   ∏ j ∈ range (n + 1), (1 + X ^ (2 ^ j)) ^ (n / 2 ^ j - a / 2 ^ j)
@@ -191,7 +191,7 @@ theorem capacityRow_logConcave (n a : ℕ) (ha : a ≤ n) (ha2 : 2 ≤ a)
 
 /-- Appending a single one simultaneously to capacity and occupied weight
 preserves every complement multiplicity, with no hypothesis a ≤ n. -/
-theorem capacitySummand_odd_odd (n a : ℕ) (p : Part (2 * a)) :
+theorem capacitySummand_odd_odd (n a : ℕ) (p : BinaryResearch.Part (2 * a)) :
     capacitySummand (2 * n + 1) (appendOne p) = capacitySummand (2 * n) p := by
   classical
   have hcap : (∀ j : ℕ, (appendOne p).val.parts.count (2 ^ j) ≤ (2 * n + 1) / 2 ^ j) ↔
