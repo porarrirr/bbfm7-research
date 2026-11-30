@@ -55,7 +55,7 @@ theorem window_global (D : ℕ) (w : ℤ → ℤ) (S B R2 xi T : ℤ)
       rw [show (-1 : ℤ) - 1 = -2 by norm_num,
         show (-1 : ℤ) + 1 = 0 by norm_num,
         hz (-1) (Or.inl (by omega)), hz (-2) (Or.inl (by omega))]
-      ring
+      all_goals ring
     rw [he] at hleft
     have hneg : B * (R2 - (-1 - xi)^2) * T ≤ 0 :=
       hleft.trans (mul_nonpos_of_nonneg_of_nonpos hS.le (neg_nonpos.mpr (hw 0)))
@@ -69,7 +69,7 @@ theorem window_global (D : ℕ) (w : ℤ → ℤ) (S B R2 xi T : ℤ)
       unfold delta
       rw [hz j (Or.inl (by omega)), hz (j-1) (Or.inl (by omega)),
         hz (j+1) (Or.inl (by omega))]
-      ring
+      all_goals ring
     rw [hzero, mul_zero]
     exact mul_nonpos_of_nonpos_of_nonneg
       (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr (hR.trans hsq))) hT.le
@@ -80,7 +80,7 @@ theorem window_global (D : ℕ) (w : ℤ → ℤ) (S B R2 xi T : ℤ)
         rw [show (D : ℤ)+1-1 = (D : ℤ) by omega,
           hz ((D : ℤ)+1) (Or.inr (by omega)),
           hz ((D : ℤ)+1+1) (Or.inr (by omega))]
-        ring
+        all_goals ring
       rw [he] at hright
       have hneg : B * (R2 - ((D : ℤ)+1-xi)^2) * T ≤ 0 :=
         hright.trans (mul_nonpos_of_nonneg_of_nonpos hS.le
@@ -95,7 +95,7 @@ theorem window_global (D : ℕ) (w : ℤ → ℤ) (S B R2 xi T : ℤ)
         unfold delta
         rw [hz j (Or.inr (by omega)), hz (j-1) (Or.inr (by omega)),
           hz (j+1) (Or.inr (by omega))]
-        ring
+        all_goals ring
       rw [hzero, mul_zero]
       exact mul_nonpos_of_nonpos_of_nonneg
         (mul_nonpos_of_nonneg_of_nonpos hB.le (sub_nonpos.mpr (hR.trans hsq))) hT.le
@@ -150,11 +150,12 @@ theorem check_sound (D : ℕ) (w : ℤ → ℤ) (S B R2 xi : ℤ)
     _ = ((B : ℝ) * ((R2 : ℝ) - ((j : ℝ)-(xi : ℝ))^2) *
           (mass D w : ℝ)) / ((S : ℝ) * (mass D w : ℝ)) := by
       field_simp [hs.ne', ht.ne']
+      all_goals ring
     _ ≤ _ := hdiv
     _ = _ := by
       unfold normalized
       field_simp [hs.ne', ht.ne']
-      <;> ring
+      all_goals ring
 
 /-- Exact rational-tilt integer weights, including their zero extension.
 The coefficient function is supplied by the source certificate. -/
@@ -181,13 +182,15 @@ theorem tiltWeight_at (c : ℕ → ℕ) (D n q j : ℕ)
       (q : ℝ)^D * ((c j : ℝ) * ((n : ℝ)/(q : ℝ))^j) := by
   have hji : (j : ℤ) ≤ (D : ℤ) := by exact_mod_cast hj
   have hqR : 0 < (q : ℝ) := by exact_mod_cast hq
-  simp only [tiltWeight, Int.natCast_nonneg, hji, and_self, if_true,
-    Int.toNat_natCast, Int.cast_mul, Int.cast_natCast, Int.cast_pow]
   have hp : (q : ℝ)^D = (q : ℝ)^j * (q : ℝ)^(D-j) := by
     rw [← pow_add, Nat.add_sub_of_le hj]
-  rw [hp, div_pow]
-  field_simp [hqR.ne', pow_ne_zero j hqR.ne']
-  <;> ring
+  calc
+    _ = (c j : ℝ) * (n : ℝ)^j * (q : ℝ)^(D-j) := by
+      simp [tiltWeight, hji]
+    _ = _ := by
+      rw [hp, div_pow]
+      field_simp [hqR.ne', pow_ne_zero j hqR.ne']
+      all_goals ring
 
 /-- Specialization to actual nonnegative coefficients and rational tilt. -/
 theorem tilt_check_sound (c : ℕ → ℕ) (D n q : ℕ) (S B R2 xi : ℤ)
@@ -203,7 +206,7 @@ theorem tilt_check_sound (c : ℕ → ℕ) (D n q : ℕ) (S B R2 xi : ℤ)
 total mass loss per coordinate, not twice that loss. This also covers the
 original mantissa checker if its integer alignment bounds are established. -/
 theorem normalization_coordinate (A B w v p q eps : ℝ)
-    (hA : 0 < A) (he : 0 ≤ eps) (hAB : B ≤ A)
+    (hA : 0 < A) (hAB : B ≤ A)
     (hloss : A-B ≤ eps*A) (hwv : 0 ≤ w-v) (hcoord : w-v ≤ A-B)
     (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
     (hp : A*p = w) (hq : B*q = v) :
