@@ -229,29 +229,32 @@ theorem secondResidual_shape_of_third (n : ℕ) (hc : 2<center n)
   have hc2 : 2≤c := by dsimp [c]; omega
   have hU : HasShape U (2*c-1) := by
     dsimp [U,c]
-    convert h using 1 <;> omega
+    convert h using 1
+    omega
   have hr : T=(1+X)*U+C ((-1 : ℤ)^c*B)*X^c := secondResidual_reconstruction n
   have hcoeff (j : ℕ) (hj : j≠c) : T.coeff j=((1+X)*U).coeff j := by
-    rw [hr,coeff_add,coeff_C_mul,coeff_X_pow,if_neg hj]
+    rw [hr,coeff_add,coeff_C_mul,coeff_X_pow,ite_eq_right hj]
     ring
   have hbin := one_add_X_mul_shape U (2*c-1) hU
   have hbincoef (j : ℕ) (hj : 1≤j) :
       ((1+X)*U).coeff j=U.coeff j+U.coeff (j-1) := by
     rw [add_mul,one_mul,coeff_add]
     have h := coeff_X_pow_mul' U 1 j
-    simpa only [pow_one,if_pos hj] using congrArg (fun x : ℤ => U.coeff j+x) h
+    simpa only [pow_one,ite_eq_left hj] using congrArg (fun x : ℤ => U.coeff j+x) h
   have hlast : T.coeff c-T.coeff (c-1) =
       U.coeff (c-1)-U.coeff (c-2)+(-1 : ℤ)^c*B := by
     have hsym := hU.symm c (by omega)
     rw [show 2*c-1-c=c-1 by omega] at hsym
     rw [hcoeff (c-1) (by omega)]
-    conv_lhs => rw [hr,coeff_add,coeff_C_mul,coeff_X_pow,if_pos rfl,mul_one]
+    conv_lhs => rw [hr,coeff_add,coeff_C_mul,coeff_X_pow,ite_eq_left rfl,mul_one]
     rw [hbincoef c (by omega),hbincoef (c-1) (by omega),hsym,
       show c-1-1=c-2 by omega]
     ring
   have hpay : |B|≤U.coeff (c-1)-U.coeff (c-2) := by
-    dsimp [B,U,c]
-    convert hs using 1 <;> omega
+    dsimp [B,U]
+    rw [show c-1=center n-2 by dsimp [c]; omega,
+      show c-2=center n-3 by dsimp [c]; omega]
+    exact hs
   have hsign : -|B|≤(-1 : ℤ)^c*B := by
     have h := abs_le.mp (le_refl |B|)
     rcases neg_one_pow_eq_or ℤ c with hs | hs <;> rw [hs] <;> linarith
@@ -271,7 +274,8 @@ theorem secondResidual_shape_of_third (n : ℕ) (hc : 2<center n)
     dsimp [T]; rw [secondResidual_coeff_zero n (by omega)]; exact b_nonneg _
   have hout := shape_of_reflection_mono T (2*c) hd hR hz hm
   dsimp [T,c] at hout
-  convert hout using 1 <;> omega
+  convert hout using 1
+  omega
 
 /-- Unconditional second-residual shape for all large even parameters,
 including the whole range used by the residual-power-concavity induction. -/

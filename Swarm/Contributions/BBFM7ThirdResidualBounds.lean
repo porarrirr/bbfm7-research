@@ -59,7 +59,7 @@ lemma thirdResidual_coeff_zero (n : ℕ) (hc : 1 < center n) :
     secondResidual_coeff_zero n (by omega : 0 < center n)] using h
 
 lemma quotient_coeff_bound (P Q : ℤ[X]) (h : (1+X)*Q=P)
-    (M : ℤ) (hM : 0 ≤ M) (hP : ∀ k, |P.coeff k| ≤ M) (k : ℕ) :
+    (M : ℤ) (_hM : 0 ≤ M) (hP : ∀ k, |P.coeff k| ≤ M) (k : ℕ) :
     |Q.coeff k| ≤ ((k : ℤ)+1)*M := by
   induction k with
   | zero =>
@@ -150,14 +150,16 @@ lemma secondResidual_two : secondResidual 2 = C (2 : ℤ) := by
     norm_num at h
     rw [h,hj,numB_zero,h1]
     simp only [one_comp, mul_one]
-    norm_num <;> ring
+    norm_num
+    ring
   have hc : center 2=1 := by norm_num [center,sum_range_succ]
   have hA : amplitude 2=2 := by unfold amplitude; rw [hP]; norm_num
   apply mul_left_cancel₀ one_add_X_ne_zero
   rw [secondResidual_identity 2 (by omega)]
   apply mul_left_cancel₀ one_add_X_ne_zero
   rw [residual_identity,hP,hc,hA]
-  norm_num <;> ring
+  norm_num
+  ring
 
 /-- A coarse but uniform polynomial-times-amplitude bound, sufficient for
 absorbing all third-residual corrections in the central smoothing window. -/
@@ -203,13 +205,13 @@ lemma thirdPerturbation_low (m k : ℕ) (hk : k < center (2*m)-1) :
     (thirdPerturbation m).coeff k=0 := by
   unfold thirdPerturbation
   rw [coeff_add,mul_assoc,mul_assoc,coeff_C_mul,coeff_C_mul,coeff_X_pow_mul',
-    coeff_X_pow_mul',if_neg (by omega : ¬ center (2*m)-1 ≤ k),
-    if_neg (by omega : ¬ center (2*m) ≤ k)]
+    coeff_X_pow_mul',ite_eq_right (by omega : ¬ center (2*m)-1 ≤ k),
+    ite_eq_right (by omega : ¬ center (2*m) ≤ k)]
   ring
 
 lemma shifted_coeff_abs_bound (P : ℤ[X]) (s : ℕ) (a M : ℤ) (hM : 0 ≤ M)
     (hP : ∀ j, |P.coeff j| ≤ M) (k : ℕ) :
-    |(C a*X^s*P).coeff k| ≤ |a|*M := by
+    |(C a*X^s*P).coeff k| ≤ |a| *M := by
   rw [mul_assoc,coeff_C_mul,coeff_X_pow_mul']
   split_ifs with hk
   · rw [abs_mul]
@@ -233,14 +235,16 @@ theorem thirdPerturbation_bound (m : ℕ) (hm : 1 ≤ m) (k : ℕ) :
     ((-1 : ℤ)^center (2*m)*A) (12*q^4) (by positivity)
     (fun j => thirdCorrection_coeff_bound m j) k
   simp only [abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul,abs_of_nonneg hA] at h1 h2
-  have h1' := h1.trans (mul_le_mul_of_nonneg_right hB hq)
+  have hBq : |B| * q ≤ (16*(m : ℤ)^3*A)*q :=
+    mul_le_mul_of_nonneg_right hB hq
+  have h1' := h1.trans hBq
   have hcube : q^3 ≤ (2*((m : ℤ)+1))^3 := by
     exact pow_le_pow_left₀ hq hlo _
   have hmcube : (m : ℤ)^3 ≤ ((m : ℤ)+1)^3 :=
     pow_le_pow_left₀ (by positivity) (by linarith) _
   have hbudget : 16*(m : ℤ)^3+12*q^3 ≤ 128*((m : ℤ)+1)^3 := by
     nlinarith only [hcube,hmcube,show 0 ≤ ((m : ℤ)+1)^3 by positivity]
-  have hh := mul_le_mul_of_nonneg_right hbudget (mul_nonneg q hA)
+  have hh := mul_le_mul_of_nonneg_right hbudget (mul_nonneg hq hA)
   rw [thirdPerturbation,coeff_add,amplitude_even]
   change |(C ((-1 : ℤ)^(center (2*m)-1)*B)*X^(center (2*m)-1)*correction m).coeff k+
     (C ((-1 : ℤ)^center (2*m)*A)*X^center (2*m)*thirdCorrection m).coeff k| ≤
