@@ -7,9 +7,9 @@ Companion to `actual-centered-gaussian-saddle.md`. Save the fenced source as `BB
 
 Executed output:
 
-    Fourier tail <= 0.007736 grid error <= 8.37245e-05
-    reference deficit <= 8.85119 lag deficit <= 0.037075
-    PASS cells=4992 frequency cells=1277952 Gaussian minus error >=0.0603975 min a=0.640594 min low variance=0.304582
+    Fourier tail <= 0.00294541 grid error <= 8.86495e-05
+    reference deficit <= 8.76872 lag deficit <= 0.036422
+    PASS cells=20224 frequency cells=10354688 Gaussian minus error >=0.0726712 min a=0.64674 min low variance=0.306935
 
 External exact-integer scalar certificate only; analytical and Lean verification remain open.
 
@@ -39,7 +39,7 @@ I plo(I y){return ldiv(y,Q+y);} I phi(I y){return udiv(y,Q+y);}
 I vlo(I p){return lmul(p,Q-p);} I vhi(I p){return umul(p,Q-p);}
 I rlo(I y){return ldiv(lmul(y,Q+y),Q+umul(y,y));}
 I rhi(I y){return udiv(umul(y,Q+y),Q+lmul(y,y));}
-struct R {int j; I tl,tu,pl,ph,vl,vh,v2l,rho,ratl,diff,vd,b3,b4,ai;};
+struct R {int j; I tl,tu,pl,ph,vl,vh,v2l,rho,ratl,diff,vd,b3,b4,ai,mi;};
 struct T {R r; I floor;};
 struct S {I det,gain,loss,rho,ph;};
 // Decimal conversion is used only for reporting; all checks use integers.
@@ -48,10 +48,10 @@ I poly(int a,I b){return udiv(L(a*a),b)+udiv(L(2*a),lpow(b,2))+udiv(L(2),lpow(b,
 long double show(I a){return (long double)a/(long double)Q;}
 int main(){
  I worst=Q,lowrat=Q,lowamin=Q,meanDef=0; long long cells=0,freqs=0;
- for(int ui=0;ui<64;ui++){
+ for(int ui=0;ui<128;ui++){
   std::vector<R> rows;
   for(int j=-12;j<=6;j++){
-   I tl=L(64+ui,128),tu=L(65+ui,128);
+   I tl=L(128+ui,256),tu=L(129+ui,256);
    if(j<0){tl>>=-j;tu>>=-j;}else{tl<<=j;tu<<=j;}
    I yl=elo(tu),yh=ehi(tl),pl=plo(yl),ph=min(Q/2,phi(yh));
    I p2l=plo(lmul(yl,yl)),p2h=min(Q/2,phi(umul(yh,yh)));
@@ -63,24 +63,25 @@ int main(){
    I vd=umul(2*upow(tu,2),max(0,2*rath-Q+ph));
    I b3=umul(upow(tu,2),max(2*umul(vh,Q-2*pl),8*umul(vhi(p2h),Q-2*p2l)));
    I b4=umul(upow(tu,3),max(2*vh,16*vhi(p2h)));
-   I ai=Q/2+udiv(umul(ph,ph),2*(Q-ph));
-   rows.push_back({j,tl,tu,pl,ph,vl,vh,v2l,rho,ratl,diff,vd,b3,b4,ai});
+   I ai=ceildiv(usqrt(Q+upow(udiv(ph,Q-ph),2)),2);
+   I mi=min(Q/2,max(udiv(Q,2*(Q-pl))-pl,udiv(Q,2*(Q-ph))-ph));
+   rows.push_back({j,tl,tu,pl,ph,vl,vh,v2l,rho,ratl,diff,vd,b3,b4,ai,mi});
   }
-  for(int r=8;r<=12;r++)for(int q=0;q<16;q++){
-   I n=(I(1)<<r)*(16+q)/16,N=(I(1)<<r)*(17+q)/16;
-   if(n<288)continue;
+  for(int r=7;r<=12;r++)for(int q=0;q<32;q++){
+   I n=(I(1)<<r)*(32+q)/32,N=(I(1)<<r)*(33+q)/32;
+   if(n<272)continue;
    I Am=U(3,4096)+U(1,100000000); I A=U(4,4096)+U(1,100000000),D=U(6,4096*4096)+U(1,100000000),B=U(4,4096*4096)+U(1,100000000),C=U(8,I(4096)*4096*4096)+U(1,100000000);
-   I rad=2*Q,mean=3*Q/2,vl=0,vh=U(1,8192)+U(1,100000000),det=0,low=0;
+   I rad=U(5,3),mean=3*Q/2,vl=0,vh=U(1,8192)+U(1,100000000),det=0,low=0;
    std::vector<T> rr;
    for(auto x:rows){
     I cap=udiv(N*x.ph,x.tl);
-    rad=min(2*Q,min(umul(x.rho,rad)+ceildiv(x.ph,4)+x.ai,ceildiv(cap,2)));
-    mean=min(3*Q/2,min(umul(x.rho,mean)+ceildiv(x.ph,2)+Q/2,cap));
+    rad=min(U(5,3),min(umul(x.rho,rad)+ceildiv(x.ph,4)+x.ai,ceildiv(cap,2)));
+    mean=min(3*Q/2,min(umul(x.rho,mean)+ceildiv(x.ph,2)+x.mi,cap));
     A+=umul(x.diff,rad);Am+=umul(x.diff,mean);D+=umul(x.vd,mean);B+=x.b3;C+=x.b4;vh+=umul(2*x.tu,x.vh);
     if(x.j>=-3){I floor=Q-ceildiv(x.tu,n),w=lmul(x.tl,floor),d=lmul(w,min(2*x.vl,4*x.v2l));
      vl+=lmul(w,2*x.vl);det+=d;if(x.j<=0)low+=d;rr.push_back({x,floor});}
    }
-   if(n==288){assert(Am<=L(288,10));meanDef=max(meanDef,ceildiv(Am,288));}
+   if(n==272)meanDef=max(meanDef,ceildiv(Am,272));
    assert(Q<=vl&&vl<=vh&&vh<=3*Q/2);
    I amin=ldiv(det-U(1,128*n),vh); assert(amin>=U(3,5));lowamin=min(lowamin,amin);
    I lr=ldiv(low-U(6,5*n),vh);assert(lr>=U(3,10));lowrat=min(lowrat,lr);
@@ -90,8 +91,8 @@ int main(){
    I G=lmul(lmul(lmul(L(6,5),base),Q-z),elo(ceildiv(z,2)));
    I cc4=udiv(C,24*lmul(vl,vl)*n),cp4=udiv(umul(A,B),6*lmul(vl,vl)*n),cc6=udiv(umul(B,B),72*lpow(vl,3)*n);
    I E=0;
-   for(int si=0;si<16*16;si++){
-    I sl=L(si,16),su=L(si+1,16),s2=upow(su,2),s6=upow(su,6),s8=upow(su,8);
+   for(int si=0;si<16*32;si++){
+    I sl=L(si,32),su=L(si+1,32),s2=upow(su,2),s6=upow(su,6),s8=upow(su,8);
     I t2=udiv(s2,vl*n),sl2=lpow(sl,2);
     std::vector<S> sr;I ds=0;
     for(auto y:rr){auto x=y.r;I x2=umul(upow(x.tu,2),t2);
@@ -116,16 +117,16 @@ int main(){
      es[pow-1]=min(es[pow-1],udiv(v,prod));
     }
     I term=umul(es[0],umul(cc4,s6)+umul(cc6,s8))+umul(min(usqrt(es[1]),ehi(dbase)),umul(cp4,s6));
-    E+=ceildiv(term,16);freqs++;
+    E+=ceildiv(term,32);freqs++;
    }
-   if(!(G>E+U(3,50))){std::cerr<<"FAIL "<<ui<<" "<<(long long)n<<" G="<<(double)G/Q<<" E="<<(double)E/Q<<"\n";return 1;}worst=min(worst,G-E);cells++;
+   if(!(G>E+U(1,15))){std::cerr<<"FAIL "<<ui<<" "<<(long long)n<<" G="<<(double)G/Q<<" E="<<(double)E/Q<<"\n";return 1;}worst=min(worst,G-E);cells++;
   }
   if(ui%8==0)std::cerr<<ui<<" cells "<<cells<<" lower "<<show(worst)<<"\n";
  }
- I ref=0;for(int i=0;i<18;i++){I t=U(288,I(1)<<i),y=elo(t);ref+=udiv(Q-y,Q+y);}
- ref+=U(288,I(1)<<18);assert(ref<=L(89,10));assert(ref+meanDef<=L(89,10));
- I tail=2*umul(ehi(L(25)),poly(16,L(3)))+umul(ehi(L(11)),poly(16,L(2,3)))+2*umul(ehi(L(28)),poly(135,L(1,5)));
- assert(tail<U(1,100)); I grid=ceildiv(4*upow(U(5,3),3),12*288*64);assert(grid<U(1,1000));
+ I ref=0;for(int i=0;i<18;i++){I t=U(272,I(1)<<i),y=elo(t);ref+=udiv(Q-y,Q+y);}
+ ref+=U(272,I(1)<<18);assert(ref+meanDef+U(1,2176)<=L(881,100));
+ I tail=2*umul(ehi(L(25)),poly(16,L(3)))+umul(ehi(L(12)),poly(16,L(3,4)))+2*umul(ehi(L(20)),poly(128,L(4,25)));
+ assert(tail<U(1,100)); I grid=ceildiv(4*upow(U(5,3),3),12*272*64);assert(grid<U(1,1000));
  std::cout<<"Fourier tail <= "<<show(tail)<<" grid error <= "<<show(grid)<<"\n";
  std::cout<<"reference deficit <= "<<show(ref)<<" lag deficit <= "<<show(meanDef)<<"\n";
  std::cout<<"PASS cells="<<cells<<" frequency cells="<<freqs<<" Gaussian minus error >="<<show(worst)<<" min a="<<show(lowamin)<<" min low variance="<<show(lowrat)<<"\n";
