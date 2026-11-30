@@ -103,7 +103,9 @@ theorem tilted_weight_rounding (c a y p v : ℝ) (j : ℕ)
     Loss (c*y^j) v (((j : ℝ)+2)*delta) := by
   have h := loss_compose
     (loss_product hc hp (mul_nonneg (by positivity) delta_nonneg)) hv delta_nonneg
-  convert h using 1 <;> ring
+  have he : delta+(j : ℝ)*delta+delta = ((j : ℝ)+2)*delta := by ring
+  rw [he] at h
+  exact h
 
 /-- The relative loss of the aligned array, using one alignment unit per
 coefficient. The chosen maximum mantissa pays for that unit. -/
