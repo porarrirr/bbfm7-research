@@ -131,7 +131,16 @@ fixed budget 404 first (128, 328) last (256, 1023)
 adaptive budget 28 first (256, 740) last (256, 767)
 ```
 
-Thus all actual source/residual/second-residual PC and source LC inequalities tested were satisfied, while the fixed sufficient bound is too weak at 404 positions and the adaptive sufficient bound is too weak at 28 positions, all n=256,k=740..767. These are not counterexamples to BBFM7. A supplementary run with the local smoothing parameter replaced by n/2 on the middle region showed no failures of the budget if the sharper local PC premise is available; the global smoothing parameter n/2 is not valid at the left boundary.
+Thus all actual source/residual/second-residual PC and source LC inequalities tested were satisfied, while the fixed sufficient bound is too weak at 404 positions and the adaptive sufficient bound is too weak at 28 positions, all n=256,k=740..767. These are not counterexamples to BBFM7. A second exact run, using the following additional checks in the residual loop, found zero failures of either the sharper local smoothing PC premise or its local adaptive budget across the same 120423 triples:
+
+```python
+rr=n//2 if k>=n else r
+check('local smoothing PC',n,k,defect(rr,A,B,C))
+check('local smoothing adaptive budget',n,k,
+      budget(p,ql,1 if A+C<=2*B else rr,a,b,A,B))
+```
+
+This is now stated as an explicit alternative conditional reduction in `BBFM7LocalSmoothingBudget.conjecture_of_bodySteps`. The new local smoothing estimate is not claimed as a general convolution result and has not yet been proved at arbitrary n. Its restriction k>=n is essential: the global smoothing parameter n/2 is false at the left boundary.
 
 ## Verification and next
 
