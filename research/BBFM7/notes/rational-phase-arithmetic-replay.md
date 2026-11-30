@@ -24,7 +24,7 @@ Swarm/Contributions/BBFM7RationalTranscendental.lean contains namespace Swarm.BB
 
 Local Python Fraction diagnostics (not Lean verification):
 - 10,000 deterministic signed interval assignments using seed 160, rational endpoints with numerators -100..100, denominators 1..29, interior values chosen with weights k/100. Each checked four-corner multiplication, addition, nonnegative square and division when the denominator excludes zero.
-- 741 capped moment formula checks for K=1..39 and r=j/20, j=1..19, against the exact finite tail sums sum_{i=1..K} r^i and sum_{i=1..K} (2i-1)r^i.
+- 702 capped moment formula checks for K=1..39 and r=j/20, j=1..18, against the exact finite tail sums sum_{i=1..K} r^i and sum_{i=1..K} (2i-1)r^i.
 - Exact modLower, signed-product and large-angle checks.
 
 All passed. The examples are not tests of every continuous phase cell and are not evidence of Lean elaboration. Local Lean/Lake/gh unavailable and direct git DNS failed; required python3 scripts/check_research.py --base origin/main and kernel audit could not be run locally. Board claim made through documented connector-equivalent comments. The module is a draft proof candidate until pinned Research CI succeeds and its axioms are audited.
