@@ -40,7 +40,7 @@ theorem exp_inv_sub (x : ℝ) (hx : x < 1) :
 /-- Even after damping is transferred to the path measure, its local
 geometric weight is strictly below one. -/
 theorem reweight_ratio (v c y : ℝ) (hv : 0 < v) (hv' : v ≤ 1/4)
-    (hc : 0 ≤ c) (hc' : c < 2) (hy : y ≤ c*v) :
+    (_hc : 0 ≤ c) (hc' : c < 2) (hy : y ≤ c*v) :
     (1-2*v)*Real.exp y ≤ (1-2*v)/(1-c*v) ∧
       (1-2*v)/(1-c*v) < 1 := by
   have hpos := mul_pos (sub_pos.mpr hc') hv
@@ -60,12 +60,12 @@ theorem reweight_ratio (v c y : ℝ) (hv : 0 < v) (hv' : v ≤ 1/4)
 /-- Uniform low-frequency loss in the geometric tail parameter. -/
 theorem reweight_gap (v c : ℝ) (hv : 0 < v) (hv' : v ≤ 1/4)
     (hc : 0 ≤ c) (hc' : c ≤ 6/25) :
-    (7/4)*v ≤ 1-(1-2*v)/(1-c*v) := by
+    (7/4)*v ≤ 1-(1-2*v)/(1-v*c) := by
   have hpos := mul_pos (show 0 < 2-c by linarith) hv
-  have hden : 0 < 1-c*v := by nlinarith only [hpos, hv']
-  have he : 1-(1-2*v)/(1-c*v) = (2-c)*v/(1-c*v) := by
+  have hden : 0 < 1-v*c := by nlinarith only [hpos, hv']
+  have he : 1-(1-2*v)/(1-v*c) = (2-c)*v/(1-v*c) := by
     field_simp [ne_of_gt hden]
-    <;> ring
+    ring
   rw [he]
   apply (le_div_iff₀ hden).2
   nlinarith only [mul_nonneg (sub_nonneg.mpr hc') hv.le,
