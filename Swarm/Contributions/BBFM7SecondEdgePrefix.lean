@@ -60,7 +60,19 @@ lemma coeff_three_increment_bound (m : ℕ) :
   have hb := first_balance (m + 1)
   have hc := choose_three_identity m
   rw [coeff_three_step, coeff_one_moment] 
-  simp only [sub_mul, mul_sub, mul_assoc, sum_sub_distrib, ← mul_sum] at hp
+  have hsum : (∑ j ∈ range (m + 1), 2 * ((m + 1 : ℤ) - j) * b j) =
+      2 * (m + 1 : ℤ) * (∑ j ∈ range (m + 1), b j) -
+        2 * (∑ j ∈ range (m + 1), (j : ℤ) * b j) := by
+    simp only [mul_sub, sub_mul, sum_sub_distrib, mul_sum]
+    apply congrArg₂ (· - ·)
+    · apply sum_congr rfl
+      intro j hj
+      ring
+    · apply sum_congr rfl
+      intro j hj
+      ring
+  push_cast at hp
+  rw [hsum] at hp
   push_cast at hp hb
   have hh := congrArg (fun x : ℤ => x * b (m + 1)) hc
   dsimp at hh
@@ -90,7 +102,9 @@ lemma triangular (m : ℕ) : 2 * (∑ j ∈ range (m + 1), (j : ℤ)) = (m : ℤ
 
 lemma weighted_prefix (m : ℕ) :
     2 * (∑ j ∈ range (m + 1), (j : ℤ) * b j) ≤ (m : ℤ) * (m + 1) * b (m + 1) := by
-  rw [← triangular, mul_assoc, sum_mul, mul_sum]
+  rw [← triangular]
+  simp only [sum_mul, mul_sum]
+  -- Both sides are now sums over the same range.
   apply sum_le_sum
   intro j hj
   have hj' : j ≤ m + 1 := Nat.le_of_lt (mem_range.mp hj)
