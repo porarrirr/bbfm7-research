@@ -75,7 +75,7 @@ theorem first_moment_payment (w : ℕ → ℝ) (r : ℝ) (n : ℕ)
       r*weighted w (fun _ => 1) (n+1) := by
   have h := affine_test w (fun i => (i:ℝ)) r n hr hw
     (fun i => by positivity) (by simp) hstep
-  have he : (fun i : ℕ => ((i+1:ℕ):ℝ)) = (fun i => (i:ℝ)+1) := by
+  have he : (fun i : ℕ => ((i+1:ℕ):ℝ)) = (fun i : ℕ => (i:ℝ)+1) := by
     funext i
     simp
   change weighted w (fun i => (i:ℝ)) (n+1) ≤
@@ -92,7 +92,7 @@ theorem second_moment_payment (w : ℕ → ℝ) (r : ℝ) (n : ℕ)
   have h := affine_test w (fun i => (i:ℝ)^2) r n hr hw
     (fun i => sq_nonneg _) (by simp) hstep
   have he : (fun i : ℕ => ((i+1:ℕ):ℝ)^2) =
-      (fun i => (i:ℝ)^2 + 2*(i:ℝ) + 1) := by
+      (fun i : ℕ => (i:ℝ)^2 + 2*(i:ℝ) + 1) := by
     funext i
     push_cast
     ring

@@ -58,7 +58,7 @@ lemma block_factor_shift (m j h : ℕ) (hm : j+h ≤ m)
     pow_add A (2*j) (2*h), pow_mul A 2 h]
   have hA : 0 < A := by dsimp [A]; positivity
   have hn : (A^2)^h ≠ 0 := pow_ne_zero h (pow_ne_zero 2 (ne_of_gt hA))
-  field_simp [hn, ne_of_gt hA] <;> ring
+  field_simp [hn, ne_of_gt hA]
 
 lemma block_shift_of_child (m j h : ℕ) (hm : j+h ≤ m)
     (z C : ℝ) (hz : 0 < z)
@@ -116,8 +116,8 @@ theorem actual_excess_multiscale_pointwise (d m a b e h : ℕ)
     have hja : a-(e+h)+h = a-e := by omega
     have hb := block_multiscale d m (a-(e+h)) h (by omega) z hz
     rw [hja] at hb
-    simpa only [excessWeight, if_pos hh, if_pos he] using hb
-  · rw [excessWeight, if_neg hh]
+    simpa only [excessWeight, ite_eq_left hh, ite_eq_left he] using hb
+  · rw [excessWeight, ite_eq_right hh]
     exact mul_nonneg (multiRatio_nonnegative _ _ _)
       (excessWeight_nonneg m a b z hz.le e)
 
