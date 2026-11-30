@@ -302,7 +302,7 @@ lemma deficiency_decay (M u : ℕ) (hM : 256 ≤ M) :
     deficiencyTerm M (u+1) =
         deficiencyTerm M u*((8:ℝ)*(4/9:ℝ)^(2^u*M)) := by
       unfold deficiencyTerm
-      rw [he, pow_add, pow_succ (8:ℝ) (u+1)]
+      rw [he, pow_add (4/9:ℝ) (2^u*M+1) (2^u*M), pow_succ (8:ℝ) (u+1)]
       ring
     _ ≤ deficiencyTerm M u*(1/2) :=
       mul_le_mul_of_nonneg_left hb (deficiency_nonneg M u)
