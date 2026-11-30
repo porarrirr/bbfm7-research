@@ -104,12 +104,12 @@ theorem shrinking_pc (p : ℤ) (f : ℤ → ℤ)
     dsimp only [W,a,b]
     rw [show n+4=(n+3)+1 by omega,segment_right,segment_left]
     push_cast
-    ring
+    ring_nf
   have hC : segment f (x+2) n=W-c-d := by
     dsimp only [W,c,d]
     rw [show n+2=(n+1)+1 by omega,segment_right,segment_left]
     push_cast
-    ring
+    ring_nf
   have hcross : a*b≤c*d := by
     dsimp [a,b,c,d]
     have h := hc x (x+n+2) (by omega)
