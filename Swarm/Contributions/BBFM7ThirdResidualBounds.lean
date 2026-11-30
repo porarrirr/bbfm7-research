@@ -150,16 +150,14 @@ lemma secondResidual_two : secondResidual 2 = C (2 : ℤ) := by
     norm_num at h
     rw [h,hj,numB_zero,h1]
     simp only [one_comp, mul_one]
-    norm_num
-    ring
+    norm_num <;> ring
   have hc : center 2=1 := by norm_num [center,sum_range_succ]
   have hA : amplitude 2=2 := by unfold amplitude; rw [hP]; norm_num
   apply mul_left_cancel₀ one_add_X_ne_zero
   rw [secondResidual_identity 2 (by omega)]
   apply mul_left_cancel₀ one_add_X_ne_zero
   rw [residual_identity,hP,hc,hA]
-  norm_num
-  ring
+  norm_num <;> ring
 
 /-- A coarse but uniform polynomial-times-amplitude bound, sufficient for
 absorbing all third-residual corrections in the central smoothing window. -/
@@ -247,7 +245,6 @@ theorem thirdPerturbation_bound (m : ℕ) (hm : 1 ≤ m) (k : ℕ) :
   change |(C ((-1 : ℤ)^(center (2*m)-1)*B)*X^(center (2*m)-1)*correction m).coeff k+
     (C ((-1 : ℤ)^center (2*m)*A)*X^center (2*m)*thirdCorrection m).coeff k| ≤
     128*((m : ℤ)+1)^3*(q*A)
-  have ht := add_le_add h1' h2
   have hl := abs_le.mp h1'
   have hu := abs_le.mp h2
   apply abs_le.mpr
