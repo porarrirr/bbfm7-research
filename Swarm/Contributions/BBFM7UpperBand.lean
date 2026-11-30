@@ -78,7 +78,7 @@ theorem upper_block_band (m r s : ℕ) (hm : 64 ≤ m) (hrlo : m/2 < r)
     binomial_comp_square_shape _ _ _ hu (numB_shape r (by omega))
   have hP0 : 0 < P.coeff 0 := by
     dsimp [P]
-    rw [minimal_refinement_coeff_zero,numB_coeff_zero]
+    rw [show u=(u-1)+1 by omega,minimal_refinement_coeff_zero,numB_coeff_zero]
     exact b_pos r
   have hQ := (uniform_products_shape P _ hP hP0 I).1
   have hd := degree_sum I
