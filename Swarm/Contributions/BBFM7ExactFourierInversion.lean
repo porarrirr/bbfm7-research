@@ -300,5 +300,57 @@ theorem certificate_margin (P : ℤ[X]) (z λ A B : ℝ) (M k : ℕ)
     (weight_nonneg P z hz hm hn (k+1)) (weight_nonneg P z hz hm hn k) hM hD hpay
   exact_mod_cast detilt P z (M : ℝ) k hk hz hm hh
 
+/-- The exact constants of #160's completed reduced-threshold interval
+sweeps imply the required relative margin with M=100*m^2, for the
+whole stated effective count range N=m*lambda >= 4. In particular
+there is no implicit floating point comparison of the final margin. -/
+theorem phase160_margin (P : ℤ[X]) (z λ : ℝ) (m k : ℕ)
+    (hk : 1 ≤ k) (hz : 0 < z) (hλ : 0 < λ) (hm : 0 < mass P z)
+    (hn : ∀ j, 0 ≤ P.coeff j) (hN4 : 4 ≤ (m : ℝ)*λ)
+    (hcurv : (3 : ℝ)/200 ≤ ((m : ℝ)*λ)*Real.sqrt ((m : ℝ)*λ) *
+      (∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ*β) / λ^2))
+    (hden : Real.sqrt ((m : ℝ)*λ) *
+      (∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ*β)) ≤ 2) :
+    P.coeff k ^ 2 ≤ ((100*m^2 : ℕ) : ℤ) *
+      (P.coeff k ^ 2 - P.coeff (k-1) * P.coeff (k+1)) := by
+  let N : ℝ := (m : ℝ)*λ
+  let S : ℝ := Real.sqrt N
+  let A : ℝ := 3/(200*N*S)
+  let B : ℝ := 2/S
+  have hN : 0 < N := by
+    change 4 ≤ N at hN4
+    linarith only [hN4]
+  have hS : 0 < S := Real.sqrt_pos.2 hN
+  have hNS : 0 < 200*N*S := by positivity
+  have hA : 0 ≤ A := by positivity
+  have hAeq : A*(200*N*S) = 3 := div_mul_cancel₀ _ hNS.ne'
+  have hBeq : B*S = 2 := div_mul_cancel₀ _ hS.ne'
+  have hcurv' : A ≤ ∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ*β) / λ^2 := by
+    apply (div_le_iff₀ hNS).2
+    change (3 : ℝ)/200 ≤ N*S *
+      (∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ*β) / λ^2) at hcurv
+    nlinarith only [hcurv]
+  have hden' : (∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ*β)) ≤ B := by
+    apply (le_div_iff₀ hS).2
+    change S*(∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ*β)) ≤ 2 at hden
+    linarith only [hden]
+  have hM : ((100*m^2 : ℕ) : ℝ)*λ^2 = 100*N^2 := by
+    push_cast
+    dsimp [N]
+    ring
+  have hbound : 800*N ≤ 300*N^2 := by
+    change 4 ≤ N at hN4
+    nlinarith only [mul_nonneg hN.le (sub_nonneg.mpr hN4), hN.le]
+  have hbudget : 2*B ≤ ((100*m^2 : ℕ) : ℝ)*λ^2*A := by
+    apply (mul_le_mul_right hNS).mp
+    calc
+      2*B*(200*N*S) = (B*S)*(400*N) := by ring
+      _ = 800*N := by rw [hBeq]; ring
+      _ ≤ 300*N^2 := hbound
+      _ = (((100*m^2 : ℕ) : ℝ)*λ^2)*3 := by rw [hM]; ring
+      _ = ((100*m^2 : ℕ) : ℝ)*λ^2*A*(200*N*S) := by
+        rw [mul_assoc (((100*m^2 : ℕ) : ℝ)*λ^2) A _, hAeq]
+  exact certificate_margin P z λ A B (100*m^2) k hk hz hλ hm hn hA hcurv' hden' hbudget
+
 end
 end Swarm.BBFM7.ExactFourier
