@@ -225,6 +225,72 @@ theorem normalization_coordinate (A B w v p q eps : ℝ)
     have hm := mul_lt_mul_of_pos_left h hA
     nlinarith only [hm, hid, hloss, hcoord, hprod0]
 
+/-- The integer weights have exactly the same normalized law as the
+ordinary rational tilt; the common denominator is not approximated. -/
+theorem mass_tiltWeight (c : ℕ → ℕ) (D n q : ℕ) (hq : 0 < q) :
+    (mass D (tiltWeight c D n q) : ℝ) =
+      (q : ℝ)^D * ∑ i ∈ Finset.range (D+1),
+        (c i : ℝ) * ((n : ℝ)/(q : ℝ))^i := by
+  unfold mass
+  push_cast
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hi' : i ≤ D := by
+    have hh := Finset.mem_range.mp hi
+    omega
+  exact tiltWeight_at c D n q i hi' hq
+
+theorem normalized_tiltWeight (c : ℕ → ℕ) (D n q j : ℕ)
+    (hq : 0 < q) (hj : j ≤ D) :
+    normalized D (tiltWeight c D n q) (j : ℤ) =
+      ((c j : ℝ) * ((n : ℝ)/(q : ℝ))^j) /
+        (∑ i ∈ Finset.range (D+1), (c i : ℝ) * ((n : ℝ)/(q : ℝ))^i) := by
+  unfold normalized
+  rw [tiltWeight_at c D n q j hj hq, mass_tiltWeight c D n q hq]
+  have hqR : (q : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hq)
+  by_cases hs : (∑ i ∈ Finset.range (D+1), (c i : ℝ) *
+      ((n : ℝ)/(q : ℝ))^i) = 0
+  · simp [hs]
+  · field_simp [pow_ne_zero D hqR, hs]
+    all_goals ring
+
+/-- Exact flooring of each probability needs only two units of
+one-sided second-difference payment. -/
+theorem floor_delta_bound (p0 p1 p2 r0 r1 r2 : ℝ)
+    (h0 : r0 ≤ p0) (h1 : p1 ≤ r1+1) (h2 : p2 ≤ r2+1) :
+    2*r0-r1-r2-2 ≤ 2*p0-p1-p2 := by linarith
+
+/-- Exact rational bad-event budget used in section 4 of PR #162.
+The middle three terms are precisely the binomial lower tail. -/
+def badMass (p r C : ℚ) : ℚ :=
+  C*r^65 + ((1-p)^128 + 128*p*(1-p)^127 +
+    8128*p^2*(1-p)^126) + 16*C*r^257
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 1000000 in
+theorem outer_bad_budget :
+    8*(4/7 : ℚ)^256 < 1/2 ∧
+    badMass (3/8) (4/7) 33 < 1/10^13 ∧
+    4*badMass (3/8) (4/7) 33/(3/8)^3 < 1/10^12 ∧
+    (1/2^38 : ℚ)*(2-10^9*badMass (3/8) (4/7) 33) -
+      4*badMass (3/8) (4/7) 33/(3/8)^3 > 1/2^38 := by
+  decide +kernel
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 1000000 in
+theorem central_bad_budget :
+    8*(10/19 : ℚ)^256 < 1/2 ∧
+    badMass (9/10) (10/19) 100 < 1/10^15 ∧
+    4*badMass (9/10) (10/19) 100/(9/10)^3 < 1/10^14 ∧
+    (1/2^44 : ℚ)*(2-10^9*badMass (9/10) (10/19) 100) -
+      4*badMass (9/10) (10/19) 100/(9/10)^3 > 1/2^44 := by
+  decide +kernel
+
+#print axioms normalized_tiltWeight
+#print axioms outer_bad_budget
+#print axioms central_bad_budget
+
 #print axioms check_global
 #print axioms check_sound
 #print axioms tiltWeight_at
