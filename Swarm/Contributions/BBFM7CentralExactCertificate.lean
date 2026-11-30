@@ -1,5 +1,6 @@
 import BBFM.Binary.Results
 import Mathlib.Tactic
+import Mathlib.Data.Finset.Defs
 
 /-!
 An exact, signed integer checker for the coarse tilted quadratic envelopes of
@@ -26,9 +27,13 @@ def WeightCheck (D : ℕ) (w : ℤ → ℤ) (S B R2 xi : ℤ) : Prop :=
       B * (R2 - ((i : ℤ) - 1 - xi)^2) * mass D w ≤
         S * delta w ((i : ℤ) - 1)
 
+instance instDecidableWeightCheck (D : ℕ) (w : ℤ → ℤ) (S B R2 xi : ℤ) :
+    Decidable (WeightCheck D w S B R2 xi) := by
+  unfold WeightCheck
+  infer_instance
+
 def checkWeights (D : ℕ) (w : ℤ → ℤ) (S B R2 xi : ℤ) : Bool :=
-  @decide (WeightCheck D w S B R2 xi)
-    (by unfold WeightCheck; infer_instance)
+  decide (WeightCheck D w S B R2 xi)
 
 theorem window_of_check {D : ℕ} {w : ℤ → ℤ} {S B R2 xi : ℤ}
     (h : checkWeights D w S B R2 xi = true) :
@@ -150,12 +155,10 @@ theorem check_sound (D : ℕ) (w : ℤ → ℤ) (S B R2 xi : ℤ)
     _ = ((B : ℝ) * ((R2 : ℝ) - ((j : ℝ)-(xi : ℝ))^2) *
           (mass D w : ℝ)) / ((S : ℝ) * (mass D w : ℝ)) := by
       field_simp [hs.ne', ht.ne']
-      all_goals ring
     _ ≤ _ := hdiv
     _ = _ := by
       unfold normalized
       field_simp [hs.ne', ht.ne']
-      all_goals ring
 
 /-- Exact rational-tilt integer weights, including their zero extension.
 The coefficient function is supplied by the source certificate. -/
@@ -190,7 +193,6 @@ theorem tiltWeight_at (c : ℕ → ℕ) (D n q j : ℕ)
     _ = _ := by
       rw [hp, div_pow]
       field_simp [hqR.ne', pow_ne_zero j hqR.ne']
-      all_goals ring
 
 /-- Specialization to actual nonnegative coefficients and rational tilt. -/
 theorem tilt_check_sound (c : ℕ → ℕ) (D n q : ℕ) (S B R2 xi : ℤ)
@@ -230,7 +232,6 @@ theorem normalized_tiltWeight (c : ℕ → ℕ) (D n q j : ℕ)
       ((n : ℝ)/(q : ℝ))^i) = 0
   · simp [hs]
   · field_simp [pow_ne_zero D hqR, hs]
-    all_goals ring
 
 /-- Exact flooring of each probability needs only two units of
 one-sided second-difference payment. -/
