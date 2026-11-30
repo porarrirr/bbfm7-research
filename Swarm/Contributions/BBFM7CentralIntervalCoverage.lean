@@ -13,7 +13,7 @@ suffice without evaluating an irrational root or sampling original rows.
 No curvature or certificate acceptance claim is made by this module.
 -/
 
-open Finset
+open Finset Set
 open scoped BigOperators
 
 namespace Swarm.BBFM7.CentralIntervalCoverage
@@ -153,7 +153,8 @@ lemma mantissa_bounds (m s : ℕ) :
     ((m/2^s : ℕ):ℝ) ≤ (m:ℝ)/width s ∧
       (m:ℝ)/width s < ((m/2^s : ℕ):ℝ)+1 := by
   have hw : 0 < (2:ℕ)^s := by positivity
-  have hd := Nat.div_add_mod m (2^s)
+  have hd : (m/2^s)*2^s+m%2^s = m := by
+    simpa [Nat.mul_comm] using Nat.div_add_mod m (2^s)
   have hmod := Nat.mod_lt m hw
   have hlo : (m/2^s)*2^s ≤ m := Nat.div_mul_le_self _ _
   have hhi : m < (m/2^s+1)*2^s := by rw [Nat.add_mul, one_mul]; omega
@@ -173,7 +174,7 @@ lemma log_step (a b : ℝ) (hb : 0 < b) (hab : b ≤ a) :
   rw [Real.log_div ha.ne' hb.ne'] at h
   have he : a/b-1 = (a-b)/b := by field_simp [hb.ne'] <;> ring
   rw [he] at h
-  rw [abs_of_nonpos (by linarith only [hm])]
+  rw [abs_of_nonpos (show -Real.log a - -Real.log b ≤ 0 by linarith only [hm])]
   linarith only [h]
 
 /-- Rational adjacent-tilt bound of the actual central certificate. -/
@@ -209,7 +210,8 @@ lemma log_range (m s : ℕ) (hlo : 256 ≤ m/2^s) (hhi : m/2^s < 512) :
     exact h.trans h'
   have hm' : m < (2:ℕ)^s * 512 := by
     have hw : 0 < (2:ℕ)^s := by positivity
-    have hd := Nat.div_add_mod m (2^s)
+    have hd : (m/2^s)*2^s+m%2^s = m := by
+      simpa [Nat.mul_comm] using Nat.div_add_mod m (2^s)
     have hr := Nat.mod_lt m hw
     have h := Nat.mul_le_mul_right (2^s) (show m/2^s+1 ≤ 512 by omega)
     rw [Nat.add_mul, one_mul] at h
@@ -245,8 +247,7 @@ theorem log_partial_lower (x : ℝ) (hx : 0 ≤ x) (hx1 : x < 1) (n : ℕ) :
         congr 1
         apply sum_congr rfl
         intro i _
-        rw [Nat.cast_succ]
-        field_simp <;> ring
+        rw [Nat.cast_succ, mul_div_cancel_left₀ _ (Nat.cast_add_one_pos i).ne']
   have ha : AntitoneOn F (Set.Icc 0 x) := by
     apply antitoneOn_of_deriv_nonpos (convex_Icc 0 x)
     · intro u hu
@@ -345,6 +346,135 @@ theorem central_coverage (m s N : ℕ)
   obtain ⟨i,hi,h1,h2⟩ := chain_cover (fun i => C i-h i) (fun i => C i+h i)
     N hchain k hend' hstart'
   exact ⟨i,hi,abs_le.mpr ⟨by linarith only [h1],by linarith only [h2]⟩⟩
+
+
+/-- Rational evaluation of the exact coarse reference mean. -/
+noncomputable def rationalMean (M d : ℕ) (y : ℝ) : ℝ :=
+  ∑ i ∈ Finset.range d,
+    2*((M/2^i:ℕ):ℝ)*(2:ℝ)^i*(y^(2^i:ℕ)/(1+y^(2^i:ℕ)))
+
+lemma logistic_log_pow (y : ℝ) (hy : 0 < y) (n : ℕ) :
+    logistic ((n:ℝ)*(-Real.log y)) = y^n/(1+y^n) := by
+  unfold logistic
+  rw [mul_neg, Real.exp_neg, Real.exp_nat_mul, Real.exp_log hy]
+  have hp : 0 < y^n := pow_pos hy n
+  field_simp [ne_of_gt hp, show 1+y^n ≠ 0 by positivity] <;> ring
+
+theorem coarse_rational (M d : ℕ) (y : ℝ) (hy : 0 < y) :
+    scaledMean M 0 d (-Real.log y) = rationalMean M d y := by
+  unfold scaledMean rationalMean
+  apply Finset.sum_congr rfl
+  intro i _
+  unfold meanTerm
+  have hs : stride 0 i = ((2^i:ℕ):ℝ) := by simp [stride,width]
+  rw [hs, logistic_log_pow y hy (2^i)]
+  push_cast
+  ring
+
+lemma mean_zero (m s n : ℕ) :
+    scaledMean m s n 0 =
+      ((∑ i ∈ Finset.range n, (2:ℕ)^i*(m/2^i):ℕ):ℝ)/width s := by
+  unfold scaledMean
+  rw [Nat.cast_sum, Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp [meanTerm, stride, logistic]
+  ring
+
+/-- The center in the certificate equals the protected polynomial's
+center, including non-power-of-two original rows. -/
+theorem actual_center (m s : ℕ) (hm : 0 < m) :
+    scaledMean m s (Nat.log 2 m+1) 0 =
+      (BinaryResearch.center (2*m):ℝ)/width s := by
+  rw [mean_zero]
+  have hlog : Nat.log 2 m < m := Nat.log_lt_self 2 hm.ne'
+  have he : (∑ i ∈ Finset.range (Nat.log 2 m+1), (2:ℕ)^i*(m/2^i)) =
+      BinaryResearch.center (2*m) := by
+    calc
+      _ = ∑ i ∈ Finset.range (2*m), (2:ℕ)^i*(m/2^i) := by
+        apply Finset.sum_subset (Finset.range_mono (by omega))
+        intro i _ hi
+        have hnot : ¬ i < Nat.log 2 m+1 := by simpa only [Finset.mem_range] using hi
+        have hp : m < 2^i :=
+          (Nat.log_lt_iff_lt_pow (by decide) hm.ne').1 (by omega)
+        simp [Nat.div_eq_of_lt hp]
+      _ = _ := by
+        unfold BinaryResearch.center
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [pow_succ', ← Nat.div_div_eq_div_mul, show 2*m/2=m by omega]
+  rw [he]
+
+noncomputable def referenceMean (m : ℕ) (N : ℝ) : ℝ :=
+  ∑ i ∈ Finset.range (Nat.log 2 m+1),
+    2*((m/2^i:ℕ):ℝ)*(2:ℝ)^i*logistic (N*(2:ℝ)^i/(m:ℝ))
+
+/-- Exactly the physical mean used in the paper and in #188. -/
+theorem scaled_reference (m s : ℕ) (hm : 0 < m) (N : ℝ) :
+    scaledMean m s (Nat.log 2 m+1) (N/((m:ℝ)/width s)) =
+      referenceMean m N/width s := by
+  have hmR : 0 < (m:ℝ) := by exact_mod_cast hm
+  have hw := width_pos s
+  unfold scaledMean referenceMean
+  rw [Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro i _
+  unfold meanTerm stride
+  have he : (2:ℝ)^i/width s*(N/((m:ℝ)/width s)) =
+      N*(2:ℝ)^i/(m:ℝ) := by
+    field_simp [ne_of_gt hmR,ne_of_gt hw] <;> ring
+  rw [he]
+  ring
+
+/-- Source-facing form: only the precise rational endpoint and adjacent
+comparisons are needed for every compatible physical index. -/
+theorem actual_central_coverage (m s N : ℕ)
+    (hMlo : 256 ≤ m/2^s) (hMhi : m/2^s < 512)
+    (y b h : ℕ → ℝ)
+    (hy : ∀ i ≤ N, 0 < y i)
+    (hy0 : y 0 = 1) (hyN : y N ≤ 1)
+    (hdown : ∀ i < N, y (i+1) ≤ y i)
+    (hstep : ∀ i < N, |b i-b (i+1)| +
+      (((m/2^s:ℕ):ℝ)+1)/2*(y i-y (i+1))/y (i+1) ≤ h i+h (i+1))
+    (hstart : |(BinaryResearch.center (2*(m/2^s)):ℝ)-b 0|+1 ≤ h 0)
+    (htilt : 128/((m/2^s:ℕ):ℝ) ≤
+      ∑ i ∈ Finset.range 12, (1-y N)^(i+1)/((i:ℝ)+1))
+    (hend : b N-h N ≤ rationalMean (m/2^s) 9 (y N) -
+      5*(((m/2^s:ℕ):ℝ)+1)/128)
+    (q k : ℝ) (hq : 0 ≤ q)
+    (hklo : referenceMean m 128 - 5*(m:ℝ)/128 ≤ k)
+    (hkhi : k ≤ (BinaryResearch.center (2*m):ℝ)-q/2) :
+    ∃ i ≤ N, |k/width s-(fineMean m s (-Real.log (y i))+b i)| ≤ h i := by
+  have hm : 0 < m := by
+    have hl := Nat.div_mul_le_self m (2^s)
+    have hp : 0 < (m/2^s)*(2^s) := Nat.mul_pos (by omega) (by positivity)
+    omega
+  have hMc : 0 < m/2^s := by omega
+  have hc := actual_center (m/2^s) 0 hMc
+  have hlog : Nat.log 2 (m/2^s)+1 = 9 := by
+    have he := log_range (m/2^s) 0 (by simpa using hMlo) (by simpa using hMhi)
+    simpa using he
+  rw [hlog] at hc
+  simp only [width,pow_zero,div_one] at hc
+  have hstart' : |scaledMean (m/2^s) 0 9 0-b 0|+1 ≤ h 0 := by rwa [hc]
+  have hend' : b N-h N ≤ scaledMean (m/2^s) 0 9 (-Real.log (y N)) -
+      5*(((m/2^s:ℕ):ℝ)+1)/128 := by
+    rw [coarse_rational _ _ _ (hy N le_rfl)]
+    exact hend
+  have hlow := div_le_div_of_nonneg_right hklo (width_pos s).le
+  have hhigh := div_le_div_of_nonneg_right hkhi (width_pos s).le
+  exact central_coverage m s N hMlo hMhi y b h hy hy0 hyN hdown hstep
+    hstart' htilt hend' q (k/width s) hq (by
+      rw [scaled_reference _ _ hm]
+      rw [sub_div] at hlow
+      convert hlow using 1 <;> ring) (by
+      rw [actual_center _ _ hm]
+      rw [sub_div] at hhigh
+      convert hhigh using 1 <;> ring)
+
+#print axioms coarse_rational
+#print axioms actual_center
+#print axioms actual_central_coverage
 
 #print axioms fine_lipschitz
 #print axioms fine_rational_step
