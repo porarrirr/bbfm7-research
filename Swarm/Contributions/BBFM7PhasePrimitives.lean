@@ -56,12 +56,12 @@ theorem hasDerivAt_angle (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
   have hm : HasDerivAt (fun y : ℝ => 1 + z * Real.cos y)
       (z * (-Real.sin x)) x :=
     ((Real.hasDerivAt_cos x).const_mul z).const_add 1
-  unfold angle
-  convert (hn.div hm ha.ne').arctan using 1
-  change z * (Real.cos x + z) / (1 + 2*z*Real.cos x + z^2) =
-    1 / (1 + (z*Real.sin x/(1+z*Real.cos x))^2) *
-      ((z*Real.cos x*(1+z*Real.cos x) - z*Real.sin x*(z*(-Real.sin x))) /
-        (1+z*Real.cos x)^2)
+  have hraw : HasDerivAt (angle z)
+      (1 / (1 + (z*Real.sin x/(1+z*Real.cos x))^2) *
+        ((z*Real.cos x*(1+z*Real.cos x) - z*Real.sin x*(z*(-Real.sin x))) /
+          (1+z*Real.cos x)^2)) x := by
+    simpa only [angle, Pi.div_apply] using (hn.div hm ha.ne').arctan
+  apply hraw.congr_deriv
   have hnum : z*Real.cos x*(1+z*Real.cos x) -
       z*Real.sin x*(z*(-Real.sin x)) = z*(Real.cos x+z) := by
     linear_combination z^2 * hcircle
@@ -90,8 +90,11 @@ theorem hasDerivAt_alpha (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
     rw [hvar]
     field_simp
     <;> ring
-  unfold alpha
-  convert ((hasDerivAt_id x).const_mul (probability z)).sub h using 1
+  have hraw : HasDerivAt (alpha z)
+      (probability z - z*(Real.cos x+z)/(1+2*z*Real.cos x+z^2)) x := by
+    simpa only [alpha, Pi.sub_apply, mul_one, id_eq] using
+      ((hasDerivAt_id x).const_mul (probability z)).sub h
+  apply hraw.congr_deriv
   rw [heq, hvar]
   unfold probability
   simp only [mul_one]
@@ -198,7 +201,8 @@ theorem fine_ratios (z x : ℝ) (hzlo : 31/32 ≤ z) (hz1 : z < 1)
   obtain ⟨hv, hv1⟩ := variance_bounds z hz hz1
   have hratio : realRatio z = 1/2+(1-z)^2/(2*(1+z)^2) := by
     unfold realRatio variance probability
-    field_simp [hzp.ne'] <;> ring
+    field_simp [hzp.ne']
+    ring
   have hsmall : (1-z)^2 ≤ (1/32 : ℝ)^2 := by
     nlinarith only [mul_nonneg (show 0 ≤ 1/32-(1-z) by linarith)
       (show 0 ≤ 1/32+(1-z) by linarith)]
