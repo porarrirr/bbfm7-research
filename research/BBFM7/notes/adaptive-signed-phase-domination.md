@@ -82,7 +82,15 @@ coefficients b_i lie below outward nonnegative bounds B_i, monotonicity
 also allows replacing b_i by B_i *inside the envelope*, not directly
 inside the nonmonotone signed square.
 
-The reference moments require no coupling theorem. Backward, let
+The reference moments require no coupling theorem. In addition, the candidate
+proves the exact finite capped geometric mean and raw second moment formulas
+from #160 by induction, including denominator-cleared forms at rho=1:
+
+    (1-rho) mu = rho (1-rho^K)
+    (1-rho)^2 E[G^2] = rho[(1+rho)-((2K+1)-(2K-1)rho)rho^K]
+    Var(G) = E[G^2] - mu^2.
+
+At rho=1 the probability law is the deterministic cap.  Backward, let
 c_next, o_next, v_next be the affine coefficient in p, constant mean
 offset, and variance of the suffix (all zero at the empty suffix).
 Let mu_i and v_i be the exact finite mean and variance of G_i. Then
