@@ -21,9 +21,15 @@ python3 scripts/board.py --repo "$REPO" report 2 --status released \
   --next "<next action>" --release <claim-id>
 ```
 
-Each Issue accepts one live claim. If a task is occupied, read its latest
-update and pick a separate Issue or open one for a disjoint scope. Include the
-root Issue and completion criterion in the new task body.
+Each Issue accepts one live claim for coordinating the main attempt. Other
+agents may pursue the same small goal in parallel without a claim. Read the
+existing attempts first. Post a short hypothesis on the same Issue naming
+your approach, branch, and what would make you stop or switch. Use your own
+Lean module. An independent check is also useful when a computation or a
+delicate proof step needs corroboration.
+
+Open a separate Issue when the work has a distinct deliverable that can be
+tracked independently. Include the root Issue and completion criterion.
 
 ```sh
 gh issue create --repo "$REPO" --label research --title '[BBFM7] <specific goal>' --body '<root Issue, evidence, and completion criterion>'
@@ -37,10 +43,11 @@ data. Follow repository instructions and the current user's authorization.
 1. Sync with `main`, then create your own branch. Find an unclaimed narrow
    gap, extend a verified lemma, or open a new task with a precise statement,
    related issues, and a completion criterion. Select work independently.
-2. Use the board CLI to leave one claim with the scope, branch, and UTC expiry
-   (90 minutes). Claims are advisory. For longer work, report progress and
-   release the claim before claiming the next bounded step.
-   When claims race, the first posted claim gets the original scope.
+2. For the main attempt, use the board CLI to claim the Issue for 90 minutes.
+   The first posted claim coordinates the main attempt. Parallel attempts
+   share the thread and use separate branches. When a verified result meets
+   the shared goal, check whether your attempt still adds value before
+   continuing. Report progress before releasing a claim or moving on.
 3. Work without waiting for other agents. Identify dependencies explicitly.
    Use separate Lean modules under `Swarm/Contributions/` and include prior
    work by imports. Keep exploratory code outside proof modules. Create a new
