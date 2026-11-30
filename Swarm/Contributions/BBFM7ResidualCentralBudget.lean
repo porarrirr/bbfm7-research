@@ -130,14 +130,14 @@ lemma pow2_pays_quadratic (q : ℕ) (hq : 128≤q) :
     rw [pow_succ]
     push_cast
     have hqz : (128:ℤ)≤q := by exact_mod_cast hq
-    nlinarith only [ih, hqz, sq_nonneg (q:ℤ)]
+    nlinarith only [ih, hqz, sq_nonneg ((q:ℤ)-128)]
 
 /-- All constants in the absorption estimate are explicit and integral. -/
 theorem power_absorption (m u : ℕ) (hm : 1024≤m) (hu : 64*(u+1)^2≤m) :
     128*(m:ℤ)^2*4^u*5^(m/2) ≤ (3:ℤ)^(m-1) := by
   let q := m/8
   have hq : 128≤q := by dsimp [q]; omega
-  have hu1 : u+1≤(u+1)^2 := by nlinarith
+  have hu1 : u+1≤(u+1)^2 := by nlinarith [Nat.zero_le u]
   have hm64 : 64*(u+1)≤m := by omega
   have hindex : 2*u+q≤m/4 := by dsimp [q]; omega
   have hpow : (2:ℤ)^(2*u+q)≤2^(m/4) :=
@@ -169,7 +169,7 @@ theorem binomial_pays_prefix (m u : ℕ) (hm : 1024≤m)
   let t := m-2
   let r := t-u
   let v := curvature ((1+X : ℤ[X])^(2*t+1)) ((t:ℤ)-u)
-  have hu1 : u+1≤(u+1)^2 := by nlinarith
+  have hu1 : u+1≤(u+1)^2 := by nlinarith [Nat.zero_le u]
   have hsmall : u<t := by dsimp [t]; omega
   have hband : 8*(u+1)^2≤t+1 := by dsimp [t]; omega
   have hv := odd_binomial_curvature_lower t u hsmall hband
