@@ -108,7 +108,7 @@ lemma choose_middle_lower (r : ℕ) : 2^r ≤ (2*r).choose r := by
   induction r with
   | zero => norm_num
   | succ r ih =>
-    have hm := Nat.choose_le_succ (2*r) r
+    have hm : (2*r).choose r ≤ (2*r+1).choose r := Nat.choose_le_succ (2*r) r
     rw [pow_succ,show 2*(r+1)=2*r+1+1 by omega,
       Nat.choose_succ_succ',Nat.choose_symm_half]
     omega

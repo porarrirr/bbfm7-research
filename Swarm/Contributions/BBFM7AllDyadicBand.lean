@@ -47,8 +47,7 @@ theorem top_block_margin (m s : ℕ) (hm : 64 ≤ m) (hs : 1 ≤ s)
     exact pow_le_pow_right₀ (by norm_num) (by omega)
   have hdelta : K≤Q.coeff c-Q.coeff (c-1) := by
     dsimp [Q,c]
-    rw [show 2*center m+1-1=2*center m by omega,
-      double_mask_center_slope _ _ (by omega)]
+    rw [double_mask_center_slope _ _ (by omega)]
     exact hpow.trans hS
   let R := Q-C K*centeredTriangle c 0
   have hRdata := centeredTriangle_subtract Q c 0 K
