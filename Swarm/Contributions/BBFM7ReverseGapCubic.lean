@@ -1,7 +1,7 @@
 import Swarm.Contributions.BBFM7ReverseGapGrowth
 import Swarm.Contributions.BBFM7CubicEdge
 
-open Polynomial Finset BinaryResearch
+open Polynomial Finset BinaryResearch BinaryShape
 namespace Swarm.BBFM7.ReverseGapGrowth
 open Swarm.BBFM7.ReverseBernoulli
 open Swarm.BBFM7.BinomialMoments
@@ -167,7 +167,8 @@ lemma cubic_index_bound (m k : ℕ) (hm : 512*(k+2)^3≤m) : k+2≤m := by
   have hp : k+2≤(k+2)^3 := by
     calc
       k+2 = (k+2)*1 := by simp
-      _ ≤ (k+2)*(k+2)^2 := Nat.mul_le_mul_left _ (by positivity)
+      _ ≤ (k+2)*(k+2)^2 := Nat.mul_le_mul_left _
+        (Nat.succ_le_of_lt (pow_pos (by omega : 0<k+2) 2))
       _ = _ := by ring
   omega
 
@@ -212,7 +213,9 @@ theorem source_ratios (m k : ℕ) (hk : 1≤k)
     dsimp [mom,src,q,K]
     constructor
     · exact_mod_cast h.1
-    · exact_mod_cast h.2
+    · have h2 := ((Rat.cast_le (K := ℝ)).mpr h.2)
+      push_cast at h2
+      simpa [mom,src,q,K] using h2
   have hleft := scaled_lower_step m (k-1) sourceWeight (by omega)
     sourceWeight_mono (sourceWeight_nonneg 0)
   have hright := scaled_upper_step m k sourceWeight sourceWeight_nonneg
