@@ -218,3 +218,75 @@ PR head and repair any elaboration failures before merging. Then the
 remaining mathematical work is to prove LC/PC for the unrestricted
 (H_D) and the truly truncated interior (in particular the diagonal),
 or exhibit a failure of the extended invariant and revise it.
+
+
+## Capacity transition and the saturated-level correction
+
+There is a third exact positive recurrence, now in the other direction of
+the two-parameter array. For fixed occupied weight a, let N=n+1 and
+L=2^(v2(N)+1). Every partition admissible at capacity n remains
+admissible at N, and its complement summand gains exactly U_L. Hence
+
+    C(N,a) = U_L C(N-1,a) + New(N,a),
+
+where New is the sum over partitions admissible at N but not at N-1.
+Every newly admissible partition saturates at least one level j with
+2^j dividing N: its multiplicity of 2^j is N/2^j. Indeed only carry
+levels can increase their caps, and each cap increases by exactly one.
+This accounts for occupied weight N at that single level.
+
+If a<2N, two different saturated levels are impossible: they would
+contribute occupied weight at least 2N. Thus the new correction in the
+whole strip N<=a<2N has a disjoint decomposition indexed by the carry
+level. At a=N the leftover occupied weight is zero, so the correction
+is particularly explicit:
+
+    numB(N) = U_L C(N-1,N) + P_N
+    P_N = sum_{j=0}^{v2(N)} product_{i != j}
+               (1+X^(2^i))^floor(N/2^i).
+
+For the converse, each pure partition consisting of N/2^j copies of
+2^j is admissible at N, but not at N-1. Thus there is exactly one
+new partition for each carry level, with no multiplicity factor.
+
+The module Swarm.Contributions.BBFM7ComplementSaturation provides
+candidate Lean proofs of the general capacity transition, saturation
+of every new partition, uniqueness in the strip a<2N, and purity
+on the diagonal. The explicit sum above follows mathematically
+from purity and its converse; the sum reindexing is not yet
+formalized.
+
+This replaces the difficult even-spaced geometric perturbation
+in the usual source recurrence with an ordinary uniform convolution
+and a completely explicit, low-count correction. It does not
+imply LC by separate closure: P_N can itself fail LC, and even when
+P_N is LC the mixed term can be negative.
+
+An independent exact computation for all even 6<=N<=64 confirmed
+the explicit pure correction formula. Put A=U_L C(N-1,N) and B=P_N.
+For N=6,k=5 the triples are A=(80,88,80), B=(20,12,20), with LC
+defects 1344 and -256 and mixed defect -1088; the sum has defect zero.
+For N=42,k=21 the mixed defect is
+-6088930997299708244365824, while the full defect is
+24879479408667277155260413502592. Thus separate LC and cross-LC
+would be an insufficient strategy even for this new decomposition.
+The next actionable estimate is a joint perturbation bound on
+the total defect using the small number of saturated-level corrections.
+
+## Stronger capacity-scaled numerical invariant
+
+The parameter 4D-1 above is much weaker than needed on the
+genuinely capped region. Repeating the exact scan with p=2n-1
+and D>n gives 6,777,440 positions, only two failures, both at
+(n,D,k)=(4,8,3) and (5,8,3). Thus all 6,777,365 such positions
+with 6<=n<=128 pass PC(2n-1). Using p=n-1 instead gives 1,585
+failures on n<=64 (including small exceptions); this rules out
+the most obvious stronger invariant without qualification.
+The larger parameter p=2n-1 is precisely the project's existing
+double-PC parameter, and on the diagonal D=T_n-n>n for n>=6.
+In the strip 6<=a<n, propagation from double-PC on the earlier
+diagonal gives parameter n+a-1<=2n-1. Therefore the unbounded
+capacity-scaled induction can focus on the truncated strip
+a>=n, D>n, together with the finite small-a seeds and the
+unrestricted family H_D. The stronger finite result is still
+computational evidence only, not kernel-checked or a proof.
