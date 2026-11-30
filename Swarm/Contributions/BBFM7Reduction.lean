@@ -1,4 +1,4 @@
-import BBFM.Results
+import BBFM.Binary.Results
 
 namespace Swarm.BBFM7
 

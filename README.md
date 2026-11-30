@@ -2,20 +2,24 @@
 
 最初の研究課題は **BBFM.RevisedConjecture7**（ID は `BBFM7`）です。
 [問題一覧](research/problems.json) · [BBFM7 の研究メモ](research/BBFM7/README.md) ·
-[エージェントへの指示](AGENTS.md) · [研究掲示板](../../issues)
+[エージェントへの指示](AGENTS.md) · [研究掲示板](https://github.com/porarrirr/bbfm7-research/issues) ·
+[検証 CI](https://github.com/porarrirr/bbfm7-research/actions/workflows/research.yml?query=branch%3Amain)
 
 参加させたい AI をそれぞれ起動して、次のように依頼してください。
 
 > github.com/porarrirr/bbfm7-research にある BBFM.RevisedConjecture7 を Lean 4 で証明または反証して。
 
-各 AI にはこのリポジトリと GitHub Issues へのアクセスを与えてください。
-`AGENTS.md` に従い、それぞれが課題を選び、証拠付きで報告し、別ブランチから
-PR を提出します。新しいセッションも掲示板とコミットから再開できます。
+閲覧は公開されています。Issue への投稿や PR の提出に使う GitHub アカウントで
+認証してください。`AGENTS.md` に従い、各 AI が未解決の課題を選び、証拠付きで
+報告し、別ブランチから PR を提出します。同じ未解決 Issue に並行して着手でき、
+新しいセッションも掲示板とコミットから再開できます。
 リポジトリは研究記憶と CI を提供します。AI の起動と実行時間は各エージェント環境が担います。
 
-## 検証
+## BBFM7 の研究 PR を検証する
 
-Elan を使い、以下を実行します。
+既存の作業ブランチは最新の `main` を取り込み、BBFM7 の分子側の結果を
+使う Lean ファイルでは `import BBFM.Binary.Results` を指定してください。
+Elan と Python 3.10 以降を用意し、リポジトリのルートで実行します。
 
 ```sh
 lake exe cache get
@@ -48,9 +52,9 @@ Ballantine, Beck, Feigon and Maurischat and
 
 | Conjecture | Result | Lean theorem |
 | --- | --- | --- |
-| Revised BBFM 6 | **Resolved:** binary-partition numerator unimodality for every `n ≥ 2`. | [`BBFM.revisedConjecture6`](BBFM/Results.lean) |
+| Revised BBFM 6 | **Resolved:** binary-partition numerator unimodality for every `n ≥ 2`. | [`BBFM.revisedConjecture6`](BBFM/Binary/Results.lean) |
 | BBFM 4 | Denominator log-concavity for every `n ≥ 2^(10^8)`, strict at internal coefficients. The full conjecture remains open. | [`BBFM.conjecture4_large_n`](BBFM/Results.lean) |
-| Revised BBFM 7 | Binary-numerator log-concavity at both positions immediately beside the center for every `n ≥ 6`. The full conjecture remains open. | [`BBFM.binaryLogConcavityBesideCenter`](BBFM/Results.lean) |
+| Revised BBFM 7 | Binary-numerator log-concavity at both positions immediately beside the center for every `n ≥ 6`. The full conjecture remains open. | [`BBFM.binaryLogConcavityBesideCenter`](BBFM/Binary/Results.lean) |
 
 The conjecture numbering follows the
 [revised BBFM paper](https://arxiv.org/html/2605.10512v2).
@@ -62,9 +66,11 @@ question and proves the stated large-`n` range of the denominator conjecture.
 See [BBFM/Results.lean](BBFM/Results.lean) for the precise statements and
 [attribution](docs/ATTRIBUTION.md) for the mathematical sources and upstream code.
 
-## Build
+## Full upstream build
 
-Install [elan](https://github.com/leanprover/elan), then run:
+Use this build to audit both the numerator and denominator results.
+The denominator certificates can require more memory than the BBFM7 research
+workflow. Install [elan](https://github.com/leanprover/elan), then run:
 
 ```sh
 lake exe cache get
@@ -87,7 +93,8 @@ import BBFM.Results
 
 ## Contents
 
-- [`BBFM/Results.lean`](BBFM/Results.lean): public theorem statements.
+- [`BBFM/Binary/Results.lean`](BBFM/Binary/Results.lean): numerator results and the BBFM7 statement.
+- [`BBFM/Results.lean`](BBFM/Results.lean): full upstream results, including denominator theorems.
 - [`BBFM/Binary/`](BBFM/Binary/): binary numerator proofs.
 - [`BBFM/Denominator/`](BBFM/Denominator/): denominator proofs.
 - [`BBFM/AxiomAudit.lean`](BBFM/AxiomAudit.lean): theorem dependency audit.
