@@ -165,9 +165,13 @@ theorem weighted_large_drift (α β T y da db dq : ℝ)
     have hh := mul_le_mul_of_nonneg_left hdb hβ
     nlinarith only [hh,hQ,mul_nonneg hα hda]
   have h3 : y^2 ≤ T^2 := by
-    have hh := mul_le_mul hy hy (abs_nonneg y) hT
-    rw [abs_mul_abs_self] at hh
-    nlinarith only [hh]
+    by_cases hy0 : 0 ≤ y
+    · rw [abs_of_nonneg hy0] at hy
+      have hh := mul_le_mul hy hy hy0 hT
+      nlinarith only [hh]
+    · rw [abs_of_neg (lt_of_not_ge hy0)] at hy
+      have hh := mul_le_mul hy hy (neg_nonneg.mpr (le_of_lt (lt_of_not_ge hy0))) hT
+      nlinarith only [hh]
   have h4 : α*β ≤ 6*dq := by linarith [h1,h2]
   calc
     (α*β*y)^2 = (α*β)^2*y^2 := by ring
