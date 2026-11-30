@@ -92,16 +92,18 @@ lemma dyadic_floor_sum_le (L n : ℕ) :
 theorem partition_powBound (n : ℕ) (p : Nat.Partition n) :
     PowBound (hBPartition n p) (2*n) := by
   unfold hBPartition
-  apply powBound_mono (powBound_prod (range (n+1)) _
-      (fun j => n/2^j - p.parts.count (2^j)) ?_)
-  · calc
-      (∑ j ∈ range (n+1), (n/2^j - p.parts.count (2^j))) ≤
-          ∑ j ∈ range (n+1), n/2^j := by
-        exact sum_le_sum (fun j hj => Nat.sub_le _ _)
-      _ ≤ 2*n := dyadic_floor_sum_le (n+1) n
-  · intro j hj
+  have hfactor (j : ℕ) :
+      PowBound ((1 + (X : ℤ[X])^(2^j))^(n/2^j-p.parts.count (2^j)))
+        (n/2^j-p.parts.count (2^j)) := by
     simpa only [one_mul] using powBound_pow
-      (powBound_one_add_X_pow (2^j) (by positivity)) (n/2^j - p.parts.count (2^j))
+      (powBound_one_add_X_pow (2^j) (by positivity)) (n/2^j-p.parts.count (2^j))
+  have hp := powBound_prod (range (n+1)) _ _ (fun j _ => hfactor j)
+  apply powBound_mono hp
+  calc
+    (∑ j ∈ range (n+1), (n/2^j - p.parts.count (2^j))) ≤
+        ∑ j ∈ range (n+1), n/2^j := by
+      exact sum_le_sum (fun j hj => Nat.sub_le _ _)
+    _ ≤ 2*n := dyadic_floor_sum_le (n+1) n
 
 /-- The actual numerator has a uniform geometric coefficient majorant. -/
 theorem source_coeff_bound (n k : ℕ) :
