@@ -283,11 +283,77 @@ theorem smoothing_ratio_curvature (m t : ℕ) (ht : 512 ≤ t) (hm : 2*t^2 ≤ m
     exact sub_le_sub hbl hbu0
   exact henv.trans hmid
 
+lemma pc_ratio_normalized {a b c p : ℝ} (ha : 0 < a) (hb : 0 < b)
+    (h : c*(b+(p-1)*a) ≤ b*((p+1)*b-a)) :
+    (c/b)*(b/a+(p-1)) ≤ (p+1)*(b/a)-1 := by
+  have hd := div_le_div_of_nonneg_right h (mul_pos ha hb).le
+  have hidl : c*(b+(p-1)*a)/(a*b) = (c/b)*(b/a+(p-1)) := by
+    field_simp [ne_of_gt ha, ne_of_gt hb]
+  have hidr : b*((p+1)*b-a)/(a*b) = (p+1)*(b/a)-1 := by
+    field_simp [ne_of_gt ha, ne_of_gt hb]
+  rwa [hidl,hidr] at hd
+
+theorem smoothing_ratio_curvature_pc (m t : ℕ) (ht : 512 ≤ t) (hm : 2*t ≤ m)
+    (htc : t ≤ center (2*m))
+    (hpc : ∀ i : ℕ, 6 ≤ i → i ≤ m → PowerConcave (2*(i : ℤ)-1) (numB i)) :
+    (m : ℝ)/(3*(t : ℝ)^2) ≤
+      (((sourceBlock m m).coeff t : ℝ)/((sourceBlock m m).coeff (t-1) : ℝ)) -
+        (((sourceBlock m m).coeff (t+1) : ℝ)/((sourceBlock m m).coeff t : ℝ)) := by
+  have hm50 : 50 ≤ m := by omega
+  have ht4 : 4 ≤ t := by omega
+  have htR : (2 : ℝ) ≤ (t : ℝ) := by exact_mod_cast (by omega : 2 ≤ t)
+  have hmR : 2*(t : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm
+  have ht0 : (0 : ℝ) < (t : ℝ) := by positivity
+  have hbl := smoothing_ratio_lower m t hm50 ht4 (by omega)
+  have hbu := smoothing_ratio_upper m t hm50 ht4 (by omega) hpc
+  have hl : 2*(m : ℝ)-(t : ℝ)+1 ≤ (t : ℝ)*
+      (((sourceBlock m m).coeff t : ℝ)/((sourceBlock m m).coeff (t-1) : ℝ)) := by
+    have hh := (div_le_iff₀ ht0).mp hbl
+    nlinarith only [hh]
+  have hu : (t : ℝ)*
+      (((sourceBlock m m).coeff t : ℝ)/((sourceBlock m m).coeff (t-1) : ℝ)) ≤
+      2*(m : ℝ)+(t : ℝ)-1 := by
+    have hh := (le_div_iff₀ ht0).mp hbu
+    nlinarith only [hh]
+  have hsmooth := Swarm.BBFM7DoublePC.smoothing_doublePC m (by omega) (hpc m (by omega) le_rfl)
+  have hlocal := hsmooth (t : ℤ)
+  have hz1 : (t : ℤ)-1 = (((t-1 : ℕ) : ℤ)) := by omega
+  have hz2 : (t : ℤ)+1 = (((t+1 : ℕ) : ℤ)) := by omega
+  rw [hz1,hz2,intCoeff_nat,intCoeff_nat,intCoeff_nat] at hlocal
+  rw [Swarm.BBFM7DoublePCStructure.smoothing_eq_top_block] at hlocal
+  have hconv := (powerConcaveAt_iff _ _ _ _).mp hlocal
+  let aa : ℝ := ((sourceBlock m m).coeff (t-1) : ℝ)
+  let bb : ℝ := ((sourceBlock m m).coeff t : ℝ)
+  let cc : ℝ := ((sourceBlock m m).coeff (t+1) : ℝ)
+  have hai : 0 < (sourceBlock m m).coeff (t-1) := topBlock_pos m (t-1) hm50 (by omega)
+  have hbi : 0 < (sourceBlock m m).coeff t := topBlock_pos m t hm50 (by omega)
+  have ha : 0 < aa := by dsimp [aa]; exact_mod_cast hai
+  have hb : 0 < bb := by dsimp [bb]; exact_mod_cast hbi
+  have hconvR0 : (((sourceBlock m m).coeff (t+1) : ℝ) *
+      (((sourceBlock m m).coeff t : ℝ)+((2*(m : ℝ)-1)-1)*((sourceBlock m m).coeff (t-1) : ℝ))) ≤
+      ((sourceBlock m m).coeff t : ℝ) *
+      (((2*(m : ℝ)-1)+1)*((sourceBlock m m).coeff t : ℝ)-((sourceBlock m m).coeff (t-1) : ℝ)) := by
+    exact_mod_cast hconv
+  have hconvR : cc*(bb+((2*(m : ℝ)-1)-1)*aa) ≤
+      bb*(((2*(m : ℝ)-1)+1)*bb-aa) := by
+    exact hconvR0
+  have hpcnorm0 := pc_ratio_normalized ha hb hconvR
+  dsimp [aa,bb,cc] at hpcnorm0
+  have hpcnorm : ((sourceBlock m m).coeff (t+1) : ℝ)/((sourceBlock m m).coeff t : ℝ) *
+      (((sourceBlock m m).coeff t : ℝ)/((sourceBlock m m).coeff (t-1) : ℝ)+2*(m : ℝ)-2) ≤
+      2*(m : ℝ)*(((sourceBlock m m).coeff t : ℝ)/((sourceBlock m m).coeff (t-1) : ℝ))-1 := by
+    convert hpcnorm0 using 1 <;> ring
+  exact Swarm.BBFM7.SlopeEnvelope.curvature_from_pc (m : ℝ) (t : ℝ)
+    (((sourceBlock m m).coeff t : ℝ)/((sourceBlock m m).coeff (t-1) : ℝ))
+    (((sourceBlock m m).coeff (t+1) : ℝ)/((sourceBlock m m).coeff t : ℝ))
+    htR hmR hl hu hpcnorm
+
 #print axioms geometric_ratio_upper
 #print axioms geometric_ratio_lower
 #print axioms smoothing_ratio_lower
 #print axioms smoothing_ratio_upper
 #print axioms growing_ratio_error
 #print axioms smoothing_ratio_curvature
+#print axioms smoothing_ratio_curvature_pc
 
 end Swarm.BBFM7.RatioError

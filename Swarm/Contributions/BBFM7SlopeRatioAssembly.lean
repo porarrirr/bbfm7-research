@@ -68,7 +68,7 @@ lemma ratio_scale_lower (m k : ℝ) (hk : 512 ≤ k) (hm : 1024*k ≤ m) :
   nlinarith
 
 theorem growing_slope_proximity (m k : ℕ)
-    (hk : 512 ≤ k) (hm : 1024*(k+1) ≤ m) (hmq : 2*k^2 ≤ m)
+    (hk : 512 ≤ k) (hm : 1024*(k+1) ≤ m)
     (hc : 256*k^3 ≤ m^2) (htc : k+1 ≤ center (2*m))
     (hpc : ∀ i : ℕ, 6 ≤ i → i ≤ m → PowerConcave (2*(i : ℤ)-1) (numB i)) :
     2*((geom m).coeff (k-1)*(smooth m).coeff k -
@@ -127,7 +127,7 @@ theorem growing_slope_proximity (m k : ℕ)
     nlinarith only [hdiv]
   push_cast at he1
   have he1 := he1.trans hbound1
-  have hcurv0 := smoothing_ratio_curvature m k hk hmq (by omega) hpc
+  have hcurv0 := smoothing_ratio_curvature_pc m k hk (by omega) (by omega) hpc
   rw [← smoothing_coeff_eq_topBlock m k,
     ← smoothing_coeff_eq_topBlock m (k-1),
     ← smoothing_coeff_eq_topBlock m (k+1)] at hcurv0
@@ -154,6 +154,42 @@ theorem growing_slope_proximity (m k : ℕ)
     (by exact_mod_cast hA0i) (by exact_mod_cast hA1i)
     (by exact_mod_cast hB0i) (by exact_mod_cast hB1i) hnorm
   exact_mod_cast hreal
+
+
+/-- The exact integer slope-proximity inequality at one coefficient position. -/
+def slopeInequality (m k : ℕ) : Prop :=
+  2*((geom m).coeff (k-1)*(smooth m).coeff k -
+      (smooth m).coeff (k-1)*(geom m).coeff k) *
+    ((smooth m).coeff (k+1)*(geom m).coeff k -
+      (geom m).coeff (k+1)*(smooth m).coeff k) ≤
+  ((geom m).coeff k)^2 *
+    ((smooth m).coeff k^2 - (smooth m).coeff (k-1)*(smooth m).coeff (k+1))
+
+/-- Residual slope positions outside the verified growing envelope. -/
+def GrowingSlopeComplement : Prop :=
+  ∀ m k : ℕ, 50 ≤ m → 1 ≤ k → k ≤ center (2*m) →
+    (k < 512 ∨ m < 1024*(k+1) ∨ m^2 < 256*k^3 ∨ center (2*m) < k+1) →
+    slopeInequality m k
+
+/-- The verified envelope discharges its region and leaves exactly the
+complement above as the slope obstruction. -/
+theorem slopeProximity_of_growing_complement (m : ℕ)
+    (hpc : ∀ i : ℕ, 6 ≤ i → i ≤ m → PowerConcave (2*(i : ℤ)-1) (numB i))
+    (hcomp : GrowingSlopeComplement) :
+    ∀ k : ℕ, 50 ≤ m → 1 ≤ k → k ≤ center (2*m) → slopeInequality m k := by
+  intro k hm hk hkc
+  by_cases hk512 : 512 ≤ k
+  · by_cases hmline : 1024*(k+1) ≤ m
+    · by_cases hcube : 256*k^3 ≤ m^2
+      · by_cases htc : k+1 ≤ center (2*m)
+        · exact growing_slope_proximity m k hk512 hmline hcube htc
+            (fun i hi him => hpc i hi him)
+        · exact hcomp m k hm hk hkc (Or.inr (Or.inr (Or.inr (not_le.mp htc))))
+      · exact hcomp m k hm hk hkc (Or.inr (Or.inr (Or.inl (not_le.mp hcube))))
+    · exact hcomp m k hm hk hkc (Or.inr (Or.inl (not_le.mp hmline)))
+  · exact hcomp m k hm hk hkc (Or.inl (not_le.mp hk512))
+
+#print axioms slopeProximity_of_growing_complement
 
 #print axioms growing_slope_proximity
 

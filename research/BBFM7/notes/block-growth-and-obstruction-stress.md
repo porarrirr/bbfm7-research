@@ -314,14 +314,49 @@ quadratic envelope (`2*t^2 <= m`) and handle the variation obstruction.
 `Swarm.Contributions.BBFM7SlopeRatioAssembly.growing_slope_proximity` now
 converts the positive ratio error and curvature bounds back into the exact
 integer two-difference slope-proximity inequality for the recurrence summands.
-The proved region is `512 <= k`, `1024*(k+1) <= m`, `2*k^2 <= m`,
+The proved region is now `512 <= k`, `1024*(k+1) <= m`,
 `256*k^3 <= m^2`, and `k+1 <= center(2*m)`, conditional on the smaller-source
-doubled PC family.  This is a genuine coefficient-level slope result rather
-than only a real-valued envelope.
+doubled PC family.  The quadratic restriction was removed by
+`smoothing_ratio_curvature_pc`, which uses the proved double-PC smoothing
+closure `smoothing_doublePC` rather than the crude envelope curvature.  This
+is a genuine coefficient-level slope result through the linearly growing
+ratio-envelope region, subject to the cube budget needed by
+`slope_of_error_budget`.
 
-The next mathematical step is to remove the quadratic restriction by using the
-local PC of the refined smoothing polynomial (`minimal_refinement_pc_lower`)
-instead of the crude upper/lower envelope curvature.  That should extend the
-same ratio-slope assembly through the linearly growing region controlled by
-`growing_ratio_error`; the middle/central complement and the variation
-obstruction still remain open.
+The remaining mathematical work is the complement of this region (large
+middle/central indices and boundary positions), the geometric-summand PC
+hypothesis, and the variation obstruction.  In asymptotic terms the new slope
+region reaches well beyond the previously proved cubic edge
+`8*(k+2)^3 <= m`, but it does not yet cover indices of linear order in `m`.
+
+## Compressed slope complement
+
+`GrowingSlopeComplement` and `slopeProximity_of_growing_complement` in
+`BBFM7SlopeRatioAssembly` now isolate exactly the slope positions not covered
+by the verified envelope: indices below `512`, indices with
+`m < 1024*(k+1)`, indices violating `256*k^3 <= m^2`, and the upper boundary
+`k+1 > center(2*m)`.  Conditional on the smaller-source doubled PC family,
+every other lower-half slope-proximity position is kernel-proved.
+
+This is the clean slope interface to use with the double-PC mixture theorem:
+the remaining slope input can be quantified only over that complement, while
+the geometric PC / residual variation obstruction is unchanged.
+
+## Induction-aware terminal slope reduction
+
+`Swarm.Contributions.BBFM7GrowingSlopeReduction.correctedBinaryLogConcavity_of_geometric_and_growingSlopeComplement`
+threads the verified envelope through the double-PC strong induction itself.
+At each even doubling step, the needed smaller-source doubled PC family is
+reconstructed from the induction hypothesis; all growing-envelope slope
+positions are then discharged.  Consequently the full conjecture is reduced to
+exactly two independent inputs:
+
+1. geometric-summand `PowerConcave (4*m-1)` for every `m >= 50`; and
+2. `GrowingSlopeComplement`, namely slope proximity only at indices below
+   `512`, outside the linear ratio region, outside the cube error budget, or at
+   the center boundary.
+
+This replaces the previous unrestricted all-`k` slope hypothesis in the
+double-PC mixture route.  It is still conditional: no terminal proof or
+counterexample is claimed, and the residual/variation input behind geometric
+PC remains open.
