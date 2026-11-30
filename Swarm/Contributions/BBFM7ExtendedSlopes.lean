@@ -62,7 +62,7 @@ theorem extended_triangle_difference (v p B z : ℕ) (hv : 63 ≤ v)
       exact_mod_cast hcmp'
     have hzB : z < B := by omega
     have hz1 : 1 ≤ z := by omega
-    rw [triangle_difference _ _ _ hz1,if_neg (by omega : ¬ B ≤ z),
+    rw [triangle_difference _ _ _ hz1,ite_eq_right (by omega : ¬ B ≤ z),
       sub_zero,coeff_mul_uniform_low _ _ _ hzB]
     simp only [coeff_one_add_X_pow]
     have hprefix : ((2*v-3).choose z:ℤ) ≤
@@ -172,7 +172,7 @@ theorem central_slope_transfer_extended (P : ℤ[X]) (c W v p : ℕ) (K : ℤ)
   have hcoeff (j : ℕ) (hj : u ≤ j) :
       (((1+X)^(2*v-1))*P.comp (X^2)).coeff j =
         B.coeff j+K*T.coeff (j-u) := by
-    rw [hdecomp,coeff_add,coeff_C_mul,coeff_X_pow_mul',if_pos hj]
+    rw [hdecomp,coeff_add,coeff_C_mul,coeff_X_pow_mul',ite_eq_left hj]
   have hT := extended_triangle_difference v p (2*W+2) (k-u)
     hv hp (by omega) (by dsimp [u]; omega) (by dsimp [u]; omega)
   change ((2*v-3).choose (v-2):ℤ) ≤ (2:ℤ)^p*
@@ -212,7 +212,6 @@ theorem residual_extended_slopes (v p : ℕ) (hv : 63 ≤ v) (hp : 64*p ≤ v+1)
   have hW : W < c := center_window (2*b) (by dsimp [b]; omega)
   have hvc : center (2*v)=v+2*c := by
     rw [center_double,center_even_part v]
-    rfl
   have hbig := center_even_three v (by omega)
   have hk1 : 1 ≤ k := by omega
   have ht := central_slope_transfer_extended (numB (2*b)) c W v p

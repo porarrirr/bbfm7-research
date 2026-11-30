@@ -109,7 +109,8 @@ theorem strict_odd_jumps (P : ℤ[X]) (r : ℕ) (hr : 0 < r)
         R+jumpLength i-1 := by dsimp [R]; omega
     rw [hd]
     constructor
-    · convert hshape' using 1 <;> omega
+    · convert hshape' using 1
+      omega
     · intro k hk0 hk
       rw [← hjump]
       exact strict_odd_jump Q R (jumpLength i) hR (by omega) hqR
@@ -161,7 +162,8 @@ theorem absorb_prefix (m a L l b : ℕ) (ha : a < m)
     dsimp [D,I]
     omega
   have hR' : HasShape R (2*(center (2*a)-1)+1) := by
-    convert hR using 1 <;> omega
+    convert hR using 1
+    omega
   have hQ : HasShape Q D := odd_jump_product_shape R _ hR' I
   have hw1 := Wide.term (L := L) (d := 2*center (2*m))
     (2*jumpLength a) D Q hL1 (by omega) hd hQ

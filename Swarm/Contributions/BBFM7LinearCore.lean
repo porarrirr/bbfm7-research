@@ -157,7 +157,8 @@ lemma source_shape_positive_index (n : ℕ) (hn : 1 ≤ n) :
     have hp : numB 1 = 1 := by simpa [numB_zero] using (numB_odd 0)
     have hc : center 1 = 0 := by
       have he := center_odd 0
-      simpa [center] using he
+      rw [he]
+      simp [center]
     rw [hp,hc,mul_zero]
     constructor
     · intro k hk
@@ -245,7 +246,7 @@ theorem exact_split (h n : ℕ) : numB n = widePart h n + zeroPath h n := by
     · simp [hz]
     · by_cases hl : j<2^h
       · simp [hz,hl]
-      · simp only [if_neg hz,if_neg hl,← liftBlock_add,← ih j]
+      · simp only [ite_eq_right hz,ite_eq_right hl,← liftBlock_add,← ih j]
         rfl
 
 /-- The core has a uniform factor of length at least 2^h in every term.
@@ -267,22 +268,22 @@ theorem widePart_wide (h n : ℕ) (hn : 2^h ≤ n) :
     have hm : 2^h ≤ n/2 := by rw [pow_succ] at hn; omega
     have hcenter := center_even_part n
     by_cases hz : j=0
-    · simp only [if_pos hz]
+    · simp only [ite_eq_left hz]
       exact Wide.zero
     · by_cases hl : j<2^h
-      · simp only [if_neg hz, if_pos hl]
+      · simp only [ite_eq_right hz, ite_eq_left hl]
         rw [hcenter]
         have ha : 2^h-1 ∈ Ico j (n/2) := mem_Ico.mpr ⟨by omega,by omega⟩
         exact wide_low_block (2^(h+1)) (n/2) j (2^h-1) (by omega) ha
           (by have := jump_at_power h; omega)
-      · simp only [if_neg hz,if_neg hl]
+      · simp only [ite_eq_right hz,ite_eq_right hl]
         have hh := wide_lift (ih j (by omega)) j (by omega) (Ico j (n/2))
         have hsum := tail_center (n/2) j hjm
         have hc := center_double j
         have he : 2*(2*center j)+2*j+2*(∑ i ∈ Ico j (n/2), (jumpLength i-1)) =
             2*center n := by omega
         rw [he] at hh
-        simpa only [pow_succ'] using hh
+        simpa [pow_succ', liftBlock, tailFactor] using hh
 
 theorem linear_core_curvature (h n : ℕ) (s : ℤ) (hn : 2^h ≤ n)
     (hs : -(2^h : ℤ) ≤ 2*s) (hs' : 2*s ≤ (2^h : ℤ)) :

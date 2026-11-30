@@ -30,7 +30,7 @@ lemma symAt_coeff_symm {P : ℤ[X]} {d : ℕ} (h : SymAt P d) (k : ℕ) (hk : k 
 
 lemma symAt_mul {P Q : ℤ[X]} {d e : ℕ} (hP : SymAt P d) (hQ : SymAt Q e) :
     SymAt (P*Q) (d+e) := by
-  refine ⟨(natDegree_mul_le _ _).trans (Nat.add_le_add hP.1 hQ.1),?_⟩
+  refine ⟨natDegree_mul_le.trans (Nat.add_le_add hP.1 hQ.1),?_⟩
   rw [reflect_mul P Q hP.1 hQ.1,hP.2,hQ.2]
 
 lemma symAt_add {P Q : ℤ[X]} {d : ℕ} (hP : SymAt P d) (hQ : SymAt Q d) :
@@ -51,16 +51,16 @@ lemma symAt_centerMonomial (a : ℤ) (r : ℕ) :
 lemma uniform_shape (l : ℕ) (hl : 0 < l) : HasShape (uniform l) (l-1) := by
   constructor
   · intro k hk
-    rw [uniform_coeff,if_neg (by omega : ¬ k<l)]
+    rw [uniform_coeff,ite_eq_right (by omega : ¬ k<l)]
   · intro k hk
-    rw [uniform_coeff,uniform_coeff,if_pos (by omega : k<l),
-      if_pos (by omega : l-1-k<l)]
+    rw [uniform_coeff,uniform_coeff,ite_eq_left (by omega : k<l),
+      ite_eq_left (by omega : l-1-k<l)]
   · intro k
     rw [uniform_coeff]
     split_ifs <;> norm_num
   · intro k hk
-    rw [uniform_coeff,uniform_coeff,if_pos (by omega : k<l),
-      if_pos (by omega : k+1<l)]
+    rw [uniform_coeff,uniform_coeff,ite_eq_left (by omega : k<l),
+      ite_eq_left (by omega : k+1<l)]
 
 lemma one_shape : HasShape (1:ℤ[X]) 0 := by
   simpa [uniform] using uniform_shape 1 (by decide)
@@ -95,7 +95,8 @@ lemma symAt_jumps (I : Finset ℕ) :
   | @insert i I hi ih =>
     rw [prod_insert hi,sum_insert hi]
     have h := symAt_mul (symAt_jump i) ih
-    convert h using 1 <;> omega
+    convert h using 1
+    omega
 
 lemma firstDifference_add' (P Q : ℤ[X]) (z : ℤ) :
     firstDifference (P+Q) z=firstDifference P z+firstDifference Q z := by
@@ -110,7 +111,7 @@ lemma firstDifference_sub' (P Q : ℤ[X]) (z : ℤ) :
 lemma intCoeff_C_mul' (A : ℤ) (P : ℤ[X]) (z : ℤ) :
     intCoeff (C A*P) z=A*intCoeff P z := by
   unfold intCoeff
-  split_ifs <;> simp [coeff_C_mul]
+  split_ifs <;> simp
 
 lemma firstDifference_scale' (A : ℤ) (P : ℤ[X]) (z : ℤ) :
     firstDifference (C A*P) z=A*firstDifference P z := by
@@ -188,19 +189,21 @@ lemma jump_product_bounds (I : Finset ℕ) (z : ℤ) :
 def oddTriangle (r : ℕ) : ℤ[X] := uniform r*uniform (r+1)
 
 lemma oddTriangle_shape (r : ℕ) (hr : 0 < r) : HasShape (oddTriangle r) (2*r-1) := by
-  have hz : 0 < (uniform r).coeff 0 := by rw [uniform_coeff,if_pos hr]; norm_num
+  have hz : 0 < (uniform r).coeff 0 := by rw [uniform_coeff,ite_eq_left hr]; norm_num
   have hh := uniform_product_shape (uniform r) (r-1) (r+1) (by omega)
     (uniform_shape r hr) hz
-  convert hh using 1 <;> omega
+  rw [oddTriangle]
+  convert hh using 1
+  omega
 
 lemma oddTriangle_strict (r : ℕ) (k : ℤ) (hk0 : 0 ≤ k) (hk : k < r) :
     1 ≤ firstDifference (oddTriangle r) k := by
   rw [oddTriangle,uniform_difference]
   have hkn : k=(k.toNat:ℤ) := by omega
   have h1 : intCoeff (uniform (r+1)) k=1 := by
-    rw [hkn,intCoeff_nat,uniform_coeff,if_pos (by omega : k.toNat<r+1)]
+    rw [hkn,intCoeff_nat,uniform_coeff,ite_eq_left (by omega : k.toNat<r+1)]
   have h0 : intCoeff (uniform (r+1)) (k-r)=0 := by
-    rw [intCoeff,if_neg (by omega : ¬ 0≤k-(r:ℤ))]
+    rw [intCoeff,ite_eq_right (by omega : ¬ 0≤k-(r:ℤ))]
   rw [h1,h0]
   norm_num
 
@@ -254,7 +257,11 @@ theorem template_tail_shape (r : ℕ) (hr : 0 < r) (I : Finset ℕ)
   have hpay := mul_le_mul_of_nonneg_left hd1 hM.le
   rw [mul_one] at hpay
   rw [firstDifference_add',firstDifference_scale',firstDifference_scale',
-    firstDifference_shift',firstDifference]
+    firstDifference_shift']
+  have hdT : firstDifference T ((k:ℤ)-r) =
+      intCoeff T ((k:ℤ)-r) - intCoeff T ((k:ℤ)-r-1) := by
+    rw [firstDifference]
+  rw [hdT]
   rcases heps with h | h <;> rw [h] <;> nlinarith only [hpay,hB0.1,hB0.2,hB1.1,hB1.2]
 
 /-- Symmetric zero padding preserves shape. -/
