@@ -22,7 +22,7 @@ lemma slack_coeff (q : ℤ) (P : ℤ[X]) (k : ℕ) :
       (q+(k : ℤ))*P.coeff k - ((k : ℤ)+1)*P.coeff (k+1) := by
   cases k with
   | zero =>
-    simp [slack, sub_mul, coeff_sub, coeff_C_mul, coeff_derivative]
+    simp [slack, sub_mul, coeff_sub, coeff_derivative]
   | succ k =>
     simp only [slack, sub_mul, coeff_sub, coeff_C_mul, one_mul,
       coeff_X_mul, coeff_derivative, Nat.cast_succ]
@@ -64,7 +64,8 @@ theorem growth_of_pc (p : ℤ) (P : ℤ[X]) (d : ℕ)
       have hb : 0 < b := shape_coeff_pos P d hs h0 (k+1) hkd
       have hprev : t*b ≤ (p+t)*a := by
         dsimp [a,b,t]
-        convert ih using 1 <;> ring
+        convert ih using 1
+        ring
       have hlocal : PowerConcaveAt p a b c := by
         have h := hpc ((k+1 : ℕ) : ℤ)
         rw [show ((k+1 : ℕ) : ℤ)-1=(k : ℤ) by omega,
@@ -89,7 +90,7 @@ theorem growth_of_pc (p : ℤ) (P : ℤ[X]) (d : ℕ)
       have hr := sub_nonneg.mp (nonneg_of_mul_nonneg_right hprod hfactor)
       dsimp [a,b,c,t] at hr
       push_cast
-      convert hr using 1 <;> ring
+      linarith only [hr]
     · rw [hs.support (k+1) (by omega), hs.support (k+1+1) (by omega)]
       simp
 
@@ -121,7 +122,7 @@ theorem refinement_growth (Q : ℤ[X]) (q s : ℤ) (r : ℕ)
     rw [derivative_mul, derivative_pow_succ, derivative_add, derivative_one,
       derivative_X, derivative_comp, derivative_X_sq]
     simp only [zero_add, mul_one, sub_comp, mul_comp, C_comp, one_comp,
-      X_comp, C_add, C_sub, C_mul, C_1, C_ofNat, Nat.cast_succ, pow_succ]
+      X_comp, C_add, C_sub, C_mul, C_1, C_ofNat, pow_succ]
     ring
   apply (growth_iff_slack s _).mpr
   intro k

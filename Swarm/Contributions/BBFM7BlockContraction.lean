@@ -31,7 +31,7 @@ lemma lowerCore_comp (m j : ℕ) :
     (lowerCore m j).comp (X^2) =
       (numB j).comp (X^2) * tailFactor m (j+1) := by
   unfold lowerCore tailFactor
-  rw [mul_comp, prod_comp]
+  rw [mul_comp, Polynomial.prod_comp]
   congr 1
   apply Finset.prod_congr rfl
   intro i hi
@@ -75,14 +75,16 @@ theorem lowerCore_properties (j m : ℕ) (hj : 2≤j) (he : Even j)
       omega
     rw [hcore,hd]
     refine ⟨numB_shape j hj, numB_coeff_pos j hj 0 (by omega), ?_⟩
-    convert hpc using 1 <;> push_cast <;> ring
+    convert hpc using 1
+    push_cast
+    ring
   | succ m hm ih =>
     obtain ⟨hs,h0,hp⟩ := ih
     have hl := jumpLength_pos m
     have hsh := uniform_product_shape (lowerCore m j)
       (center (2*m)-(j+1)) (jumpLength m) (by omega) hs h0
     have hz : 0 < (lowerCore m j * uniform (jumpLength m)).coeff 0 := by
-      rw [mul_coeff_zero,uniform_coeff,if_pos hl,mul_one]
+      rw [mul_coeff_zero,uniform_coeff,ite_eq_left hl,mul_one]
       exact h0
     have hnext := uniform_preserves_powerConcave (lowerCore m j)
       (center (2*m)-(j+1)) (jumpLength m) ((m : ℤ)+(j : ℤ)-2)
@@ -95,7 +97,9 @@ theorem lowerCore_properties (j m : ℕ) (hj : 2≤j) (he : Even j)
       omega
     rw [lowerCore_step m j hm,hdeg]
     refine ⟨hsh,hz,?_⟩
-    convert hnext using 1 <;> push_cast <;> ring
+    convert hnext using 1
+    push_cast
+    ring
 
 /-- The full even core has a common parameter 2m in its growth bound.
 Unlike its PC parameter this is independent of the block index j. -/
@@ -137,8 +141,8 @@ theorem even_block_contraction (m j k : ℕ)
     · have hmono : H.coeff (k-2) ≤ H.coeff (k-1) := by
         have hh := hs.mono (k-2) (by omega)
         rwa [show k-2+1=k-1 by omega] at hh
-      exact add_le_add_left hmono _
-    · exact add_le_add_left (hs.nonneg (k-1)) _
+      exact add_le_add_right hmono _
+    · exact add_le_add_right (hs.nonneg (k-1)) _
   have hX : (X*H).coeff k=H.coeff (k-1) := by
     cases k with
     | zero => omega
@@ -164,21 +168,21 @@ assumption on their own power-concavity. Only the existing half-source
 double-PC induction hypotheses at the even block indices are used. -/
 theorem block_exponential (m j k t : ℕ) (hj : 6≤j) (he : Even j)
     (ht : j+2*t≤m) (hk : 1≤k) (hkc : k≤center (2*m))
-    (hpc : ∀ i : ℕ, 6≤i → i<m → Even i →
+    (hpc : ∀ i : ℕ, 6 ≤ i → i < m → Even i →
       PowerConcave (2*(i : ℤ)-1) (numB i)) :
     ((m : ℤ)+2*(k : ℤ))^t*(sourceBlock m j).coeff k ≤
       ((m : ℤ)+(k : ℤ))^t*(sourceBlock m (j+2*t)).coeff k := by
   let a : ℤ := (m : ℤ)+2*(k : ℤ)
   let b : ℤ := (m : ℤ)+(k : ℤ)
-  have ha : 0≤a := by dsimp [a]; positivity
-  have hb : 0≤b := by dsimp [b]; positivity
+  have ha : 0 ≤ a := by dsimp [a]; positivity
+  have hb : 0 ≤ b := by dsimp [b]; positivity
   change a^t*(sourceBlock m j).coeff k ≤ b^t*(sourceBlock m (j+2*t)).coeff k
   induction t with
   | zero => simp
   | succ t ih =>
     let i := j+2*t
-    have hi : i<m := by dsimp [i]; omega
-    have hi2 : 6≤i := by dsimp [i]; omega
+    have hi : i < m := by dsimp [i]; omega
+    have hi2 : 6 ≤ i := by dsimp [i]; omega
     have hie : Even i := by
       obtain ⟨u,hu⟩ := he
       refine ⟨u+t,?_⟩

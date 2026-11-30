@@ -17,7 +17,6 @@ lemma sum_range_lag (f : ℕ → ℤ) (m : ℕ) :
   | zero => simp
   | succ m ih =>
     rw [sum_range_succ, ih, sum_range_succ]
-    rw [sum_range_succ (f := f)]
     have he : (∑ i ∈ range m, (((m+1 : ℕ) : ℤ)-(i : ℤ))*f i) =
         (∑ i ∈ range m, ((m : ℤ)-(i : ℤ))*f i) + ∑ i ∈ range m, f i := by
       rw [← sum_add_distrib]
@@ -25,6 +24,7 @@ lemma sum_range_lag (f : ℕ → ℤ) (m : ℕ) :
       intro i hi
       push_cast
       ring
+    rw [sum_range_succ (f := fun i => (((m+1 : ℕ) : ℤ)-(i : ℤ))*f i)]
     rw [he]
     push_cast
     ring
