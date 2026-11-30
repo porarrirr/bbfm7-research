@@ -34,7 +34,7 @@ def Jet (A R : ℝ) (f : ℤ → ℝ) : Prop :=
     |backDiff (backDiff f) j| ≤ A * R ^ 2
 
 theorem jet_mul (A B R S : ℝ) (f g : ℤ → ℝ)
-    (hA : 0 ≤ A) (hB : 0 ≤ B) (hR : 0 ≤ R) (hS : 0 ≤ S)
+    (hA : 0 ≤ A) (_hB : 0 ≤ B) (hR : 0 ≤ R) (_hS : 0 ≤ S)
     (hf : Jet A R f) (hg : Jet B S g) :
     Jet (A * B) (R + S) (fun j => f j * g j) := by
   intro j
