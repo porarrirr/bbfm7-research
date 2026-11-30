@@ -316,8 +316,11 @@ theorem uniform_lowerSlope_eq_folded (P : ℤ[X]) (d L : ℕ) (hL : 1≤L)
     lowerSlope (uniform L*P) (d+L-1) k=folded (lowerSlope P d) ((d:ℤ)+1) L k := by
   have hd : ((d+L-1:ℕ):ℤ)+1=(d:ℤ)+L := by omega
   by_cases hk : 2*k<(d:ℤ)+L
-  · rw [lowerSlope,if_pos (by omega),uniform_slope_segment]
-    rw [folded_eq_signed _ _ _ _ (fun z hz => if_neg (by omega)) (by omega)]
+  · have hz : ∀ z : ℤ, (d:ℤ)+1 ≤ 2*z → lowerSlope P d z=0 := by
+      intro z hz
+      exact if_neg (by omega)
+    rw [lowerSlope,if_pos (by omega),uniform_slope_segment]
+    rw [folded_eq_signed (lowerSlope P d) ((d:ℤ)+1) k L hz (by omega)]
     unfold segment
     apply sum_congr rfl
     intro i hi
