@@ -51,7 +51,7 @@ lemma v_neg_formula (t : ℝ) :
   rw [v_formula,Real.exp_neg]
   have hp := Real.exp_pos t
   field_simp
-  <;> ring
+  all_goals ring
 
 lemma v_le_decay (t : ℝ) : v t ≤ Real.exp (-t) := by
   rw [v_neg_formula]
@@ -80,8 +80,9 @@ lemma v_lower_of_exp_le (t E : ℝ) (ht : 0 ≤ t)
     dsimp [a]
     simpa using Real.exp_le_exp.mpr ht
   have hE' : a ≤ E := hE
+  have hE0 : 0 ≤ E := by linarith only [ha,hE']
   have hprod : 0 ≤ a*E-1 := by
-    have hp := mul_nonneg (sub_nonneg.mpr ha) (show 0 ≤ E by linarith)
+    have hp := mul_nonneg (sub_nonneg.mpr ha) hE0
     linarith
   rw [v_formula]
   apply (div_le_div_iff₀ (by positivity : 0 < (1+E)^2)
@@ -183,7 +184,9 @@ lemma p_deriv (t : ℝ) : HasDerivAt p (-v t) t := by
   have h' := (hasDerivAt_const t (1:ℝ)).div h
     (by positivity : 1+Real.exp t ≠ 0)
   rw [v_formula]
-  convert h' using 1 <;> simp [p] <;> ring
+  convert h' using 1
+  all_goals simp [p]
+  all_goals ring
 
 theorem logistic_secant {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
     (t-s)*v t ≤ p s-p t := by
@@ -244,7 +247,7 @@ private lemma capacity (m i : ℕ) :
     unfold D
     exact_mod_cast hmod
   have h0 : 0 ≤ ((m%stride i:ℕ):ℝ) := by positivity
-  constructor <;> linarith
+  exact ⟨by linarith,by linarith⟩
 
 lemma term_upper (m : ℕ) (l : ℝ) (hl : 0 ≤ l) (i : ℕ) :
     term m l i ≤ 2*(m:ℝ)*D i*v(l*D i) := by
@@ -296,7 +299,8 @@ theorem variance_small_upper (m : ℕ) (l : ℝ) (hl : 0 < l) :
     apply sum_le_sum
     intro i _
     have h := mul_le_mul_of_nonneg_left (term_upper m l hl.le i) hl.le
-    convert h using 1 <;> ring
+    convert h using 1
+    all_goals ring
   have hmul := mul_le_mul_of_nonneg_left
     (show dyadSum (fun x => x*v x) l (Nat.log 2 m+1) ≤ 1 by linarith only [hs,hhalf])
     (show 0 ≤ 2*(m:ℝ) by positivity)
@@ -701,7 +705,8 @@ theorem variance_large_tail (m : ℕ) (l : ℝ) (hl : 1 ≤ l) :
     by_cases h : (8:ℝ) < D i
     · have hi : 4 ≤ i := by
         by_contra! hh
-        interval_cases i <;> norm_num [D,stride] at h
+        interval_cases i
+        all_goals norm_num [D,stride] at h
       have hi' : (16:ℝ) ≤ D i := by
         have hp : (2:ℕ)^4 ≤ 2^i := Nat.pow_le_pow_right (by decide) hi
         unfold D stride
