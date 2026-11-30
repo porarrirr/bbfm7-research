@@ -41,10 +41,10 @@ lemma adjacent_defect (p : ℤ) (f : ℤ → ℤ)
 /-- A positive run telescopes its adjacent PC inequalities without division. -/
 theorem strict_run_defect (p : ℤ) (f : ℤ → ℤ)
     (hpc : ∀ z, PowerConcaveAt p (f (z-1)) (f z) (f (z+1)))
-    (i : ℤ) (n : ℕ) (hs : ∀ t : ℤ, i≤t → t≤i+n → 0<diff f t) :
+    (i : ℤ) (n : ℕ) (hs : ∀ t : ℤ, i ≤ t → t ≤ i + n → 0 < diff f t) :
     0≤defect p f i (i+n) := by
   induction n with
-  | zero => simpa only [Nat.cast_zero,add_zero,defect_self]
+  | zero => simp only [Nat.cast_zero,add_zero,defect_self,le_refl]
   | succ n ih =>
     have hp := ih (fun t ht ht' => hs t ht (by omega))
     have hmid := hs (i+n) (by omega) (by omega)

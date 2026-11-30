@@ -100,7 +100,7 @@ lemma mask_wedge_nonneg (p : ℕ) (h i j : ℤ) (hij : i≤j) :
   have hpos := mul_nonneg (mul_nonneg (mul_nonneg (show 0≤(p:ℤ)+1 by omega)
       (sub_nonneg.mpr hxy)) (chooseZ_nonneg p x)) (chooseZ_nonneg p y)
   rw [←hid] at hpos
-  exact nonneg_of_mul_nonneg_left hpos (mul_pos hx' hy')
+  exact nonneg_of_mul_nonneg_right hpos (mul_pos hx' hy')
 
 def rawMoment (s : Finset ℤ) (u f : ℤ → ℤ) : ℤ :=
   weighted s u (fun i => i*f i)
@@ -140,7 +140,7 @@ lemma shift_weighted (s : Finset ℤ) (v f : ℤ → ℤ)
   unfold weighted next
   rw [h₁,←h₂]
   dsimp [t]
-  rw [Finset.sum_image (by intro a ha b hb hab; omega)]
+  rw [Finset.sum_image (by intro a _ b _ hab; dsimp at hab; omega)]
   apply sum_congr rfl
   intro i hi
   rw [show i+1-1=i by ring]
@@ -166,7 +166,6 @@ lemma raw_relation (s : Finset ℤ) (u v f : ℤ → ℤ) (a b : ℤ)
   apply sum_congr rfl
   intro i hi
   have hh := congrArg (fun z : ℤ => z*f i) (hw i)
-  dsimp at hh
   linear_combination hh
 
 /-- The two first-moment identities used in the exact quadratic defect
