@@ -345,3 +345,14 @@ power-concavity of the singly smoothed core.  Together with the new shape
 theorem, this is exactly the input format needed by ordinary uniform-power
 convolution in the raw recurrence.  The remaining positive reverse variation
 obligation is unchanged and remains unproved.
+
+`Swarm.BBFM7.PositiveCoreGeometric.geometric_uniform_shape` now proves
+unconditionally that the geometric summand
+`uniform(2*jumpLength m)*halfCore m` has the exact aligned degree
+`2*center(2*(m+1))`.  The companion theorem
+`geometric_uniform_powerConcave_of_positiveReverseVariation` shows that this
+summand has power parameter `4*m-1` once the positive reverse-variation
+obstruction is proved.  Thus reverse variation is no longer merely an abstract
+quotient criterion: it is sufficient for the exact geometric half of the raw
+positive-core recurrence, with all shape and positivity side conditions already
+discharged.
