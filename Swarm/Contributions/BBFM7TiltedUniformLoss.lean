@@ -59,7 +59,6 @@ theorem weighted_as_windows (n : ℕ) (w : ℕ → ℝ) (f : ℤ → ℝ) (k : �
   induction n with
   | zero => simp [weighted, window]
   | succ n ih =>
-      change weighted (n + 1) w f k = _
       rw [weighted_succ, ih, Finset.sum_range_succ]
       rw [window_succ n f k]
       ring
@@ -202,16 +201,16 @@ lemma tiltWeight_mono (n : ℕ) (z : ℝ) (hn : 0 < n) (hz : 0 < z) (hz1 : z ≤
     {i j : ℕ} (hij : i ≤ j) : tiltWeight n z j ≤ tiltWeight n z i := by
   by_cases hj : j < n
   · have hi : i < n := lt_of_le_of_lt hij hj
-    simp only [tiltWeight, if_pos hi, if_pos hj]
+    simp only [tiltWeight, ite_eq_left hi, ite_eq_left hj]
     exact div_le_div_of_nonneg_right (power_antitone z hz.le hz1 hij)
       (tiltMass_pos n z hn hz hz1).le
-  · rw [tiltWeight, if_neg hj]
+  · rw [tiltWeight, ite_eq_right hj]
     exact tiltWeight_nonneg n z hn hz hz1 i
 
 lemma tiltWeight_peak (n : ℕ) (z : ℝ) (hn : 0 < n) (hz : 0 < z) (hz1 : z ≤ 1) :
     tiltWeight n z 0 ≤ 1 / ((n : ℝ) * z ^ n) := by
   have hpos : 0 < (n : ℝ) * z ^ n := mul_pos (by exact_mod_cast hn) (pow_pos hz _)
-  simp only [tiltWeight, if_pos hn, pow_zero]
+  simp only [tiltWeight, ite_eq_left hn, pow_zero]
   exact one_div_le_one_div_of_le hpos (tiltMass_bounds n z hz hz1).1
 
 theorem tiltWeight_sum (n : ℕ) (z : ℝ) (hn : 0 < n) (hz : 0 < z) (hz1 : z ≤ 1) :
@@ -233,7 +232,7 @@ theorem pure_residual_nonneg (n : ℕ) (z : ℝ) (hn : 0 < n) (hz : 0 < z) (hz1 
     0 ≤ tiltWeight n z i - z ^ n / (n : ℝ) := by
   have hnp : 0 < (n : ℝ) := by exact_mod_cast hn
   apply sub_nonneg.mpr
-  rw [tiltWeight, if_pos hi]
+  rw [tiltWeight, ite_eq_left hi]
   calc
     _ ≤ z ^ i / (n : ℝ) := div_le_div_of_nonneg_right
       (power_antitone z hz.le hz1 (Nat.le_of_lt hi)) hnp.le
@@ -245,7 +244,7 @@ theorem pure_residual_mass (n : ℕ) (z : ℝ) (hn : 0 < n) (hz : 0 < z) (hz1 : 
   have hnp : (n : ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hn)
   rw [Finset.sum_sub_distrib, tiltWeight_sum n z hn hz hz1]
   simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-  field_simp <;> ring
+  field_simp
 
 /-- The actual normalized triple tilted-uniform law, on all integer indices.
 In particular the width-one case is included. -/
@@ -334,7 +333,7 @@ theorem first_deficiency_payment (W L y z : ℝ) (n : ℕ)
       mul_le_mul_of_nonneg_left hf (pow_nonneg hWp _)
     _ = 4 * L^3 / (z ^ n)^3 := by
       rw [hW]
-      field_simp [ne_of_gt hnp, ne_of_gt hzp] <;> ring
+      field_simp [ne_of_gt hnp, ne_of_gt hzp]
     _ ≤ _ := div_le_div_of_nonneg_left (by positivity) (pow_pos hy _)
       (pow_le_pow_left₀ hy.le hyz 3)
 
