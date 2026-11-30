@@ -196,11 +196,12 @@ theorem RowState.exactFlag_sound (s : RowState) (h : s.exactFlag = true) (k : â„
     rfl
 
 def RowState.check (s : RowState) : Bool :=
+  let exactRow := s.exactFlag
   decide (s.depth â‰¤ 2^23) &&
     (List.range s.data.size).all (fun k =>
       if k = 0 then true else
         goodTriple (arrRead s.data (k-1)) (arrRead s.data k)
-          (arrRead s.data (k+1)) s.exactFlag)
+          (arrRead s.data (k+1)) exactRow)
 
 /-- A successful executable row check gives the original polynomial
 inequality at every index, including all indices outside the array. -/
