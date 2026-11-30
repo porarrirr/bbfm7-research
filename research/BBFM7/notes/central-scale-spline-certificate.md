@@ -13,7 +13,7 @@ unverified Fourier or strong-chord candidates is assumed.
 
 Write P_m=numB(2m), c=center(2m), H=2^floor(log2 m),
 A_m=jump(m-1)*P_(m-1), B_m=(1+X)^(2m) P_floor(m/2)(X^2).
-For EVERY m>=2^20 (all binary mantissas and carry patterns), the
+For EVERY m>=2^14 (all binary mantissas and carry patterns), the
 following hold.
 
 For F=P_m,A_m,B_m and q=0,1,2, let F_q be its formal coefficient
@@ -46,7 +46,7 @@ beyond #103's unconditional source band H. Unlike the existential
 threshold in #126, this cutoff and width are numerical. It does
 NOT yet meet #126's unknown outer boundary D*m; the intervening
 strip and all remaining finite rows still need proof. No claim
-that m<2^20 has been certified is made.
+that m<2^14 has been certified is made.
 
 ## 2. Exact source paths and uniform lag moments at X=1
 
@@ -97,7 +97,7 @@ source shape hypothesis is assumed.
 
 ## 3. Cut the exact path at a fixed coarse resolution
 
-Use N=128, Delta=1/N, s=d-7>=13, M=m_s in [128,255],
+Use N=128, Delta=1/N, s=d-7>=7, M=m_s in [128,255],
 and delta_i=2^i/H. Then delta_s=Delta. Condition on the choices
 through i=s-1. The entire remaining polynomial is exactly
 
@@ -303,7 +303,7 @@ denominator 10^12, the resulting totals are bounded by
     I_4=37, I_5=445, I_6=25000.
 
 The scalar reproducer below verifies these inequalities with
-rational arithmetic. With H>=2^20, the positive-half LF
+rational arithmetic. With H>=2^14, the positive-half LF
 integral for multiplier r is at most
 
     L_r = (4 Delta^2/5+1/(2H)+1/(4H^2))*I_(r+2)
@@ -327,7 +327,7 @@ bounds exp(-32) by the reciprocal of the first 120 terms of
 exp(32), so the constants are rigorously rational. The error
 bounds obtained are less than
 
-    0.00005144, 0.00014232, 0.00094394,
+    0.00008249, 0.00022544, 0.00131447,
 
 respectively (rounded upward for display). In particular,
 even after an additional 10^(-15) for rounding the finite
