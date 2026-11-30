@@ -1,6 +1,6 @@
 {
   "BBFM7": {
-    "module": "BBFM.Results",
+    "module": "BBFM.Binary.Results",
     "target": "BBFM.RevisedConjecture7",
     "issue": 1,
     "brief": "research/BBFM7/README.md",
