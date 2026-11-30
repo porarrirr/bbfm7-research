@@ -14,7 +14,7 @@ open scoped BigOperators
 
 namespace Swarm.BBFM7.CentralIntervalChain
 
-def probability (a : ℝ) : ℝ := a / (1+a)
+noncomputable def probability (a : ℝ) : ℝ := a / (1+a)
 
 lemma probability_sub (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) :
     probability b - probability a = (b-a)/((1+a)*(1+b)) := by
@@ -74,11 +74,11 @@ theorem probability_power_gap {a b : ℝ} (ha : 0 < a) (hab : a ≤ b)
           mul_le_mul_of_nonneg_left (power_gap a b ha.le hab L) (by norm_num)
         _ = _ := by ring
 
-def fineTerm (m i : ℕ) (z : ℝ) : ℝ :=
+noncomputable def fineTerm (m i : ℕ) (z : ℝ) : ℝ :=
   2*((m / 2^i : ℕ) : ℝ)*((2^i : ℕ) : ℝ)*
     probability (z^(2^i : ℕ))
 
-def fineMean (m s : ℕ) (z : ℝ) : ℝ :=
+noncomputable def fineMean (m s : ℕ) (z : ℝ) : ℝ :=
   ∑ i ∈ Finset.range s, fineTerm m i z
 
 lemma fineMean_succ (m s : ℕ) (z : ℝ) :
@@ -215,7 +215,7 @@ theorem reference_split (m s t : ℕ) (z : ℝ) :
     rw [ht]
     ring
 
-def intervalCenter (m s W : ℕ) (z shift : ℝ) : ℝ :=
+noncomputable def intervalCenter (m s W : ℕ) (z shift : ℝ) : ℝ :=
   fineMean m s z + (W : ℝ)*shift
 
 /-- The exact rational test in #162 implies overlap in original-row units.
@@ -315,7 +315,8 @@ theorem initial_endpoint (m s t W M : ℕ) (hW : W = 2^s) (hM : M = m/W)
     |(fineMean m (s+t) 1-q/2)-intervalCenter m s W 1 shift| ≤
       (W : ℝ)*h := by
   have hWp : 0 < W := by rw [hW]; positivity
-  have hWr : 1 ≤ (W : ℝ) := by exact_mod_cast hWp
+  have hWr : 1 ≤ (W : ℝ) := by
+    exact_mod_cast (show 1 ≤ W by omega)
   have hsplit := reference_split m s t (1 : ℝ)
   rw [← hW, ← hM, one_pow] at hsplit
   have he : (fineMean m (s+t) 1-q/2)-intervalCenter m s W 1 shift =
