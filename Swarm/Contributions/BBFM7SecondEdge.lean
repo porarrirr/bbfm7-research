@@ -19,7 +19,8 @@ lemma coeff_three_even (m : ℕ) :
   rw [numB_even_recurrence]
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_coeff_three,
-    comp_square_coeff, numB_coeff_zero] <;> ring
+    comp_square_coeff, numB_coeff_zero]
+  ring
 
 lemma three_choose (m : ℕ) :
     3 * ((2 * m + 2).choose 3 : ℤ) =
@@ -51,13 +52,11 @@ lemma coeff_three_increment_bound (m : ℕ) :
   rw [← b_even_sum] at hbalance
   push_cast at hbalance
   have hs := congrArg (fun x : ℤ => (2 * m + 2 : ℤ) * x) hbalance
-  dsimp only at hs
   have hbound : (numB (2 * m)).coeff 1 +
       (2 * m + 2 : ℤ) * (numB (m + 1)).coeff 1 ≤
         2 * (m + 1 : ℤ)^2 * b (m + 1) := by
     nlinarith only [hprev, hs]
   have hc := congrArg (fun x : ℤ => x * b (m + 1)) (three_choose m)
-  dsimp only at hc
   rw [coeff_three_even]
   nlinarith only [hbound, hc]
 
@@ -76,7 +75,7 @@ lemma moment_nonneg (p m : ℕ) : 0 ≤ moment p m := by
 lemma coeff_three_bound (m : ℕ) :
     3 * (numB (2 * m)).coeff 3 ≤ 4 * moment 3 m + 2 * moment 1 m := by
   induction m with
-  | zero => norm_num [numB_zero, moment]
+  | zero => norm_num [numB_zero, coeff_one, moment]
   | succ m ih =>
     rw [show 2 * (m + 1) = 2 * m + 2 by omega,
       moment_succ 3 m, moment_succ 1 m]
@@ -104,7 +103,6 @@ lemma two_first_bound (m : ℕ) :
     exact mul_le_mul_of_nonneg_left
       (b_mono (Nat.le_of_lt_succ (mem_range.mp hj))) (by positivity)
   have ht := congrArg (fun x : ℤ => x * b m) (sum_indices m)
-  dsimp only at ht
   nlinarith only [hs, ht]
 
 /-- Monotonicity of the partition counts gives a sharper size-biased mean. -/
