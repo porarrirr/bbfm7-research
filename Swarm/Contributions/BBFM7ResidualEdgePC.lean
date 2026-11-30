@@ -48,8 +48,7 @@ theorem scaled_pc (K t M a b c S : ℚ)
   have hmul := mul_le_mul_of_nonneg_left hD hM
   have hbc : K*(b*c) ≤ K*((4*M+2)*(b^2-a*c)) := by
     nlinarith only [hmul,htop,mul_nonneg (show 0 ≤ 2*K by positivity) hDnn]
-  have hbc' := (mul_le_mul_iff_right₀ hKpos).mp (show
-    (b*c)*K ≤ ((4*M+2)*(b^2-a*c))*K by simpa only [mul_comm] using hbc)
+  have hbc' := (mul_le_mul_iff_right₀ hKpos).mp hbc
   have hprod : (b-a)*(c-b) ≤ b*c := by
     nlinarith only [mul_nonneg hb (sub_nonneg.mpr hab),mul_nonneg ha hc]
   exact hprod.trans hbc'
@@ -79,7 +78,9 @@ lemma scaledMoment_upper_step (m r : ℕ) (w : ℕ → ℚ)
       nlinarith only [hh',hs']
     · have hz : j.choose (r+1)=0 := Nat.choose_eq_zero_of_lt (by omega)
       simp only [chooseQ,hz,Nat.cast_zero,zero_mul,mul_zero]
-      positivity
+      have hc : 0 ≤ (j.choose r : ℚ) := by positivity
+      have hm0 : 0 ≤ (m : ℚ) := by positivity
+      exact mul_nonneg hm0 (mul_nonneg hc (hw j))
   have hs := mul_le_mul_of_nonneg_left h (show 0 ≤ 2*(2:ℚ)^r by positivity)
   unfold scaledMoment
   rw [pow_succ]
@@ -171,7 +172,9 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
     rw [hpow2]
     dsimp [M]
     simp only [pow_one] at hscale
-    nlinarith only [hscale]
+    have hrhs : (2:ℚ) ^ (k - 1) * (2 * K / (m:ℚ) * binomialMoment m k sourceWeight) =
+        K / (m:ℚ) * (2 * 2 ^ (k - 1) * binomialMoment m k sourceWeight) := by ring
+    exact hscale.trans_eq hrhs
   have hKt : K/M ≤ t := by
     dsimp [t]
     apply div_le_div_of_nonneg_right _ hM.le
@@ -229,7 +232,8 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
       linarith
     have h1 := mul_le_mul_of_nonneg_right hs hS
     have h2 := mul_le_mul_of_nonneg_right hKcmp
-      (mul_nonneg hS (scaledMoment_nonneg _ _ _ sourceWeight_nonneg))
+      (mul_nonneg hS (show 0 ≤ sourceMoment m (k+1) from
+        scaledMoment_nonneg m (k+1) sourceWeight sourceWeight_nonneg))
     have h3 := mul_le_mul_of_nonneg_left hh hKpos.le
     nlinarith only [h1,h2,h3]
   have hp := scaled_pc K t M a b c S hK ht hM.le hbudget ha hab hc hS hmid hcross htop
@@ -239,10 +243,7 @@ theorem residual_pc_cubic_edge (m k : ℕ) (hk : 1 ≤ k)
       q^2*((4*M+2)*(residualQ m k^2-residualQ m (k-1)*residualQ m (k+1))) := by
     dsimp [a,b,c] at hp
     nlinarith only [hp]
-  have hp'' := (mul_le_mul_iff_right₀ hq2).mp
-    (show ((residualQ m k-residualQ m (k-1))*(residualQ m (k+1)-residualQ m k))*q^2 ≤
-      ((4*M+2)*(residualQ m k^2-residualQ m (k-1)*residualQ m (k+1)))*q^2
-      by simpa only [mul_comm] using hp')
+  have hp'' := (mul_le_mul_iff_right₀ hq2).mp hp'
   unfold PowerConcaveAt
   dsimp [M,residualQ] at hp''
   exact_mod_cast hp''
