@@ -128,7 +128,9 @@ theorem sliding_pc_right (p : ℤ) (f : ℤ → ℤ)
         show x+((n:ℤ)+1)=x+n+1 by ring]
       exact_mod_cast hconv
     have h := BinaryUniformPower.increasing_window_powerConcave (p:ℝ) F n
-      (by exact_mod_cast hp) (fun i hi => by exact_mod_cast hn (x+((i+1:ℕ):ℤ)))
+      (by exact_mod_cast hp) (fun i hi => by
+        dsimp only [F]
+        exact_mod_cast hn (x+((i+1:ℕ):ℤ)))
       hFinc hFpc hFconv
     dsimp only at h
     have hW : (∑ i ∈ range n, F (i+1))=(B:ℝ) := by

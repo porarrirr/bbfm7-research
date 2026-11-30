@@ -14,7 +14,7 @@ theorem descending_budget (p : ℤ) (f : ℤ → ℤ)
   induction n generalizing x with
   | zero =>
     rw [segment_zero,mul_zero]
-    positivity
+    exact mul_nonneg (mul_nonneg (by omega : 0 ≤ p) (hn x)) (hn (x+1))
   | succ n ih =>
     by_cases hb : f (x+1)=0
     · have hx : 0<f x := by omega
