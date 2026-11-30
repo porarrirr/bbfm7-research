@@ -37,9 +37,6 @@ lemma lowerCore_comp (m j : ℕ) :
   intro i hi
   rw [jump_geometric]
   simp only [uniform, Polynomial.sum_comp, pow_comp, X_comp, ← pow_mul]
-  apply Finset.sum_congr rfl
-  intro x hx
-  rw [Nat.mul_comm]
 
 lemma evenCore_blocks (m j : ℕ) (hj : j<m) (he : Even j) :
     sourceBlock m j = (1+X^2)*evenCore m j ∧
@@ -158,8 +155,6 @@ theorem even_block_contraction (m j k : ℕ)
   have hscaled := mul_le_mul_of_nonneg_left hupper (show 0≤(k : ℤ) by positivity)
   have hbase : (k : ℤ)*(sourceBlock m j).coeff k ≤
       (2*(m : ℤ)+2*(k : ℤ))*H.coeff (k-1) := by
-    change (k : ℤ)*H.coeff k ≤
-      (2*(m : ℤ)+(k : ℤ)-1)*H.coeff (k-1) at hh
     nlinarith only [hscaled,hh,hs.nonneg (k-1)]
   have heq := congrArg (fun z : ℤ => ((m : ℤ)+(k : ℤ))*z) hdiff
   nlinarith only [heq,hbase]
@@ -167,9 +162,9 @@ theorem even_block_contraction (m j k : ℕ)
 /-- An iterated estimate over arbitrarily many lower blocks, with no
 assumption on their own power-concavity. Only the existing half-source
 double-PC induction hypotheses at the even block indices are used. -/
-theorem block_exponential (m j k t : ℕ) (hj : 2≤j) (he : Even j)
+theorem block_exponential (m j k t : ℕ) (hj : 6≤j) (he : Even j)
     (ht : j+2*t≤m) (hk : 1≤k) (hkc : k≤center (2*m))
-    (hpc : ∀ i : ℕ, 2≤i → i<m → Even i →
+    (hpc : ∀ i : ℕ, 6≤i → i<m → Even i →
       PowerConcave (2*(i : ℤ)-1) (numB i)) :
     ((m : ℤ)+2*(k : ℤ))^t*(sourceBlock m j).coeff k ≤
       ((m : ℤ)+(k : ℤ))^t*(sourceBlock m (j+2*t)).coeff k := by
@@ -183,13 +178,13 @@ theorem block_exponential (m j k t : ℕ) (hj : 2≤j) (he : Even j)
   | succ t ih =>
     let i := j+2*t
     have hi : i<m := by dsimp [i]; omega
-    have hi2 : 2≤i := by dsimp [i]; omega
+    have hi2 : 6≤i := by dsimp [i]; omega
     have hie : Even i := by
       obtain ⟨u,hu⟩ := he
       refine ⟨u+t,?_⟩
       dsimp [i]
       omega
-    have hlocal := even_block_contraction m i k hi2 hi hie hk hkc
+    have hlocal := even_block_contraction m i k (by omega) hi hie hk hkc
       (hpc i hi2 hi hie)
     have hmono := sourceBlock_mono m (i+1) (by dsimp [i]; omega) k
     have hstep : a*(sourceBlock m i).coeff k ≤ b*(sourceBlock m (i+2)).coeff k := by
