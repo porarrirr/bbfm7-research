@@ -12,6 +12,8 @@ central curvature margin or a terminal result.
 
 namespace Swarm.BBFM7.PathSwitching
 
+set_option linter.deprecated false
+
 /-- The two crossed transitions are admissible when the ordering reverses.
 The cut bit is the same for both paths. -/
 theorem crossing_swappable (a b a' b' bit : ℕ)
@@ -19,7 +21,7 @@ theorem crossing_swappable (a b a' b' bit : ℕ)
     a ≤ 2*b' + bit ∧ b ≤ 2*a' + bit := by omega
 
 /-- Potential for paths which remain strictly positive. -/
-def potential (a : ℕ) : ℝ := if a ≤ 3 then 1 else 1/2
+noncomputable def potential (a : ℕ) : ℝ := if a ≤ 3 then 1 else 1/2
 
 noncomputable def weight (a : ℕ) : ℝ :=
   if a = 0 then 0 else (1/2 : ℝ)^a * potential a
@@ -64,7 +66,7 @@ theorem noOneWeight_prefix (N : ℕ) :
 
 /-- Each admissible positive transition contracts the potential by 15/16,
 uniformly in the finite capacity and in the next binary digit. -/
-theorem positive_row_budget (N a bit : ℕ) (hbit : bit ≤ 1) (ha : 1 ≤ a) :
+theorem positive_row_budget (N a bit : ℕ) (hbit : bit ≤ 1) (_ha : 1 ≤ a) :
     (∑ t ∈ range N, if a ≤ 2*t+bit then weight t else 0) ≤
       (15/16 : ℝ) * potential a := by
   have hsub : range N ⊆ range (N+4) := range_mono (by omega)
@@ -94,8 +96,9 @@ theorem positive_row_budget (N a bit : ℕ) (hbit : bit ≤ 1) (ha : 1 ≤ a) :
       apply Finset.sum_le_sum
       intro t ht
       by_cases he : t = 1
-      · have hn : ¬ a ≤ 2*t+bit := by omega
-        simp [he, hn, noOneWeight]
+      · subst t
+        have hn : ¬ a ≤ 2*1+bit := by omega
+        simp [hn, noOneWeight]
       · rw [noOneWeight, if_neg he]
         split_ifs
         · rfl
