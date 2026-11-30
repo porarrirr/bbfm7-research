@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Tactic
 
 /-!
 # Abel compensation for even-geometric windows
@@ -58,11 +58,13 @@ theorem ramp_step (L z : ℤ) (hL : 1 ≤ L) :
         norm_num [ramp, stair]
       · have hcut : (0 : ℤ) < 2 * L - 2 := by omega
         norm_num [ramp, hcut, hw]
+        intro hle
+        omega
   · have hz1 : ¬ z + 1 < 0 := by omega
     by_cases hcut : z < 2 * L - 2
     · by_cases hcut1 : z + 1 < 2 * L - 2
       · have hw := stair_uncapped L (z + 1) (by omega) (by omega)
-        simp only [ramp, if_neg hz, if_neg hz1, if_pos hcut, if_pos hcut1, hw]
+        simp only [ramp, ite_eq_right hz, ite_eq_right hz1, ite_eq_left hcut, ite_eq_left hcut1, hw]
         by_cases hpar : z % 2 = 0
         · have h1 : (z + 1) / 2 = z / 2 := by omega
           have h2 : (z + 1 + 1) / 2 = z / 2 + 1 := by omega
@@ -76,12 +78,12 @@ theorem ramp_step (L z : ℤ) (hL : 1 ≤ L) :
         have h1 : z / 2 + 1 = L - 1 := by omega
         have h2 : (z + 1) / 2 + 1 = L := by omega
         have h3 : z + 1 - L + 2 = L := by omega
-        simp only [ramp, if_neg hz, if_neg hz1, if_pos hcut, if_neg hcut1,
+        simp only [ramp, ite_eq_right hz, ite_eq_right hz1, ite_eq_left hcut, ite_eq_right hcut1,
           hw, h1, h2, h3]
         ring
     · have hcut1 : ¬ z + 1 < 2 * L - 2 := by omega
       have hw := stair_capped L (z + 1) hL (by omega)
-      simp only [ramp, if_neg hz, if_neg hz1, if_neg hcut, if_neg hcut1, hw]
+      simp only [ramp, ite_eq_right hz, ite_eq_right hz1, ite_eq_right hcut, ite_eq_right hcut1, hw]
       ring
 
 /-- All ordered staircase-versus-cumulative minors have the favorable sign.
@@ -89,7 +91,7 @@ This holds for arbitrary length, including the unsaturated even/odd regime. -/
 theorem ordered_stair_ramp (L s n : ℤ) (hL : 1 ≤ L) (hsn : s < n) :
     stair L (n + 1) * ramp L s ≤ stair L n * ramp L (s + 1) := by
   by_cases hs : s < 0
-  · simp only [ramp, if_pos hs, mul_zero]
+  · simp only [ramp, ite_eq_left hs, mul_zero]
     exact mul_nonneg (stair_nonneg _ _) (ramp_nonneg _ _ hL)
   · have hn : 0 ≤ n := by omega
     by_cases he : stair L (n + 1) = stair L n
@@ -133,9 +135,9 @@ theorem ordered_compensation (L k : ℤ) (hL : 1 ≤ L)
   unfold convolve
   simp only [Finset.sum_mul, Finset.mul_sum]
   apply Finset.sum_le_sum
-  intro i hi
-  apply Finset.sum_le_sum
   intro j hj
+  apply Finset.sum_le_sum
+  intro i hi
   by_cases h1 : u i = 0
   · simp [h1]
   by_cases h2 : c j = 0
