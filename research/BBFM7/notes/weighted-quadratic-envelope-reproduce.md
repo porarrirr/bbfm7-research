@@ -2,7 +2,8 @@
 
 Run on a 64-bit GMP platform (GCC, C++17, no NDEBUG):
 
-    g++ -DNN=256 -std=c++17 -O2 -fsanitize=undefined -fno-sanitize-recover=undefined research/BBFM7/notes/weighted-quadratic-envelope-certificate.cpp -o /tmp/qmask-cert -lgmpxx -lgmp
+    sed -n '/^```cpp$/,/^```$/{/^```/d;p}' research/BBFM7/notes/weighted-quadratic-envelope-certificate.md > /tmp/weighted-quadratic-envelope-certificate.cpp
+    g++ -DNN=256 -std=c++17 -O2 -fsanitize=undefined -fno-sanitize-recover=undefined /tmp/weighted-quadratic-envelope-certificate.cpp -o /tmp/qmask-cert -lgmpxx -lgmp
     /tmp/qmask-cert 256 262 8 13
 
 The local run with these flags completed without UBSan diagnostics. The earlier optimized runs were split at M=258 and gave the same results. Integer scale for slack is 10^6. The source uses floating point only to propose rational tilts and scores and integer envelope slopes (and to reject unpromising proposals); all acceptance inequalities are computed with integer and rational arithmetic.

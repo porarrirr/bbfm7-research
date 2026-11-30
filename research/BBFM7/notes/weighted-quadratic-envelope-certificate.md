@@ -1,3 +1,12 @@
+# Weighted quadratic envelope certificate source
+
+The C++ certificate is embedded below so the research note tree remains Markdown-only. Extract it with:
+
+    sed -n '/^```cpp$/,/^```$/{/^```/d;p}' research/BBFM7/notes/weighted-quadratic-envelope-certificate.md > /tmp/weighted-quadratic-envelope-certificate.cpp
+
+Then compile and run it as documented in `weighted-quadratic-envelope-reproduce.md`.
+
+```cpp
 #include <gmpxx.h>
 #include <vector>
 #include <deque>
@@ -81,3 +90,4 @@ int main(int argc,char**argv){int start=argc>1?atoi(argv[1]):N,end=argc>2?atoi(a
  printf("M=%d N=%d range=%d..%d bands=%lld tests=%lld controls=%lld slack=%lld exp=%d minw=%d maxTau=%d\n",m,N,lo,hi,t.bands,t.tests,t.controls,t.minSlack,t.minexp,t.minw,t.maxTau);fflush(stdout);total.bands+=t.bands;total.tests+=t.tests;total.controls+=t.controls;total.minSlack=min(total.minSlack,t.minSlack);total.minexp=min(total.minexp,t.minexp);total.minw=min(total.minw,t.minw);total.maxTau=max(total.maxTau,t.maxTau);}}
  printf("TOTAL %d..%d bands=%lld tests=%lld controls=%lld slack=%lld exp=%d minw=%d maxTau=%d\n",start,end,total.bands,total.tests,total.controls,total.minSlack,total.minexp,total.minw,total.maxTau);
 }
+```
