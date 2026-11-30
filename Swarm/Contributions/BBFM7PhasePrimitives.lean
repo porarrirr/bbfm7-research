@@ -6,7 +6,8 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Tactic
 
 /-! Exact analytic primitives for the modulus-reweighted phase certificate (#160).
-The parameter z is the actual exp(-t), not a numerical approximation. -/
+The parameter z is the actual exp(-t), not a numerical approximation.
+Global phase clipping and fine modulus estimates complement concurrent #217. -/
 
 namespace Swarm.BBFM7.PhasePrimitives
 
@@ -110,101 +111,6 @@ private theorem derivative_payment (f df : ℝ → ℝ) (X : ℝ) (hX : 0 ≤ X)
         exact hs y hy'.1 hy'.2)
   exact hm ⟨le_rfl, hX⟩ ⟨hX, le_rfl⟩ hX
 
-theorem cos_upper_quartic (x : ℝ) (hx : 0 ≤ x) :
-    Real.cos x ≤ 1 - x^2/2 + x^4/24 := by
-  have hd (y : ℝ) :
-      HasDerivAt (fun t : ℝ => 1-t^2/2+t^4/24-Real.cos t)
-        (-y+y^3/6+Real.sin y) y := by
-    convert (((hasDerivAt_const y (1 : ℝ)).sub
-      (((hasDerivAt_id y).pow 2).div_const 2)).add
-      (((hasDerivAt_id y).pow 4).div_const 24)).sub
-      (Real.hasDerivAt_cos y) using 1 <;> ring
-  have h := derivative_payment _ _ x hx hd (fun y hy _ => by
-    linarith [Real.sin_ge_sub_cube hy])
-  norm_num at h
-  linarith
-
-theorem arctan_le_argument (x : ℝ) (hx : 0 ≤ x) :
-    Real.arctan x ≤ x := by
-  have hd (y : ℝ) : HasDerivAt (fun t : ℝ => t - Real.arctan t)
-      (1 - 1/(1+y^2)) y :=
-    (hasDerivAt_id y).sub (Real.hasDerivAt_arctan y)
-  have h := derivative_payment _ _ x hx hd (fun y _ _ => by
-    have hpos : 0 < 1 + y^2 := by positivity
-    have hle : 1/(1+y^2) ≤ 1 := (div_le_iff₀ hpos).2 (by nlinarith [sq_nonneg y])
-    linarith)
-  have hn : 0 ≤ x - Real.arctan x := by simpa using h
-  exact sub_nonneg.mp hn
-
-/-- The exact interval primitive in #160: no Taylor remainder is assumed. -/
-theorem alpha_enclosure (z X : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
-    (hX : 0 ≤ X) (hX1 : X ≤ 1/2) :
-    variance z * (1-2*probability z) * (X^3/6-X^5/120) ≤ alpha z X ∧
-    alpha z X ≤ variance z * (1-2*probability z) * X^3 /
-      (6*(1-variance z*X^2)) := by
-  let v := variance z
-  let c := v*(1-2*probability z)
-  obtain ⟨hv, hv1⟩ := variance_bounds z hz hz1
-  obtain ⟨_, hp1⟩ := probability_bounds z hz hz1
-  have hc : 0 ≤ c := mul_nonneg hv (by linarith)
-  have hXX : X^2 ≤ 1/4 := by nlinarith [mul_nonneg (show 0 ≤ 1/2+X by linarith) (show 0 ≤ 1/2-X by linarith)]
-  have hbase : 0 < 1-v*X^2 := by
-    change 0 < 1 - variance z * X^2
-    nlinarith only [mul_le_mul_of_nonneg_left hXX hv, hv1]
-  have budget (y : ℝ) (hy : 0 ≤ y) (hyX : y ≤ X) :
-      0 < 1-2*v*(1-Real.cos y) ∧
-      1-v*X^2 ≤ 1-2*v*(1-Real.cos y) ∧
-      1-2*v*(1-Real.cos y) ≤ 1 := by
-    have hyy : y^2 ≤ X^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hyX) (show 0 ≤ X+y by linarith)]
-    have hcos := Real.one_sub_sq_div_two_le_cos (x := y)
-    have hle : 2*(1-Real.cos y) ≤ X^2 := by linarith
-    have hh := mul_le_mul_of_nonneg_left hle hv
-    have hh' := mul_nonneg hv (sub_nonneg.mpr (Real.cos_le_one y))
-    have hmid : 1-v*X^2 ≤ 1-2*v*(1-Real.cos y) := by
-      change 1-variance z*X^2 ≤ 1-2*variance z*(1-Real.cos y)
-      linarith
-    exact ⟨lt_of_lt_of_le hbase hmid, hmid, by change 1-2*variance z*(1-Real.cos y) ≤ 1; linarith⟩
-  have dl (y : ℝ) :
-      HasDerivAt (fun t : ℝ => alpha z t - c*(t^3/6-t^5/120))
-        (c*(1-Real.cos y)/(1-2*v*(1-Real.cos y)) - c*(y^2/2-y^4/24)) y := by
-    convert (hasDerivAt_alpha z y hz hz1).sub
-      (((((hasDerivAt_id y).pow 3).div_const 6).sub
-      (((hasDerivAt_id y).pow 5).div_const 120)).const_mul c) using 1
-    <;> dsimp [c, v] <;> ring
-  have hl := derivative_payment _ _ X hX dl (fun y hy hyX => by
-    obtain ⟨hd, _, hd1⟩ := budget y hy hyX
-    have hnum : 0 ≤ c*(1-Real.cos y) := mul_nonneg hc (sub_nonneg.mpr (Real.cos_le_one y))
-    have hle : c*(1-Real.cos y) ≤ c*(1-Real.cos y)/(1-2*v*(1-Real.cos y)) :=
-      (le_div_iff₀ hd).2 (by simpa using mul_le_mul_of_nonneg_left hd1 hnum)
-    have hlow := mul_le_mul_of_nonneg_left
-      (show y^2/2-y^4/24 ≤ 1-Real.cos y by linarith [cos_upper_quartic y hy]) hc
-    linarith)
-  have du (y : ℝ) :
-      HasDerivAt (fun t : ℝ => c*t^3/(6*(1-v*X^2)) - alpha z t)
-        (c*y^2/(2*(1-v*X^2)) - c*(1-Real.cos y)/(1-2*v*(1-Real.cos y))) y := by
-    convert (((((hasDerivAt_id y).pow 3).const_mul c).div_const (6*(1-v*X^2))).sub
-      (hasDerivAt_alpha z y hz hz1)) using 1
-    <;> dsimp [c, v] <;> field_simp [show 1-variance z*X^2 ≠ 0 from hbase.ne'] <;> ring
-  have hu := derivative_payment _ _ X hX du (fun y hy hyX => by
-    obtain ⟨hd, hd2, _⟩ := budget y hy hyX
-    have hle := mul_le_mul_of_nonneg_left
-      (show 1-Real.cos y ≤ y^2/2 by linarith [Real.one_sub_sq_div_two_le_cos (x := y)]) hc
-    have hn : 0 ≤ c*(y^2/2) := mul_nonneg hc (by positivity)
-    have hcalc : c*(1-Real.cos y)/(1-2*v*(1-Real.cos y)) ≤ c*y^2/(2*(1-v*X^2)) := by
-      calc
-        _ ≤ (c*(y^2/2))/(1-2*v*(1-Real.cos y)) :=
-          div_le_div_of_nonneg_right hle hd.le
-        _ ≤ (c*(y^2/2))/(1-v*X^2) := div_le_div_of_nonneg_left hn hbase hd2
-        _ = _ := by field_simp [hbase.ne'] <;> ring
-    linarith)
-  have hzero : alpha z 0 = 0 := by simp [alpha, angle]
-  simp [hzero] at hl hu
-  constructor
-  · change c*(X^3/6-X^5/120) ≤ alpha z X
-    linarith
-  · change alpha z X ≤ c*X^3/(6*(1-v*X^2))
-    linarith
-
 /-- The positive-part clip of alpha in the interval program is valid even
 outside its Taylor interval. -/
 theorem alpha_nonnegative (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
@@ -247,5 +153,68 @@ theorem fine_log_bound (v x : ℝ) (hv : 0 ≤ v) (hv1 : v ≤ 1/4)
   have ha := log_one_sub_lower (4*v*Real.sin (x/2)^2) (by positivity) (by linarith)
   have hb := log_one_sub_lower (4*v*Real.sin x^2) (by positivity) (by linarith)
   constructor <;> linarith [sq_nonneg x]
+
+noncomputable def modulusSq (z x : ℝ) : ℝ :=
+  1-4*variance z*Real.sin (x/2)^2
+
+noncomputable def realRatio (z : ℝ) : ℝ := 1-2*variance z
+
+noncomputable def complexRatio (z x : ℝ) : ℝ :=
+  realRatio z * Real.sqrt (modulusSq (z^2) (2*x)) / modulusSq z x
+
+/-- Uniform fine real and modulus-reweighted transition ratios, with the
+actual algebraic modulus, not an interval-computed premise. -/
+theorem fine_ratios (z x : ℝ) (hzlo : 31/32 ≤ z) (hz1 : z < 1)
+    (hx : 0 ≤ x) (hx1 : x ≤ 1/1024) :
+    realRatio z ≤ 51/100 ∧ complexRatio z x ≤ 51/100 := by
+  have hz : 0 ≤ z := by linarith
+  have hzp : 0 < 1+z := by positivity
+  obtain ⟨hv, hv1⟩ := variance_bounds z hz hz1
+  have hratio : realRatio z = 1/2+(1-z)^2/(2*(1+z)^2) := by
+    unfold realRatio variance probability
+    field_simp [hzp.ne'] <;> ring
+  have hsmall : (1-z)^2 ≤ (1/32 : ℝ)^2 := by
+    nlinarith only [mul_nonneg (show 0 ≤ 1/32-(1-z) by linarith)
+      (show 0 ≤ 1/32+(1-z) by linarith)]
+  have hfrac : (1-z)^2/(2*(1+z)^2) ≤ 1/2048 := by
+    apply (div_le_iff₀ (by positivity : 0 < 2*(1+z)^2)).2
+    nlinarith only [hsmall, sq_nonneg z, hz]
+  have hr : realRatio z ≤ 501/1000 := by rw [hratio]; linarith
+  have hr0 : 0 ≤ realRatio z := by unfold realRatio; linarith
+  have hxx : x^2 ≤ (1/1024 : ℝ)^2 := by
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hx1) (show 0 ≤ 1/1024+x by linarith)]
+  have hs : 4*variance z*Real.sin (x/2)^2 ≤ x^2/4 := by
+    have hmul := mul_le_mul_of_nonneg_right (show 4*variance z ≤ 1 by linarith)
+      (sq_nonneg (Real.sin (x/2)))
+    nlinarith only [hmul, Real.sin_sq_le_sq (x := x/2)]
+  have hm : 999/1000 ≤ modulusSq z x := by
+    unfold modulusSq
+    linarith
+  have hm0 : 0 < modulusSq z x := by linarith
+  have hz2 : z^2 < 1 := by
+    nlinarith only [mul_pos (show 0 < 1-z by linarith) hzp]
+  have hv2 := (variance_bounds (z^2) (sq_nonneg z) hz2).1
+  have hm2 : modulusSq (z^2) (2*x) ≤ 1 := by
+    unfold modulusSq
+    have hh : 0 ≤ 4*variance (z^2)*Real.sin (2*x/2)^2 := by positivity
+    linarith
+  have hsqrt : Real.sqrt (modulusSq (z^2) (2*x)) ≤ 1 := by
+    simpa using Real.sqrt_le_sqrt hm2
+  constructor
+  · linarith
+  · unfold complexRatio
+    apply (div_le_iff₀ hm0).2
+    have hprod := mul_le_mul_of_nonneg_left hsqrt hr0
+    linarith
+
+theorem actual_fine_ratios (t x : ℝ) (ht : 0 < t) (ht1 : t ≤ 1/8192)
+    (hx : 0 ≤ x) (hx1 : x ≤ 1/1024) :
+    realRatio (Real.exp (-t)) ≤ 51/100 ∧
+    complexRatio (Real.exp (-t)) x ≤ 51/100 := by
+  apply fine_ratios
+  · linarith [Real.add_one_le_exp (-t)]
+  · simpa using Real.exp_lt_exp.mpr (neg_lt_zero.mpr ht)
+  · exact hx
+  · exact hx1
 
 end Swarm.BBFM7.PhasePrimitives
