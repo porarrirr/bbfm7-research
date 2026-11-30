@@ -44,7 +44,7 @@ lemma window_chord (f : ℤ → ℤ) (lo hi : ℤ) (h : Chord f lo hi) (L : ℕ)
 /-- Quantitative version: removing the two exterior terms leaves a chord
 comparison on a shorter window with exactly the same input midpoint. -/
 lemma window_margin (f : ℤ → ℤ) (lo hi : ℤ) (h : Chord f lo hi)
-    (L : ℕ) (i j : ℤ) (hij : i<j)
+    (L : ℕ) (i j : ℤ) (hij : i < j)
     (hlo : lo+(L+1:ℕ) ≤ i+j) (hhi : i+j ≤ hi+(L+1:ℕ)) :
     f (i-(L+1:ℕ))-f j ≤
       window f (L+2) i-window f (L+2) j := by
@@ -107,9 +107,9 @@ lemma lower_mono_interval (P : ℤ[X]) (d : ℕ) (h : HasShape P d)
     exact hh.trans hn
 
 lemma shape_pair_left (P : ℤ[X]) (d : ℕ) (h : HasShape P d)
-    (i j : ℤ) (hij : i≤j) (hs : i+j≤d) :
-    intCoeff P i≤intCoeff P j := by
-  by_cases hj : 2*j≤(d:ℤ)
+    (i j : ℤ) (hij : i ≤ j) (hs : i+j ≤ d) :
+    intCoeff P i ≤ intCoeff P j := by
+  by_cases hj : 2*j ≤ (d:ℤ)
   · have hh := lower_mono_interval P d h i (j-i).toNat (by omega)
     rwa [show i+↑(j-i).toNat=j by omega] at hh
   · have hh := lower_mono_interval P d h i ((d:ℤ)-j-i).toNat (by omega)
@@ -118,8 +118,8 @@ lemma shape_pair_left (P : ℤ[X]) (d : ℕ) (h : HasShape P d)
     exact hh
 
 lemma shape_pair_right (P : ℤ[X]) (d : ℕ) (h : HasShape P d)
-    (i j : ℤ) (hij : i≤j) (hs : (d:ℤ)≤i+j) :
-    intCoeff P j≤intCoeff P i := by
+    (i j : ℤ) (hij : i ≤ j) (hs : (d:ℤ) ≤ i+j) :
+    intCoeff P j ≤ intCoeff P i := by
   have hh := shape_pair_left P d h ((d:ℤ)-j) ((d:ℤ)-i) (by omega) (by omega)
   simpa only [intCoeff_reflection P d h.support h.symm] using hh
 
@@ -152,7 +152,7 @@ lemma chord_add (P Q : ℤ[X]) (lo hi : ℤ)
 
 lemma chord_curvature (P : ℤ[X]) (lo hi z : ℤ)
     (h : Chord (firstDifference P) lo hi)
-    (hlo : lo≤2*z+1) (hhi : 2*z+1≤hi) : 0≤curvature P z := by
+    (hlo : lo ≤ 2*z+1) (hhi : 2*z+1 ≤ hi) : 0 ≤ curvature P z := by
   have hh := h z (z+1) (by omega) (by omega) (by omega)
   unfold firstDifference at hh
   rw [show z+1-1=z by ring] at hh
@@ -161,9 +161,9 @@ lemma chord_curvature (P : ℤ[X]) (lo hi z : ℤ)
 
 theorem chord_turan (P : ℤ[X]) (lo hi z : ℤ)
     (h : Chord (firstDifference P) lo hi)
-    (hlo : lo≤2*z+1) (hhi : 2*z+1≤hi)
-    (ha : 0≤intCoeff P (z-1)) (hb : 0≤intCoeff P (z+1)) :
-    intCoeff P (z-1)*intCoeff P (z+1)≤intCoeff P z^2 := by
+    (hlo : lo ≤ 2*z+1) (hhi : 2*z+1 ≤ hi)
+    (ha : 0 ≤ intCoeff P (z-1)) (hb : 0 ≤ intCoeff P (z+1)) :
+    intCoeff P (z-1)*intCoeff P (z+1) ≤ intCoeff P z^2 := by
   apply concavity_implies_turan _ _ _ ha hb
   have hh := chord_curvature P lo hi z h hlo hhi
   unfold curvature at hh

@@ -6,16 +6,16 @@ namespace Swarm.BBFM7.CentralChord
 
 /-- W measures a sum of two indices, i.e. twice the midpoint width. -/
 def StrictCentral (P : ℤ[X]) (c W : ℕ) (K : ℤ) : Prop :=
-  ∀ i j : ℤ, i<j → j≤(c:ℤ) → 2*(c:ℤ)+1-W≤i+j →
-    K≤firstDifference P i-firstDifference P j
+  ∀ i j : ℤ, i < j → j ≤ (c:ℤ) → 2*(c:ℤ)+1-W ≤ i+j →
+    K ≤ firstDifference P i-firstDifference P j
 
 lemma strict_to_chord (P : ℤ[X]) (c W : ℕ) (K : ℤ)
-    (hP : HasShape P (2*c)) (hK : 0≤K) (h : StrictCentral P c W K) :
+    (hP : HasShape P (2*c)) (hK : 0 ≤ K) (h : StrictCentral P c W K) :
     Chord (firstDifference P) (2*(c:ℤ)+1-W) (2*(c:ℤ)+1) := by
   intro i j hij hlo hhi
   by_cases he : i=j
   · simp [he]
-  by_cases hj : j≤(c:ℤ)
+  by_cases hj : j ≤ (c:ℤ)
   · have hh := h i j (by omega) hj hlo
     omega
   · have ha := intCoeff_mono P (2*c) hP (i-1) (by omega)
@@ -30,21 +30,21 @@ evaluate the noncomputable polynomial directly. -/
 def strictCheck (p : List ℕ) (c W : ℕ) (K : ℤ) : Bool :=
   (List.range W).all fun a =>
     (List.range a).all fun b =>
-      decide (a+b<W →
+      decide (a+b < W →
         K ≤ ((p[c-a]?.getD 0:ℕ):ℤ)-((p[c-a-1]?.getD 0:ℕ):ℤ)-
           (((p[c-b]?.getD 0:ℕ):ℤ)-((p[c-b-1]?.getD 0:ℕ):ℤ)))
 
 lemma strict_of_check (p : List ℕ) (c W : ℕ) (K : ℤ)
-    (hW : W≤c) (h : strictCheck p c W K=true) :
+    (hW : W ≤ c) (h : strictCheck p c W K=true) :
     StrictCentral (BinaryCertificate.listPoly p) c W K := by
   intro i j hij hj hsum
   let a := ((c:ℤ)-i).toNat
   let b := ((c:ℤ)-j).toNat
   have ha : (a:ℤ)=(c:ℤ)-i := by dsimp [a]; omega
   have hb : (b:ℤ)=(c:ℤ)-j := by dsimp [b]; omega
-  have haw : a<W := by omega
-  have hba : b<a := by omega
-  have hab : a+b<W := by omega
+  have haw : a < W := by omega
+  have hba : b < a := by omega
+  have hab : a+b < W := by omega
   simp only [strictCheck,List.all_eq_true,List.mem_range,decide_eq_true_eq] at h
   have hh := h a haw b hba hab
   have hi : i=((c-a:ℕ):ℤ) := by omega
@@ -59,7 +59,7 @@ lemma strict_of_check (p : List ℕ) (c W : ℕ) (K : ℤ)
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 
-theorem strict_base32 (m : ℕ) (hmlo : 16≤m) (hmhi : m≤31) :
+theorem strict_base32 (m : ℕ) (hmlo : 16 ≤ m) (hmhi : m ≤ 31) :
     StrictCentral (numB (2*m)) (center (2*m)) 32 ((2:ℤ)^(2*m)) := by
   interval_cases m
   · rw [show 2*16=32 by decide,← BinaryCertificate.Bases.numerator032]
@@ -111,7 +111,7 @@ theorem strict_base32 (m : ℕ) (hmlo : 16≤m) (hmhi : m≤31) :
     exact strict_of_check BinaryCertificate.Bases.p062 (center 62) 32 ((2:ℤ)^62)
       (by decide +kernel) (by decide +kernel)
 
-theorem strict_base64 (m : ℕ) (hmlo : 32≤m) (hmhi : m≤48) :
+theorem strict_base64 (m : ℕ) (hmlo : 32 ≤ m) (hmhi : m ≤ 48) :
     StrictCentral (numB (2*m)) (center (2*m)) 64 ((2:ℤ)^(2*m)) := by
   interval_cases m
   · rw [show 2*32=64 by decide,← BinaryCertificate.Bases.numerator064]

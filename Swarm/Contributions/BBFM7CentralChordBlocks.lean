@@ -128,17 +128,17 @@ lemma prefixCorrection_bounds (m j : ℕ) (hj : j ≤ m) :
     · exact hhi
 
 
-lemma prefix_chord_margin (m j a W : ℕ) (hj : 24≤j) (ha : a∈Ico j m)
-    (hW : W≤2*jumpLength a) (i k : ℤ) (hik : i≤k)
-    (hlo : 2*(center (2*m):ℤ)+1-W≤i+k)
-    (hhi : i+k≤2*(center (2*m):ℤ)+1) :
+lemma prefix_chord_margin (m j a W : ℕ) (hj : 24 ≤ j) (ha : a∈Ico j m)
+    (hW : W ≤ 2*jumpLength a) (i k : ℤ) (hik : i ≤ k)
+    (hlo : 2*(center (2*m):ℤ)+1-W ≤ i+k)
+    (hhi : i+k ≤ 2*(center (2*m):ℤ)+1) :
     -(4*amplitude (2*m)) ≤
       firstDifference (prefixNumerator m j) i-
         firstDifference (prefixNumerator m j) k := by
   classical
   have hmem := mem_Ico.mp ha
-  have hjm : j≤m := by omega
-  have hc : 0<center (2*j) := by rw [center_double]; omega
+  have hjm : j ≤ m := by omega
+  have hc : 0 < center (2*j) := by rw [center_double]; omega
   have hq := jumpLength_pos a
   let I := (Ico j m).erase a
   let Q := residual (2*j)*∏ r ∈ I, jump r
@@ -185,7 +185,7 @@ lemma chord_uniform_product (P : ℤ[X]) (lo hi : ℤ)
     rw [prod_insert hr,sum_insert hr,mul_assoc]
     convert hh using 1 <;> push_cast <;> ring
 
-lemma filled_tail (m j : ℕ) (hjm : j≤m) :
+lemma filled_tail (m j : ℕ) (hjm : j ≤ m) :
     (1+X : ℤ[X])^(m-j)*tailFactor m j=∏ r ∈ Ico j m, uniform (2*jumpLength r) := by
   induction m, hjm using Nat.le_induction with
   | base => simp [tailFactor_self]
@@ -205,7 +205,7 @@ lemma uniform_tail_sum (m j : ℕ) :
       omega
     _ = _ := by rw [sum_add_distrib,← mul_sum]; simp
 
-lemma upper_block_chord (m j W : ℕ) (hjm : j≤m) (hr : m-j+2≤2*j)
+lemma upper_block_chord (m j W : ℕ) (hjm : j ≤ m) (hr : m-j+2 ≤ 2*j)
     (h : Chord (firstDifference (numB j)) (2*(center j:ℤ)+1-W) (2*(center j:ℤ)+1)) :
     Chord (firstDifference (sourceBlock m j))
       (2*(center (2*m):ℤ)+1-2*W) (2*(center (2*m):ℤ)+1) := by
@@ -230,8 +230,10 @@ lemma upper_block_chord (m j W : ℕ) (hjm : j≤m) (hr : m-j+2≤2*j)
   have hcenter := tail_center m j hjm
   rw [center_double] at hcenter
   dsimp [R] at hU
-  convert hU using 1 <;> push_cast [Nat.cast_sub (by omega : m-j≤2*j),
-    Nat.cast_sub (by omega : 2≤2*j-(m-j))] <;> omega
+  rw [hsum] at hU
+  rw [Nat.cast_sub (by omega : 2 ≤ 2*j-(m-j)),
+    Nat.cast_sub (by omega : m-j ≤ 2*j)] at hU
+  convert hU using 1 <;> omega
 
 end
 end Swarm.BBFM7.CentralChord

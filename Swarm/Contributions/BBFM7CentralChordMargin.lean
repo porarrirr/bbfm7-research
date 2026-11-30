@@ -13,12 +13,12 @@ lemma shift_chord (P : ℤ[X]) (a : ℕ) (lo hi : ℤ)
   rw [show i-1-a=i-a-1 by ring, show j-1-a=j-a-1 by ring]
   exact hh
 
-lemma scale_chord (P : ℤ[X]) (a lo hi : ℤ) (ha : 0≤a)
+lemma scale_chord (P : ℤ[X]) (a lo hi : ℤ) (ha : 0 ≤ a)
     (h : Chord (firstDifference P) lo hi) :
     Chord (firstDifference (C a*P)) lo hi := by
   have he (z : ℤ) : intCoeff (C a*P) z=a*intCoeff P z := by
     unfold intCoeff
-    split_ifs <;> simp [coeff_C_mul]
+    split_ifs <;> simp
   intro i j hij hlo hhi
   have hh := h i j hij hlo hhi
   unfold firstDifference at hh ⊢
@@ -35,16 +35,18 @@ lemma binomial_chord (P : ℤ[X]) (lo hi : ℤ)
       norm_num [uniform,Finset.sum_range_succ]
     have hh := uniform_chord _ _ _ ih 1
     rw [hu] at hh
-    simpa only [pow_succ',mul_assoc,Nat.cast_succ,add_assoc] using hh
+    simpa only [pow_succ',mul_assoc,Nat.cast_succ,add_assoc,Nat.cast_zero,zero_add] using hh
 
 private lemma three_two :
     (1+X : ℤ[X])^2*uniform 3=uniform 5+C (2:ℤ)*X*uniform 3+X^2 := by
-  norm_num [uniform,Finset.sum_range_succ] <;> ring
+  norm_num [uniform,Finset.sum_range_succ]
+  ring
 
 private lemma three_four :
     (1+X : ℤ[X])^4*uniform 3 =
       C (6:ℤ)*X^2*uniform 3+uniform 7+C (4:ℤ)*X*uniform 5+C (3:ℤ)*X^3 := by
-  norm_num [uniform,Finset.sum_range_succ] <;> ring
+  norm_num [uniform,Finset.sum_range_succ]
+  ring
 
 /-- A deliberately conservative weight of the centered three-point layer.
 The residual retains the entire chord interval. -/
@@ -53,7 +55,8 @@ noncomputable def threeRemainder (s : ℕ) (P : ℤ[X]) : ℤ[X] :=
 
 lemma threeRemainder_zero (P : ℤ[X]) :
     threeRemainder 0 P=X*P := by
-  norm_num [threeRemainder,uniform,Finset.sum_range_succ] <;> ring
+  norm_num [threeRemainder,uniform,Finset.sum_range_succ]
+  ring
 
 lemma threeRemainder_step (s : ℕ) (P : ℤ[X]) :
     threeRemainder (s+1) P =
@@ -131,14 +134,14 @@ theorem threeRemainderEven_chord (P : ℤ[X]) (lo hi : ℤ)
   apply chord_add _ _ _ _ h0'
   convert ht using 1 <;> push_cast <;> omega
 
-lemma margin_weight (s : ℕ) (hs : 10≤s) :
+lemma margin_weight (s : ℕ) (hs : 10 ≤ s) :
     40*(4:ℤ)^s ≤ (6:ℤ)^s := by
   induction s, hs using Nat.le_induction with
   | base => norm_num
   | succ s hs ih =>
     rw [pow_succ,pow_succ]
-    have h := mul_le_mul_of_nonneg_right ih (by norm_num : (0:ℤ)≤4)
-    have hn : 0≤(6:ℤ)^s := by positivity
+    have h := mul_le_mul_of_nonneg_right ih (by norm_num : (0:ℤ) ≤ 4)
+    have hn : 0 ≤ (6:ℤ)^s := by positivity
     omega
 
 end Swarm.BBFM7.CentralChord
