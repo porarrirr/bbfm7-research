@@ -39,14 +39,12 @@ lemma binomial_chord (P : ℤ[X]) (lo hi : ℤ)
 
 private lemma three_two :
     (1+X : ℤ[X])^2*uniform 3=uniform 5+C (2:ℤ)*X*uniform 3+X^2 := by
-  norm_num [uniform,Finset.sum_range_succ]
-  ring
+  norm_num [uniform,Finset.sum_range_succ] <;> ring
 
 private lemma three_four :
     (1+X : ℤ[X])^4*uniform 3 =
       C (6:ℤ)*X^2*uniform 3+uniform 7+C (4:ℤ)*X*uniform 5+C (3:ℤ)*X^3 := by
-  norm_num [uniform,Finset.sum_range_succ]
-  ring
+  norm_num [uniform,Finset.sum_range_succ] <;> ring
 
 /-- A deliberately conservative weight of the centered three-point layer.
 The residual retains the entire chord interval. -/
@@ -55,8 +53,7 @@ noncomputable def threeRemainder (s : ℕ) (P : ℤ[X]) : ℤ[X] :=
 
 lemma threeRemainder_zero (P : ℤ[X]) :
     threeRemainder 0 P=X*P := by
-  norm_num [threeRemainder,uniform,Finset.sum_range_succ]
-  ring
+  norm_num [threeRemainder,uniform,Finset.sum_range_succ] <;> ring
 
 lemma threeRemainder_step (s : ℕ) (P : ℤ[X]) :
     threeRemainder (s+1) P =
@@ -64,8 +61,10 @@ lemma threeRemainder_step (s : ℕ) (P : ℤ[X]) :
       C ((6:ℤ)^s)*X^(2*s)*
         (uniform 7*P+C (4:ℤ)*(X^1*(uniform 5*P))+C (3:ℤ)*(X^3*P)) := by
   unfold threeRemainder
-  rw [show 4*(s+1)+2=4+(4*s+2) by omega, pow_add,
-      show 2*(s+1)=2*s+2 by omega, pow_add, pow_succ, map_mul]
+  rw [show 4*(s+1)+2=4+(4*s+2) by omega,
+      pow_add (1+X : ℤ[X]) 4 (4*s+2),
+      show 2*(s+1)=2*s+2 by omega, pow_add (X : ℤ[X]) (2*s) 2,
+      pow_succ (6:ℤ) s, map_mul]
   linear_combination (C ((6:ℤ)^s)*X^(2*s)*P)*three_four
 
 theorem threeRemainder_chord (P : ℤ[X]) (lo hi : ℤ)
@@ -110,7 +109,7 @@ lemma threeRemainderEven_eq (s : ℕ) (P : ℤ[X]) :
       (1+X)^2*threeRemainder s P+
       C ((6:ℤ)^s)*(X^(2*s)*(uniform 5*P+X^2*P)) := by
   unfold threeRemainderEven threeRemainder
-  rw [show 4*s+4=2+(4*s+2) by omega,pow_add,
+  rw [show 4*s+4=2+(4*s+2) by omega,pow_add (1+X : ℤ[X]) 2 (4*s+2),
       pow_succ (X : ℤ[X]) (2*s),map_mul]
   linear_combination (C ((6:ℤ)^s)*X^(2*s)*P)*three_two
 
