@@ -22,7 +22,7 @@ theorem tail_split (m j : ℕ) (hj : j ≤ m) :
   | base => simp [tailFactor_self]
   | succ m hj ih =>
     rw [tailFactor_top_step m j hj, ih,
-      show m + 1 - j = (m - j) + 1 by omega, pow_succ]
+      show m + 1 - j = (m - j) + 1 by omega, pow_succ (1 + X ^ 2 : ℤ[X]) (m - j)]
     rcases Nat.even_or_odd' m with ⟨t, ht | ht⟩
     · have hd : (m + 1) / 2 = m / 2 := by omega
       have hJ : jump m = 1 + X ^ 2 := by rw [ht, jump_even_index]
@@ -59,7 +59,9 @@ theorem paths_eq_prefix (d m a : ℕ) (hm : m < 2 ^ d) (ha : a ≤ m) :
     paths d m a = prefixNumerator m a := by
   induction d generalizing m a with
   | zero =>
-    have hm0 : m = 0 := by simpa using (show m < 1 by simpa using hm)
+    have hm0 : m = 0 := by
+      have hm1 : m < 1 := by simpa using hm
+      omega
     have ha0 : a = 0 := by omega
     subst m
     subst a
@@ -186,13 +188,13 @@ theorem source_block_ratio (m j : ℕ) (hj : j < m) (z : ℝ) (hz : 0 ≤ z) :
   calc
     _ = C * mass (z^2) (prefixNumerator (m/2) (j/2)) := by
       rw [mass_block m j (by omega), show m - j = m - (j + 1) + 1 by omega,
-        pow_succ]
+        pow_succ (1+z^2) (m-(j+1))]
       dsimp [C]
       ring
     _ ≤ C * mass (z^2) (prefixNumerator (m/2) ((j+1)/2)) :=
       mul_le_mul_of_nonneg_left hco hC
     _ = _ := by
-      rw [mass_block m (j+1) (by omega), show 2*(j+1)=2*j+2 by omega, pow_add]
+      rw [mass_block m (j+1) (by omega), show 2*(j+1)=2*j+2 by omega, pow_add (1+z) (2*j) 2]
       dsimp [C]
       ring
 
@@ -234,6 +236,86 @@ theorem excessWeight_step (m a b : ℕ) (ha : a ≤ m)
       _ = _ := by unfold rho; ring
   · rw [excessWeight, if_neg he]
     exact mul_nonneg (rho_nonneg z) (excessWeight_nonneg m a b z hz.le e)
+
+
+lemma mass_positive_of_constant (z : ℝ) (hz : 0 ≤ z) (P : ℤ[X])
+    (hP : ∀ k, 0 ≤ P.coeff k) (h0 : 0 < P.coeff 0) : 0 < mass z P := by
+  have hmem : 0 ∈ P.support := Polynomial.mem_support_iff.mpr (ne_of_gt h0)
+  have hterm : 0 < (algebraMap ℤ ℝ) (P.coeff 0) * z^0 := by
+    rw [pow_zero, mul_one]
+    change 0 < (P.coeff 0 : ℝ)
+    exact_mod_cast h0
+  change 0 < P.eval₂ (algebraMap ℤ ℝ) z
+  rw [Polynomial.eval₂_eq_sum]
+  unfold Polynomial.sum
+  refine lt_of_lt_of_le hterm (Finset.single_le_sum ?_ hmem)
+  intro i hi
+  apply mul_nonneg
+  · change 0 ≤ (P.coeff i : ℝ)
+    exact_mod_cast hP i
+  · exact pow_nonneg hz i
+
+lemma mass_prefix_positive (m a : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z) :
+    0 < mass z (prefixNumerator m a) := by
+  apply mass_positive_of_constant z hz
+  · exact coeff_mul_nonneg _ _ (tailFactor_nonneg m a) (numB_nonneg (2*a))
+  · rw [(prefixNumerator_low_coefficients m a ha).1]
+    exact b_pos _
+
+lemma mass_block_positive (m j : ℕ) (hj : j ≤ m) (z : ℝ) (hz : 0 ≤ z) :
+    0 < mass z (sourceBlock m j) := by
+  rw [mass_block m j hj]
+  have h := mass_prefix_positive (m/2) (j/2) (by omega) (z^2) (sq_nonneg z)
+  positivity
+
+/-- Exact normalizing denominator for the conditional source law. -/
+theorem excess_total_source (m a : ℕ) (ha : a ≤ m) (z : ℝ) :
+    (∑ e ∈ range (a + 1), excessWeight m a 0 z e) =
+      mass z (prefixNumerator m a) := by
+  rw [prefixNumerator_eq_blocks m a ha, map_sum]
+  calc
+    _ = ∑ e ∈ range (a+1), mass z (sourceBlock m (a-e)) := by
+      apply Finset.sum_congr rfl
+      intro e he
+      have hea : e ≤ a := by have := Finset.mem_range.mp he; omega
+      simp [excessWeight, hea]
+    _ = _ := by
+      simpa only [Nat.add_sub_cancel] using
+        (Finset.sum_range_reflect (fun j => mass z (sourceBlock m j)) (a+1))
+
+/-- The top law of the double core has the same weights, restricted to
+positive j. Its normalizer differs by exactly the common deleted factors. -/
+theorem excess_total_core (m a : ℕ) (ha : 1 ≤ a) (z : ℝ) :
+    (∑ e ∈ range a, excessWeight m a 1 z e) =
+      (1+z)^2 * mass z (corePrefix m a) := by
+  have hpoly : (1 + X : ℤ[X])^2 * corePrefix m a =
+      ∑ j ∈ range a, sourceBlock m (j+1) := by
+    rw [corePrefix, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j hj
+    rw [sourceBlock, show 2*(j+1)=2*j+2 by omega, pow_add]
+    ring
+  have heq := congrArg (fun P : ℤ[X] => mass z P) hpoly
+  simp only [map_mul, map_pow, map_add, map_one, mass_X, map_sum] at heq
+  calc
+    _ = ∑ e ∈ range a, mass z (sourceBlock m ((a-1-e)+1)) := by
+      apply Finset.sum_congr rfl
+      intro e he
+      have hea : e ≤ a-1 := by have := Finset.mem_range.mp he; omega
+      rw [excessWeight, if_pos hea, show a-e = (a-1-e)+1 by omega]
+    _ = ∑ j ∈ range a, mass z (sourceBlock m (j+1)) :=
+      Finset.sum_range_reflect (fun j => mass z (sourceBlock m (j+1))) a
+    _ = _ := heq.symm
+
+/-- The finite normalizer is strictly positive for every legitimate
+conditional cap; including b=1 when a is positive. -/
+theorem excess_total_positive (m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z) :
+    0 < ∑ e ∈ range (a-b+1), excessWeight m a b z e := by
+  have h0 : 0 < excessWeight m a b z 0 := by
+    simpa [excessWeight] using mass_block_positive m a ha z hz
+  exact lt_of_lt_of_le h0 (Finset.single_le_sum
+    (fun e _ => excessWeight_nonneg m a b z hz e)
+    (show 0 ∈ range (a-b+1) by simp))
 
 #print axioms paths_eq_source
 #print axioms diagonal_core_recurrence
