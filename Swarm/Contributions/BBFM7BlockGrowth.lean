@@ -121,7 +121,7 @@ theorem refinement_growth (Q : ℤ[X]) (q s : ℤ) (r : ℕ)
     rw [derivative_mul, derivative_pow_succ, derivative_add, derivative_one,
       derivative_X, derivative_comp, derivative_X_sq]
     simp only [zero_add, mul_one, sub_comp, mul_comp, C_comp, one_comp,
-      X_comp, C_add, C_sub, C_mul, Nat.cast_succ, pow_succ]
+      X_comp, C_add, C_sub, C_mul, C_1, C_ofNat, Nat.cast_succ, pow_succ]
     ring
   apply (growth_iff_slack s _).mpr
   intro k
