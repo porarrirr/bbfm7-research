@@ -351,6 +351,4 @@ verification on a pinned checkout:
     python3 scripts/check_research.py --base origin/main
 Keep #1, #35 and #76 open. CI on a note-only PR does not verify this proof.
 
-Run the accompanying tilted-central-shoulder-exact.py, optionally with
-coarse start/stop arguments. The scalar certificate and coarse comparison
-are separate invocations, as described in the script.
+Extract the Python code from [tilted-central-shoulder-exact.md](tilted-central-shoulder-exact.md), and run the scalar certificate and coarse start/stop comparisons as described there.
