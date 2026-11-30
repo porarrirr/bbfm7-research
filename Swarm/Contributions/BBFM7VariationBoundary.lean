@@ -100,6 +100,59 @@ theorem terminal_variation_budget_zero (m : ℕ) (hm : 50 ≤ m) :
 #print axioms corrected_variation_budget_zero
 #print axioms terminal_variation_budget_zero
 
+
+/-- Negative second variation: the sole part of the total variation that can
+make the reverse-Bernoulli budget fail. -/
+def negVariation (f : ℕ → ℝ) (k : ℕ) : ℝ :=
+  ∑ j ∈ range (k+1), max (-(diff (diff f) j)) 0
+
+lemma abs_eq_add_two_max_neg (x : ℝ) : |x|=x+2*max (-x) 0 := by
+  by_cases hx : 0 ≤ x
+  · rw [abs_of_nonneg hx]
+    have hm : max (-x) 0=0 := by exact max_eq_right (by linarith)
+    rw [hm]
+    ring
+  · rw [abs_of_neg (lt_of_not_ge hx)]
+    have hm : max (-x) 0=-x := by exact max_eq_left (by linarith)
+    rw [hm]
+    ring
+
+lemma sum_diff_diff (f : ℕ → ℝ) (k : ℕ) :
+    (∑ j ∈ range (k+1), diff (diff f) j) = diff f k := by
+  induction k with
+  | zero => simp [diff,back]
+  | succ k ih =>
+    rw [sum_range_succ, ih]
+    unfold diff back
+    ring
+
+/-- Total variation is the current first difference plus twice the negative
+second variation.  The first-difference term is exactly the one already present
+in the reverse-Bernoulli budget. -/
+theorem variation_eq_diff_add_two_negVariation (f : ℕ → ℝ) (k : ℕ) :
+    variation f k = diff f k+2*negVariation f k := by
+  unfold variation negVariation
+  calc
+    (∑ j ∈ range (k+1), |diff (diff f) j|)
+        = ∑ j ∈ range (k+1),
+          (diff (diff f) j+2*max (-(diff (diff f) j)) 0) := by
+          apply sum_congr rfl
+          intro j hj
+          exact abs_eq_add_two_max_neg _
+    _ = (∑ j ∈ range (k+1), diff (diff f) j)+
+        2*(∑ j ∈ range (k+1), max (-(diff (diff f) j)) 0) := by
+        rw [sum_add_distrib, mul_sum]
+    _ = diff f k+2*(∑ j ∈ range (k+1), max (-(diff (diff f) j)) 0) := by
+        rw [sum_diff_diff]
+
+/-- Exact negative-variation form of a variation budget. -/
+theorem variationBudget_iff_negVariation (p : ℤ) (P : ℤ[X]) (k : ℕ) :
+    VariationBudget p P k ↔
+      negVariation (polyGap p P) k ≤ polyGap p P k := by
+  unfold VariationBudget
+  rw [variation_eq_diff_add_two_negVariation]
+  constructor <;> intro h <;> linarith
+
 def InteriorVariationAndSlopeObstructions : Prop :=
   (∀ m : ℕ, 50 ≤ m → ∀ k : ℕ, 1 ≤ k →
     2 * k ≤ 2 * center (2 * (m - 1)) - 1 →
@@ -123,5 +176,30 @@ theorem revisedConjecture7_of_interior_variation_and_slope
   · exact h.2
 
 #print axioms revisedConjecture7_of_interior_variation_and_slope
+
+/-- The remaining terminal input in negative-variation form.  This is exactly
+equivalent pointwise to interior variation control, but isolates the concave
+second differences that are actually dangerous. -/
+def InteriorNegativeVariationAndSlopeObstructions : Prop :=
+  (∀ m : ℕ, 50 ≤ m → ∀ k : ℕ, 1 ≤ k →
+    2 * k ≤ 2 * center (2 * (m - 1)) - 1 →
+    negVariation (polyGap (4 * (m : ℤ) - 2) ((1 + X) * residual (2 * (m - 1)))) k ≤
+      polyGap (4 * (m : ℤ) - 2) ((1 + X) * residual (2 * (m - 1))) k) ∧
+  (∀ m : ℕ, 50 ≤ m → ∀ k : ℕ, 1 ≤ k → k ≤ center (2 * m) →
+    let A := jump (m - 1) * numB (2 * (m - 1))
+    let B := (1 + X) ^ (2 * m) * (numB m).comp (X ^ 2)
+    2 * (A.coeff (k - 1) * B.coeff k - B.coeff (k - 1) * A.coeff k) *
+        (B.coeff (k + 1) * A.coeff k - A.coeff (k + 1) * B.coeff k) ≤
+      (A.coeff k) ^ 2 * ((B.coeff k) ^ 2 - B.coeff (k - 1) * B.coeff (k + 1)))
+
+theorem revisedConjecture7_of_negativeVariation_and_slope
+    (h : InteriorNegativeVariationAndSlopeObstructions) : BBFM.RevisedConjecture7 := by
+  apply revisedConjecture7_of_interior_variation_and_slope
+  constructor
+  · intro m hm k hk1 hk
+    exact (variationBudget_iff_negVariation _ _ _).mpr (h.1 m hm k hk1 hk)
+  · exact h.2
+
+#print axioms revisedConjecture7_of_negativeVariation_and_slope
 
 end Swarm.BBFM7.VariationBoundary
