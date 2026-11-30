@@ -25,7 +25,8 @@ def good (a s : ℕ) : ℤ[X] := Z^(a+s+1) - Z^a * Y^(s+1)
 
 lemma Z_sub_Y : Z - Y = C (2 : ℤ) * X := by
   unfold Z Y
-  norm_num <;> ring
+  norm_num
+  ring
 
 lemma Z_nonneg (k : ℕ) : 0 ≤ Z.coeff k := binomial_coeff_nonneg 2 k
 
@@ -108,7 +109,7 @@ lemma pairSum_telescope (s : ℕ) :
     C (2 : ℤ)*X*pairSum s = Z^(s+1)-Y^(s+1) := by
   induction s with
   | zero =>
-      simp only [pairSum, mul_one, pow_one]
+      simp only [pairSum, mul_one, zero_add, pow_one]
       exact Z_sub_Y.symm
   | succ s ih =>
       calc
@@ -125,7 +126,7 @@ theorem good_identity (a s : ℕ) :
   unfold good kernel
   calc
     _ = Z^a*(Z^(s+1)-Y^(s+1)) := by
-      rw [mul_sub, ← pow_add] <;> congr 2 <;> omega
+      rw [mul_sub, ← pow_add, show a+s+1=a+(s+1) by omega]
     _ = _ := by rw [← pairSum_telescope]; ring
 
 lemma good_coeff (a s k : ℕ) : (good a s).coeff (k+1) = 2*(kernel a s).coeff k := by
@@ -134,7 +135,8 @@ lemma good_coeff (a s k : ℕ) : (good a s).coeff (k+1) = 2*(kernel a s).coeff k
 lemma derivative_Z_euler : (1+X)*derivative Z = C (2 : ℤ)*Z := by
   unfold Z
   rw [derivative_pow_succ (1+X) 1]
-  norm_num [derivative_add, derivative_X] <;> ring
+  norm_num [derivative_add, derivative_X]
+  ring
 
 lemma derivative_Z_pow_euler (a : ℕ) :
     (1+X)*derivative (Z^a) = C (2*(a : ℤ))*Z^a := by
@@ -152,7 +154,7 @@ lemma derivative_Z_pow_euler (a : ℕ) :
           ring
 
 lemma derivative_Y : derivative Y = C (2 : ℤ)*X := by
-  simp [Y, derivative_add, derivative_X_sq]
+  simp [Y, derivative_add]
 
 /-- The exact Euler equation for good subsets. The inhomogeneous term
 counts the sets with just one marked singly occupied pair. -/
@@ -237,7 +239,7 @@ theorem kernel_cross (a s b t i j : ℕ) (hdeg : a+s=b+t)
     have h₃ := mul_nonneg (sub_nonneg.mpr hji) (mul_nonneg ha hc)
     have h₄ := mul_nonneg (sub_nonneg.mpr hji) (mul_nonneg hb hc)
     nlinarith only [h₁,h₂,h₃,h₄]
-  exact (mul_le_mul_left₀ (show 0 < (j : ℤ)+1 by positivity)).mp hsum
+  exact le_of_mul_le_mul_left hsum (show 0 < (j : ℤ)+1 by positivity)
 
 theorem kernel_logconcave (a s : ℕ) : CoeffLogConcave (kernel a s) := by
   intro k hk

@@ -59,25 +59,26 @@ theorem slope_region_triples (M k a0 a1 a2 b0 b1 b2 : ℝ)
     rw [← mul_div_assoc, div_le_iff₀ hb1]
     exact hbU'
   have hPC : b'*(b+M-2) ≤ M*b-1 := by
-    apply (mul_le_mul_right₀ (mul_pos hb0 hb1)).mp
+    apply le_of_mul_le_mul_right _ (mul_pos hb0 hb1)
     calc
       _ = b2*(b1+(M-2)*b0) := by
         dsimp [b,b']
-        field_simp [hb0.ne',hb1.ne'] <;> ring
+        field_simp [hb0.ne',hb1.ne']
+        ring
       _ ≤ b1*(M*b1-b0) := hpc
       _ = _ := by
         dsimp [b]
-        field_simp [hb0.ne'] <;> ring
+        field_simp [hb0.ne']
   have h := slope_region M k a a' b b' hk hM hcube
     hAL hAU hBL hBU hAL' hAU' hBL' hBU' hPC
   let D := a0*a1*b0*b1
   have hD : 0 ≤ D := by dsimp [D]; positivity
   have hl : (2*(b-a)*(b'-a'))*D = 2*(a0*b1-b0*a1)*(b2*a1-a2*b1) := by
     dsimp [a,a',b,b',D]
-    field_simp [ha0.ne',ha1.ne',hb0.ne',hb1.ne'] <;> ring
+    field_simp [ha0.ne',ha1.ne',hb0.ne',hb1.ne']
   have hr : (a*(b-b'))*D = a1^2*(b1^2-b0*b2) := by
     dsimp [a,b,b',D]
-    field_simp [ha0.ne',hb0.ne',hb1.ne'] <;> ring
+    field_simp [ha0.ne',hb0.ne',hb1.ne']
   have hh := mul_le_mul_of_nonneg_right h hD
   rwa [hl,hr] at hh
 
@@ -137,7 +138,6 @@ theorem source_slope_region (m k : ℕ) (hm : 50 ≤ m)
     have h := binomial_mask_lower (numB m) (2*m) (numB_nonneg m) (t-1)
     dsimp at h
     rw [Nat.sub_add_cancel ht,Nat.cast_sub ht,Nat.cast_one] at h
-    push_cast at h
     convert h using 1 <;> ring
   have hBU (t : ℕ) (ht : 1 ≤ t) :
       (t : ℤ)*B.coeff t ≤ (2*(m : ℤ)+(t : ℤ)-1)*B.coeff (t-1) := by

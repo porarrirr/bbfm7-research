@@ -52,13 +52,14 @@ theorem lowerGeom_lower (m : ℕ) : Lower (2*(m : ℤ)-2) (lowerGeom m) := by
   simp only [finsetSum_coeff, Finset.mul_sum]
   apply sum_le_sum
   intro r hr
-  by_cases h : 2*r<m
-  · simp only [if_pos h]
+  by_cases h : 2*r < m
+  · simp only [ite_eq_left h]
     have hd : ((2*r : ℕ) : ℤ)+((m-1-2*r : ℕ) : ℤ)=(m : ℤ)-1 := by omega
     have hk := kernel_lower (2*r) (m-1-2*r)
     have hk' : Lower (2*(m : ℤ)-2) (kernel (2*r) (m-1-2*r)) := by
       rw [hd] at hk
-      convert hk using 1 <;> ring
+      convert hk using 1
+      ring
     exact lower_mul _ _ _ (kernel_nonneg _ _) (liftBlock_nonneg _ _) hk' k
   · simp [h]
 
@@ -66,7 +67,7 @@ theorem lowerGeom_lower (m : ℕ) : Lower (2*(m : ℤ)-2) (lowerGeom m) := by
 summand in the terminal slope obstruction. -/
 theorem geometric_lower (m : ℕ) (hm : 1 ≤ m) :
     Lower (2*(m : ℤ)-2) (jump (m-1)*numB (2*(m-1))) := by
-  rw [geometric_twoLevel m hm, mul_comm]
+  rw [geometric_twoLevel m hm, mul_comm Y (lowerGeom m)]
   exact lower_mul _ _ _ (lowerGeom_nonneg m) Y_nonneg (lowerGeom_lower m)
 
 theorem geometric_lower_adjacent (m k : ℕ) (hm : 1 ≤ m) (hk : 1 ≤ k) :

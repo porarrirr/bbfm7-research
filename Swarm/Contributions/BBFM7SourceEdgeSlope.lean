@@ -15,23 +15,23 @@ def firstPair (Q : ℤ[X]) : ℤ[X] :=
 
 private lemma dyadic_even (Q : ℤ[X]) (u : ℕ) :
     (Q.comp (X^2)).coeff (2*u) = Q.coeff u := by
-  rw [Polynomial.coeff_expand (by decide : 0 < (2 : ℕ)) Q (2*u)]
-  rw [if_pos (by omega : 2 ∣ 2*u), show (2*u)/2=u by omega]
+  rw [comp_square_coeff]
+  rw [ite_eq_left (by omega : 2 ∣ 2*u), show (2*u)/2=u by omega]
 
 private lemma dyadic_odd (Q : ℤ[X]) (u : ℕ) :
     (Q.comp (X^2)).coeff (2*u+1) = 0 := by
-  rw [Polynomial.coeff_expand (by decide : 0 < (2 : ℕ)) Q (2*u+1)]
-  exact if_neg (by omega)
+  rw [comp_square_coeff]
+  exact ite_eq_right (by omega)
 
 private lemma pair_zero (Q : ℤ[X]) : (firstPair Q).coeff 0 = 2*Q.coeff 0 := by
   have h := dyadic_even Q 0
   norm_num at h
-  simp [firstPair, coeff_C_mul, coeff_add, coeff_X_pow_mul', h]
+  simp [firstPair, coeff_add, h]
 
 private lemma pair_even (Q : ℤ[X]) (u : ℕ) :
     (firstPair Q).coeff (2*(u+1)) = 2*(Q.coeff (u+1)+Q.coeff u) := by
   simp only [firstPair, coeff_C_mul, coeff_add, coeff_X_pow_mul']
-  rw [if_pos (by omega : 1 ≤ 2*(u+1)), if_pos (by omega : 2 ≤ 2*(u+1)),
+  rw [ite_eq_left (by omega : 1 ≤ 2*(u+1)), ite_eq_left (by omega : 2 ≤ 2*(u+1)),
     show 2*(u+1)-1=2*u+1 by omega, show 2*(u+1)-2=2*u by omega,
     dyadic_even, dyadic_odd, dyadic_even]
   ring
@@ -46,8 +46,8 @@ private lemma pair_odd (Q : ℤ[X]) (u : ℕ) :
     norm_num [firstPair, coeff_C_mul, coeff_add, coeff_X_pow_mul', he, ho]
   | succ u =>
     simp only [firstPair, coeff_C_mul, coeff_add, coeff_X_pow_mul']
-    rw [if_pos (by omega : 1 ≤ 2*(u+1)+1),
-      if_pos (by omega : 2 ≤ 2*(u+1)+1),
+    rw [ite_eq_left (by omega : 1 ≤ 2*(u+1)+1),
+      ite_eq_left (by omega : 2 ≤ 2*(u+1)+1),
       show 2*(u+1)+1-1=2*(u+1) by omega,
       show 2*(u+1)+1-2=2*u+1 by omega,
       dyadic_odd, dyadic_even, dyadic_odd]
@@ -84,7 +84,10 @@ lemma zero_blocks_upper (m : ℕ) (hm : 2 ≤ m) (k : ℕ) :
   have hg0 : Growth 0 (numB 0) := by
     rw [numB_zero]
     intro j
-    simp [coeff_one]
+    by_cases hj : j = 0
+    · subst j
+      norm_num [coeff_one]
+    · simp [coeff_one,hj]
   have hp := uniform_product_growth (numB 0) 0 (Ico 1 m) jumpLength (numB_nonneg _) hg0
   have hc : ((Ico 1 m).card : ℤ)=(m : ℤ)-1 := by
     rw [Nat.card_Ico]
@@ -96,7 +99,7 @@ lemma zero_blocks_upper (m : ℕ) (hm : 2 ≤ m) (k : ℕ) :
   have h := evenCore_blocks m 0 (by omega) (by decide : Even (0:ℕ))
   have he : sourceBlock m 0 + sourceBlock m 1 = firstPair (lowerCore m 0) := by
     rw [h.1,h.2]
-    simp only [evenCore,zero_mul,pow_zero,one_mul,firstPair,pow_one,C_ofNat]
+    simp only [evenCore,firstPair,pow_one,C_ofNat]
     ring
   rw [he]
   exact firstPair_upper m _ hn hg k

@@ -44,7 +44,7 @@ theorem curvature_weighted (M k b b' : ℝ) (hk : 1 ≤ k)
   have hc2 := mul_le_mul_of_nonneg_left hmax (mul_nonneg hk0.le hdiff)
   have hmain : M*((15/16:ℝ)*M) ≤ M*(k*(k+1)*(b-b')) := by
     nlinarith only [hsq,hc1,hc2,sq_nonneg M]
-  exact (mul_le_mul_left₀ hM0).mp hmain
+  exact le_of_mul_le_mul_left hmain hM0
 
 /-- Absolute mixed error consumes less than four fifths of the
 available product of weighted ratio and curvature lower bounds. -/
@@ -92,12 +92,12 @@ theorem slope_region (M k a a' b b' : ℝ)
   let V := M+3*(k+1)*(k+2)
   have hE : |E| ≤ U := weighted_error M k a b hM0 hk haL haU hbL hbU
   have hF : |F| ≤ V := by
-    simpa [F,V,add_assoc] using
+    simpa [F,V,add_assoc,show k+(1+1)=k+2 by ring] using
       weighted_error M (k+1) a' b' hM0 (by linarith) haL' haU' hbL' hbU'
   have hprod : E*F ≤ U*V := by
     calc
       _ ≤ |E*F| := le_abs_self _
-      _ = |E|*|F| := abs_mul _ _
+      _ = |E| * |F| := abs_mul _ _
       _ ≤ U*V := mul_le_mul hE hF (abs_nonneg _) (by dsimp [U]; positivity)
   have hlo : (15/16:ℝ)*M ≤ a*(k+1) := by nlinarith only [haL,hM,hk]
   have hcurv := curvature_weighted M k b b' hk hM hbL hbU hpc
@@ -108,8 +108,9 @@ theorem slope_region (M k a a' b b' : ℝ)
   have hbig : 2*E*F ≤ (a*(k+1))*(k*(k+1)*(b-b'))*(k+2) := by
     dsimp [U,V] at hprod
     nlinarith only [hprod,hbudget,hlower,mul_nonneg (sq_nonneg M) hk2.le]
-  apply (mul_le_mul_right₀ (show 0 < k*(k+1)^2*(k+2) by positivity)).mp
-  convert hbig using 1 <;> dsimp [E,F] <;> ring
+  apply le_of_mul_le_mul_right _ (show 0 < k*(k+1)^2*(k+2) by positivity)
+  dsimp [E,F] at hbig
+  nlinarith only [hbig]
 
 end Swarm.BBFM7.SlopeEdgeBudget
 
