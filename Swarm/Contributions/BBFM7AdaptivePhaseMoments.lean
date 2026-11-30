@@ -237,8 +237,84 @@ theorem actual_signed_square_upper (r ρ b B : ℕ → ℝ) (K : ℕ → ℕ →
     (cutMass_nonneg r hr d m lo a w))))
 
 
+/-- Raw second moment of the capped geometric distribution. -/
+def geoSecond (ρ : ℝ) (K : ℕ) : ℝ :=
+  geoPay ρ K (fun e => (e:ℝ)^2)
+
+theorem geoMean_succ (ρ : ℝ) (K : ℕ) :
+    geoMean ρ (K+1) = geoMean ρ K + ρ^(K+1) := by
+  unfold geoMean
+  rw [geoPay_tail, geoPay_tail, sum_range_succ]
+  push_cast
+  ring
+
+theorem geoSecond_succ (ρ : ℝ) (K : ℕ) :
+    geoSecond ρ (K+1) = geoSecond ρ K + ρ^(K+1)*(2*(K:ℝ)+1) := by
+  unfold geoSecond
+  rw [geoPay_tail, geoPay_tail, sum_range_succ]
+  push_cast
+  ring
+
+/-- Denominator-cleared mean formula, valid even at rho=1. -/
+theorem geoMean_closed_mul (ρ : ℝ) (K : ℕ) :
+    (1-ρ)*geoMean ρ K = ρ*(1-ρ^K) := by
+  induction K with
+  | zero => simp [geoMean, geoPay]
+  | succ K ih =>
+    simp only [geoMean_succ, pow_succ]
+    calc
+      _ = (1-ρ)*geoMean ρ K + (1-ρ)*(ρ^K*ρ) := by ring
+      _ = _ := by rw [ih]; ring
+
+/-- Denominator-cleared raw second moment formula used in #160. -/
+theorem geoSecond_closed_mul (ρ : ℝ) (K : ℕ) :
+    (1-ρ)^2*geoSecond ρ K =
+      ρ*((1+ρ)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*ρ)*ρ^K) := by
+  induction K with
+  | zero => simp [geoSecond, geoPay]
+  | succ K ih =>
+    simp only [geoSecond_succ, pow_succ, Nat.cast_succ]
+    calc
+      _ = (1-ρ)^2*geoSecond ρ K +
+          (1-ρ)^2*(ρ^K*ρ*(2*(K:ℝ)+1)) := by ring
+      _ = _ := by rw [ih]; ring
+
+theorem geoMean_closed (ρ : ℝ) (K : ℕ) (h : ρ ≠ 1) :
+    geoMean ρ K = ρ*(1-ρ^K)/(1-ρ) := by
+  apply (eq_div_iff (sub_ne_zero.mpr (Ne.symm h))).mpr
+  rw [mul_comm]
+  exact geoMean_closed_mul ρ K
+
+theorem geoSecond_closed (ρ : ℝ) (K : ℕ) (h : ρ ≠ 1) :
+    geoSecond ρ K =
+      ρ*((1+ρ)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*ρ)*ρ^K)/(1-ρ)^2 := by
+  apply (eq_div_iff (pow_ne_zero 2 (sub_ne_zero.mpr (Ne.symm h)))).mpr
+  rw [mul_comm]
+  exact geoSecond_closed_mul ρ K
+
+theorem geoVar_eq_second_sub (ρ : ℝ) (K : ℕ) :
+    geoVar ρ K = geoSecond ρ K - (geoMean ρ K)^2 := by
+  unfold geoVar
+  calc
+    _ = geoPay ρ K (fun e => (e:ℝ)^2 + (-2*geoMean ρ K)*(e:ℝ) +
+          (geoMean ρ K)^2) := by
+      apply congrArg (geoPay ρ K)
+      funext e
+      ring
+    _ = _ := by
+      rw [geoPay_add, geoPay_add, geoPay_scale, geoPay_const]
+      change geoSecond ρ K + (-2*geoMean ρ K)*geoMean ρ K +
+        (geoMean ρ K)^2 = _
+      ring
+
+theorem geoPay_one (K : ℕ) (f : ℕ → ℝ) : geoPay 1 K f = f K := by
+  simp [geoPay]
+
+
 end
 
+#print axioms geoSecond_closed
+#print axioms geoVar_eq_second_sub
 #print axioms actual_signed_square_upper
 #print axioms actualLagPay_const_one
 #print axioms refLagPay_square
