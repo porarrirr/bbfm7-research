@@ -82,7 +82,6 @@ theorem maskedBlock_shape (m i : ℕ) (hi : 2 ≤ i) (him : i ≤ m) :
     intro r hr
     obtain ⟨hs,hp⟩ := ih (r-1) (by omega)
     have hlen : 1 ≤ 2*jumpLength m := by
-      have h := jumpLength_of_even (2*0) (even_two_mul 0)
       have h' := jumpLength_pos m
       omega
     have hd := center_step m
@@ -91,8 +90,12 @@ theorem maskedBlock_shape (m i : ℕ) (hi : 2 ≤ i) (him : i ≤ m) :
     constructor
     · have ht := uniform_product_shape (maskedBlock m i (r-1))
         (2*center (2*m)+(r-1)-2*i) (2*jumpLength m) hlen hs hp
-      convert ht using 1 <;>
-        rw [show 2*(m+1)=2*m+2 by omega] <;> omega
+      have he : 2*center (2*m)+(r-1)-2*i+2*jumpLength m-1 =
+          2*center (2*(m+1))+r-2*i := by
+        rw [show 2*(m+1)=2*m+2 by omega]
+        omega
+      rw [he] at ht
+      exact ht
     · rw [coeff_mul_zero, uniform_coeff, if_pos (by omega : 0 < 2*jumpLength m), mul_one]
       exact hp
 
