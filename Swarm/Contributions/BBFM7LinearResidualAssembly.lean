@@ -5,8 +5,10 @@ open Swarm.BBFM7.CentralChord
 
 namespace Swarm.BBFM7.LinearResidualChord
 
-lemma dyadic_range (n : ℕ) (hn : 16≤n) :
-    ∃ r : ℕ, 4≤r ∧ 2^r≤n ∧ n<2^(r+1) := by
+set_option linter.deprecated false
+
+lemma dyadic_range (n : ℕ) (hn : 16≤ n) :
+    ∃ r : ℕ, 4≤r ∧ 2^r ≤ n ∧ n<2^(r+1) := by
   induction n,hn using Nat.le_induction with
   | base => exact ⟨4,by decide,by decide,by decide⟩
   | succ n hn ih =>
@@ -19,19 +21,19 @@ lemma dyadic_range (n : ℕ) (hn : 16≤n) :
       rw [he,pow_succ]
       omega
 
-lemma strict_restrict (i r : ℕ) (hr : 5≤r) (hi : 2^r≤i) :
+lemma strict_restrict (i r : ℕ) (hr : 5≤r) (hi : 2^r ≤ i) :
     StrictCentral (numB i) (center i) (2^r) ((2:ℤ)^(2*(i/2))) := by
   have h32 : (32:ℕ)≤2^r := by
-    have h := pow_le_pow_right₀ (by decide : 1≤(2:ℕ)) hr
+    have h := pow_le_pow_right₀ (by decide : 1≤ (2:ℕ)) hr
     norm_num at h
     exact h
   obtain ⟨p,hp,hl,hu⟩ := dyadic_range (i/2) (by omega)
-  have hW : 2^r≤(2:ℕ)^(p+1) := by
+  have hW : 2^r ≤ (2:ℕ)^(p+1) := by
     by_contra! h
     have hlt : p+1<r := by
       by_contra! hle
-      exact (not_lt_of_ge (pow_le_pow_right₀ (by decide : 1≤(2:ℕ)) hle)) h
-    have hb := pow_le_pow_right₀ (by decide : 1≤(2:ℕ)) (show p+2≤r by omega)
+      exact (not_lt_of_ge (pow_le_pow_right₀ (by decide : 1≤ (2:ℕ)) hle)) h
+    have hb := pow_le_pow_right₀ (by decide : 1≤ (2:ℕ)) (show p+2≤r by omega)
     rw [show p+2=p+1+1 by omega,pow_succ] at hb
     omega
   have hs := source_strict_dyadic (i/2) p hp hl hu
@@ -48,7 +50,7 @@ lemma scalar_q (q : ℕ) (hq : 32≤q) :
     have hh := mul_nonneg (show 0≤(q:ℤ)-32 by omega) (show 0≤(q:ℤ) by positivity)
     have hquad : 5*(3*(q:ℤ)+5)^2≤8*(3*(q:ℤ)+2)^2 := by
       nlinarith only [hh,hqz]
-    rw [pow_succ,pow_succ]
+    rw [pow_succ (5:ℤ) q,pow_succ (8:ℤ) q]
     push_cast
     have h1 := mul_le_mul_of_nonneg_right hquad
       (show 0≤(320:ℤ)*5^q by positivity)
@@ -100,7 +102,7 @@ parameter is discharged by MassNormalization.prefix_mass_le (PR #90);
 it is not a new curvature or variation hypothesis. The two verified
 dependency stacks are intentionally not merged in this research branch. -/
 theorem residual_linear_of_prefix_bound (m r u : ℕ) (hm : 96≤m)
-    (hr : 5≤r) (hW : 2^r≤m/3) (hu : 1≤u) (huW : u<2^r)
+    (hr : 5≤r) (hW : 2^r ≤ m/3) (hu : 1≤u) (huW : u<2^r)
     (hmass : (prefixNumerator m (m/3+1)).eval 1≤
       (2:ℤ)^(2*m)*5^(m/3+1)) :
     0≤curvature (residual (2*m)) ((center (2*m):ℤ)-1-u) := by
@@ -128,9 +130,10 @@ theorem residual_linear_of_prefix_bound (m r u : ℕ) (hm : 96≤m)
   have hstep (k : ℕ) (hk : k<center (2*m)) :
       E.coeff k+intCoeff E ((k:ℤ)-1)=(prefixNumerator m j).coeff k := by
     have h := congrArg (fun P : ℤ[X] => intCoeff P (k:ℤ)) hsplit
-    rw [intCoeff_one_add_X_mul,intCoeff_nat,intCoeff_nat,coeff_sub,
-      coeff_C_mul,coeff_X_pow,if_neg (by omega : k≠center (2*m)),mul_zero,sub_zero] at h
-    exact h
+    have hmono : intCoeff (C ((-1:ℤ)^center (2*m)*amplitude (2*m))*X^center (2*m)) (k:ℤ) = 0 := by
+      rw [intCoeff_nat,coeff_C_mul,coeff_X_pow,if_neg (by omega : k≠center (2*m)),mul_zero]
+    rw [intCoeff_one_add_X_mul,intCoeff_sub (prefixNumerator m j) (C ((-1:ℤ)^center (2*m)*amplitude (2*m))*X^center (2*m)) (k:ℤ),intCoeff_nat,intCoeff_nat,hmono] at h
+    simpa using h
   have hpart (k : ℕ) (hk : k<center (2*m)) :
       -(∑ i ∈ range (k+1),(prefixNumerator m j).coeff i)≤E.coeff k ∧
       E.coeff k≤∑ i ∈ range (k+1),(prefixNumerator m j).coeff i := by
@@ -187,25 +190,35 @@ theorem residual_linear_of_prefix_bound (m r u : ℕ) (hm : 96≤m)
   have hU : curvature (residualBlock m m) z≤curvature U z := by
     dsimp [U]
     rw [curvature_sum]
-    apply Finset.single_le_sum
-    · intro i hi
-      have hib:=mem_Ico.mp hi
-      have hwi : 2^r≤i := by dsimp [I,j] at hib; omega
-      have hs:=strict_restrict i r hwi
-      have h32 : (32:ℕ)≤2^r := by
-        have hp:=pow_le_pow_right₀ (by decide : 1≤(2:ℕ)) hr
-        norm_num at hp
-        exact hp
-      have hch:=strict_to_chord _ _ _ _ (numB_shape i (by omega)) (by positivity) hs
-      have hR:=upper_residual_chord m i (2^r) (by omega)
-        (by dsimp [I,j] at hib; omega) hch
-      exact chord_curvature _ _ _ _ hR (by dsimp [z]; omega) (by dsimp [z]; omega)
-    · exact mem_Ico.mpr (by dsimp [j]; omega)
+    exact Finset.single_le_sum (s:=I) (f:=fun i => curvature (residualBlock m i) z)
+      (fun i hi => by
+        have hib:=mem_Ico.mp hi
+        have hwi : 2^r ≤ i := by dsimp [I,j] at hib; omega
+        have hs:=strict_restrict i r hr hwi
+        have h32 : (32:ℕ)≤2^r := by
+          have hp:=pow_le_pow_right₀ (by decide : 1≤ (2:ℕ)) hr
+          norm_num at hp
+          exact hp
+        have hch:=strict_to_chord _ _ _ _ (numB_shape i (by omega)) (by positivity) hs
+        have hR:=upper_residual_chord m i (2^r) (by omega)
+          (by dsimp [I,j] at hib; omega) hch
+        have huwZ : (u:ℤ)<(2:ℤ)^r := by exact_mod_cast huW
+        have hmidlo : 2*(center (2*m):ℤ)-2*((2^r : ℕ):ℤ)≤2*z+1 := by
+          dsimp [z]
+          linarith only [huwZ]
+        have hmidhi : 2*z+1≤2*(center (2*m):ℤ) := by
+          dsimp [z]
+          have hu0 : 0≤(u:ℤ) := by positivity
+          linarith only [hu0]
+        exact chord_curvature _ _ _ _ hR hmidlo hmidhi)
+      (mem_Ico.mpr (by dsimp [j]; omega))
   have htop:=top_residual_margin m (2^r) u (by omega) hu huW
     (strict_restrict m r hr (by omega))
   change _≤curvature (residualBlock m m) z at htop
-  have hpay:=weight_pays_prefix m hm
-  change 4*M≤_ at hpay
+  have hpay0:=weight_pays_prefix m hm
+  have hpay : 4*M≤topWeight m*(2:ℤ)^(2*(m/2)) := by
+    dsimp [M]
+    simpa [mul_assoc] using hpay0
   have hrec : residual (2*m)=E+U := by dsimp [E]; ring
   calc
     0≤curvature E z+curvature U z := by linarith only [hEc,hU,htop,hpay]
@@ -218,7 +231,7 @@ theorem residual_linear_of_prefix_bound (m r u : ℕ) (hm : 96≤m)
 /-- Every positive power-concavity parameter, including the parameter
 needed in the doubled-PC induction, holds on this band. -/
 theorem residual_linear_pc_of_prefix_bound (m r u : ℕ) (hm : 96≤m)
-    (hr : 5≤r) (hW : 2^r≤m/3) (hu : 1≤u) (huW : u<2^r)
+    (hr : 5≤r) (hW : 2^r ≤ m/3) (hu : 1≤u) (huW : u<2^r)
     (p : ℤ) (hp : 1≤p)
     (hmass : (prefixNumerator m (m/3+1)).eval 1≤
       (2:ℤ)^(2*m)*5^(m/3+1)) :
