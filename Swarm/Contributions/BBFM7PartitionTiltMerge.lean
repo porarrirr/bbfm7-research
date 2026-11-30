@@ -9,6 +9,11 @@ using this injection is in the accompanying note.
 open Finset BinaryResearch
 
 namespace Swarm.BBFM7.PartitionTiltMerge
+
+set_option linter.deprecated false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+
 noncomputable section
 
 private lemma mem_of_count_two (s : Multiset ℕ) (d : ℕ)
@@ -22,11 +27,8 @@ private lemma split_two (s : Multiset ℕ) (d : ℕ)
     d ::ₘ d ::ₘ ((s.erase d).erase d) = s := by
   have h1 := mem_of_count_two s d h
   have he := Multiset.cons_erase h1
-  have hc := congrArg (Multiset.count d) he
-  simp only [Multiset.count_cons, if_pos rfl] at hc
   have h2 : d ∈ s.erase d := by
-    by_contra hn
-    have hz := Multiset.count_eq_zero.mpr hn
+    rw [← Multiset.count_pos, Multiset.count_erase_self]
     omega
   rw [Multiset.cons_erase h2, he]
 
@@ -51,7 +53,7 @@ def mergeOnce {n : ℕ} (p : Part n) (d : ℕ)
     rcases Multiset.mem_cons.mp hi with hi | hi
     · subst i
       obtain ⟨j, hj⟩ := hd
-      exact ⟨j+1, by rw [hj, pow_succ']; ring⟩
+      exact ⟨j+1, by rw [hj, pow_succ']⟩
     · exact p.property i
         (Multiset.mem_of_mem_erase (Multiset.mem_of_mem_erase hi))
 
@@ -81,19 +83,24 @@ theorem mergeOnce_count {n : ℕ} (p : Part n) (d x : ℕ)
     (hd : ∃ j : ℕ, d = 2^j) (h : 2 ≤ p.val.parts.count d) :
     (mergeOnce p d hd h).val.parts.count x + (if x=d then 2 else 0) =
       p.val.parts.count x + (if x=2*d then 1 else 0) := by
+  have hdpos : 0 < d := by obtain ⟨j, rfl⟩ := hd; positivity
+  have hm : (mergeOnce p d hd h).val.parts.count x =
+      (((p.val.parts.erase d).erase d).count x) + (if x=2*d then 1 else 0) := by
+    rw [mergeOnce_parts, Multiset.count_cons]
   have he := congrArg (Multiset.count x) (split_two p.val.parts d h)
-  rw [mergeOnce_parts]
+  rw [Multiset.count_cons, Multiset.count_cons] at he
+  rw [hm]
   by_cases h1 : x=d
+  · subst x
+    by_cases h2 : d=2*d
+    · omega
+    · simp [h2] at he ⊢
+      omega
   · by_cases h2 : x=2*d
-    · simp [Multiset.count_cons, h1, h2, eq_comm] at he ⊢
-      omega
-    · simp [Multiset.count_cons, h1, h2, eq_comm] at he ⊢
-      omega
-  · by_cases h2 : x=2*d
-    · simp [Multiset.count_cons, h1, h2, eq_comm] at he ⊢
-      omega
-    · simp [Multiset.count_cons, h1, h2, eq_comm] at he ⊢
-      omega
+    · subst x
+      have h1' : 2*d ≠ d := by omega
+      simp [h1'] at he ⊢
+    · simp [h1,h2] at he ⊢
 
 def weight {n : ℕ} (w : ℕ → ℝ) (p : Part n) : ℝ :=
   (p.val.parts.map w).prod
@@ -158,13 +165,15 @@ theorem mass_merge_le {n : ℕ} (w : ℕ → ℝ) (hw : ∀ j, 0 ≤ w j)
     rw [div_mul_eq_mul_div]
     exact (eq_div_iff (ne_of_gt hwd)).mpr (by simpa only [mul_comm (weight w a.val) (w (2*d))] using he)
   calc
-    mass w S = ∑ a ∈ S.attach, weight w a.val := by simp [mass]
+    mass w S = ∑ a ∈ S.attach, weight w a.val := by
+      rw [mass]
+      exact (Finset.sum_attach S (fun p => weight w p)).symm
     _ = ∑ a ∈ S.attach, (w d)^2 / w (2*d) * weight w (f a) := by
       apply Finset.sum_congr rfl
       intro a ha
       exact hterm a
     _ = (w d)^2 / w (2*d) * mass w (S.attach.image f) := by
-      rw [Finset.mul_sum, him]
+      rw [him, Finset.mul_sum]
     _ ≤ (w d)^2 / w (2*d) * mass w T := by
       apply mul_le_mul_of_nonneg_left _ (by positivity)
       unfold mass
@@ -222,7 +231,7 @@ theorem tilt_ratio (x : ℝ) (hx : 0 < x) (d : ℕ) :
   have ha : 1+x^d ≠ 0 := by positivity
   have hb : 1+x^(2*d) ≠ 0 := by positivity
   unfold tiltWeight
-  field_simp [ha,hb] <;> ring
+  field_simp [ha,hb]
 
 /-- The A class is unchanged by merging above the first stride, or
 by merging at stride one while leaving at least two ones. -/
@@ -250,7 +259,7 @@ theorem smoothing_class_stable {n : ℕ} (p : Part n) (d : ℕ)
   have h2 : 1 ≠ 2*d := by omega
   have he := mergeOnce_count p d 1 hd h
   simp [h1,Ne.symm h1,h2,hb] at he
-  exact he
+  exact Multiset.count_eq_zero.mpr he
 
 /-- Geometric multiplicity-tail estimate in the literal A family. -/
 theorem tilted_geometric_tail {n : ℕ} (x : ℝ) (hx : 0 < x)
