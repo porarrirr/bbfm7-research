@@ -54,10 +54,10 @@ theorem profile_shape : HasShape P 226 :=
     (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 theorem profile_zero : P.coeff 0 = 1 := by
-  rw [P, listPoly_coeff] <;> decide +kernel
+  rw [P, listPoly_coeff]; decide +kernel
 
 theorem profile_one : P.coeff 1 = 50 := by
-  rw [P, listPoly_coeff] <;> decide +kernel
+  rw [P, listPoly_coeff]; decide +kernel
 
 private theorem lower_checked : ∀ k : Fin 114,
     (value k.val-left k.val)*(value (k.val+1)-value k.val) ≤
@@ -110,7 +110,7 @@ def mask : List ℕ := [
 private theorem mask_poly : listPoly mask = (1+X : ℤ[X])^99 := by
   apply polynomial_eq_of_packed _ 99 (2^128) mask
   · intro k hk
-    rw [coeff_one_add_X_pow, Nat.choose_eq_zero_of_lt hk] <;> norm_num
+    rw [coeff_one_add_X_pow, Nat.choose_eq_zero_of_lt hk]; norm_num
   · intro k
     rw [coeff_one_add_X_pow]
     positivity
@@ -141,8 +141,8 @@ theorem body_counterexample :
     PowerConcave 49 P ∧
     ¬ PowerConcaveAt 50 (Q.coeff 99) (Q.coeff 100) (Q.coeff 101) := by
   refine ⟨profile_shape, ?_, ?_, profile_pc, ?_⟩
-  · rw [profile_zero] <;> norm_num
-  · rw [profile_zero, profile_one] <;> norm_num
+  · rw [profile_zero]; norm_num
+  · rw [profile_zero, profile_one]; norm_num
   · rw [smooth_coeff, smooth_coeff, smooth_coeff]
     unfold PowerConcaveAt
     exact not_le.mpr smooth_checked

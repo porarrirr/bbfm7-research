@@ -66,7 +66,7 @@ theorem pc_add_of_leftBudget (p q r a b c A B C : ℤ)
       _ = den p (a+A) (b+B)*((c+C)*den q a b*den r A B) := by ring
       _ ≤ _ := (mul_le_mul_of_nonneg_left hs hdp.le).trans hbudget
   exact (pc_iff p (a+A) (b+B) (c+C)).mpr
-    ((mul_le_mul_iff_right₀ hdq).mp ((mul_le_mul_iff_right₀ hdr).mp hh))
+    (le_of_mul_le_mul_right (le_of_mul_le_mul_right hh hdr) hdq)
 
 /-- In an ordinarily concave region one may use parameter one. -/
 def localParam (q a b c : ℤ) : ℤ := if a+c ≤ 2*b then 1 else q
@@ -124,8 +124,9 @@ theorem geometric_edge_ratio (m : ℕ) (hm : 49 ≤ m) :
     rw [mul_coeff_zero, jump_coeff_zero, one_mul, h0]
   · rw [geom, coeff_add, signedCorrection_coeff_low m 1 (by omega), add_zero]
     rw [mul_coeff_one, jump_coeff_zero, jump_coeff_one]
-    simp only [one_mul, zero_mul, add_zero, zero_add]
-    linarith only [hb,hr]
+    simp only [one_mul, zero_mul, add_zero]
+    rw [numB_coeff_zero] at hb
+    linarith only [hb, hr]
 
 lemma smoothing_edge (m : ℕ) :
     (smoothing (m+1)).coeff 0 = b (m+1) ∧
@@ -135,7 +136,7 @@ lemma smoothing_edge (m : ℕ) :
       minimal_refinement_coeff_zero, numB_coeff_zero]
   · rw [smoothing, show 2*(m+1)-1=2*m+1 by omega,
       minimal_refinement_coeff_one, numB_coeff_zero]
-    push_cast <;> ring
+    push_cast; ring
 
 /-- Strict mixed margin at the zero-extended left boundary, for the exact
     residual summands; no quantitative induction hypothesis is used. -/
