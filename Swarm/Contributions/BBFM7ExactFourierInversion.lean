@@ -134,7 +134,6 @@ theorem curve_integral (P : ℤ[X]) (z : ℝ) (k : ℕ) (hk : 1 ≤ k) :
     (∫ θ in (0 : ℝ)..Real.pi, curve P z k θ) =
       Real.pi * (2 * weight P z k - weight P z (k - 1) - weight P z (k + 1)) := by
   simp_rw [curve_identity P z k hk]
-  have hmid := (phase_continuous P z k).intervalIntegrable 0 Real.pi
   have hleft := (phase_continuous P z (k - 1)).intervalIntegrable 0 Real.pi
   have hright := (phase_continuous P z (k + 1)).intervalIntegrable 0 Real.pi
   have hm : IntervalIntegrable (fun θ => 2 * phase P z k θ) volume 0 Real.pi :=
@@ -151,7 +150,7 @@ theorem scaled_phase_integral (P : ℤ[X]) (z λ : ℝ) (k : ℕ) (hλ : 0 < λ)
       Real.pi * weight P z k := by
   have h := intervalIntegral.mul_integral_comp_mul_left
     (f := phase P z k) (a := 0) (b := Real.pi / λ) λ
-  rw [mul_zero, show λ * (Real.pi / λ) = Real.pi by field_simp] at h
+  rw [mul_zero, show λ * (Real.pi / λ) = Real.pi by field_simp [hλ.ne']] at h
   exact h.trans (phase_integral P z k)
 
 theorem scaled_curve_integral (P : ℤ[X]) (z λ : ℝ) (k : ℕ)
@@ -160,12 +159,11 @@ theorem scaled_curve_integral (P : ℤ[X]) (z λ : ℝ) (k : ℕ)
       Real.pi * (2 * weight P z k - weight P z (k - 1) - weight P z (k + 1)) := by
   have h := intervalIntegral.mul_integral_comp_mul_left
     (f := curve P z k) (a := 0) (b := Real.pi / λ) λ
-  rw [mul_zero, show λ * (Real.pi / λ) = Real.pi by field_simp] at h
+  rw [mul_zero, show λ * (Real.pi / λ) = Real.pi by field_simp [hλ.ne']] at h
   calc
     _ = λ * (∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ * β)) := by
       rw [intervalIntegral.integral_div]
-      field_simp
-      <;> ring
+      field_simp [hλ.ne'] <;> ring
     _ = _ := h.trans (curve_integral P z k hk)
 
 /-- A signed integrand lower bound must be multiplied by the lower
@@ -289,12 +287,12 @@ theorem certificate_margin (P : ℤ[X]) (z λ A B : ℝ) (M k : ℕ)
     have h := mul_le_mul_of_nonneg_left hden hλ.le
     rwa [scaled_phase_integral P z λ k hλ] at h
   have hD : 0 ≤ D := by
-    exact nonneg_of_mul_nonneg_right ((mul_nonneg (pow_nonneg hλ.le 3) hA).trans h1)
-      Real.pi_pos
+    have h := (mul_nonneg (pow_nonneg hλ.le 3) hA).trans h1
+    exact (mul_nonneg_iff_of_pos_left Real.pi_pos).mp h
   have h3 := mul_le_mul_of_nonneg_left hbudget hλ.le
   have h4 := mul_le_mul_of_nonneg_left h1 hM
   have h5 : Real.pi*(2*c) ≤ Real.pi*((M : ℝ)*D) := by
-    linarith only [show 2*(Real.pi*c) ≤ 2*(λ*B) by linarith,
+    linarith only [show 2*(Real.pi*c) ≤ 2*(λ*B) by linarith only [h2],
       show 2*(λ*B) ≤ (M : ℝ)*(λ^3*A) by nlinarith only [h3],
       show (M : ℝ)*(λ^3*A) ≤ Real.pi*((M : ℝ)*D) by nlinarith only [h4]]
   have hpay := (mul_le_mul_left Real.pi_pos).mp h5
