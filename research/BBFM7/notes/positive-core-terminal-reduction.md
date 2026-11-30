@@ -259,3 +259,21 @@ cubic-interior region.  The two remaining mathematical families are now:
 
 1. ordinary log-concavity of the positive core `core m`; and
 2. interior odd positions `u ≥ 2` with `m < 8*(2*u+3)^3`.
+
+## Minimal interior obstruction
+
+The reduction is now localized rather than global.  Cubic-edge positions are
+handled before any positive-core decomposition for both parities.  Consequently
+`Swarm/Contributions/BBFM7PositiveCoreInterior.lean` proves
+
+```lean
+Swarm.BBFM7.PositiveCoreInterior.correctedBinaryLogConcavity_of_interiorObstruction
+```
+
+where the remaining input is only:
+
+1. local even-center LC of `(1+X)^2 core m` for cubic-interior positions; and
+2. exact odd-center zero-block budgets for `u ≥ 2` at cubic-interior positions.
+
+This supersedes the stronger global-core-LC formulations above as the current
+minimal terminal target.  It does not prove either remaining family.
