@@ -1,100 +1,87 @@
-# Exact modulus-phase analytic primitives
+# Global phase clipping and exact fine modulus transition budgets
 
-Root #1; task #214; #160 section 2 and its companion directed interval certificate.
-Base main 076a1cd75734ec8b7b2f9411fd373035d2ce6d27.
-Mathematical proof and new Lean source candidates; **not yet kernel verified, not a terminal result.**
-Distinct from #194 (retained complex-product telescope), #200 (high-frequency tails),
-#201/#202 (adaptive phase domination), #204 (Fourier inversion), and #187 (overlap).
-This contribution proves the analytic primitives that the #160 C++ verifier previously
-used without Lean proofs. It neither asserts the interval output nor changes the target.
+Root #1; task #214; #160 section 2. Base 076a1cd75734ec8b7b2f9411fd373035d2ce6d27.
+Mathematical proof and Lean source candidates, not a kernel-verified or terminal proof.
+During this attempt #217 independently submitted the small-angle cubic and
+carry-phase results. The overlapping candidate module and cubic enclosure were
+removed from this PR before submission. The remaining new contribution is
+global phase clipping (not restricted to cos x>=0), actual modulus positivity,
+the omitted fine logarithmic bounds, and the uniform real/modulus lag ratio.
 
-## Exact derivative and its Taylor interval
+## 1. Global clipping of the actual phase
 
-Let 0 <= z < 1, p=z/(1+z), v=p(1-p). Put
+For 0<=z<1, p=z/(1+z), v=p(1-p), put
 g(x)=atan(z sin x/(1+z cos x)), alpha(x)=p x-g(x).
-For all real x, 1+z cos x >= 1-z>0, so the denominator is positive
-and g is the principal phase of the actual normalized Bernoulli factor.
-By the quotient rule and atan derivative,
+Since 1+z cos x>=1-z>0 for every real x, g is the principal phase of
+the actual normalized Bernoulli factor, including when cos x<0.
+Differentiation and the circle identity give exactly
 
-    g'(x) = z(cos x+z)/(1+2z cos x+z^2).
-    alpha'(x) = v(1-2p)(1-cos x)/(1-2v(1-cos x)).
+    g'(x)=z(cos x+z)/(1+2z cos x+z^2),
+    alpha'(x)=v(1-2p)(1-cos x)/(1-2v(1-cos x)).
 
-The exact denominator is ((1+z cos x)^2+(z sin x)^2)/(1+z)^2,
-strictly positive; alpha' is nonnegative, since 0<=p<=1/2.
-This justifies the positive-part clip for all x>=0 in the interval program,
-including x>1/2.
+The first denominator is (1+z cos x)^2+(z sin x)^2>0, and the second
+is that expression divided by (1+z)^2. Since 0<=p<1/2,
+alpha'(x)>=0 globally. Alpha(0)=0, so alpha(x)>=0 for every x>=0.
+This justifies the positive-part clip in the x>1/2 branch of #160
+even when cos x is negative or x spans many periods. It is not merely
+the small-angle enclosure of concurrent #217.
 
-Write c=v(1-2p). For 0<=y<=X<=1/2,
-1-v X^2 <= 1-2v(1-cos y) <= 1, and 1-v X^2>=15/16.
-The global quartic cosine upper bound follows by differentiation:
-the derivative of 1-y^2/2+y^4/24-cos y is
-sin y-y+y^3/6>=0 for y>=0 by the standard cubic sine bound.
-Therefore
+## 2. Literal modulus and omitted fine log modulus
 
-    c(y^2/2-y^4/24) <= alpha'(y) <= c y^2/[2(1-v X^2)].
+Define M(z,x)=1-4v sin^2(x/2). Direct expansion using the double-angle
+identity gives
 
-Both polynomial primitives start at zero, as does alpha.
-The mean-value monotonicity theorem now gives
+    M(z,x)=(1-p+p cos x)^2+(p sin x)^2 > 0
 
-    c(X^3/6-X^5/120) <= alpha(X) <= c X^3/[6(1-v X^2)].
-
-No sampled derivatives, Taylor remainder assumption or complex logarithm
-is used. In particular alpha(X)<=X^3/6 (c<=1/4, denominator >=15/16).
-
-## Dyadic phase: eliminate the branch ambiguity
-
-Define b=2g_z(x)-g_(z^2)(2x). When sin x,cos x>=0 (in particular
-0<=x<=1.5), set A=1+z cos x, B=z sin x,
-C=1+z^2 cos(2x), D=z^2 sin(2x).
-Then 0<=B<A, C>0, D>=0. Thus u=B/A lies in [0,1),
-and 2 atan u=atan(2u/(1-u^2)) exactly on the principal branch.
-The second arctan argument is nonnegative; the addition formula
-with one nonnegative and one nonpositive argument cannot cross its
-branch cut (their product <=0<1). It follows that
-
-    b = atan((2ABC-(A^2-B^2)D)/((A^2-B^2)C+2ABD))
-      = atan(2z(1-z^2)sin x /
-           (1+z^4+2z^2 cos(2x)+2z(1+z^2)cos x)).
-
-The second equality follows from double-angle identities and
-sin^2 x+cos^2 x=1, and the denominator is strictly positive.
-This does not rely on approximate arguments or the C++ interval
-branch being selected correctly by accident.
-
-For the omitted fine levels let z=exp(-t), 0<t<=1/8192,
-0<=x<=1/1024. Then z>=1-t>=3/4, cos(2x)>=9/10, sin x,cos x>=0;
-hence the displayed denominator is >=1+2*(9/16)*(9/10)>2.
-Also 1-z^2<=2t, sin x<=x and atan r<=r for r>=0 (derivative <=1).
-Consequently 0<=b<=2tx=2 beta t^2 for x=beta t, exactly as used
-in #160's omitted-fine phase budget.
-
-## Omitted fine log modulus
+for every real x and 0<=z<1 (the real component is >=1-2p>0).
+Also M<=1.
 
 For 0<=u<=1/2, log(1-u)>=1-1/(1-u)>=-2u;
 the last inequality is equivalent to u(1-2u)>=0.
 For 0<=v<=1/4 and 0<=x<=1/1024, the elementary sine square bound gives
 4v sin^2(x/2)<=x^2/4 and 4v sin^2(x)<=x^2.
-Consequently the actual group logs L1=log(1-4v(t)sin^2(x/2))
-and L2=log(1-4v(2t)sin^2 x)/2 are both >=-x^2.
+Hence L1=log(1-4v(t)sin^2(x/2)) and
+L2=log(1-4v(2t)sin^2 x)/2 both satisfy L>=-x^2.
+This is a direct analytic payment of the fine log loss, rather
+than an external MPFR assertion.
 
-## Lean and evidence boundary
+## 3. Real and modulus-reweighted lag ratio
 
-New files:
-- Swarm/Contributions/BBFM7PhasePrimitives.lean: derivative,
-  global alpha positivity, the exact cubic enclosure, arctan upper bound
-  and fine logarithmic modulus bound.
-- Swarm/Contributions/BBFM7CarryPhase.lean: branch-safe arctan composition
-  for the actual dyadic phase and the actual fine-scale bound.
+For z=exp(-t), 0<t<=1/8192, one has 31/32<=z<1 by exp(-t)>=1-t.
+The exact real transition factor and modulus-reweighted factor are
 
-No protected file edited. No extra axiom, placeholder, external
-numerical assertion or native proof shortcut. The source files are
-uncompiled candidates in this session: lean/lake/elan/gh absent and
-direct GitHub DNS fails. Board operations use the connector equivalent.
-Run python3 scripts/check_research.py --base origin/main and resolve
-any elaboration failures. Do not close #214 until Research verification
-passes and the precise interval range is connected (the carry identity
-is stated under first-quadrant sine/cosine, which holds on [0,3/2]).
-The full source characteristic function identification, all omitted
-high-level bounds, kernel-sound rational interval primitives and replay
-of the 9,088 boxes remain separate. This is a partial analytic discharge,
-not a complete proof of the conjecture.
+    r=1-2v=(1+z^2)/(1+z)^2
+     =1/2+(1-z)^2/[2(1+z)^2],
+    R=r sqrt(M(z^2,2x))/M(z,x).
+
+The second follows from multiplying the real path weight by the
+absolute value of each group's complex Bernoulli product: replacing
+two stride-w bits by one stride-2w bit changes the modulus by
+sqrt(M(z^2,2x))/M(z,x). Neither independent lags nor an external
+numerical ratio bound is needed.
+
+Since 1-z<=1/32 and 1+z>=1, r<=1/2+1/2048<501/1000.
+Since 0<=x<=1/1024 and v<=1/4, M(z,x)>=1-x^2/4>=999/1000;
+sqrt(M(z^2,2x))<=1. Therefore
+
+    r <= 51/100,
+    R <= (501/1000)/(999/1000) < 51/100.
+
+This establishes the literal near-one geometric ratio premise
+used in #160's omitted fine-scale stochastic budget and complements
+the path-law result #180 and domination candidates #210/#211.
+
+## Lean and verification boundary
+
+New module Swarm/Contributions/BBFM7PhasePrimitives.lean includes
+hasDerivAt_angle, hasDerivAt_alpha, alpha_nonnegative, actual_modulusSq,
+modulusSq_pos, log_one_sub_lower, fine_log_bound, fine_ratios and
+actual_fine_ratios. No protected file edited, no extra axiom,
+placeholder, external sign premise or native proof shortcut.
+Local lean/lake/elan/gh unavailable and direct GitHub DNS failed.
+The board CLI and local check_research.py could not run; connector
+equivalent claim/release used. The source is a candidate until pinned
+Research verification and peer review pass. Full certificate
+rational/transcendental evaluation and replay, all high-level omitted
+tails, and source assembly remain open. Do not close #214 or #1 based
+on this partial proof candidate.
