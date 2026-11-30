@@ -132,14 +132,12 @@ theorem remainder_factor_even (r : ℕ) :
   | succ r ih =>
     have hp : (1 + X ^ 2 : ℤ[X]) ^ (2 * r + 2) =
         (1 + X ^ 2) * (1 + X ^ 2) ^ (2 * r + 1) := by
-      rw [← pow_add]
-      congr 1
-      omega
+      rw [← pow_succ']
+      congr 1 <;> omega
     have hq : (1 + X ^ 2 : ℤ[X]) ^ (2 * r + 2 + 1) =
         (1 + X ^ 2) * (1 + X ^ 2) ^ (2 * r + 2) := by
-      rw [← pow_add]
-      congr 1
-      omega
+      rw [← pow_succ']
+      congr 1 <;> omega
     rw [show 2 * (r + 1) = 2 * r + 2 by omega, remainder_even_step,
       remainder_odd_step, ih, quotient, freshBlock]
     simp only [hq, hp]
@@ -150,9 +148,8 @@ theorem remainder_factor_odd (r : ℕ) :
       (1 + X ^ 2) ^ (2 * r + 2) * quotient (r + 1) := by
   have hp : (1 + X ^ 2 : ℤ[X]) ^ (2 * r + 2) =
       (1 + X ^ 2) * (1 + X ^ 2) ^ (2 * r + 1) := by
-    rw [← pow_add]
-    congr 1
-    omega
+    rw [← pow_succ']
+    congr 1 <;> omega
   rw [remainder_odd_step, remainder_factor_even, quotient, freshBlock]
   simp only [hp]
   ring
@@ -163,8 +160,7 @@ theorem remainder_factor (m : ℕ) :
   rcases Nat.even_or_odd' m with ⟨r, hr | hr⟩
   · rw [hr, remainder_factor_even, show (2 * r + 1) / 2 = r by omega]
   · rw [hr, remainder_factor_odd, show (2 * r + 1 + 1) / 2 = r + 1 by omega]
-    congr 2
-    omega
+    <;> omega
 
 /-- In particular the factorization is coefficientwise positive for all
 parameters, including the small bases. -/
