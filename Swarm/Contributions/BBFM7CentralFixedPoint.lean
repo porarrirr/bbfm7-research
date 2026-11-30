@@ -45,7 +45,8 @@ theorem truncate_sound (n d : ℕ) (hd : 0 < d)
   have hp := mul_le_mul_of_nonneg_right hm (show 0 ≤ (d : ℝ) by positivity)
   have hn : (d : ℝ) * (2 : ℝ)^61 ≤ (n : ℝ) := by
     nlinarith only [hp, h.1]
-  have hdiv := (le_div_iff₀ (by positivity : 0 < (2 : ℝ)^61)).2 hn
+  have hdiv : (d : ℝ) ≤ (n : ℝ)/(2 : ℝ)^61 :=
+    (le_div_iff₀ (by positivity : 0 < (2 : ℝ)^61)).2 hn
   have hpay : (d : ℝ) ≤ delta * (n : ℝ) := by
     simpa [delta, div_eq_mul_inv, mul_comm] using hdiv
   exact ⟨by positivity, h.1, (le_of_lt h.2).trans hpay⟩
@@ -167,8 +168,7 @@ theorem probability_floor (a t scale : ℕ) (ht : 0 < t) (hs : 0 < scale) :
   let q : ℝ := (((scale*a)/t : ℕ) : ℝ)
   have he : (a : ℝ)/(t : ℝ)-q/(scale : ℝ) =
       ((scale : ℝ)*(a : ℝ)-q*(t : ℝ))/((t : ℝ)*(scale : ℝ)) := by
-    field_simp
-    <;> ring
+    field_simp [ne_of_gt htR, ne_of_gt hsR] <;> ring
   change 0 ≤ (a : ℝ)/(t : ℝ)-q/(scale : ℝ) ∧
       (a : ℝ)/(t : ℝ)-q/(scale : ℝ) ≤ 1/(scale : ℝ)
   rw [he]
@@ -176,7 +176,7 @@ theorem probability_floor (a t scale : ℕ) (ht : 0 < t) (hs : 0 < scale) :
   · exact div_nonneg (sub_nonneg.mpr h.1) (mul_nonneg htR.le hsR.le)
   · apply (div_le_iff₀ (mul_pos htR hsR)).2
     have heq : (1/(scale : ℝ))*((t : ℝ)*(scale : ℝ)) = (t : ℝ) := by
-      field_simp
+      field_simp [ne_of_gt hsR]
     rw [heq]
     exact le_of_lt h.2
 
@@ -195,7 +195,7 @@ theorem fixedpoint_budget (D : ℕ) (w A S T q : ℝ)
     apply abs_le.mpr
     constructor <;> linarith only [hf.1,hf.2]
   calc
-    |q-w/S| = |(q-A/T)+(A/T-w/S)| := by ring_nf
+    |q-w/S| = |(q-A/T)+(A/T-w/S)| := by rw [show q-w/S = (q-A/T)+(A/T-w/S) by ring]
     _ ≤ |q-A/T|+|A/T-w/S| := abs_add_le _ _
     _ ≤ 1/(2 : ℝ)^60+(2*(D : ℝ)+3)*delta := add_le_add hq (h.trans hrel)
     _ ≤ _ := by
@@ -218,5 +218,73 @@ theorem curvature_from_fixedpoint (D : ℕ) (l c r L C R B Q : ℝ)
   have hh := div_le_div_of_nonneg_right hcheck (show 0 ≤ (2 : ℝ)^60 by positivity)
   norm_num at hl' hc' hr' hh ⊢
   linarith only [hl', hc', hr', hh]
+
+/-- End-to-end normalization of the actual integer array. A nonzero
+maximum aligned mantissa supplies both positive total mass and the
+relative alignment unit bound. No mass-error premise is assumed. -/
+theorem fixedpoint_array_sound (D : ℕ) (w v : ℕ → ℝ) (a : ℕ → ℕ) (u : ℝ)
+    (hu : 0 < u)
+    (hw : ∀ j ∈ Finset.range (D+1), Loss (w j) (v j) (((D : ℝ)+2)*delta))
+    (ha : ∀ j ∈ Finset.range (D+1),
+      (a j : ℝ)*u ≤ v j ∧ v j-(a j : ℝ)*u ≤ u)
+    (hmax : ∃ j ∈ Finset.range (D+1), 2^61 ≤ a j)
+    (i : ℕ) (hi : i ∈ Finset.range (D+1)) :
+    |((((2^60*a i)/(∑ j ∈ Finset.range (D+1), a j) : ℕ) : ℝ) /
+        (2 : ℝ)^60) - w i/(∑ j ∈ Finset.range (D+1), w j)| ≤
+      (4*(D : ℝ)+16)/(2 : ℝ)^60 := by
+  let s := Finset.range (D+1)
+  let A : ℕ → ℝ := fun j => (a j : ℝ)*u
+  let S : ℝ := ∑ j ∈ s, w j
+  let T : ℝ := ∑ j ∈ s, A j
+  let Tn : ℕ := ∑ j ∈ s, a j
+  have hAn : ∀ j ∈ s, 0 ≤ A j := by
+    intro j _
+    dsimp [A]
+    positivity
+  have hAw : ∀ j ∈ s, A j ≤ w j :=
+    fun j hj => (ha j hj).1.trans (hw j hj).2.1
+  have hTS : T ≤ S := Finset.sum_le_sum hAw
+  obtain ⟨j, hj, hjmax⟩ := hmax
+  have hjR : (2 : ℝ)^61 ≤ (a j : ℝ) := by exact_mod_cast hjmax
+  have hjA : (2 : ℝ)^61*u ≤ A j := mul_le_mul_of_nonneg_right hjR hu.le
+  have hjT : A j ≤ T := Finset.single_le_sum hAn hj
+  have hunit : (2 : ℝ)^61*u ≤ T := hjA.trans hjT
+  have hT : 0 < T := lt_of_lt_of_le (by positivity) hunit
+  have hS : 0 < S := hT.trans_le hTS
+  have hmul : u*(2 : ℝ)^61 ≤ S := by
+    rw [mul_comm]
+    exact hunit.trans hTS
+  have hU : u ≤ delta*S := by
+    have h : u ≤ S/(2 : ℝ)^61 :=
+      (le_div_iff₀ (by positivity : 0 < (2 : ℝ)^61)).2 hmul
+    simpa [delta, div_eq_mul_inv, mul_comm] using h
+  have hmass : S-T ≤ (2*(D : ℝ)+3)*delta*S :=
+    aligned_mass_loss D w v A u hw
+      (fun k hk => ⟨hAn k hk, (ha k hk).1, (ha k hk).2⟩) hU
+  have hiT : A i ≤ T := Finset.single_le_sum hAn hi
+  have hd : w i-A i ≤ S-T := by
+    have hh : w i-A i ≤ ∑ k ∈ s, (w k-A k) :=
+      Finset.single_le_sum (fun k hk => sub_nonneg.mpr (hAw k hk)) hi
+    rw [Finset.sum_sub_distrib] at hh
+    exact hh
+  have hTn : 0 < Tn := by
+    have hh : a j ≤ Tn := Finset.single_le_sum (fun k _ => Nat.zero_le (a k)) hj
+    exact lt_of_lt_of_le (by omega) hh
+  have hTnR : 0 < (Tn : ℝ) := by exact_mod_cast hTn
+  have hTeq : T = (Tn : ℝ)*u := by
+    dsimp [T,Tn,A]
+    push_cast
+    rw [Finset.sum_mul]
+  have hratio : A i/T = (a i : ℝ)/(Tn : ℝ) := by
+    rw [hTeq]
+    dsimp [A]
+    field_simp [ne_of_gt hu, ne_of_gt hTnR]
+  have hf0 := probability_floor (a i) Tn (2^60) hTn (by positivity)
+  have hf : 0 ≤ A i/T - (((2^60*a i)/Tn : ℕ) : ℝ)/(2 : ℝ)^60 ∧
+      A i/T - (((2^60*a i)/Tn : ℕ) : ℝ)/(2 : ℝ)^60 ≤ 1/(2 : ℝ)^60 := by
+    rw [hratio]
+    simpa only [Nat.cast_pow, Nat.cast_ofNat] using hf0
+  exact fixedpoint_budget D (w i) (A i) S T _
+    hS hT hTS (hAn i hi) (hAw i hi) hiT hd hmass hf
 
 end Swarm.BBFM7.CentralFixedPoint
