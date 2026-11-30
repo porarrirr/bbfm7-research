@@ -1,5 +1,5 @@
 import BBFM.Binary.Results
-import Mathlib.Data.Real.Sqrt
+import Mathlib.Analysis.Real.Sqrt
 
 /-!
 A sharp quadratic mask threshold for the unshifted negative-binomial
@@ -26,7 +26,7 @@ theorem capRoot_spec (r C t : ℝ) (hr : 0<r) (hC : 1<C) (ht : 0<t) :
     positivity
   have hu : 2*t*u=r+s := by
     dsimp [u,capRoot,s]
-    field_simp [ne_of_gt ht]
+    field_simp [ne_of_gt ht] <;> ring
   have hsq := congrArg (fun z : ℝ => z^2) hu
   have hlin := congrArg (fun z : ℝ => 2*r*z) hu
   have hh : 4*t*(t*u^2-r*u-t-C+1)=0 := by
@@ -102,7 +102,7 @@ theorem capRoot_step (r C t : ℝ) (hr : 3≤r) (hCr : r≤C-1)
     nlinarith only [hev,mul_nonneg (sub_nonneg.mpr ht) hv2]
   have hvr : v≤r := by
     apply (quad_nonneg_iff r C 2 v r hC (by norm_num) hv hr0.le hev).mp
-    linarith only [hCcap]
+    nlinarith only [hCcap]
   have hvr2 : 0≤2*v-r := by
     have h := root_slope_pos r C 2 v hC (by norm_num) hv hev
     linarith
@@ -128,7 +128,7 @@ theorem capRoot_step (r C t : ℝ) (hr : 3≤r) (hCr : r≤C-1)
   have hz : 0<z := by dsimp [z]; positivity
   have hz0 : (t+1)*z=r+(t+C)/u := by
     dsimp [z]
-    field_simp [ne_of_gt htp]
+    field_simp [ne_of_gt htp] <;> ring
   have hzu : (t+1)*u*z=t*u^2+1 := by
     calc
       (t+1)*u*z=((t+1)*z)*u := by ring
@@ -240,7 +240,9 @@ theorem all_ratio_decrease (R : ℕ → ℝ) (r C : ℝ)
     rcases k with _ | j
     · exact hbase.2
     · have hprev := ih j (by omega)
-      have ht : 2≤(j:ℝ)+2 := by positivity
+      have ht : 2≤(j:ℝ)+2 := by
+        have hj : 0≤(j:ℝ) := by positivity
+        linarith
       have hjB : ((j:ℝ)+2)*R(j+1)=r+((j:ℝ)+2+C-1)/R j := by
         convert hrec j using 1 <;> ring
       have hjD : ((j:ℝ)+2+1)*R(j+2)=r+((j:ℝ)+2+C)/R(j+1) := by
@@ -250,6 +252,41 @@ theorem all_ratio_decrease (R : ℕ → ℝ) (r C : ℝ)
       exact ratio_two_step r C ((j:ℝ)+2) (R j) (R(j+1)) (R(j+2)) (R(j+3))
         hr hCr hcap ht (hpos j) (hpos _) (hpos _) hprev hjB hjD hjE
 
+/-- A recurrence-level coefficient theorem. In particular, if g is the
+positive coefficient sequence of the unshifted profile, the quadratic
+threshold gives log-concavity without any finite-index restriction. -/
+theorem coefficient_lc_of_recurrence (g : ℕ → ℝ) (r C : ℝ)
+    (hr : 3≤r) (hCr : r≤C-1) (hcap : C+1≤r^2)
+    (hg : ∀ k, 0<g k) (hinit : g 1=r*g 0)
+    (hrec : ∀ k : ℕ, ((k:ℝ)+2)*g (k+2)=r*g (k+1)+((k:ℝ)+C+1)*g k) :
+    ∀ k : ℕ, g k*g (k+2)≤(g (k+1))^2 := by
+  let R : ℕ → ℝ := fun k => g (k+1)/g k
+  have hR : ∀ k, 0<R k := fun k => div_pos (hg _) (hg _)
+  have hR0 : R 0=r := by
+    change g 1/g 0=r
+    exact (div_eq_iff (ne_of_gt (hg 0))).mpr hinit
+  have hRrec : ∀ k : ℕ, ((k:ℝ)+2)*R (k+1)=r+((k:ℝ)+C+1)/R k := by
+    intro k
+    dsimp [R]
+    have h := hrec k
+    field_simp [ne_of_gt (hg k),ne_of_gt (hg (k+1))] <;> nlinarith only [h]
+  intro k
+  have h := all_ratio_decrease R r C hr hCr hcap hR hR0 hRrec k
+  change g (k+2)/g (k+1)≤g (k+1)/g k at h
+  have hh := (div_le_div_iff₀ (hg (k+1)) (hg k)).mp h
+  nlinarith only [hh]
+
+/-- Conversely, the very first nontrivial minor forces the threshold. -/
+theorem threshold_necessary (g0 g1 g2 r C : ℝ) (h0 : 0<g0)
+    (hinit : g1=r*g0) (hrec : 2*g2=r*g1+(C+1)*g0)
+    (hlc : g0*g2≤g1^2) : C+1≤r^2 := by
+  have hprod := congrArg (fun x : ℝ => x*g0) hrec
+  rw [hinit] at hprod hlc
+  have h : (C+1)*g0^2≤r^2*g0^2 := by nlinarith only [hprod,hlc]
+  exact (mul_le_mul_iff_right₀ (show 0<g0^2 by positivity)).mp h
+
 #print axioms all_ratio_decrease
+#print axioms coefficient_lc_of_recurrence
+#print axioms threshold_necessary
 
 end Swarm.BBFM7.QuadraticMask
