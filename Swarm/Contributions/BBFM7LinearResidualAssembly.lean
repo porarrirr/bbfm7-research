@@ -207,17 +207,45 @@ theorem residual_linear_of_prefix_bound (m r u : ℕ) (hm : 96≤m)
   have hpay:=weight_pays_prefix m hm
   change 4*M≤_ at hpay
   have hrec : residual (2*m)=E+U := by dsimp [E]; ring
-  rw [hrec,curvature_eq_diff,firstDifference_add,firstDifference_add]
-  rw [curvature_eq_diff] at hEc hU
-  -- Keep the sum in curvature form, rather than expanding its coefficients.
-  have he : firstDifference E z+firstDifference U z-
-      (firstDifference E (z+1)+firstDifference U (z+1))=
-      curvature E z+curvature U z := by rw [curvature_eq_diff,curvature_eq_diff]; ring
-  rw [he]
-  have hU' : curvature (residualBlock m m) z≤curvature U z := by
-    simpa only [curvature_eq_diff] using hU
-  have hE' : -4*M≤curvature E z := by simpa only [curvature_eq_diff] using hEc
-  linarith only [hE',hU',htop,hpay]
+  calc
+    0≤curvature E z+curvature U z := by linarith only [hEc,hU,htop,hpay]
+    _=curvature (residual (2*m)) ((center (2*m):ℤ)-1-u) := by
+      rw [hrec]
+      change _=curvature (E+U) z
+      simp only [curvature_eq_diff,firstDifference_add]
+      ring
+
+/-- Every positive power-concavity parameter, including the parameter
+needed in the doubled-PC induction, holds on this band. -/
+theorem residual_linear_pc_of_prefix_bound (m r u : ℕ) (hm : 96≤m)
+    (hr : 5≤r) (hW : 2^r≤m/3) (hu : 1≤u) (huW : u<2^r)
+    (p : ℤ) (hp : 1≤p)
+    (hmass : (prefixNumerator m (m/3+1)).eval 1≤
+      (2:ℤ)^(2*m)*5^(m/3+1)) :
+    let R:=residual (2*m)
+    let z:ℤ:=(center (2*m):ℤ)-1-u
+    PowerConcaveAt p (intCoeff R (z-1)) (intCoeff R z) (intCoeff R (z+1)) := by
+  let R:=residual (2*m)
+  let z:ℤ:=(center (2*m):ℤ)-1-u
+  change PowerConcaveAt p (intCoeff R (z-1)) (intCoeff R z) (intCoeff R (z+1))
+  have hcurv:=residual_linear_of_prefix_bound m r u hm hr hW hu huW hmass
+  change 0≤curvature R z at hcurv
+  have hshape:HasShape R (2*center (2*m)-1):=(strong_even m (by omega)).residualShape
+  have ha:=intCoeff_nonneg R hshape.nonneg (z-1)
+  have hb:=intCoeff_nonneg R hshape.nonneg z
+  have hc:=intCoeff_nonneg R hshape.nonneg (z+1)
+  let a:=intCoeff R (z-1)
+  let b:=intCoeff R z
+  let c:=intCoeff R (z+1)
+  change 0≤2*b-a-c at hcurv
+  have hlc : a*c≤b^2 := by
+    have hh:=mul_nonneg (show 0≤2*b-a-c by omega) (show 0≤2*b+a+c by dsimp [a,b,c]; linarith)
+    nlinarith only [hh,sq_nonneg (a-c)]
+  have h1:=mul_nonneg (show 0≤p-1 by omega) (sub_nonneg.mpr hlc)
+  have h2:=mul_nonneg (show 0≤b by exact hb) hcurv
+  change (b-a)*(c-b)≤p*(b^2-a*c)
+  nlinarith only [h1,h2]
 
 #print axioms residual_linear_of_prefix_bound
+#print axioms residual_linear_pc_of_prefix_bound
 end Swarm.BBFM7.LinearResidualChord
