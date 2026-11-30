@@ -74,7 +74,7 @@ theorem source_strict_dyadic (m r : ℕ) (hr : 4≤r)
       have hpre := prefix_chord_margin m a a (2*H) (by omega)
         (mem_Ico.mpr ⟨le_rfl,ham⟩) (by omega) i k (by omega) hlo' hhi'
       have htop := top_block_strict m H (by omega) (by omega) (smaller m hHm le_rfl)
-        i k hik hk hlo'
+        i k hik hk (by omega)
       have hmid : 0≤firstDifference (∑ j ∈ Ico H m, sourceBlock m j) i-
           firstDifference (∑ j ∈ Ico H m, sourceBlock m j) k := by
         rw [firstDifference_sum,firstDifference_sum,← sum_sub_distrib]
@@ -84,16 +84,17 @@ theorem source_strict_dyadic (m r : ℕ) (hr : 4≤r)
         have hs := smaller j hj'.1 (by omega)
         have hC := strict_to_chord _ _ _ _ (numB_shape j (by omega)) (by positivity) hs
         have hu := upper_block_chord m j H (by omega) (by omega) hC
-          i k (by omega) hlo' hhi'
+          i k (by omega) (by omega) hhi'
         omega
       have he : numB (2*m)=prefixNumerator m a+
           (∑ j ∈ Ico H m, sourceBlock m j)+sourceBlock m m := by
+        have hp : (∑ j ∈ range H, sourceBlock m j)=prefixNumerator m a := by
+          rw [← haH]
+          exact sourceBlock_prefix m a (by omega)
         rw [numB_unrolled,sum_range_succ,
-          ← sum_range_add_sum_Ico (sourceBlock m) hHm,
-          ← haH,sourceBlock_prefix m a (by omega)]
-        rw [haH]
-        rfl
-      rw [he,firstDifference_add,firstDifference_add,firstDifference_add,firstDifference_add]
+          ← sum_range_add_sum_Ico (sourceBlock m) hHm,hp]
+      rw [he]
+      simp only [firstDifference_add]
       have hA := (amplitude_bounds (2*m)).2
       linarith only [hpre,htop,hmid,hA]
 
