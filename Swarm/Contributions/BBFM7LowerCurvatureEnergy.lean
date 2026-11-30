@@ -69,9 +69,10 @@ theorem near_left_pair (N x y Kx Ky Jx Jy Mx My : ℝ)
   have hu := mul_le_mul_of_nonneg_right
     (two_bit_minor_upper N x y (by linarith) hx hy hxy) (mul_nonneg hMx hMy)
   have hv : N*(Kx*Jy-Jx*Ky) ≤ (x-y)*Mx*My := by
-    apply (mul_le_mul_iff_right₀ (sq_pos_of_ne_zero hden.ne')).mp
+    have hp : 0 < (N*(N-1))^2 := by positivity
+    apply (mul_le_mul_iff_right₀ hp).mp
     have hh := mul_le_mul_of_nonneg_left hu (show 0≤N by linarith)
-    nlinarith only [hh,hid]
+    linear_combination hh + N*hid
   calc
     _ ≤ (x-y)*Mx*My := hv
     _ ≤ (x-y)*(12*Kx)*(12*Ky) := by
