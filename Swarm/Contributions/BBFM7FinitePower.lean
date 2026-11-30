@@ -35,8 +35,9 @@ lemma pcCheck_at (p : ℤ) (t : ℕ) (xs : List ℕ)
           simp only [pcCheck, Bool.and_eq_true, decide_eq_true_eq] at h
           cases j with
           | zero => simpa [PowerConcaveAt] using h.1
-          | succ j => simpa [Nat.succ_eq_add_one, Nat.add_assoc] using
-              ih (b::c::xs) h.2 j (by omega)
+          | succ j =>
+            have h' := ih (b::c::xs) h.2 j (by omega)
+            simpa [Nat.succ_eq_add_one, Nat.add_assoc] using h'
 
 lemma getD_append_zero (xs : List ℕ) (k : ℕ) :
     (xs ++ [0])[k]?.getD 0 = xs[k]?.getD 0 := by
@@ -65,13 +66,20 @@ theorem listPoly_pc (p : ℤ) (xs : List ℕ)
       | zero =>
         change PowerConcaveAt p 0 ((listPoly xs).coeff 0) ((listPoly xs).coeff 1)
         simp only [listPoly_coeff]
-        simpa [getD_append_zero] using hh
+        change PowerConcaveAt p 0 (((xs ++ [0])[0]?.getD 0 : ℕ) : ℤ)
+          (((xs ++ [0])[1]?.getD 0 : ℕ) : ℤ) at hh
+        rw [getD_append_zero, getD_append_zero] at hh
+        exact hh
       | succ k =>
         have hL : ((k+1 : ℕ) : ℤ)-1=(k : ℤ) := by omega
         have hR : ((k+1 : ℕ) : ℤ)+1=((k+2 : ℕ) : ℤ) := by omega
         rw [hL, hR, intCoeff_nat, intCoeff_nat, intCoeff_nat]
         simp only [listPoly_coeff]
-        simpa [Nat.succ_eq_add_one, Nat.add_assoc, getD_append_zero] using hh
+        change PowerConcaveAt p (((xs ++ [0])[k]?.getD 0 : ℕ) : ℤ)
+          (((xs ++ [0])[k+1]?.getD 0 : ℕ) : ℤ)
+          (((xs ++ [0])[k+2]?.getD 0 : ℕ) : ℤ) at hh
+        rw [getD_append_zero, getD_append_zero, getD_append_zero] at hh
+        exact hh
     · have hmid := listPoly_intCoeff_tail xs z (by omega)
       have hright := listPoly_intCoeff_tail xs (z+1) (by omega)
       rw [show (z : ℤ)+1=((z+1 : ℕ) : ℤ) by omega, hmid, hright]
