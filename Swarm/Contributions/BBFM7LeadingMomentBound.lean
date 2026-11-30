@@ -92,7 +92,7 @@ theorem leadingMoment_upper (m r : ℕ) (K : ℚ) (hm : 0 < m)
       have hchoose : ((r-d).choose d : ℚ) ≤ K^d := by
         calc
           _ ≤ ((r-d : ℕ) : ℚ)^d := by exact_mod_cast Nat.choose_le_pow (r-d) d
-          _ ≤ _ := by gcongr <;> positivity
+          _ ≤ _ := by gcongr
       have hb := moment_drop_bound m r d K hm hr hdr hK w hw hw0
       have hprod := mul_le_mul hchoose hb
         (binomialMoment_nonneg m (r-d) w hwn) (show 0 ≤ K^d by positivity)

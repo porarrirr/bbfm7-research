@@ -19,7 +19,7 @@ theorem powBound_mono {P : ℤ[X]} {t u : ℕ} (h : PowBound P t)
     (htu : t ≤ u) : PowBound P u := by
   intro k
   refine ⟨(h k).1, (h k).2.trans ?_⟩
-  gcongr <;> positivity
+  gcongr
 
 /-- Multiplying polynomials adds the bases of their geometric majorants. -/
 theorem powBound_mul {P Q : ℤ[X]} {t u : ℕ}
@@ -114,7 +114,7 @@ theorem source_coeff_bound (n k : ℕ) :
     (∑ p : Part n, (hBPartition n p.val).coeff k) ≤
         ∑ _p : Part n, ((2*n : ℕ) : ℤ)^k := by
       exact sum_le_sum (fun p _ => (partition_powBound n p.val k).2)
-    _ = _ := by simp [b, nsmul_eq_mul]
+    _ = _ := by simp [b]
 
 end Swarm.BBFM7.UniformEdge
 

@@ -15,7 +15,7 @@ lemma sum_even_range {R : Type*} [AddCommMonoid R] (k : ℕ) (f : ℕ → R) :
     rw [sum_range_succ, ih]
     by_cases h : 2 ∣ k+1
     · have hd : (k+1)/2=k/2+1 := by omega
-      rw [if_pos h, hd, sum_range_succ]
+      rw [ite_eq_left h, hd]; exact (sum_range_succ f (k/2+1)).symm
     · have hd : (k+1)/2=k/2 := by omega
       simp [h, hd]
 
@@ -32,7 +32,7 @@ lemma block_even_bound (m j r : ℕ) (hj : j ≤ m) :
       apply sum_congr rfl
       intro i hi
       by_cases hd : 2 ∣ i
-      · simp only [if_pos hd, show 2*(i/2)=i by omega]
+      · simp only [ite_eq_left hd, show 2*(i/2)=i by omega]
       · simp [hd]
 
 /-- Leading moment lower bound for the actual source, not a surrogate sequence. -/
@@ -74,7 +74,7 @@ theorem sourceCoeff_upper (m r : ℕ) :
       rw [mul_sum]
       apply sum_congr rfl
       intro j hj
-      ring
+      push_cast; ring
 
 /-- Explicit coefficient envelope for any index r with 2r <= m. -/
 theorem sourceEnvelope_general (m r : ℕ) (K : ℚ)
@@ -94,7 +94,7 @@ theorem sourceEnvelope_general (m r : ℕ) (K : ℚ)
   have hy : y = 2*t := by
     dsimp [y,R,t]
     push_cast
-    field_simp [ne_of_gt hmQ] <;> ring
+    field_simp [ne_of_gt hmQ]; ring
   have hx0 : 0 ≤ x := by rw [hx]; positivity
   have hy0 : 0 ≤ y := by rw [hy]; positivity
   have hx1 : x ≤ 1 := by linarith
@@ -181,7 +181,7 @@ theorem cubicEnvelope_all (m k : ℕ) (hk : 1 ≤ k) (hm : 8*(k+2)^3 ≤ m) :
   refine ⟨sourceMoment_lower m r, ?_⟩
   have h := sourceEnvelope_general m r K hm0 hr2 hK hsmall
   dsimp [K] at h
-  convert h using 1 <;> ring
+  convert h using 1; ring
 
 /-- Strict all-parameter source LC in the uniform cubic edge range. -/
 theorem cubic_edge_even (m k : ℕ) (hk : 1 ≤ k) (hm : 8*(k+2)^3 ≤ m) :

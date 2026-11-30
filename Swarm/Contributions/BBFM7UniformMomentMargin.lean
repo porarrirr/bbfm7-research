@@ -74,7 +74,7 @@ namespace Swarm.BBFM7.UniformEdge
 theorem strict_turan_of_bounds
     (A B C X Y Z q rho : ℚ)
     (hq : 0 < q) (hrho : rho < q^2)
-    (hA0 : 0 ≤ A) (hC0 : 0 ≤ C) (hX0 : 0 ≤ X)
+    (_hA0 : 0 ≤ A) (hC0 : 0 ≤ C) (hX0 : 0 ≤ X)
     (hY : 0 < Y) (hB : Y ≤ B)
     (hA : q*A ≤ X) (hC : q*C ≤ Z)
     (hmargin : X*Z ≤ rho*Y^2) : A*C < B^2 := by

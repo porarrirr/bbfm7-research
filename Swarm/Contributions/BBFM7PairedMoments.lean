@@ -14,7 +14,7 @@ lemma pairedChoose (j r : ℕ) :
   have he : ((1+X : ℚ[X])^(2*j)) = (X*(X+C 2)+1)^j := by
     rw [pow_mul]
     congr 1
-    ring
+    simp only [map_ofNat]; ring
   calc
     _ = ∑ a ∈ range (j+1), f a := by
       rw [← Polynomial.coeff_one_add_X_pow ℚ (2*j) r, he, add_pow, finsetSum_coeff]
@@ -23,7 +23,7 @@ lemma pairedChoose (j r : ℕ) :
       simp only [one_pow, mul_one, ← C_eq_natCast, coeff_mul_C, mul_pow,
         coeff_X_pow_mul']
       by_cases har : a ≤ r
-      · simp only [f, if_pos har, coeff_X_add_C_pow]
+      · simp only [f, ite_eq_left har, coeff_X_add_C_pow]
         ring
       · simp [f, har]
     _ = ∑ a ∈ range (max j r+1), f a := by

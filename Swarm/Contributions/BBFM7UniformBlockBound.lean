@@ -70,7 +70,7 @@ theorem halfBlock_bound (m j : ℕ) (hj : j ≤ m) (k : ℕ) :
     (tailHalf_bound m j) (b_nonneg j) (numB_nonneg j) (source_coeff_bound j) k
   have htu : m-j+2*j ≤ 2*m := by omega
   have hp : (((m-j+2*j : ℕ) : ℤ)^k) ≤ ((2*m : ℕ) : ℤ)^k := by
-    gcongr <;> positivity
+    gcongr
   exact h.trans (mul_le_mul_of_nonneg_left hp (b_nonneg j))
 
 lemma sourceBlock_half (m j : ℕ) :
@@ -90,12 +90,12 @@ theorem sourceBlock_bound (m j k : ℕ) (hj : j ≤ m) :
   intro i hi
   rw [comp_square_coeff, coeff_one_add_X_pow]
   by_cases hd : 2 ∣ i
-  · simp only [if_pos hd]
+  · simp only [ite_eq_left hd]
     exact mul_le_mul_of_nonneg_right (halfBlock_bound m j hj (i/2)) (by positivity)
   · simp [hd]
 
 /-- The binomial leading contribution of a source block is a lower bound. -/
-theorem sourceBlock_lower (m j k : ℕ) (hj : j ≤ m) :
+theorem sourceBlock_lower (m j k : ℕ) (_hj : j ≤ m) :
     b j * ((2*j).choose k : ℤ) ≤ (sourceBlock m j).coeff k := by
   rw [sourceBlock_half, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   have h0 : (tailHalf m j).coeff 0 = 1 := by
@@ -103,7 +103,7 @@ theorem sourceBlock_lower (m j k : ℕ) (hj : j ≤ m) :
     rw [coeff_zero_eq_eval_zero, eval_prod]
     apply prod_eq_one
     intro i hi
-    rw [← coeff_zero_eq_eval_zero, uniform_coeff, if_pos (jumpLength_pos i)]
+    rw [← coeff_zero_eq_eval_zero, uniform_coeff, ite_eq_left (jumpLength_pos i)]
   have hc : ((tailHalf m j * numB j).comp (X^2)).coeff 0 = b j := by
     rw [comp_square_coeff]
     simp [mul_coeff_zero, h0, numB_coeff_zero]

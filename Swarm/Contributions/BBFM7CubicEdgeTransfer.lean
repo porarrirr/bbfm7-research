@@ -76,10 +76,8 @@ theorem scaledMoment_pos (m r : ℕ) (w : ℕ → ℚ) (hr : r ≤ m)
     exact_mod_cast Nat.choose_pos hr
   have hsum : chooseQ m r * w m ≤ binomialMoment m r w := by
     unfold binomialMoment
-    apply Finset.single_le_sum
-    · intro i hi
-      exact mul_nonneg (by unfold chooseQ; positivity) (hw i)
-    · simp
+    exact Finset.single_le_sum (f := fun j => chooseQ j r * w j)
+      (fun i _ => mul_nonneg (by unfold chooseQ; positivity) (hw i)) (by simp)
   exact mul_pos (by positivity) ((mul_pos hchoose hm).trans_le hsum)
 
 end Swarm.BBFM7.BinomialMoments
@@ -161,7 +159,7 @@ theorem cubic_edge_of_envelope (m k : ℕ) (hk : 1 ≤ k)
     have hKpos : 0 < K := by linarith
     have hKval : K = (k : ℚ)+2 := by dsimp [K]; push_cast; ring
     have he : K*(1-1/K)=K-1 := by
-      field_simp [ne_of_gt hKpos] <;> ring
+      field_simp [ne_of_gt hKpos]
     have he' := congrArg (fun a : ℚ => a*(sourceMoment m k)^2) he
     by_contra! hn
     have hn' := mul_lt_mul_of_pos_left hn hKpos

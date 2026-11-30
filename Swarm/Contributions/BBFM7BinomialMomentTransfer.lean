@@ -28,7 +28,7 @@ lemma sum_delta (w : ℕ → ℚ) (m : ℕ) :
 lemma chooseQ_succ (n r : ℕ) :
     chooseQ (n + 1) (r + 1) = chooseQ n (r + 1) + chooseQ n r := by
   unfold chooseQ
-  rw [Nat.choose_succ_succ, Nat.cast_add] <;> ring
+  rw [Nat.choose_succ_succ, Nat.cast_add]; ring
 
 def binomialMoment (m r : ℕ) (w : ℕ → ℚ) : ℚ :=
   ∑ j ∈ range (m + 1), chooseQ j r * w j
@@ -80,7 +80,7 @@ lemma normalized_eq_tailMixture (m r : ℕ) (w : ℕ → ℚ) (hr : r ≤ m) :
   unfold tailRatio chooseQ
   have hne : ((m + 1).choose (r + 1) : ℚ) ≠ 0 := by
     exact_mod_cast (Nat.ne_of_gt (Nat.choose_pos (by omega : r + 1 ≤ m + 1)))
-  field_simp [hne] <;> ring
+  field_simp [hne]
 
 /-- Normalized binomial moments of any nonnegative monotone weight are
 arithmetically concave, a stronger statement than log-concavity. -/
@@ -113,7 +113,7 @@ theorem normalizedBinaryMoment_logconcave (m r : ℕ) (hr : r + 2 ≤ m) :
       normalizedMoment m (r + 1) (fun j => (BinaryResearch.b j : ℚ)) ^ 2 := by
   apply normalizedMoment_logconcave m r _ hr
   · intro i j hij
-    exact_mod_cast (BinaryResearch.b_mono hij)
+    dsimp only; exact_mod_cast (BinaryResearch.b_mono hij)
   · exact_mod_cast (BinaryResearch.b_nonneg 0)
 
 end Swarm.BBFM7.BinomialMoments
