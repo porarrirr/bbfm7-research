@@ -277,3 +277,28 @@ where the remaining input is only:
 
 This supersedes the stronger global-core-LC formulations above as the current
 minimal terminal target.  It does not prove either remaining family.
+
+## Ordinary uniform form of the raw positive-core recurrence
+
+Let `rawCore m = (1+X)^2 core m` and `halfCore m = (1+X) core m`.  Although
+`core` itself has a sparse dyadic jump recurrence, one Bernoulli factor already
+present in `rawCore` fills the dyadic gaps:
+
+```lean
+Swarm.BBFM7.PositiveCoreUniform.rawCore_recurrence
+```
+
+states
+
+```text
+rawCore (m+1)
+  = uniform (2 * jumpLength m) * halfCore m
+    + (1+X)^(2*m+2) * (numB (m+1)).comp (X^2).
+```
+
+Thus the geometric part of the raw positive-core recurrence is an ordinary
+uniform convolution, not a sparse convolution.  This removes the dilated-uniform
+object at the raw level and is the intended induction geometry.  The remaining
+problems are now quantitative: shape/PC control of `halfCore`, binomial
+refinement of the smoothing summand, and synchronized addition; no terminal
+proof is implied by this algebraic reduction.
