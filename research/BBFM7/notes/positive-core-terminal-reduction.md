@@ -49,3 +49,30 @@ polynomial growth of `b(n)`.  A concrete sufficient terminal program is:
 3. extend the finite kernel-verified base to the resulting explicit threshold.
 
 Step 1 is the essential open mathematical problem.
+
+## Correction and sharper exact budget
+
+The first uniform-margin formulation was too strong at the first unchecked
+case: exact computation at `m=50` shows that the partition-count absorption
+allows only `M ≤ 1228`, while a uniform core margin requires `M ≥ 1235`
+already at `k=222`.  `PositiveCoreMarginObstruction` therefore now makes the
+finite/tail threshold `N` explicit instead of prescribing `N=49`.
+
+More importantly, `Swarm/Contributions/BBFM7PositiveCoreExactBudget.lean`
+proves the sharper terminal reduction
+
+```lean
+Swarm.BBFM7.PositiveCoreExactBudget.correctedBinaryLogConcavity_of_exactBudget
+```
+
+with remaining hypotheses only:
+
+1. ordinary log-concavity of `(1+X)^2 core m` at even output positions; and
+2. the exact three-term zero-block perturbation budget at odd output
+   positions.
+
+This uses the proved parity of `zeroBlock`; no uniform relative margin is
+needed.  The odd-position budget is the exact remaining curvature payment and
+is much weaker than a position-independent margin.  Exact scans reported in
+PR #101 found no odd-index violations through `n=256`, with large relative
+slack.
