@@ -19,7 +19,8 @@ def curvature (a b x : ℝ) : ℝ :=
 
 theorem moment_integrable {d : ℝ} (hd : 0 < d) (r : ℕ) :
     IntegrableOn (fun x : ℝ => x ^ r * Real.exp (-d * x ^ 2)) (Ioi 0) := by
-  have h : (-1 : ℝ) < (r : ℝ) := by positivity
+  have hr : 0 ≤ (r : ℝ) := Nat.cast_nonneg r
+  have h : (-1 : ℝ) < (r : ℝ) := by linarith only [hr]
   simpa only [Real.rpow_natCast] using integrableOn_rpow_mul_exp_neg_mul_sq hd h
 
 /-- Exact substitution t = x²; the Gamma integral evaluates all moments. -/
@@ -41,7 +42,7 @@ theorem moment_gamma {d : ℝ} (hd : 0 < d) (r : ℕ) :
     have hc' : 2 * (c - 1) = (r : ℝ) - 1 := by dsimp [c]; ring
     have hp : x ^ (r : ℝ) = x * x ^ ((r : ℝ) - 1) := by
       calc
-        x ^ (r : ℝ) = x ^ (1 + ((r : ℝ) - 1)) := by ring_nf
+        x ^ (r : ℝ) = x ^ (1 + ((r : ℝ) - 1)) := by congr 1 <;> ring
         _ = x * x ^ ((r : ℝ) - 1) := by rw [Real.rpow_add hx', Real.rpow_one]
     rw [smul_eq_mul, ← Real.rpow_mul hx'.le, hc', Real.rpow_two,
       show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one,
@@ -58,7 +59,7 @@ theorem moment_step {d : ℝ} (hd : 0 < d) (r : ℕ) :
   have h : ((r : ℝ) + 2 + 1) / 2 = ((r : ℝ) + 1) / 2 + 1 := by ring
   rw [h, Real.rpow_add (by positivity : 0 < (1 : ℝ) / d), Real.rpow_one,
     Real.Gamma_add_one (by positivity : ((r : ℝ) + 1) / 2 ≠ 0)]
-  field_simp <;> ring
+  field_simp [hd.ne'] <;> ring
 
 theorem moment_zero (d : ℝ) :
     moment d 0 = Real.sqrt (Real.pi / d) / 2 := by
@@ -70,14 +71,14 @@ theorem moment_two {a : ℝ} (ha : 0 < a) :
   rw [moment_zero] at h
   norm_num at h
   rw [h]
-  ring
+  field_simp [ha.ne'] <;> ring
 
 theorem moment_four {a : ℝ} (ha : 0 < a) :
     moment (a/2) 4 = 3 * Real.sqrt (Real.pi / (a/2)) / (2*a^2) := by
   have h := moment_step (d := a/2) (by positivity) 2
   norm_num at h
   rw [h, moment_two ha]
-  field_simp <;> ring
+  field_simp [ha.ne'] <;> ring
 
 theorem curvature_integrable {a : ℝ} (ha : 0 < a) (b : ℝ) :
     IntegrableOn (curvature a b) (Ioi 0) := by
@@ -119,7 +120,7 @@ theorem pointwise_budget {ι : Type*} (s : Finset ι)
   rw [he] at hj
   have harg : -(A/2)*x^2 ≤ -(∑ i ∈ s, w i*a i)/2*x^2 := by
     have hm := mul_le_mul_of_nonneg_right hA (sq_nonneg x)
-    linarith only [hm]
+    nlinarith only [hm]
   have hexp := (Real.exp_le_exp.mpr harg).trans hj
   have hsum : (∑ i ∈ s, w i *
       (x^2 * Real.exp (-(a i/2)*x^2) -
@@ -152,7 +153,7 @@ theorem pointwise_budget {ι : Type*} (s : Finset ι)
       have hp : Real.exp (-(a i/2)*x^2) ≤ Real.exp (-(amin/2)*x^2) := by
         apply Real.exp_le_exp.mpr
         have hm := mul_le_mul_of_nonneg_right (ha i hi) (sq_nonneg x)
-        linarith only [hm]
+        nlinarith only [hm]
       calc
         _ ≤ x^2 * Real.exp (-(a i/2)*x^2) -
             (b i)^2/2 * (x^4 * Real.exp (-(a i/2)*x^2)) := by
