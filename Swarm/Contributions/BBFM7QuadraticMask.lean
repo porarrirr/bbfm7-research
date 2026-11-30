@@ -26,7 +26,7 @@ theorem capRoot_spec (r C t : ℝ) (hr : 0<r) (hC : 1<C) (ht : 0<t) :
     positivity
   have hu : 2*t*u=r+s := by
     dsimp [u,capRoot,s]
-    field_simp [ne_of_gt ht] <;> ring
+    field_simp [ne_of_gt ht]
   have hsq := congrArg (fun z : ℝ => z^2) hu
   have hlin := congrArg (fun z : ℝ => 2*r*z) hu
   have hh : 4*t*(t*u^2-r*u-t-C+1)=0 := by
@@ -115,7 +115,7 @@ theorem capRoot_step (r C t : ℝ) (hr : 3≤r) (hCr : r≤C-1)
   have hlag : 2*(v-1)≤t*(u-1) := by
     have hm := mul_le_mul_of_nonneg_left (show u+1≤v+1 by linarith) hrv0
     rw [hrv,← hru] at hm
-    have hh := (mul_le_mul_iff_right₀ (show 0<u+1 by linarith)).mp hm
+    have hh := (mul_le_mul_iff_left₀ (show 0<u+1 by linarith)).mp hm
     linarith
   have hr2 : 8≤r^2 := by nlinarith only [mul_nonneg (sub_nonneg.mpr hr) (show 0≤r+3 by linarith)]
   have hvbudget : C+1≤2*(r*v-2) := by
@@ -128,12 +128,14 @@ theorem capRoot_step (r C t : ℝ) (hr : 3≤r) (hCr : r≤C-1)
   have hz : 0<z := by dsimp [z]; positivity
   have hz0 : (t+1)*z=r+(t+C)/u := by
     dsimp [z]
-    field_simp [ne_of_gt htp] <;> ring
+    field_simp [ne_of_gt htp]
   have hzu : (t+1)*u*z=t*u^2+1 := by
     calc
       (t+1)*u*z=((t+1)*z)*u := by ring
       _=(r+(t+C)/u)*u := by rw [hz0]
-      _=r*u+t+C := by rw [add_mul,div_mul_cancel₀ _ (ne_of_gt hu)]
+      _=r*u+t+C := by
+        rw [add_mul,div_mul_cancel₀ _ (ne_of_gt hu)]
+        ring
       _=t*u^2+1 := by linarith only [heu]
   have hid : ((t+2)*z^2-r*z-(t+C+1))*((t+1)*u)^2 =
       (u^2-1)*(t*r*u-2*t-C-1) := by
@@ -185,8 +187,12 @@ theorem ratio_two_step (r C t a b c d : ℝ) (hr : 3≤r) (hCr : r≤C-1)
     (capRoot_step r C t hr hCr hcap ht).trans hq5
   obtain ⟨hw,hew⟩ := capRoot_spec r C (t+2) hr0 hC (by linarith)
   have hq6 := (quad_nonneg_iff r C (t+2) (capRoot r C (t+2)) c hC (by linarith) hw hc.le hew).mpr hroot
-  have hh := congrArg (fun x : ℝ => x*c) hE
-  rw [add_mul,div_mul_cancel₀ _ (ne_of_gt hc)] at hh
+  have hh0 := congrArg (fun x : ℝ => x*c) hE
+  have hh : (t+2)*d*c = r*c+(t+C+1) := by
+    calc
+      (t+2)*d*c = (r+(t+C+1)/c)*c := hh0
+      _ = r*c+(t+C+1) := by
+        rw [add_mul,div_mul_cancel₀ _ (ne_of_gt hc)]
   apply (mul_le_mul_iff_right₀ (show 0<(t+2)*c by positivity)).mp
   nlinarith only [hh,hq6]
 
@@ -212,8 +218,12 @@ theorem first_two_ratios (r C b c : ℝ) (hr : 3≤r) (hcap : C+1≤r^2)
       have hh := mul_neg_of_pos_of_neg (show 0<4*r^2 by positivity)
         (show 3*b^2-r*b-C-2<0 by linarith)
       linarith only [hh,hident,hpos]
-    have hh := congrArg (fun x : ℝ => x*b) hD
-    rw [add_mul,div_mul_cancel₀ _ (ne_of_gt hb)] at hh
+    have hh0 := congrArg (fun x : ℝ => x*b) hD
+    have hh : 3*c*b = r*b+(C+2) := by
+      calc
+        3*c*b = (r+(C+2)/b)*b := hh0
+        _ = r*b+(C+2) := by
+          rw [add_mul,div_mul_cancel₀ _ (ne_of_gt hb)]
     apply (mul_le_mul_iff_right₀ (show 0<3*b by positivity)).mp
     nlinarith only [hh,hquad]
 
@@ -222,14 +232,16 @@ R 0 is the ratio g_1/g_0; no finite cutoff is used. -/
 theorem all_ratio_decrease (R : ℕ → ℝ) (r C : ℝ)
     (hr : 3≤r) (hCr : r≤C-1) (hcap : C+1≤r^2)
     (hpos : ∀ k, 0<R k) (h0 : R 0=r)
-    (hrec : ∀ k : ℕ, ((k:ℝ)+2)*R(k+1)=r+((k:ℝ)+C+1)/R k) :
-    ∀ k : ℕ, R(k+1)≤R k := by
+    (hrec : ∀ k : ℕ, ((k:ℝ)+2)*R (k+1)=r+((k:ℝ)+C+1)/R k) :
+    ∀ k : ℕ, R (k+1)≤R k := by
   have hB := hrec 0
   have hD := hrec 1
   norm_num at hB hD
   rw [h0] at hB
   have hb : 2*R 1=r+(C+1)/r := by simpa using hB
-  have hd : 3*R 2=r+(C+2)/R 1 := by convert hD using 1 <;> ring
+  have hd : 3*R 2=r+(C+2)/R 1 := by
+    convert hD using 1
+    ring
   have hbase := first_two_ratios r C (R 1) (R 2) hr hcap (hpos 1) hb hd
   intro k
   induction k using Nat.strong_induction_on with
@@ -243,13 +255,21 @@ theorem all_ratio_decrease (R : ℕ → ℝ) (r C : ℝ)
       have ht : 2≤(j:ℝ)+2 := by
         have hj : 0≤(j:ℝ) := by positivity
         linarith
-      have hjB : ((j:ℝ)+2)*R(j+1)=r+((j:ℝ)+2+C-1)/R j := by
-        convert hrec j using 1 <;> ring
-      have hjD : ((j:ℝ)+2+1)*R(j+2)=r+((j:ℝ)+2+C)/R(j+1) := by
-        convert hrec (j+1) using 1 <;> push_cast <;> ring
-      have hjE : ((j:ℝ)+2+2)*R(j+3)=r+((j:ℝ)+2+C+1)/R(j+2) := by
-        convert hrec (j+2) using 1 <;> push_cast <;> ring
-      exact ratio_two_step r C ((j:ℝ)+2) (R j) (R(j+1)) (R(j+2)) (R(j+3))
+      have hjB0 := hrec j
+      have hjB : ((j:ℝ)+2)*R (j+1)=r+((j:ℝ)+2+C-1)/R j := by
+        ring_nf at hjB0 ⊢
+        exact hjB0
+      have hjD0 := hrec (j+1)
+      have hjD : ((j:ℝ)+2+1)*R (j+2)=r+((j:ℝ)+2+C)/R (j+1) := by
+        push_cast at hjD0
+        ring_nf at hjD0 ⊢
+        exact hjD0
+      have hjE0 := hrec (j+2)
+      have hjE : ((j:ℝ)+2+2)*R (j+3)=r+((j:ℝ)+2+C+1)/R (j+2) := by
+        push_cast at hjE0
+        ring_nf at hjE0 ⊢
+        exact hjE0
+      exact ratio_two_step r C ((j:ℝ)+2) (R j) (R (j+1)) (R (j+2)) (R (j+3))
         hr hCr hcap ht (hpos j) (hpos _) (hpos _) hprev hjB hjD hjE
 
 /-- A recurrence-level coefficient theorem. In particular, if g is the
@@ -269,7 +289,8 @@ theorem coefficient_lc_of_recurrence (g : ℕ → ℝ) (r C : ℝ)
     intro k
     dsimp [R]
     have h := hrec k
-    field_simp [ne_of_gt (hg k),ne_of_gt (hg (k+1))] <;> nlinarith only [h]
+    field_simp [ne_of_gt (hg k),ne_of_gt (hg (k+1))]
+    nlinarith only [h]
   intro k
   have h := all_ratio_decrease R r C hr hCr hcap hR hR0 hRrec k
   change g (k+2)/g (k+1)≤g (k+1)/g k at h
@@ -283,7 +304,7 @@ theorem threshold_necessary (g0 g1 g2 r C : ℝ) (h0 : 0<g0)
   have hprod := congrArg (fun x : ℝ => x*g0) hrec
   rw [hinit] at hprod hlc
   have h : (C+1)*g0^2≤r^2*g0^2 := by nlinarith only [hprod,hlc]
-  exact (mul_le_mul_iff_right₀ (show 0<g0^2 by positivity)).mp h
+  exact (mul_le_mul_iff_left₀ (show 0<g0^2 by positivity)).mp h
 
 #print axioms all_ratio_decrease
 #print axioms coefficient_lc_of_recurrence

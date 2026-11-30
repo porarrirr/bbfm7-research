@@ -5,7 +5,7 @@ namespace Swarm.BBFM7.PairReplacement
 
 /-- The ordered case of the two-Bernoulli replacement budget. -/
 theorem ordered_budget (x b L M R N D : ℤ)
-    (hx : 0 ≤ x) (hb : 0 ≤ b) (hL : 0 ≤ L) (hM : 0 ≤ M)
+    (hx : 0 ≤ x) (hb : 0 ≤ b) (hL : 0 ≤ L) (_hM : 0 ≤ M)
     (hR : 0 ≤ R) (hN : 0 ≤ N)
     (hLM : M ≤ L) (hRM : R ≤ M)
     (hLx : L ≤ x^2) (hMb : M ≤ b^2)
