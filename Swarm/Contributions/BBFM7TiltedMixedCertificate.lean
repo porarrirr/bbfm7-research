@@ -95,7 +95,7 @@ lemma detilt_grid_identity (H z a x A Y : ℝ) (hH : H ≠ 0) (hz : z ≠ 0) :
       mixedScore a x Y-Y^2/(4*H^2)+2*(A-Y)^2/(4*H^2) := by
   unfold mixedScore
   field_simp [hH,hz]
-  <;> ring
+  ring
 
 /-- The certified continuous margin pays the finite-grid correction. -/
 lemma strict_grid_payment (H a x A Y : ℝ) (hH : 1000 ≤ H)
