@@ -404,7 +404,7 @@ theorem geometric_pc_below_correction (m : ℕ) (hm : 49 ≤ m)
     (2*(m : ℤ)-1) (by omega) (by have := jumpLength_two_le m; omega)
     hshape (by rw [secondResidual_zero _ (by have := center_window (2*m) (by omega); omega)]; exact b_pos _) hpc
   have hp : 2*(m : ℤ)-1+1=2*(m : ℤ) := by omega
-  rw [hp,mul_comm] at h
+  rw [hp,mul_comm (secondResidual (2*m)) (uniform (2*jumpLength m))] at h
   rw [geomResidual_intCoeff_low m hm (z-1) (by omega),
     geomResidual_intCoeff_low m hm z (by omega),
     geomResidual_intCoeff_low m hm (z+1) hz]
@@ -530,5 +530,68 @@ theorem geometric_pc_middle (m : ℕ) (hm : 49 ≤ m) :
   change PowerConcaveAt _ _ _ _ ∧ PowerConcaveAt _ _ _ _
   rw [hmid,hs]
   exact ⟨h,(powerConcaveAt_reverse _ _ _ _).mp h⟩
+
+/-- A symmetric positive sequence that is log-concave cannot decrease on
+its lower half: one strict decrease would propagate to its reflected index. -/
+theorem shape_of_symmetric_positive_lc (P : ℤ[X]) (d : ℕ)
+    (hsupport : ∀ k, d < k → P.coeff k=0)
+    (hsymm : ∀ k, k ≤ d → P.coeff k=P.coeff (d-k))
+    (hpos : ∀ k, k ≤ d → 0 < P.coeff k)
+    (hlc : CoeffLogConcave P) : HasShape P d := by
+  have hnn (k : ℕ) : 0 ≤ P.coeff k := by
+    by_cases hk : k ≤ d
+    · exact (hpos k hk).le
+    · rw [hsupport k (by omega)]
+  refine ⟨hsupport,hsymm,hnn,?_⟩
+  intro k hk
+  by_contra! hbad
+  have hdec : ∀ j : ℕ, k ≤ j → j < d → P.coeff (j+1) < P.coeff j := by
+    intro j hj
+    induction j, hj using Nat.le_induction with
+    | base => intro _; exact hbad
+    | succ j hj ih =>
+      intro hjd
+      have hprev := ih (by omega)
+      by_contra! hnew
+      have hmid := hpos (j+1) (by omega)
+      have h1 := mul_pos (sub_pos.mpr hprev) hmid
+      have h2 := mul_nonneg (hnn j) (sub_nonneg.mpr hnew)
+      have h := hlc (j+1) (by omega)
+      rw [Nat.add_sub_cancel] at h
+      nlinarith only [h1,h2,h]
+  have hlt : ∀ j : ℕ, k < j → j ≤ d → P.coeff j < P.coeff k := by
+    intro j
+    induction j using Nat.strong_induction_on with
+    | h j ih =>
+      intro hkj hjd
+      have he := hdec (j-1) (by omega) (by omega)
+      rw [show j-1+1=j by omega] at he
+      by_cases hb : j-1=k
+      · simpa only [hb] using he
+      · exact he.trans (ih (j-1) (by omega) (by omega) (by omega))
+  have hh := hlt (d-k) (by omega) (by omega)
+  rw [← hsymm k (by omega)] at hh
+  exact (lt_irrefl _ hh)
+
+/-- No separate adjacent-unimodality hypothesis is needed for the second
+residual once its PC inequality is established. -/
+theorem secondResidual_shape_of_PC (m : ℕ) (hm : 5 ≤ m) (p : ℤ) (hp : 1 ≤ p)
+    (hpc : PowerConcave p (secondResidual (2*m))) :
+    HasShape (secondResidual (2*m)) (2*center (2*m)-2) := by
+  have hc : 0 < center (2*m) := by rw [center_double]; omega
+  apply shape_of_symmetric_positive_lc _ _
+    (secondResidual_support (2*m)) (fun k hk => secondResidual_symmetry _ k hc hk)
+    (fun k hk => secondResidual_positive m k hm hk)
+  intro k hk
+  by_cases hout : 2*center (2*m)-2 < k
+  · rw [secondResidual_support _ (k+1) (by omega),mul_zero]
+    positivity
+  · have h := hpc (k : ℤ)
+    rw [show (k : ℤ)-1=((k-1 : ℕ) : ℤ) by omega,
+      show (k : ℤ)+1=((k+1 : ℕ) : ℤ) by omega,
+      intCoeff_nat,intCoeff_nat,intCoeff_nat] at h
+    exact powerConcaveAt_logconcave p _ _ _ hp
+      (secondResidual_nonneg m _ hm) (secondResidual_positive m k hm (by omega))
+      (secondResidual_nonneg m _ hm) h
 
 end Swarm.BBFM7.GeometricSecond
