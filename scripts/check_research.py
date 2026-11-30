@@ -15,8 +15,8 @@ DOTTED = rf"{IDENTIFIER}(\.{IDENTIFIER})*"
 FORBIDDEN = re.compile(
     r"\b(sorry|admit|axiom|native_decide|run_cmd|run_elab|run_tac|unsafe"
     r"|elab|elab_rules|macro|macro_rules|syntax|initialize|builtin_initialize"
-    r"|implemented_by|extern|debug\.skipKernelTC)\b"
-    r"|#(?:eval!?|reduce)\b"
+    r"|by_elab|command_elab|term_elab|tactic_extension|implemented_by|extern|debug\.skipKernelTC)\b"
+    r"|#(?:eval!?|reduce)\b|@\[\s*(?:init|tactic)\b"
     r"|\+native\b"
 )
 
@@ -26,8 +26,11 @@ def run(*args):
 
 
 def check_scope(base):
+    merge_base = subprocess.check_output(
+        ["git", "merge-base", base, "HEAD"], cwd=ROOT, text=True,
+    ).strip()
     paths = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-status", "-z", base, "HEAD"],
+        ["git", "diff", "--no-renames", "--name-status", "-z", merge_base, "HEAD"],
         cwd=ROOT,
     ).decode().split("\0")
     entries = iter(paths[:-1])

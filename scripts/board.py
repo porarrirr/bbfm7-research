@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime, timedelta, timezone
 import json
+from pathlib import Path
 import re
 import subprocess
 
@@ -56,12 +57,24 @@ def problem_prefix(title):
     return match[1] if match else None
 
 
-def closed_problems(repo):
-    return {
-        problem_prefix(issue["title"])
-        for issue in pages(repo, "issues?state=closed&labels=research,problem&per_page=100")
-        if "pull_request" not in issue and issue.get("state_reason") == "completed"
-    }
+def resolved_problem(repo, prefix):
+    if not prefix:
+        return False
+    registry = Path(__file__).resolve().parents[1] / "research/problems.json"
+    problem_id = prefix[1:-1]
+    problem = json.loads(registry.read_text()).get(problem_id)
+    if not problem:
+        return False
+    root = json.loads(api(repo, f"issues/{problem['issue']}"))
+    if root["state"] != "closed" or root.get("state_reason") != "completed":
+        return False
+    parent = "Swarm/Contributions"
+    entries = json.loads(api(repo, f"contents/{parent}?ref=main"))
+    if not any(entry["name"] == "Results" and entry["type"] == "dir" for entry in entries):
+        return False
+    results = json.loads(api(repo, f"contents/{parent}/Results?ref=main"))
+    return any(entry["name"] == f"{problem_id}.lean" and entry["type"] == "file"
+               for entry in results)
 
 
 def post(repo, issue, body):
@@ -96,7 +109,7 @@ def main():
     now = datetime.now(timezone.utc)
     if args.command == "queue":
         prefix = f"[{args.problem}]"
-        if prefix in closed_problems(args.repo):
+        if resolved_problem(args.repo, prefix):
             print(f"{args.problem}: resolved")
             return
         issues = pages(args.repo, "issues?state=open&labels=research&per_page=100")
@@ -121,7 +134,7 @@ def main():
         parser.error("select an open research issue")
 
     if args.command == "claim":
-        if problem_prefix(issue["title"]) in closed_problems(args.repo):
+        if resolved_problem(args.repo, problem_prefix(issue["title"])):
             parser.error("the parent problem is resolved")
         expires = (now + timedelta(minutes=90)).replace(microsecond=0)
         claim_id, url = post(args.repo, args.issue, (
