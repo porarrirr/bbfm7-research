@@ -13,7 +13,7 @@ theorem ordered_budget (x b L M R N D : ℤ)
     8*(L-M)*(M-R) ≤ x^2*D := by
   have hd0 : 0 ≤ D := by omega
   have hstart : 8*(L-M)*(M-R) ≤ 8*(L-M)*M :=
-    mul_le_mul_of_nonneg_left (by omega) (by positivity)
+    mul_le_mul_of_nonneg_left (by omega) (mul_nonneg (by norm_num : 0 ≤ (8:ℤ)) (sub_nonneg.mpr hLM))
   apply hstart.trans
   by_cases hsmall : 2*L ≤ x^2
   · calc
@@ -137,7 +137,7 @@ theorem replacement_slope (f : ℤ → ℤ) (hn : ∀ i, 0≤f i)
           rw [hh,mul_zero] at hh'
           nlinarith only [hh',mul_nonneg (hn (k-3)) (hn (k+1))]
       rw [h0]
-      positivity
+      exact sq_nonneg _
     · have hpos : 0<f (k-2)*f k :=
         lt_of_le_of_ne (mul_nonneg (hn _) (hn _)) (Ne.symm hmid)
       have h1 := mul_le_mul hN hO (mul_nonneg (hn _) (hn _))
