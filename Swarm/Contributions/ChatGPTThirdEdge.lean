@@ -25,7 +25,7 @@ lemma prefix_average (p q : ℕ) (hpq : p ≤ q) :
           apply sum_le_sum
           intro j hj
           exact b_mono (by have := mem_range.mp hj; omega)
-        _ = _ := by simp [nsmul_eq_mul]
+        _ = _ := by simp
     rw [show 2 * (q + 1) = 2 * q + 2 by omega, b_even]
     push_cast
     nlinarith only [ih, hbound]
@@ -107,7 +107,8 @@ lemma A_three_succ (t : ℕ) :
   rw [show 2*(t+1)=2*t+2 by omega, numB_even_recurrence]
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_three,
-    comp_square_coeff, numB_coeff_zero] <;> ring
+    comp_square_coeff, numB_coeff_zero]
+  ring
 
 lemma A_four_succ (t : ℕ) :
     A (t+1) 4 = A t 4 + A t 2 + (jump t).coeff 4 * A t 0 +
@@ -118,7 +119,8 @@ lemma A_four_succ (t : ℕ) :
   rw [show 2*(t+1)=2*t+2 by omega, numB_even_recurrence]
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_three,
-    comp_square_coeff, numB_coeff_zero] <;> ring
+    comp_square_coeff, numB_coeff_zero]
+  ring
 
 lemma choose_two_formula (t : ℕ) :
     (2*t+2).choose 2 = (t+1)*(2*t+1) := by
@@ -141,7 +143,25 @@ lemma choose_four_budget (t : ℕ) (ht : 1 ≤ t) :
   have h := Nat.choose_succ_right_eq (2*t+2) 3
   have h' := congrArg (fun x : ℕ => (x : ℤ)) h
   push_cast [Nat.cast_sub (by omega : 3 ≤ 2*t+2)] at h'
-  nlinarith only [h', choose_three_formula t]
+  have hsub : ((2*t-1 : ℕ) : ℤ) = 2*(t : ℤ)-1 := by omega
+  rw [hsub] at h'
+  let C3 : ℤ := ((2*t+2).choose 3 : ℤ)
+  let C4 : ℤ := ((2*t+2).choose 4 : ℤ)
+  change ((t : ℤ)+1)*C3 - 2*C4 = ((t : ℤ)+1)*t*(2*(t : ℤ)+1)
+  have e3 : 3*C3 =
+      4*((t : ℤ)+1)^3 - 6*((t : ℤ)+1)^2 + 2*((t : ℤ)+1) := by
+    dsimp [C3]
+    exact choose_three_formula t
+  have e4 : 4*C4 = C3*(2*(t : ℤ)-1) := by
+    dsimp [C3,C4]
+    linarith only [h']
+  have e3scaled := congrArg (fun x : ℤ =>
+    (4*((t : ℤ)+1)+2*(2*(t : ℤ)-1))*x) e3
+  have e4scaled := congrArg (fun x : ℤ => 6*x) e4
+  have h12 : 12*(((t : ℤ)+1)*C3 - 2*C4) =
+      12*(((t : ℤ)+1)*t*(2*(t : ℤ)+1)) := by
+    nlinarith only [e3scaled,e4scaled]
+  linarith only [h12]
 
 lemma half_first_bound (t : ℕ) (ht : 1 ≤ t) :
     (numB (t+1)).coeff 1 ≤ (t : ℤ) * b (t+1) := by
