@@ -157,6 +157,32 @@ theorem fine_log_bound (v x : ℝ) (hv : 0 ≤ v) (hv1 : v ≤ 1/4)
 noncomputable def modulusSq (z x : ℝ) : ℝ :=
   1-4*variance z*Real.sin (x/2)^2
 
+theorem actual_modulusSq (z x : ℝ) :
+    (1-probability z+probability z*Real.cos x)^2+
+      (probability z*Real.sin x)^2 = modulusSq z x := by
+  have hcos : Real.cos x = 1-2*Real.sin (x/2)^2 := by
+    calc
+      _ = Real.cos (x/2+x/2) := congrArg Real.cos (by ring)
+      _ = _ := by
+        rw [Real.cos_add]
+        nlinarith only [Real.sin_sq_add_cos_sq (x/2)]
+  unfold modulusSq variance
+  linear_combination (probability z)^2 * Real.sin_sq_add_cos_sq x +
+    2*probability z*(1-probability z)*hcos
+
+theorem modulusSq_pos (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
+    0 < modulusSq z x := by
+  have hp : 0 ≤ probability z := (probability_bounds z hz hz1).1
+  have hp1 : probability z < 1/2 := by
+    unfold probability
+    apply (div_lt_iff₀ (by positivity : 0 < 1+z)).2
+    linarith
+  have hre : 0 < 1-probability z+probability z*Real.cos x := by
+    have h := mul_le_mul_of_nonneg_left (Real.neg_one_le_cos x) hp
+    linarith
+  rw [← actual_modulusSq]
+  exact add_pos_of_pos_of_nonneg (pow_pos hre 2) (sq_nonneg _)
+
 noncomputable def realRatio (z : ℝ) : ℝ := 1-2*variance z
 
 noncomputable def complexRatio (z x : ℝ) : ℝ :=
@@ -196,7 +222,8 @@ theorem fine_ratios (z x : ℝ) (hzlo : 31/32 ≤ z) (hz1 : z < 1)
   have hv2 := (variance_bounds (z^2) (sq_nonneg z) hz2).1
   have hm2 : modulusSq (z^2) (2*x) ≤ 1 := by
     unfold modulusSq
-    have hh : 0 ≤ 4*variance (z^2)*Real.sin (2*x/2)^2 := by positivity
+    have hh : 0 ≤ 4*variance (z^2)*Real.sin (2*x/2)^2 :=
+      mul_nonneg (mul_nonneg (by norm_num) hv2) (sq_nonneg _)
     linarith
   have hsqrt : Real.sqrt (modulusSq (z^2) (2*x)) ≤ 1 := by
     simpa using Real.sqrt_le_sqrt hm2
