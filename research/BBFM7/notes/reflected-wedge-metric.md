@@ -34,7 +34,7 @@ left-edge difference from the cross-center contacts in the decreasing
 reference profiles. There is no anti-diagonal monotonicity hypothesis
 or finite bound on p.
 
-## 1. The binomial wedge is a pseudometric
+## 1. The binomial wedge has an ordered triangle inequality
 
 Use h=k-1, u_i=choose(p,h-2i), v_i=choose(p,h-2i-1),
 b_i=choose(L,h-2i). Pascal and the adjacent binomial identity give
@@ -66,21 +66,21 @@ of the reciprocal sequence imply the secant inequality
     (j-i)/b_t <= (j-t)/b_i + (t-i)/b_j.
 
 Multiply by b_i*b_t*b_j to obtain the claimed triangle inequality.
-Together with symmetry this is a pseudometric triangle inequality for
-any three points (if the intermediate point in the triangle is outside
-[i,j], the preceding ordered triangle inequality alone is insufficient;
-only the stated ordered triangle inequality is needed below).
-
-In fact, **not** all triangle orientations are required or asserted.
+Only the ordered triangle is asserted: a full metric triangle
+inequality can fail when the third point is outside the interval.
 Every triangle used in the bridge argument has its intermediate point
 between the two endpoints, including those used to compare distances
 to either bridge.
 
 ## 2. A finite-sum budget
 
-On a finite set I, let d_i,l_i>=0, and suppose
+On a finite set I, let d_i,l_i>=0, put delta_ij=d_i*l_j-l_i*d_j,
+and suppose
 
-    H_ij >= |K_j-K_i|,     C_ij <= K_i+K_j.
+    H_ij*|delta_ij|+(K_j-K_i)*delta_ij >= 0,
+    C_ij <= K_i+K_j.
+
+The stronger sufficient condition H_ij>=|K_j-K_i| is not required.
 
 Then
 
@@ -137,21 +137,15 @@ The single bridge difference at N is (-2*f_N,0) in (d,l)
 coordinates. Set K_i=W(i,N)+W(N,r(i)).
 Ordered triangles through N give C_ij<=K_i+K_j. For i<j, ordered
 triangles i<j<N and N<r(j)<r(i) give K_i-K_j<=H_ij.
-The other direction also follows: for the binomial W, the two
-distances to a bridge do not necessarily satisfy the reverse
-inequality merely from the ordered triangle. Fortunately (M) needs
-only the direction K_i-K_j<=H_ij for i<j here, because the defect
-d_i*l_j-l_i*d_j is nonnegative for i<j.
-
-Specifically, replace the absolute-value hypothesis in (M) by
-the weaker pointwise inequality
+No reverse triangle is needed, because the defect
+d_i*l_j-l_i*d_j is nonnegative for i<j. In particular the
+pointwise hypothesis of (M)
 
     H_ij*|d_i*l_j-l_i*d_j|
        +(K_j-K_i)*(d_i*l_j-l_i*d_j) >= 0.
 
-For i<j this follows from the ordered triangle just proved; for
-i>j it follows by symmetry; for i=j it is zero. The proof of (M)
-is unchanged. This distinction is essential.
+follows for i<j from the ordered triangle just proved; for
+i>j it follows by symmetry; for i=j it is zero. This distinction is essential.
 
 Since sum d=f_N, the bridge contribution equals
 2*(sum d)*(sum Kl). Apply (M) with its weaker pointwise hypothesis.
@@ -352,10 +346,9 @@ arithmetic. No counterexample in those tests.
 
 The proof of the generic signed-closure statement above is at the
 analytic level. The submitted modules isolate the exact finite-sum
-and comparison mechanisms. In particular the metric lemma should
-be used with the ordered/pointwise hypothesis in Sections 3--5;
-the stronger absolute-value distance hypothesis is not automatic
-from the ordered binomial triangle. Remaining work is formal
+and comparison mechanisms. The metric lemma already uses the ordered/pointwise hypothesis
+in Sections 3--5; the stronger absolute-value distance hypothesis
+is not automatic from the ordered binomial triangle. Remaining work is formal
 assembly with the nonlocal defect identity from #71, the binomial
 reciprocal secant inequality, finite-support/profile comparison
 and the clipping inequality. Then specialize the resulting closure
