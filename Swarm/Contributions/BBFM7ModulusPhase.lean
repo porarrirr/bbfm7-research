@@ -36,7 +36,7 @@ theorem weighted_cosine {ι : Type*} (s : Finset ι) (w phase : ι → ℝ)
       exact mul_le_mul_of_nonneg_left
         Real.one_sub_sq_div_two_le_cos (hw i hi)
 
-theorem curvature_to_turan (a b t : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
+theorem curvature_to_turan (a b t : ℝ) 
     (ht : 0 ≤ t) (ht2 : t ≤ 2) (hs : a + b = 2 - t) :
     t / 2 ≤ 1 - a * b := by
   have hab : 0 ≤ (a - b)^2 := sq_nonneg _
