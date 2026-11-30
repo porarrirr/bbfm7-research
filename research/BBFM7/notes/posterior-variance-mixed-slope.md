@@ -471,3 +471,51 @@ distinct from the existing low-edge mass/concentration results.
 Neither proves the true middle mixed-slope inequality for the
 binary-partition source. Reverse variation is also open. The
 terminal theorem remains unproved; keep the root issue open.
+
+
+For reproduction of the 9309 global posterior checks, in the reference
+recurrence of Section 6 change the outer loop to range(1,65) and replace
+the low-index checking loop after the m<50 guard by:
+
+~~~python
+    binom=[comb(n,t) for t in range(n+1)]
+    for k,bk in enumerate(B):
+        if not bk: continue
+        vals=[(t,Q[(k-t)//2]*binom[t]) for t in range(k%2,n+1,2)
+              if 0<=(k-t)//2<len(Q)]
+        assert sum(z for t,z in vals)==bk
+        p1=sum(Q[(k-t)//2]*binom[t-1] for t,z in vals if t>0)
+        p2=sum(Q[(k-t)//2]*binom[t+1] for t,z in vals if t<n)
+        U,V=F(p1,bk),F(p2,bk)
+        Us=F(B[k-1],bk) if k else F(0)
+        Vs=F(B[k+1],bk) if k+1<len(B) else F(0)
+        Sstar=n-Us-Vs-(n-2)*Us*Vs
+        S0=n-U-V-(n-2)*U*V
+        W=(n-U-V)/(n+2)
+        assert S0>=Sstar>=0 and U<=Us and V<=Vs
+        assert 0<=(n+2)*(U*V-W)==4*U*V-S0<=4
+        var=F(sum(t*t*z for t,z in vals),bk)-F(sum(t*z for t,z in vals),bk)**2
+        assert 16*(n+1)**2*var<=(n+2)**3*(4*U*V-S0)
+        checks+=1
+~~~
+
+Replace the final assertion by checks==9309. The executed variant used
+carry-free integer packing of exactly the same recurrence. For the parity
+sharpness diagnostics:
+
+~~~python
+for n in range(4,131,2):
+    E=lambda f:sum(F(comb(n,t),2**(n-1))*f(t) for t in range(0,n+1,2))
+    assert E(lambda t:t)==F(n,2)
+    assert E(lambda t:t*t)-F(n*n,4)==F(n,4)
+    U=E(lambda t:F(t,n-t+1))
+    V=E(lambda t:F(n-t,t+1))
+    W=E(lambda t:F(t*(n-t),(n-t+1)*(t+1)))
+    assert U==V==1 and U*V-W==F(4,n+2)
+~~~
+
+After the concurrent #120 ratio-ordering obstruction and #121
+short-mask adjacent-pair theorem, the same distinction is needed:
+neither the generic counterexample here nor #120 refutes the
+registered proposition, and the verified/candidate pairwise estimates
+cannot simply be summed to close #105's actual full prefix.
