@@ -35,7 +35,7 @@ lemma power_test (v : ℝ) (i : ℕ) :
   · have h1 : 1 ≤ i := by omega
     have h2 : 2 ≤ i := by omega
     have he : i-2+2 = i := by omega
-    simp only [shifted, ite_eq_left h1, ite_eq_left h2]
+    simp only [shifted, if_pos h1, if_pos h2]
     have hp : v^i = v^(i-2)*v^2 := by rw [← pow_add, he]
     rw [hp]
     ring
@@ -66,8 +66,7 @@ theorem two_step_mgf (w : ℕ → ℝ) (n : ℕ) (r s v : ℝ)
             v^2*shifted 2 (fun j => v^j-1) i) n :=
         congrArg (fun f => weighted w f n) (funext (power_test v))
       _ = _ := by simp only [weighted_add, weighted_scale, shift_test w n hz]
-  rw [weighted_sub] at hid
-  rw [weighted_sub] at hC
+  simp only [weighted_sub] at hid hC
   nlinarith only [hid, hA, hB, hC]
 
 lemma rho_sharp (z : ℝ) (hlo : 3/5 ≤ z) (hhi : z ≤ 1) :
@@ -98,8 +97,9 @@ lemma conditional_mgf_bound (m a b : ℕ) (ha : a ≤ m) (z v G : ℝ)
     (1+(v-1)*(17/32:ℝ)-v*(4672/27225:ℝ))*W at hraw
   have hprod := mul_le_mul_of_nonneg_right hG hW.le
   have hM : weighted w (fun i => v^i) n ≤ G*W := by
-    apply (mul_le_mul_left hd).mp
-    nlinarith only [hraw, hprod]
+    by_contra! hn
+    have hh := mul_pos hd (sub_pos.mpr hn)
+    nlinarith only [hraw, hprod, hh]
   have hnorm : weighted w (fun i => v^i) n / W ≤ G :=
     (div_le_iff₀ hW).2 hM
   change weighted w (fun i => v^(m-a+i)) n / W ≤ _
@@ -240,6 +240,97 @@ theorem actual_exponential_tail (d m b h : ℕ) (z : ℝ)
     (fun l => if h ≤ l then 1 else 0) 0 ((9/4:ℝ)^h) 0] at hm
   simp only [zero_mul, zero_add, add_zero] at hm
   exact hm.trans (actual_exponential_lag d m b z hf).2
+
+/-- Actual normalized source-path probability, not an independent law. -/
+theorem tail_probability_le (d m b h : ℕ) (z : ℝ)
+    (hf : ∀ i ≤ d, 3/5 ≤ levelTilt i z ∧ levelTilt i z ≤ 1 ∧
+      3/8 ≤ (levelTilt i z)^2) :
+    pathExpect d m m b z (fun l => if h ≤ l then 1 else 0) ≤
+      63*(4/9:ℝ)^h := by
+  have hp : 0 < (9/4:ℝ)^h := by positivity
+  calc
+    _ ≤ 63/(9/4:ℝ)^h := (le_div_iff₀ hp).2 (by
+      simpa only [mul_comm] using actual_exponential_tail d m b h z hf)
+    _ = _ := by rw [div_eq_mul_inv, ← inv_pow]; norm_num
+
+lemma pow_index_antitone (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+    {i j : ℕ} (h : i ≤ j) : r^j ≤ r^i := by
+  have hle (k : ℕ) : r^k ≤ 1 := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [pow_succ]
+      exact (mul_le_mul_of_nonneg_right ih hr).trans (by simpa using hr1)
+  have he : j = i+(j-i) := by omega
+  calc
+    r^j = r^i*r^(j-i) := by rw [← pow_add, ← he]
+    _ ≤ r^i*1 := mul_le_mul_of_nonneg_left (hle _) (pow_nonneg hr _)
+    _ = _ := by ring
+
+/-- The cutoff event a < M-32 is contained in l >= 65. -/
+theorem cutoff_probability_le (d m b : ℕ) (z : ℝ)
+    (hf : ∀ i ≤ d, 3/5 ≤ levelTilt i z ∧ levelTilt i z ≤ 1 ∧
+      3/8 ≤ (levelTilt i z)^2) :
+    pathExpect d m m b z (fun l => if 65 ≤ l then 1 else 0) ≤ 1/10^21 := by
+  exact (tail_probability_le d m b 65 z hf).trans (by norm_num)
+
+noncomputable def deficiencyTerm (M u : ℕ) : ℝ :=
+  (8:ℝ)^(u+1)*63*(4/9:ℝ)^(2^u*M+1)
+
+lemma deficiency_nonneg (M u : ℕ) : 0 ≤ deficiencyTerm M u := by
+  unfold deficiencyTerm
+  positivity
+
+lemma deficiency_decay (M u : ℕ) (hM : 256 ≤ M) :
+    deficiencyTerm M (u+1) ≤ deficiencyTerm M u / 2 := by
+  have hp : 1 ≤ (2:ℕ)^u := by positivity
+  have hcap : 256 ≤ 2^u*M := by
+    calc
+      256 ≤ M := hM
+      _ = 1*M := by simp
+      _ ≤ _ := Nat.mul_le_mul_right M hp
+  have he : 2^(u+1)*M+1 = (2^u*M+1)+2^u*M := by
+    rw [pow_succ]
+    ring
+  have hb : (8:ℝ)*(4/9:ℝ)^(2^u*M) ≤ 1/2 := by
+    calc
+      _ ≤ (8:ℝ)*(4/9:ℝ)^256 :=
+        mul_le_mul_of_nonneg_left
+          (pow_index_antitone _ (by norm_num) (by norm_num) hcap) (by norm_num)
+      _ ≤ _ := by norm_num
+  calc
+    deficiencyTerm M (u+1) =
+        deficiencyTerm M u*((8:ℝ)*(4/9:ℝ)^(2^u*M)) := by
+      unfold deficiencyTerm
+      rw [he, pow_add, pow_succ (8:ℝ) (u+1)]
+      ring
+    _ ≤ deficiencyTerm M u*(1/2) :=
+      mul_le_mul_of_nonneg_left hb (deficiency_nonneg M u)
+    _ = _ := by ring
+
+/-- Uniform finite sum of all scale-weighted first-deficiency bounds.
+The range length is unrestricted, so this is not a finite-row scan. -/
+theorem deficiency_budget (M n : ℕ) (hM : 256 ≤ M) :
+    (∑ u ∈ range n, deficiencyTerm M u) ≤
+      16*63*(4/9:ℝ)^257 := by
+  have hsum : (∑ u ∈ range n, deficiencyTerm M u) ≤
+      2*deficiencyTerm M 0-2*deficiencyTerm M n := by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      have hd := deficiency_decay M n hM
+      linarith only [ih, hd]
+  have h0 : deficiencyTerm M 0 ≤ 8*63*(4/9:ℝ)^257 := by
+    unfold deficiencyTerm
+    simp only [pow_zero, one_mul, zero_add, pow_one]
+    exact mul_le_mul_of_nonneg_left
+      (pow_index_antitone _ (by norm_num) (by norm_num) (show 257 ≤ M+1 by omega))
+      (by norm_num)
+  linarith only [hsum, h0, deficiency_nonneg M n]
+
+#print axioms tail_probability_le
+#print axioms deficiency_budget
 
 #print axioms actual_exponential_lag
 #print axioms actual_exponential_tail
