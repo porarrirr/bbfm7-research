@@ -81,14 +81,16 @@ slack.
 
 the embedded `scan_core_totalcap.py` reproduction below exactly checks the sharp five-coefficient
 `TotalCap` for the positive-core recurrence itself, not for the original
-zero-block-inclusive recurrence.  Through `m=100`, the only lower-half
-violations are the finite triple `(m,k)=(4,9),(4,12),(4,13)`.  For every
+zero-block-inclusive recurrence.  The scan uses the Lean parity fact
+`numB(2q+1)=numB(2q)`.  Through `m=100`, the only lower-half violations are
+`(m,k)=(2,3),(3,4),(4,9)`, with exact excesses `4,64,33600`.  For every
 `5 ≤ m ≤ 100` the scan found no violation.  The worst ratios `lhs/rhs` remain
-below one but approach it: `0.9989616723400687` at `m=5,k=13`,
-`0.9998063183134156` at `m=50,k=300`, and `0.9999515480603464` at
-`m=100,k=701`.  Thus the positive-core geometric/smooth splitting appears to
-remove the mixed-slope obstruction found in the original recurrence, while
-making the synchronization inequality almost sharp in the bulk.
+below one but approach it: `0.9907378116806832` at `m=5,k=10`,
+`0.9996652359486006` at `m=50,k=275`, and `0.9999091116082178` at
+`m=100,k=651`.  Thus the positive-core geometric/smooth splitting appears to
+remove the mixed-slope obstruction found in the original recurrence outside a
+small finite base, while making the synchronization inequality almost sharp in
+the bulk.
 
 This is evidence only.  A terminal use still needs a kernel proof of the
 recurrence-level cap together with the local geometric LC input required by
@@ -149,7 +151,7 @@ def scan(limit=100):
         # length 2*(m&-m); the exponent sequence is dense after dilation.
         jump = dilate([1] * (2 * (m & -m)))
         q = m // 2
-        num_m = P[q] if m % 2 == 0 else mul([1, 1], P[q])
+        num_m = P[q]
         half = dilate(num_m)
 
         def block(r):
@@ -162,7 +164,7 @@ def scan(limit=100):
     violations = []
     worst = []
     for m, A, B in transitions:
-        if m < 3:
+        if m < 2:
             continue
         deg = max(i for i, x in enumerate(V[m]) if x)
         center = deg // 2
