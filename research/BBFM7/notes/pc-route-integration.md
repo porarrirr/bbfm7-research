@@ -36,3 +36,18 @@ The integrated conditional reduction and finite certificates now compile with th
 - `lake build Swarm.Contributions.BBFM7GeometricSecondResidual`: passed after repairing arithmetic coercion/proof-script errors.
 
 The remaining mathematical inputs are unchanged: second-residual PC/central slopes and the mixed residual power defect. Cubic-edge files are integrated for inspection but are not yet verified: `BBFM7BinomialMoments` requires more than the default 6144 MiB Lean memory in its current form, and `BBFM7UniformSourceBound` had lint errors now repaired locally. `BBFM7UpperBlockPC` and `ChatGPTCentralBand` still have proof-script errors; they are not evidence yet.
+
+## Verified reduction frontier (2026-11-30 integration update)
+
+Additional candidate modules were repaired against the pinned toolchain and compiled locally on this branch:
+
+- `BBFM7DoublePC`: doubled power-concavity gives a terminal conditional reduction, with kernel finite certificates through `n=98`.
+- `BBFM7ThirdResidual`, `BBFM7ThirdResidualBounds`, and `BBFM7ThirdResidualShape`: exact higher residual recurrences, coefficient bounds, and unconditional second/third residual shape for large even parameters.
+- `BBFM7PairedUniform3`: exact positive `uniform 3` quotient and terminal reduction to quotient LC.
+- `BBFM7GeometricPower`: uniform convolution raises residual PC parameter by one, giving geometric-source PC conditional on residual PC.
+- `BBFM7SlopePC` and `BBFM7StrictSlope`: unconditional strict lower slopes and terminal reduction to explicit lower-half first-difference PC inequalities.
+- `BBFM7ReflectedSlope`, `BBFM7ShrinkingSlopePC`, and `BBFM7ReflectedSlopePC`: reflected folding identity, all-index lower-slope LC preservation under uniform convolution, and quantitative PC preservation conditional on PC/cross inequalities of the input slopes.
+- `BBFM7FilledJump`: exact positive first-fill construction, ordinary-uniform filled geometric summand LC, and terminal conditional reduction to LC/mixed-LC of the filled remainder.
+- `BBFM7OneSidedRatio`: exact sharp five-coefficient TotalCap/PCTotalCap elimination lemmas and terminal conditional reduction using residual LC plus `SourceTotalCap`.
+
+These are verified reductions, not the terminal theorem. The key unsupported universal hypotheses remain residual/lower-slope PC, quotient LC, filled-remainder LC plus mixed inequality, or `SourceTotalCap`. Exact scans reported in the linked notes support several of these hypotheses over finite ranges but are not proof certificates.
