@@ -14,6 +14,8 @@ open scoped BigOperators
 
 namespace Swarm.BBFM7.TiltedUniformLoss
 
+noncomputable section
+
 def window (n : ℕ) (f : ℤ → ℝ) (k : ℤ) : ℝ :=
   ∑ i ∈ Finset.range n, f (k - (i : ℤ))
 
@@ -362,5 +364,7 @@ theorem bad_path_payment {ι : Type*} (s : Finset ι) (w L : ι → ℝ)
 #print axioms pure_residual_nonneg
 #print axioms pure_residual_mass
 #print axioms tripleTilt_residual
+
+end
 
 end Swarm.BBFM7.TiltedUniformLoss
