@@ -443,12 +443,16 @@ the identities and their intended applicability; it is not the
 proof of the analytic limit or an estimate of the universal C.
 
 Executed output:
-    [1014, 450, 428769, 135252, 44, 260]
+    [1014, 450, 428769, 135252, 44, 260, 857538, 428769] [0, 0] [None, None]
 
-The six counts respectively are expanded paths, variance bounds,
-strict-PC triples at p=3m, conditional geometric tail comparisons,
-exact path/source tilted mass equalities, and expected-lag bounds.
-The reproducer is appended below.
+The eight counts respectively are expanded paths, variance bounds,
+strict-PC triples at p=3m for P/R1/R2, conditional geometric tail
+comparisons, exact path/source tilted mass equalities, expected-lag
+bounds, actual A/B and their quotient PC comparisons, and their
+mixed-slope comparisons. Neither of the final two checks failed.
+The tilt interval used in the PC diagnostics has rational endpoints
+z=8/m and z=1-8/m for every row 32<=m<=256.
+The reproducer follows in the appendix.
 
 ## 10. Verification and remaining frontier
 
@@ -480,3 +484,129 @@ One must analyze the actual central-scale limit (which depends
 on dyadic carry data), strengthen the central chord method, or
 find a different exact argument. Finite rows below the unknown
 asymptotic threshold also remain to be certified. Keep #1 open.
+
+## Appendix: exact integer and rational reproducer
+
+```python
+from fractions import Fraction as F
+from math import comb
+P=[[1]]
+checks=[0]*8
+fail=[0]*2; first=[None]*2
+
+def prod(a,b):
+ c=[0]*(len(a)+len(b)-1)
+ for i,x in enumerate(a):
+  if x:
+   for j,y in enumerate(b):
+    if y:c[i+j]+=x*y
+ return c
+
+def paths(m):
+ rows=[m>>i for i in range(m.bit_length())]
+ def step(i,cap,a):
+  if i==len(rows):yield a;return
+  for j in range(cap+1):yield from step(i+1,j//2,a+[j])
+ yield from step(0,m,[])
+
+def mean(m,z):
+ t=z;s=F(0);v=F(0)
+ for i in range(m.bit_length()):
+  w=1<<i;h=m>>i;p=t/(1+t)
+  s+=2*h*w*p;v+=2*h*w*w*p*(1-p);t*=t
+ assert v*(1-z)**2<=2*m*z
+ return s
+
+def ev(p,a,b):
+ r=0;pa=1
+ for x in reversed(p):
+  r=r*a+x*pa;pa*=b
+ return r
+
+for m in range(1,257):
+ n=2*m;h=m//2;L=2*(m&-m);prev,half=P[-1],P[h];d=n+2*(len(half)-1)+1
+ width=((L*sum(prev)+(1<<n)*sum(half)).bit_length()+7)//8;bits=8*width
+ def pack(a,s=1):return int.from_bytes(b''.join(x.to_bytes(width,'little')+b'\0'*(s-1)*width for x in a),'little')
+ a=pack(prev)
+ for j in range(L.bit_length()-1):a+=a<<(2*bits*(1<<j))
+ b=pow(1+(1<<bits),n)*pack(half,2)
+ data=(a+b).to_bytes(d*width,'little');p=[int.from_bytes(data[i:i+width],'little') for i in range(0,len(data),width)];P.append(p)
+ if m<=16:
+  s=[0]*d
+  for js in paths(m):
+   f=[1]
+   for i,j in enumerate(js):
+    w=1<<i;mi=m>>i
+    a=[0]*(2*j*w+1);a[::w]=[comb(2*j,t) for t in range(2*j+1)]
+    b=[0]*(2*(mi-j)*w+1);b[::2*w]=[comb(mi-j,t) for t in range(mi-j+1)]
+    f=prod(prod(f,a),b)
+   assert len(f)==d
+   s=[x+y for x,y in zip(s,f)];checks[0]+=1
+  assert s==p
+ if m>=32:
+  def unpack(v):
+   data=v.to_bytes(d*width,'little')
+   return [int.from_bytes(data[i:i+width],'little') for i in range(0,len(data),width)]
+  def quot(a):
+   q1=[];q2=[];x=y=0
+   for t in a[:d//2]:x=t-x;y=x-y;q1.append(x);q2.append(y)
+   return [a,q1,q2]
+  famA=quot(unpack(a));famB=quot(unpack(b))
+  lo=mean(m,F(8,m));hi=mean(m,F(m-8,m));checks[1]+=2
+  q1=[];q2=[];x=y=0
+  for t in p[:d//2]:x=t-x;y=x-y;q1.append(x);q2.append(y)
+  for k in range(max(1,-(-lo.numerator//lo.denominator)),min(d//2-2,hi.numerator//hi.denominator)+1):
+   for q in (p,q1,q2):
+    a,b,c=q[k-1:k+2]
+    assert b*b>a*c and 3*m*(b*b-a*c)>=(b-a)*(c-b),(m,k)
+    checks[2]+=1
+   for A,B in zip(famA,famB):
+    a,b,c=A[k-1:k+2]; e,f,g=B[k-1:k+2]
+    for u,v,w in ((a,b,c),(e,f,g)):
+     if not (v>0 and v*v>u*w and 3*m*(v*v-u*w)>=(v-u)*(w-v)):
+      fail[0]+=1
+      if first[0] is None:first[0]=(m,k, (u,v,w)==(a,b,c))
+     checks[6]+=1
+    if not (b>0 and f>0 and 2*(a*f-e*b)*(g*b-c*f)<b*b*(f*f-e*g)):
+     fail[1]+=1
+     if first[1] is None:first[1]=(m,k)
+    checks[7]+=1
+ if m not in (8,12,16,31,32,33,63,64,65,127,128):continue
+ for z in (F(1,5),F(1,2),F(3,4),F(9,10)):
+  mi=[m>>i for i in range(m.bit_length())];I=len(mi)
+  W=[];rat=[]
+  for i,t in enumerate(mi):
+   A=z.numerator**(1<<i);B=z.denominator**(1<<i);u=(A+B)**2;v=A*A+B*B
+   W.append([u**(t-l)*v**l for l in range(t+1)])
+   rat.append((v,u,A,B))
+  C=[None]*I;D=[None]*I
+  for i in reversed(range(I)):
+   C[i]=[1 if i+1==I else D[i+1][mi[i+1]-(mi[i]-l)//2] for l in range(mi[i]+1)]
+   assert all(a>=b for a,b in zip(C[i],C[i][1:]))
+   row=[w*c for w,c in zip(W[i],C[i])];suffix=[0]*(len(row)+1)
+   for l in reversed(range(len(row))):suffix[l]=suffix[l+1]+row[l]
+   D[i]=suffix
+   v,u,A,B=rat[i]
+   for l in range(mi[i]+1):
+    vp=up=1
+    for s in range(mi[i]-l+1):
+     assert D[i][l+s]*up<=D[i][l]*vp
+     checks[3]+=1;vp*=v;up*=u
+  assert D[0][0]==ev(p,z.numerator,z.denominator)
+  checks[4]+=1
+  f=[1]*(mi[0]+1)
+  for i in range(I):
+   mass=[a*b*c for a,b,c in zip(f,W[i],C[i])]
+   assert sum(mass)==D[0][0]
+   v,u,A,B=rat[i]
+   assert A*sum(l*x for l,x in enumerate(mass))<=3*(A+B)*sum(mass)
+   checks[5]+=1
+   if i+1<I:
+    nxt=[0]*(mi[i+1]+1)
+    for l,x in enumerate(f):
+     lmin=mi[i+1]-(mi[i]-l)//2
+     nxt[lmin]+=x*W[i][l]
+    for l in range(1,len(nxt)):nxt[l]+=nxt[l-1]
+    f=nxt
+print(checks,fail,first)
+```
