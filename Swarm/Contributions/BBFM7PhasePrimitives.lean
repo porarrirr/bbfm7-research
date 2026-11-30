@@ -133,7 +133,8 @@ theorem arctan_le_argument (x : ℝ) (hx : 0 ≤ x) :
     have hpos : 0 < 1 + y^2 := by positivity
     have hle : 1/(1+y^2) ≤ 1 := (div_le_iff₀ hpos).2 (by nlinarith [sq_nonneg y])
     linarith)
-  simpa using h
+  have hn : 0 ≤ x - Real.arctan x := by simpa using h
+  exact sub_nonneg.mp hn
 
 /-- The exact interval primitive in #160: no Taylor remainder is assumed. -/
 theorem alpha_enclosure (z X : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
@@ -183,7 +184,7 @@ theorem alpha_enclosure (z X : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
         (c*y^2/(2*(1-v*X^2)) - c*(1-Real.cos y)/(1-2*v*(1-Real.cos y))) y := by
     convert (((((hasDerivAt_id y).pow 3).const_mul c).div_const (6*(1-v*X^2))).sub
       (hasDerivAt_alpha z y hz hz1)) using 1
-    <;> dsimp [c, v] <;> ring_nf
+    <;> dsimp [c, v] <;> field_simp [show 1-variance z*X^2 ≠ 0 from hbase.ne'] <;> ring
   have hu := derivative_payment _ _ X hX du (fun y hy hyX => by
     obtain ⟨hd, hd2, _⟩ := budget y hy hyX
     have hle := mul_le_mul_of_nonneg_left
@@ -203,5 +204,48 @@ theorem alpha_enclosure (z X : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
     linarith
   · change alpha z X ≤ c*X^3/(6*(1-v*X^2))
     linarith
+
+/-- The positive-part clip of alpha in the interval program is valid even
+outside its Taylor interval. -/
+theorem alpha_nonnegative (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
+    (hx : 0 ≤ x) : 0 ≤ alpha z x := by
+  obtain ⟨hv, hv1⟩ := variance_bounds z hz hz1
+  obtain ⟨_, hp1⟩ := probability_bounds z hz hz1
+  have h := derivative_payment (alpha z) _ x hx
+    (fun y => hasDerivAt_alpha z y hz hz1) (fun y _ _ => by
+      have hcos : 0 ≤ 1-Real.cos y := sub_nonneg.mpr (Real.cos_le_one y)
+      have hden : 0 ≤ 1-2*variance z*(1-Real.cos y) := by
+        have hh := mul_le_mul hv1 (show 1-Real.cos y ≤ 2 by linarith [Real.neg_one_le_cos y])
+          hcos (by norm_num : (0:ℝ) ≤ 1/4)
+        linarith
+      exact div_nonneg (mul_nonneg (mul_nonneg hv (by linarith)) hcos) hden)
+  simpa [alpha, angle] using h
+
+/-- Sound small-angle logarithmic primitive. -/
+theorem log_one_sub_lower (u : ℝ) (hu : 0 ≤ u) (hu1 : u ≤ 1/2) :
+    -2*u ≤ Real.log (1-u) := by
+  have hp : 0 < 1-u := by linarith
+  have h := Real.one_sub_inv_le_log_of_pos hp
+  have hle : (1-u)⁻¹ ≤ 1+2*u := by
+    rw [← one_div]
+    apply (div_le_iff₀ hp).2
+    nlinarith only [mul_nonneg hu (show 0 ≤ 1-2*u by linarith)]
+  linarith
+
+theorem fine_log_bound (v x : ℝ) (hv : 0 ≤ v) (hv1 : v ≤ 1/4)
+    (hx : 0 ≤ x) (hx1 : x ≤ 1/1024) :
+    -x^2 ≤ Real.log (1-4*v*Real.sin (x/2)^2) ∧
+    -x^2 ≤ Real.log (1-4*v*Real.sin x^2)/2 := by
+  have hxx : x^2 ≤ (1/1024 : ℝ)^2 := by
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hx1) (show 0 ≤ 1/1024+x by linarith)]
+  have h₁ : 4*v*Real.sin (x/2)^2 ≤ x^2/4 := by
+    have hmul := mul_le_mul_of_nonneg_right (show 4*v ≤ 1 by linarith) (sq_nonneg (Real.sin (x/2)))
+    nlinarith only [hmul, Real.sin_sq_le_sq (x := x/2)]
+  have h₂ : 4*v*Real.sin x^2 ≤ x^2 := by
+    have hmul := mul_le_mul_of_nonneg_right (show 4*v ≤ 1 by linarith) (sq_nonneg (Real.sin x))
+    nlinarith only [hmul, Real.sin_sq_le_sq (x := x)]
+  have ha := log_one_sub_lower (4*v*Real.sin (x/2)^2) (by positivity) (by linarith)
+  have hb := log_one_sub_lower (4*v*Real.sin x^2) (by positivity) (by linarith)
+  constructor <;> linarith [sq_nonneg x]
 
 end Swarm.BBFM7.PhasePrimitives
