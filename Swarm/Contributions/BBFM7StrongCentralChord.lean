@@ -17,7 +17,7 @@ lemma ceilThree_nonneg (n : ℕ) : 0≤ceilThree n := by
 
 lemma ceilThree_le_power (n : ℕ) : ceilThree n≤(3:ℤ)^n := by
   unfold ceilThree
-  have h : (1:ℤ)≤3^n := one_le_pow₀ (by norm_num) _
+  have h : (1:ℤ)≤3^n := one_le_pow₀ (by norm_num)
   omega
 
 theorem strict_base32_three (m : ℕ) (hmlo : 16 ≤ m) (hmhi : m ≤ 31) :
@@ -212,7 +212,7 @@ lemma prefix_power_budget (m : ℕ) (hm : 6≤m) :
 lemma top_block_three (m W : ℕ) (hm : 49≤m) (hW : W≤2*(m/2))
     (h : StrictCentral (numB m) (center m) W (ceilThree (2*(m/2))))
     (i j : ℤ) (hij : i<j) (hj : j≤(center (2*m):ℤ))
-    (hlo : 2*(center (2*m):ℤ)+1-2*W≤i+j) :
+    (hlo : 2*(center (2*m):ℤ)+1-2*W ≤ i+j) :
     2*(3:ℤ)^(2*m) ≤ 16*(firstDifference (sourceBlock m m) i-
       firstDifference (sourceBlock m m) j) := by
   let Q : ℤ[X] := (1+X)^2*(numB m).comp (X^2)

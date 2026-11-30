@@ -24,7 +24,7 @@ lemma weight_nonneg (M : ℤ[X]) (d j : ℕ) (h : HasShape M d)
   | zero => simpa [weight] using h.nonneg 0
   | succ j =>
     have hm := h.mono j (by omega)
-    simp only [weight, Nat.succ_ne_zero, if_false, Nat.succ_sub_one]
+    simp only [weight, Nat.succ_ne_zero, ite_false, Nat.succ_sub_one]
     omega
 
 lemma sum_weights (M : ℤ[X]) (b : ℕ) :
@@ -40,12 +40,12 @@ lemma layer_coeff (M : ℤ[X]) (d j k : ℕ) (hj : 2*j ≤ d) :
       if j ≤ k ∧ k+j ≤ d then weight M j else 0 := by
   rw [layer, coeff_C_mul, coeff_X_pow_mul']
   by_cases h : j ≤ k
-  · rw [if_pos h, uniform_coeff]
+  · rw [ite_eq_left h, uniform_coeff]
     by_cases hk : k+j ≤ d
-    · rw [if_pos (by omega : k-j < d+1-2*j), if_pos ⟨h,hk⟩, mul_one]
-    · rw [if_neg (by omega : ¬ k-j < d+1-2*j),
-        if_neg (by omega : ¬ (j≤k ∧ k+j≤d)), mul_zero]
-  · rw [if_neg h, if_neg (by omega : ¬ (j≤k ∧ k+j≤d)), mul_zero]
+    · rw [ite_eq_left (by omega : k-j < d+1-2*j), ite_eq_left ⟨h,hk⟩, mul_one]
+    · rw [ite_eq_right (by omega : ¬ k-j < d+1-2*j),
+        ite_eq_right (by omega : ¬ (j≤k ∧ k+j≤d)), mul_zero]
+  · rw [ite_eq_right h, ite_eq_right (by omega : ¬ (j≤k ∧ k+j≤d)), mul_zero]
 
 theorem centered_expansion (M : ℤ[X]) (d : ℕ) (h : HasShape M d) :
     M = ∑ j ∈ range (d/2+1), layer M d j := by
@@ -66,14 +66,14 @@ theorem centered_expansion (M : ℤ[X]) (d : ℕ) (h : HasShape M d) :
       have hn : ¬ j ≤ b := by
         intro hh
         exact hnot (mem_range.mpr (by omega))
-      rw [layer_coeff M d j k (by omega), if_neg (by exact fun hh => hn ((hcond j).mpr hh))]
+      rw [layer_coeff M d j k (by omega), ite_eq_right (by exact fun hh => hn ((hcond j).mpr hh))]
     rw [hsum]
     have he : (∑ j ∈ range (b+1), (layer M d j).coeff k) =
         ∑ j ∈ range (b+1), weight M j := by
       apply sum_congr rfl
       intro j hj
       have hj' := mem_range.mp hj
-      rw [layer_coeff M d j k (by omega), if_pos ((hcond j).mp (by omega))]
+      rw [layer_coeff M d j k (by omega), ite_eq_left ((hcond j).mp (by omega))]
     rw [he, sum_weights]
     by_cases hl : k ≤ d-k
     · simp [b, min_eq_left hl]
@@ -84,7 +84,7 @@ theorem centered_expansion (M : ℤ[X]) (d : ℕ) (h : HasShape M d) :
     apply sum_eq_zero
     intro j hj
     have hj' := mem_range.mp hj
-    rw [layer_coeff M d j k (by omega), if_neg (by omega : ¬ (j≤k ∧ k+j≤d))]
+    rw [layer_coeff M d j k (by omega), ite_eq_right (by omega : ¬ (j≤k ∧ k+j≤d))]
 
 lemma layer_chord (M Q : ℤ[X]) (d j : ℕ) (hs : HasShape M d)
     (hj : 2*j ≤ d) (lo hi : ℤ) (h : Chord (firstDifference Q) lo hi) :
@@ -105,7 +105,7 @@ layers contribute nonnegative chord differences on the same interval. -/
 theorem mask_margin (M Q : ℤ[X]) (d j : ℕ) (hs : HasShape M d)
     (hj : 2*j+1 ≤ d) (lo hi i k : ℤ)
     (h : Chord (firstDifference Q) lo hi)
-    (hik : i<k) (hlo : lo+d≤i+k) (hhi : i+k≤hi+d) :
+    (hik : i < k) (hlo : lo+d ≤ i+k) (hhi : i+k ≤ hi+d) :
     weight M j *
       (firstDifference Q (i-j-(d-2*j:ℕ))-firstDifference Q (k-j)) ≤
       firstDifference (M*Q) i-firstDifference (M*Q) k := by
@@ -140,12 +140,22 @@ theorem mask_margin (M Q : ℤ[X]) (d j : ℕ) (hs : HasShape M d)
       _ = _ := Finset.sum_mul _ _ _
   rw [hrepr, firstDifference_sum, firstDifference_sum, ← sum_sub_distrib]
   apply hterm.trans
-  apply Finset.single_le_sum
-  · intro r hr
-    have hr' := mem_range.mp hr
-    exact sub_nonneg.mpr (layer_chord M Q d r hs (by omega) lo hi h
-      i k hik.le hlo hhi)
-  · exact mem_range.mpr (by omega)
+  exact Finset.single_le_sum (s := range (d / 2 + 1))
+    (f := fun r => firstDifference (layer M d r * Q) i -
+      firstDifference (layer M d r * Q) k)
+    (fun r hr => by
+      have hr' := mem_range.mp hr
+      have hrle : r ≤ d / 2 := Nat.lt_succ_iff.mp hr'
+      have hr2 : r * 2 ≤ d :=
+        (Nat.le_div_iff_mul_le (by norm_num : 0 < 2)).mp hrle
+      have hrbound : 2 * r ≤ d := by omega
+      exact sub_nonneg.mpr (layer_chord M Q d r hs hrbound lo hi h
+        i k hik.le hlo hhi))
+    (by
+      have hj2 : 2 * j ≤ d := by omega
+      have hjdiv : j ≤ d / 2 :=
+        (Nat.le_div_iff_mul_le (by norm_num : 0 < 2)).mpr (by omega)
+      exact mem_range.mpr (Nat.lt_succ_of_le hjdiv))
 
 private lemma one_shape : HasShape (1 : ℤ[X]) 0 := by
   constructor
@@ -173,7 +183,7 @@ theorem even_binomial_weight (h : ℕ) (hh : 2 ≤ h) :
   let c : ℤ := (2*h).choose h
   have he : weight ((1+X)^ (2*h)) (h-1) = b-a := by
     unfold weight
-    rw [if_neg (by omega : h-1≠0), show h-1-1=h-2 by omega]
+    rw [ite_eq_right (by omega : h-1≠0), show h-1-1=h-2 by omega]
     simp only [coeff_one_add_X_pow, a, b]
   have h1n := Nat.choose_succ_right_eq (2*h) (h-2)
   have h2n := Nat.choose_succ_right_eq (2*h) (h-1)
@@ -206,7 +216,6 @@ theorem even_binomial_weight (h : ℕ) (hh : 2 ≤ h) :
       exact_mod_cast hcN
     rw [pow_mul] at ht
     norm_num at ht
-    push_cast at ht
     exact ht
   have ha0 : 0≤a := by dsimp [a]; positivity
   have hb0 : 0≤b := by dsimp [b]; positivity

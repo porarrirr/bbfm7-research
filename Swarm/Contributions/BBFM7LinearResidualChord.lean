@@ -18,7 +18,10 @@ def quotientBlock (m j q : ℕ) : ℤ[X] :=
 lemma quotientBlock_mul (m j : ℕ) (hj : 1≤j) :
     (1+X)*quotientBlock m j 1=sourceBlock m j := by
   unfold quotientBlock sourceBlock
-  rw [show 2*j=2*j-1+1 by omega,pow_succ]
+  have hpow : (1+X : ℤ[X])^(2*j) = (1+X)^(2*j-1)*(1+X) := by
+    nth_rewrite 1 [show 2*j = 2*j-1+1 by omega]
+    rw [pow_succ]
+  rw [hpow]
   ring
 
 lemma quotientBlock_step (m j : ℕ) (hj : 1≤j) :
@@ -168,12 +171,12 @@ lemma prefix_curvature_budget (m j k q : ℕ) (hj : j≤m)
       (if q=1 then prefixError m j else prefixError2 m j).coeff i ≤
         ((center (2*m):ℤ)+1)*(A m*5^j) := by
     rcases hq with rfl|rfl
-    · simp only [if_true]
+    · simp only [ite_true]
       have ha := prefixError_mass_bound m j i hj hi
       have hle := mul_le_mul_of_nonneg_right
         (show (1:ℤ)≤(center (2*m):ℤ)+1 by omega) hmass
       constructor <;> nlinarith only [ha.1,ha.2,hle]
-    · simp only [show (2:ℕ)≠1 by decide,if_false]
+    · simp only [show (2:ℕ)≠1 by decide,ite_false]
       have ha := prefixError2_mass_bound m j i hj hi
       have hle := mul_le_mul_of_nonneg_right
         (show (i:ℤ)+1≤(center (2*m):ℤ)+1 by omega) hmass
@@ -244,8 +247,9 @@ lemma lower_source_chord (m r j : ℕ) (hr : 7≤r) (hlo : 2^r≤m)
     (hhi : m<2^(r+1)) (hj : m/2<j) (hjm : j≤m) :
     Chord (firstDifference (numB j)) (2*(center j:ℤ)+1-2^(r-1)) (2*(center j:ℤ)+1) := by
   have hR : 2^r=2*2^(r-1) := by rw [←pow_succ',show r-1+1=r by omega]
+  have hRz : ((2^r:ℕ):ℤ)=2*((2^(r-1):ℕ):ℤ) := by exact_mod_cast hR
   have hW : 2^(r-1)=2*2^(r-2) := by rw [←pow_succ',show r-2+1=r-1 by omega]
-  have hH : 2^(r+1)=2*2^r := by rw [pow_succ']; ring
+  have hH : 2^(r+1)=2*2^r := by rw [pow_succ']
   have hjlo : 2^(r-1)≤j := by omega
   by_cases h : 2^r≤j
   · have hs := top_source_strict j r hr h (by omega)
@@ -254,7 +258,12 @@ lemma lower_source_chord (m r j : ℕ) (hr : 7≤r) (hlo : 2^r≤m)
       norm_num at hh
       omega)) (ceilThree_nonneg _) hs
     intro a b hab ha hb
-    exact hc a b hab (by omega) hb
+    have hn : 0 ≤ ((2^(r-1):ℕ):ℤ) := by positivity
+    have hle : 2*(center j:ℤ)+1-((2^r:ℕ):ℤ) ≤
+        2*(center j:ℤ)+1-((2^(r-1):ℕ):ℤ) := by
+      rw [hRz]
+      linarith
+    exact hc a b hab (hle.trans ha) hb
   · have hs := source_strict_three (j/2) (r-2) (by omega)
       (by omega : 2^(r-2)≤j/2)
       (by rw [show r-2+1=r-1 by omega]; omega)
@@ -323,6 +332,15 @@ lemma top_quotient_margin (m r u q : ℕ) (hr : 7≤r) (hlo : 2^r≤m)
     norm_num at hh
     omega
   have hH : 2^r=2*2^(r-1) := by rw [←pow_succ',show r-1+1=r by omega]
+  have hHz : ((2^r:ℕ):ℤ)=2*((2^(r-1):ℕ):ℤ) := by exact_mod_cast hH
+  have hH2z : ((2*2^r:ℕ):ℤ)=4*((2^(r-1):ℕ):ℤ) := by
+    have hnat : 2*2^r = 4*2^(r-1) := by rw [hH]; ring
+    exact_mod_cast hnat
+  have hHzi : (2:ℤ)^r = 2*(2:ℤ)^(r-1) := by
+    nth_rewrite 1 [show r = r-1+1 by omega]
+    rw [pow_succ]
+    ring
+  have huWz : (u:ℤ) < (2:ℤ)^(r-1) := by exact_mod_cast huW
   have hW : 2^r≤2*(m/2) := by omega
   have hc := center_double m
   have hs := top_source_strict m r hr hlo hhi
@@ -338,7 +356,10 @@ lemma top_quotient_margin (m r u q : ℕ) (hr : 7≤r) (hlo : 2^r≤m)
   have hQ : Chord (firstDifference Q) L U := by
     have hh := strict_to_chord _ _ _ _ (numB_shape m (by omega)) (ceilThree_nonneg _) hs
     dsimp [Q,L,U,W]
-    convert dyadic_twice_chord _ _ _ hh using 1 <;> ring
+    convert dyadic_twice_chord _ _ _ hh using 1
+    · rw [Nat.cast_pow]
+      ring
+    · ring
   have hQ' : Chord (firstDifference Q') (L+(2-q:ℕ)) (U+(2-q:ℕ)) :=
     binomial_chord Q L U hQ (2-q)
   have h1 := top_outer_three m W (by omega) hW hs (k+1) (k+2)
@@ -362,7 +383,8 @@ lemma top_quotient_margin (m r u q : ℕ) (hr : 7≤r) (hlo : 2^r≤m)
       omega
     · dsimp [D,Q']
       norm_num only [Nat.reduceSub,pow_zero,one_mul]
-      convert h1 using 1 <;> ring
+      convert h1 using 1
+      ring_nf
   have hD16 : (3:ℤ)^(m-1)≤16*D := by
     have hp : (3:ℤ)^(m-1)≤3^(2*(m/2)) := pow_le_pow_right₀ (by norm_num) (by omega)
     unfold ceilThree at hD
@@ -428,6 +450,7 @@ theorem quotient_linear_curvature (m r u q : ℕ) (hr : 7≤r) (hlo : 2^r≤m)
     norm_num at hh
     omega
   have hR : 2^r=2*2^(r-1) := by rw [←pow_succ',show r-1+1=r by omega]
+  have hRz : ((2^r:ℕ):ℤ)=2*((2^(r-1):ℕ):ℤ) := by exact_mod_cast hR
   have hc := center_double m
   let k := center (2*m)-1-u
   have hk : 1≤k := by dsimp [k]; omega
@@ -437,7 +460,8 @@ theorem quotient_linear_curvature (m r u q : ℕ) (hr : 7≤r) (hlo : 2^r≤m)
       curvature (upperQuotient m (m/2) q) ((center (2*m):ℤ)-1-u) := by
     unfold upperQuotient
     rw [curvature_sum]
-    apply Finset.single_le_sum
+    apply Finset.single_le_sum (s := Ico (m / 2 + 1) (m + 1))
+      (f := fun j => curvature (quotientBlock m j q) ((center (2*m):ℤ)-1-u))
     · intro j hj
       have hj' := mem_Ico.mp hj
       have hs := lower_source_chord m r j hr hlo hhi (by omega) (by omega)
@@ -465,7 +489,7 @@ theorem residual_linear_pc (m r u : ℕ) (p : ℤ) (hp : 1≤p)
     norm_num at hh
     omega
   have h := quotient_linear_curvature m r u 1 hr hlo hhi hu huW (Or.inl rfl)
-  simp only [if_true] at h
+  simp only [ite_true] at h
   exact Swarm.BBFM7.GeometricPower.pc_at_of_curvature p _ _ hp
     (strong_even m hm).residualShape.nonneg h
 
@@ -480,7 +504,7 @@ theorem secondResidual_linear_pc (m r u : ℕ) (p : ℤ) (hp : 1≤p)
     norm_num at hh
     omega
   have h := quotient_linear_curvature m r u 2 hr hlo hhi hu huW (Or.inr rfl)
-  simp only [show (2:ℕ)≠1 by decide,if_false] at h
+  simp only [show (2:ℕ)≠1 by decide,ite_false] at h
   exact Swarm.BBFM7.GeometricPower.pc_at_of_curvature p _ _ hp
     (fun k => secondResidual_nonneg m k hm) h
 
