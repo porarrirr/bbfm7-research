@@ -1,6 +1,6 @@
 # Fixed-index eventual log-concavity via binomial moments
 
-Root #1; task #22. Mathematical derivation, not a source-level verified Lean theorem yet. The accompanying module contains candidate proofs of convexity of binomial tail ratios and LC of their positive complementary mixtures.
+Root #1; task #22. Mathematical derivation, not a source-level verified Lean theorem yet. The accompanying modules contain candidate proofs of convexity of binomial tail ratios, LC of their positive complementary mixtures, and the discrete Abel identity transferring this to the normalized binary-partition moments.
 
 ## 1. Exact normalized moment inequality
 
@@ -107,9 +107,10 @@ justify a terminal theorem.
 ## 4. Formal status and next work
 
 Candidate Lean core: Swarm.BBFM7.BinomialMoments.tailRatio_convex,
-tailMixture_concave, tailMixture_logconcave.
-Remaining: formalize the finite Abel/hockey-stick identity, a source slot
-coefficient bound, quantitative recurrence error bounds, and combine with
+tailMixture_concave, tailMixture_logconcave; normalizedMoment_concave,
+normalizedMoment_logconcave, normalizedBinaryMoment_logconcave.
+Remaining: formalize a source coefficient bound, quantitative recurrence
+error bounds, and combine with
 the strict margin. Investigate sharper estimates for k increasing with m,
 or a different central-region proof.
 
