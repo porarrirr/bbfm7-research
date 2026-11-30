@@ -20,7 +20,8 @@ lemma coeff_three_even (m : ℕ) :
   rw [numB_even_recurrence]
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_coeff_three,
-    comp_square_coeff, numB_coeff_zero] <;> ring
+    comp_square_coeff, numB_coeff_zero]
+  ring
 
 lemma three_choose (m : ℕ) :
     3 * ((2 * m + 2).choose 3 : ℤ) =
@@ -76,7 +77,6 @@ lemma choose_four_scaled (m : ℕ) :
     ring
   rw [he] at h
   have h3 := congrArg (fun x : ℤ => x * (2 * (m : ℤ) - 1)) (three_choose m)
-  dsimp only at h3
   nlinarith only [h, h3]
 
 lemma coeff_four_even (m : ℕ) :
@@ -89,7 +89,8 @@ lemma coeff_four_even (m : ℕ) :
   rw [numB_even_recurrence]
   norm_num [coeff_mul, Nat.antidiagonal_succ, coeff_one_add_X_pow,
     jump_coeff_zero, jump_coeff_one, jump_coeff_two, jump_coeff_three,
-    comp_square_coeff, numB_coeff_zero] <;> ring
+    comp_square_coeff, numB_coeff_zero]
+  ring
 
 lemma coeff_two_bound_even (m : ℕ) :
     (numB (2 * m)).coeff 2 ≤ 2 * (m : ℤ)^2 * b (2 * m) := by
@@ -129,7 +130,6 @@ lemma coeff_three_lower_step (m : ℕ) :
         (4 * (m + 1 : ℤ)^3 - 6 * (m + 1 : ℤ)^2) * b (m + 1) := by
   rw [coeff_three_even]
   have hc := congrArg (fun x : ℤ => x * b (m + 1)) (three_choose m)
-  dsimp only at hc
   have ha := numB_nonneg (2 * m) 1
   have hb := mul_nonneg (show 0 ≤ (2 * m + 2 : ℤ) by positivity)
     (numB_nonneg (m + 1) 1)
@@ -139,7 +139,7 @@ lemma coeff_three_lower_step (m : ℕ) :
 lemma coeff_three_lower (m : ℕ) :
     3 * (numB (2 * m)).coeff 3 ≥ 4 * M 3 m - 6 * M 2 m := by
   induction m with
-  | zero => norm_num [numB_zero, M]
+  | zero => norm_num [numB_zero, coeff_one, M]
   | succ m ih =>
     rw [show 2 * (m + 1) = 2 * m + 2 by omega, M_succ 3 m, M_succ 2 m]
     push_cast
@@ -156,10 +156,8 @@ lemma coeff_four_upper_step (m : ℕ) :
   rw [← b_even_sum] at hbalance
   push_cast at hbalance
   have hb := congrArg (fun x : ℤ => ((m + 1 : ℤ) * (2 * m + 1)) * x) hbalance
-  dsimp only at hb
   have hcancel := mul_nonneg (show 0 ≤ 3 * (m : ℤ) by positivity) (b_nonneg (2 * m))
   have hc := congrArg (fun x : ℤ => x * b (m + 1)) (choose_four_scaled m)
-  dsimp only at hc
   have htwo := coeff_two_bound (m + 1)
   push_cast at htwo
   have hsmall := mul_nonneg
@@ -169,7 +167,7 @@ lemma coeff_four_upper_step (m : ℕ) :
 lemma coeff_four_upper (m : ℕ) :
     3 * (numB (2 * m)).coeff 4 ≤ 2 * M 4 m + 6 * M 2 m := by
   induction m with
-  | zero => norm_num [numB_zero, M]
+  | zero => norm_num [numB_zero, coeff_one, M]
   | succ m ih =>
     rw [show 2 * (m + 1) = 2 * m + 2 by omega, M_succ 4 m, M_succ 2 m]
     push_cast
