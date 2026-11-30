@@ -76,8 +76,22 @@ b>e can occur. If b<=e, the one-sided bound on a,c gives
 
 which is exactly PC(p+1) for the shrinking triple. The other case follows
 by reversal. Candidate Lean endpoint `shrinking_pc` in the second module.
-This handles the full shrinking region with widths at least two, not
-yet the sliding PC region and terminal width-one case.
+This handles the full shrinking region with widths at least two.
+
+The third module `BBFM7ReflectedSlopePC.lean` extends the candidate to
+all translating and clipped windows. If a translating triple is not
+ordinarily concave, its right endpoint increase exceeds its left endpoint
+increase. Reflect if necessary to make the right endpoint strictly increase.
+If the first interior input is zero, the preceding input is also zero by
+Cross, and the reverse-prefix budget above applies. Otherwise Cross and
+strict increase at the right force every input in the finite window to
+increase strictly; the protected `increasing_window_powerConcave` theorem
+then applies. The width-one boundary follows by expanding PC at the lone
+middle input: the sum of its two neighbors times the middle input is at
+most (p+1) times the square of that input. Shortening either outside
+window weakens PC for nonnegative coefficients and p>=1. The candidate
+endpoints are `folded_pc`, `uniform_lowerSlope_pc` and the actual source
+`geometric_slope_pc_below`.
 
 ## Exact arithmetic diagnostics
 
@@ -199,12 +213,19 @@ triples at p+1, all passed; finite evidence only.
 
 ## Remaining
 
-The next action is to establish quantitative PC closure for the translating
-part of a reflected slope window (the protected potential theorem applies
-after splitting strictly increasing/decreasing windows), then cover
-width one at the end. The alternating central correction, dyadic binomial
+The translating and width-one PC steps have now been added as candidate Lean
+code in the third module. The alternating central correction, dyadic binomial
 refinement, and full-sum mixed deficit still need a source-specific
-inductive argument. The mixed-PC counterexamples mean that merely proving
+inductive argument.
+
+A separate exact truncated scan (same recurrence, n=100..20000 and k=1..39,
+both slope types) found no mixed-PC violations at p=2*n-2 or p=3*n.
+The weaker original parameter had the failures reported above. This makes
+the doubled-parameter slope route a concrete candidate, not an established
+all-n inequality. In contrast, a generic subtraction/reflection closure for
+PC sequences is false: f=[4,3,2], p=1, D=3, the truncated difference
+f(k)-f(D-k) equals [4,1] and fails the p+1 first-ratio bound at its right end.
+The actual signed binomial kernel must be used, not arbitrary PC subtraction. The mixed-PC counterexamples mean that merely proving
 independent closure for the two summands cannot resolve this.
 
 Local Lean, Lake and gh were unavailable; git ls-remote failed DNS.
