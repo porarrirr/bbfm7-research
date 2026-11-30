@@ -65,7 +65,7 @@ theorem jet_mul (A B R S : ℝ) (f g : ℤ → ℝ)
       _ ≤ (|backDiff (backDiff f) j * g j| +
           |2 * backDiff f (j - 1) * backDiff g j|) +
           |f (j - 2) * backDiff (backDiff g) j| :=
-        add_le_add_right (abs_add_le _ _) _
+        add_le_add_left (abs_add_le _ _) _
       _ = (|backDiff (backDiff f) j| * |g j| +
           2 * (|backDiff f (j - 1)| * |backDiff g j|)) +
           |f (j - 2)| * |backDiff (backDiff g) j| := by
