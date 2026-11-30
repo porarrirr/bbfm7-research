@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7ShrinkingSlopePC
+import BBFM.Binary.LogConcavity.PowerConcavityReflection
 
 open Finset Polynomial BinaryResearch BinaryShape
 
@@ -7,7 +8,7 @@ namespace Swarm.BBFM7.ReflectedSlope
 lemma pc_decrease_left (p a A b c : ℤ) (hp : 1≤p)
     (hb : 0≤b) (hc : 0≤c) (ha : a≤A)
     (h : PowerConcaveAt p A b c) : PowerConcaveAt p a b c := by
-  have hcoef : 0≤b+(p-1)*c := by positivity
+  have hcoef : 0≤b+(p-1)*c := add_nonneg hb (mul_nonneg (by omega) hc)
   have hd := mul_nonneg (sub_nonneg.mpr ha) hcoef
   unfold PowerConcaveAt at *
   nlinarith only [h,hd]
@@ -15,7 +16,7 @@ lemma pc_decrease_left (p a A b c : ℤ) (hp : 1≤p)
 lemma pc_decrease_right (p a b c C : ℤ) (hp : 1≤p)
     (ha : 0≤a) (hb : 0≤b) (hc : c≤C)
     (h : PowerConcaveAt p a b C) : PowerConcaveAt p a b c := by
-  have hcoef : 0≤b+(p-1)*a := by positivity
+  have hcoef : 0≤b+(p-1)*a := add_nonneg hb (mul_nonneg (by omega) ha)
   have hd := mul_nonneg (sub_nonneg.mpr hc) hcoef
   unfold PowerConcaveAt at *
   nlinarith only [h,hd]
@@ -182,10 +183,13 @@ theorem sliding_pc (p : ℤ) (f : ℤ → ℤ)
       have h₀ : xr=-(x+2)-(n:ℤ)+1 := by dsimp [xr]; ring
       have h₁ : xr+1=-(x+1)-(n:ℤ)+1 := by dsimp [xr]; ring
       have h₂ : xr+2=-x-(n:ℤ)+1 := by dsimp [xr]; ring
-      rw [h₀,reversed_segment] at h
-      rw [show -(x+2)-(n:ℤ)+1+1=-(x+1)-(n:ℤ)+1 by ring,
-        reversed_segment,show -(x+2)-(n:ℤ)+1+2=-x-(n:ℤ)+1 by ring,
-        reversed_segment] at h
+      have he₀ : segment (fun z => f (-z)) xr n=segment f (x+2) n := by
+        rw [h₀,reversed_segment]
+      have he₁ : segment (fun z => f (-z)) (xr+1) n=segment f (x+1) n := by
+        rw [h₁,reversed_segment]
+      have he₂ : segment (fun z => f (-z)) (xr+2) n=segment f x n := by
+        rw [h₂,reversed_segment]
+      rw [he₀,he₁,he₂] at h
       exact (powerConcaveAt_reverse _ _ _ _).mp h
 
 lemma pc_width_one (p : ℤ) (f : ℤ → ℤ) (hp : 1≤p)
