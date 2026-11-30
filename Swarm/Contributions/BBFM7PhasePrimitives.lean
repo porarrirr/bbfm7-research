@@ -49,7 +49,7 @@ theorem hasDerivAt_angle (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
     linear_combination -z^2 * hcircle
   have hd : 0 < 1 + 2*z*Real.cos x + z^2 := by
     rw [hden]
-    exact add_pos_of_pos_of_nonneg (mul_self_pos.mpr ha.ne') (sq_nonneg _)
+    positivity
   have hn : HasDerivAt (fun y : ℝ => z * Real.sin y) (z * Real.cos x) x :=
     (Real.hasDerivAt_sin x).const_mul z
   have hm : HasDerivAt (fun y : ℝ => 1 + z * Real.cos y)
@@ -57,10 +57,19 @@ theorem hasDerivAt_angle (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
     ((Real.hasDerivAt_cos x).const_mul z).const_add 1
   unfold angle
   convert (hn.div hm ha.ne').arctan using 1
-  rw [hden]
-  have hpos : 0 < 1 + (z * Real.sin x / (1 + z * Real.cos x))^2 := by positivity
-  field_simp [ha.ne', hpos.ne']
-  linear_combination (z^3) * hcircle
+  change z * (Real.cos x + z) / (1 + 2*z*Real.cos x + z^2) =
+    1 / (1 + (z*Real.sin x/(1+z*Real.cos x))^2) *
+      ((z*Real.cos x*(1+z*Real.cos x) - z*Real.sin x*(z*(-Real.sin x))) /
+        (1+z*Real.cos x)^2)
+  have hnum : z*Real.cos x*(1+z*Real.cos x) -
+      z*Real.sin x*(z*(-Real.sin x)) = z*(Real.cos x+z) := by
+    linear_combination z^2 * hcircle
+  have hratio : 1 + (z*Real.sin x/(1+z*Real.cos x))^2 =
+      (1+2*z*Real.cos x+z^2)/(1+z*Real.cos x)^2 := by
+    rw [hden]
+    field_simp [ha.ne'] <;> ring
+  rw [hnum, hratio]
+  field_simp [ha.ne', hd.ne'] <;> ring
 
 theorem hasDerivAt_alpha (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
     HasDerivAt (alpha z)
@@ -71,23 +80,20 @@ theorem hasDerivAt_alpha (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
   have hden : 0 < 1 + 2*z*Real.cos x + z^2 := by
     have hh := mul_le_mul_of_nonneg_left (Real.neg_one_le_cos x)
       (show 0 ≤ 2*z by positivity)
-    nlinarith [sq_pos_of_ne_zero (show 1-z ≠ 0 by linarith)]
+    nlinarith only [hh, pow_pos (show 0 < 1-z by linarith) 2]
   have hvar : variance z = z / (1+z)^2 := by
     unfold variance probability
-    field_simp
-    <;> ring
+    field_simp [hzp.ne'] <;> ring
   have heq : 1 - 2 * variance z * (1 - Real.cos x) =
       (1+2*z*Real.cos x+z^2)/(1+z)^2 := by
     rw [hvar]
     field_simp
     <;> ring
-  have hdp : 0 < 1 - 2 * variance z * (1 - Real.cos x) := by
-    rw [heq]
-    positivity
   unfold alpha
   convert ((hasDerivAt_id x).const_mul (probability z)).sub h using 1
   rw [heq, hvar]
   unfold probability
+  simp only [mul_one]
   field_simp [hzp.ne', hden.ne']
   <;> ring
 
@@ -115,8 +121,7 @@ theorem cos_upper_quartic (x : ℝ) (hx : 0 ≤ x) :
       (Real.hasDerivAt_cos y) using 1 <;> ring
   have h := derivative_payment _ _ x hx hd (fun y hy _ => by
     linarith [Real.sin_ge_sub_cube hy])
-  simp only [zero_pow (by decide : 2 ≠ 0), zero_pow (by decide : 4 ≠ 0),
-    zero_div, sub_zero, add_zero, Real.cos_zero, sub_self] at h
+  norm_num at h
   linarith
 
 theorem arctan_le_argument (x : ℝ) (hx : 0 ≤ x) :
@@ -141,10 +146,10 @@ theorem alpha_enclosure (z X : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
   obtain ⟨hv, hv1⟩ := variance_bounds z hz hz1
   obtain ⟨_, hp1⟩ := probability_bounds z hz hz1
   have hc : 0 ≤ c := mul_nonneg hv (by linarith)
-  have hXX : X^2 ≤ 1/4 := by nlinarith [mul_nonneg hX (show 0 ≤ 1/2-X by linarith)]
+  have hXX : X^2 ≤ 1/4 := by nlinarith [mul_nonneg (show 0 ≤ 1/2+X by linarith) (show 0 ≤ 1/2-X by linarith)]
   have hbase : 0 < 1-v*X^2 := by
     change 0 < 1 - variance z * X^2
-    nlinarith [mul_le_mul_of_nonneg_left hXX hv, sq_nonneg X]
+    nlinarith only [mul_le_mul_of_nonneg_left hXX hv, hv1]
   have budget (y : ℝ) (hy : 0 ≤ y) (hyX : y ≤ X) :
       0 < 1-2*v*(1-Real.cos y) ∧
       1-v*X^2 ≤ 1-2*v*(1-Real.cos y) ∧
@@ -178,7 +183,7 @@ theorem alpha_enclosure (z X : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
         (c*y^2/(2*(1-v*X^2)) - c*(1-Real.cos y)/(1-2*v*(1-Real.cos y))) y := by
     convert (((((hasDerivAt_id y).pow 3).const_mul c).div_const (6*(1-v*X^2))).sub
       (hasDerivAt_alpha z y hz hz1)) using 1
-    <;> dsimp [c, v] <;> ring
+    <;> dsimp [c, v] <;> ring_nf
   have hu := derivative_payment _ _ X hX du (fun y hy hyX => by
     obtain ⟨hd, hd2, _⟩ := budget y hy hyX
     have hle := mul_le_mul_of_nonneg_left
