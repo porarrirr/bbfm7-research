@@ -36,7 +36,7 @@ theorem centeredStrip_identity (P : ℤ[X]) (c : ℕ) :
 lemma odd_reflect_root (P : ℤ[X]) (c : ℕ) (hc : 0 < c)
     (hd : P.natDegree ≤ 2*c-1) (hr : P.reflect (2*c-1) = P) :
     P.eval (-1) = 0 := by
-  letI : Invertible (-1 : ℤ) := ⟨-1, by norm_num, by norm_num⟩
+  let : Invertible (-1 : ℤ) := ⟨-1, by norm_num, by norm_num⟩
   have hi : ⅟(-1 : ℤ) = -1 := rfl
   have h := eval₂_reflect_mul_pow (RingHom.id ℤ) (-1 : ℤ) (2*c-1) P hd
   rw [hi, hr] at h
@@ -239,13 +239,15 @@ theorem thirdResidual_recurrence (m : ℕ) (hm : 1 ≤ m) :
   have he1 :
       C b*X^(center (2*m)-1)*(jump m+C (jumpLength m : ℤ)*X^(jumpLength m-1)) =
       C b*X^(center (2*m)-1)*jump m+C (b*(jumpLength m : ℤ))*X^(center (2*m+2)-1) := by
-    rw [map_mul, ← hp1]
+    rw [← hp1]
+    simp only [map_mul]
     ring
   have he2 :
       C a*X^center (2*m)*(secondCorrection m-C ((secondCorrection m).eval (-1))*X^(jumpLength m-2)) =
       C a*X^center (2*m)*secondCorrection m-
         C (a*(secondCorrection m).eval (-1))*X^(center (2*m+2)-1) := by
-    rw [map_mul, ← hp2]
+    rw [← hp2]
+    simp only [map_mul]
     ring
   rw [he1, he2, hb]
   dsimp only [a]
