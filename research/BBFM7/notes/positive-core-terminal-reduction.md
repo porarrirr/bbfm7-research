@@ -241,3 +241,21 @@ positive-core LC violations for `5 ≤ m ≤ 100`, no even-position violations f
 the largest odd cross/curvature ratio occurs at `k=1` and is approximately
 `0.0227`, `0.00313`, `0.000114`, and `5.26e-6`, respectively.  These scans are
 only directional evidence, not part of the proof.
+
+## Boundary odd positions removed
+
+At an odd output position the positive-core budget is exactly ordinary source
+LC after expansion.  Hence the already proved first edge (`k=1`) and third edge
+(`k=3`) discharge `u=0,1` unconditionally at the terminal threshold.  The module
+`Swarm/Contributions/BBFM7PositiveCoreBoundary.lean` therefore sharpens the
+reduction to
+
+```lean
+Swarm.BBFM7.PositiveCoreBoundary.correctedBinaryLogConcavity_of_coreLC_and_interiorOddBudgetFromFive
+```
+
+whose only remaining odd-budget input begins at `k=5`, and only in the
+cubic-interior region.  The two remaining mathematical families are now:
+
+1. ordinary log-concavity of the positive core `core m`; and
+2. interior odd positions `u ≥ 2` with `m < 8*(2*u+3)^3`.
