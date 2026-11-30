@@ -33,18 +33,18 @@ lemma moment_succ (w : ℕ → ℝ) (N r : ℕ) :
     moment w (N + 1) r = moment w N r + falling r N * w N := by
   simp only [moment, sum_range_succ]
 
-theorem moment_shift (w : ℕ → ℝ) (λ : ℝ) (N r : ℕ)
-    (hstep : ∀ i, ((i : ℝ) + 1) * w (i + 1) ≤ λ * w i) :
-    moment w (N + 1) (r + 1) ≤ λ * moment w N r := by
+theorem moment_shift (w : ℕ → ℝ) (lam : ℝ) (N r : ℕ)
+    (hstep : ∀ i : ℕ, ((i : ℝ) + 1) * w (i + 1) ≤ lam * w i) :
+    moment w (N + 1) (r + 1) ≤ lam * moment w N r := by
   induction N with
   | zero => simp [moment, falling]
   | succ N ih =>
     have hlast := mul_le_mul_of_nonneg_right (hstep N) (falling_nonneg r N)
     have hterm : falling (r + 1) (N + 1) * w (N + 1) ≤
-        λ * (falling r N * w N) := by
+        lam * (falling r N * w N) := by
       rw [falling]
       simpa only [mul_assoc, mul_comm, mul_left_comm] using hlast
-    change moment w (N + 1 + 1) (r + 1) ≤ λ * moment w (N + 1) r
+    change moment w (N + 1 + 1) (r + 1) ≤ lam * moment w (N + 1) r
     rw [moment_succ w (N + 1) (r + 1), moment_succ w N r]
     nlinarith only [ih, hterm]
 
@@ -53,21 +53,21 @@ lemma moment_mono_succ (w : ℕ → ℝ) (N r : ℕ) (hw : ∀ i, 0 ≤ w i) :
   rw [moment_succ]
   exact le_add_of_nonneg_right (mul_nonneg (falling_nonneg r N) (hw N))
 
-theorem factorial_moment_bound (w : ℕ → ℝ) (λ : ℝ) (N r : ℕ)
-    (hλ : 0 ≤ λ) (hw : ∀ i, 0 ≤ w i)
-    (hstep : ∀ i, ((i : ℝ) + 1) * w (i + 1) ≤ λ * w i) :
-    moment w (N + 1) r ≤ λ ^ r * moment w (N + 1) 0 := by
+theorem factorial_moment_bound (w : ℕ → ℝ) (lam : ℝ) (N r : ℕ)
+    (hlam : 0 ≤ lam) (hw : ∀ i, 0 ≤ w i)
+    (hstep : ∀ i : ℕ, ((i : ℝ) + 1) * w (i + 1) ≤ lam * w i) :
+    moment w (N + 1) r ≤ lam ^ r * moment w (N + 1) 0 := by
   induction r with
   | zero => simp
   | succ r ih =>
     calc
-      moment w (N + 1) (r + 1) ≤ λ * moment w N r :=
-        moment_shift w λ N r hstep
-      _ ≤ λ * moment w (N + 1) r :=
-        mul_le_mul_of_nonneg_left (moment_mono_succ w N r hw) hλ
-      _ ≤ λ * (λ ^ r * moment w (N + 1) 0) :=
-        mul_le_mul_of_nonneg_left ih hλ
-      _ = λ ^ (r + 1) * moment w (N + 1) 0 := by rw [pow_succ]; ring
+      moment w (N + 1) (r + 1) ≤ lam * moment w N r :=
+        moment_shift w lam N r hstep
+      _ ≤ lam * moment w (N + 1) r :=
+        mul_le_mul_of_nonneg_left (moment_mono_succ w N r hw) hlam
+      _ ≤ lam * (lam ^ r * moment w (N + 1) 0) :=
+        mul_le_mul_of_nonneg_left ih hlam
+      _ = lam ^ (r + 1) * moment w (N + 1) 0 := by rw [pow_succ]; ring
 
 /-- The numerical constants retain an actual positive curvature margin, not
 merely small discarded mass. The variable x stands for k+1. -/
