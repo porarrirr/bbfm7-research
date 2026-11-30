@@ -212,3 +212,9 @@ if __name__ == "__main__":
         z = scanm(arr, m)
         print(m, "max", z["maxrat"], "at", z["worst"], "fail", len(z["fail"]), "center", center(2*m))
 ```
+
+## Verified boundary reduction
+
+The scan motivated a proof of the boundary case. `Swarm.BBFM7.VariationBoundary.corrected_variation_budget_zero` proves the corrected-source variation budget at `k=0` for every `r ≥ 2` at parameter `4*r+2`; the proof uses only the exact first-moment balance and a crude positive-envelope estimate. Consequently `terminal_variation_budget_zero` discharges the `k=0` instance of the terminal family for every `m ≥ 50`.
+
+`Swarm.BBFM7.VariationBoundary.revisedConjecture7_of_interior_variation_and_slope` therefore strengthens the terminal compression: it proves `BBFM.RevisedConjecture7` assuming corrected-source variation only for positive lower-half indices (`1 ≤ k`) plus the same slope-proximity family. This is still a conditional reduction, not a terminal proof.
