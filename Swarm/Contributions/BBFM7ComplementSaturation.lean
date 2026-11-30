@@ -1,6 +1,6 @@
 import Swarm.Contributions.BBFM7ComplementRows
 
-open Polynomial Finset BinaryResearch
+open Polynomial Finset BinaryResearch BinaryShape
 
 namespace Swarm.BBFM7ComplementRows
 
