@@ -81,37 +81,38 @@ theorem score_envelope (A a u M B : ℝ)
   by_cases hs : S ≤ 0
   · exact (mul_le_mul_of_nonneg_left hq hM).trans
       (mul_le_mul_of_nonpos_right hB hs)
-  have hs0 : 0 ≤ S := le_of_lt (lt_of_not_ge hs)
-  have hprod := mul_le_mul_of_nonneg_right hLoss hs0
-  apply le_trans _ hprod
-  apply mul_le_mul_of_nonneg_left _ hM
+  have hs0 : 0 ≤ S := (lt_of_not_ge hs).le
   have hA0 : 0 < A := by linarith
-  by_cases hsA : S ≤ A
-  · have hfrac : 0 ≤ (u+a)^2/(2*A) := by positivity
-    have hmul := mul_le_mul_of_nonneg_left hsA hfrac
-    have hc : (u+a)^2/(2*A)*A = (u+a)^2/2 := by
-      field_simp [ne_of_gt hA0]
-    rw [hc] at hmul
-    dsimp [S] at hmul ⊢
-    nlinarith [sq_nonneg a]
-  · have hu : u^2 ≤ a^2/4 := by dsimp [S] at hsA; linarith
-    have ha2 : a^2 ≤ 1 := by nlinarith
-    have hh : (u+a)^2 ≤ 4 := by nlinarith [sq_nonneg (u-a)]
-    have hfrac : 0 ≤ (u+a)^2/(2*A) := by positivity
-    have hb : (u+a)^2/(2*A) ≤ 1 := by
-      apply (div_le_iff₀ (by positivity : 0 < 2*A)).2
-      linarith
-    have hpay : (u+a)^2/(2*A)*(S-A) ≤ a^2/4 := by
+  let q : ℝ := (u+a)^2/(2*A)
+  have hq0 : 0 ≤ q := by dsimp [q]; positivity
+  have hc : q*A = (u+a)^2/2 := by
+    dsimp [q]
+    field_simp [ne_of_gt hA0] <;> ring
+  have hpay : q*(S-A) ≤ a^2/4 := by
+    by_cases hsA : S ≤ A
+    · exact (mul_nonpos_of_nonneg_of_nonpos hq0 (sub_nonpos.mpr hsA)).trans
+        (by positivity)
+    · have hSA : 0 ≤ S-A := sub_nonneg.mpr (lt_of_not_ge hsA).le
+      have hu : u^2 ≤ a^2/4 := by dsimp [S] at hSA; linarith
+      have ha2 : a^2 ≤ 1 := by
+        nlinarith [mul_nonneg ha0 (sub_nonneg.mpr ha1)]
+      have hh : (u+a)^2 ≤ 4 := by nlinarith [sq_nonneg (u-a)]
+      have hb : q ≤ 1 := by
+        dsimp [q]
+        apply (div_le_iff₀ (by positivity : 0 < 2*A)).2
+        linarith
       calc
-        _ ≤ 1*(S-A) := mul_le_mul_of_nonneg_right hb (by linarith)
+        _ ≤ 1*(S-A) := mul_le_mul_of_nonneg_right hb hSA
         _ ≤ _ := by dsimp [S]; nlinarith [sq_nonneg u]
-    have hc : (u+a)^2/(2*A)*A = (u+a)^2/2 := by
-      field_simp [ne_of_gt hA0]
-    have hsplit : (u+a)^2/(2*A)*S =
-        (u+a)^2/2+(u+a)^2/(2*A)*(S-A) := by
-      rw [← hc]; ring
-    dsimp [S] at hpay hsplit ⊢
-    linarith only [hpay, hsplit, show (u+a)^2/2 = u^2/2+a*u+a^2/2 by ring]
+  have hinner : A-3/2*u^2-a*u-a^2/2 ≤ (1-q)*S := by
+    calc
+      _ = S-((u+a)^2/2+a^2/4) := by dsimp [S]; ring
+      _ ≤ S-(q*A+q*(S-A)) := by rw [hc]; linarith only [hpay]
+      _ = _ := by ring
+  calc
+    _ ≤ M*((1-q)*S) := mul_le_mul_of_nonneg_left hinner hM
+    _ = (M*(1-q))*S := by ring
+    _ ≤ B*S := mul_le_mul_of_nonneg_right hLoss hs0
 
 #print axioms exact_score
 #print axioms score_envelope
