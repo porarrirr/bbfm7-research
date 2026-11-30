@@ -10,8 +10,8 @@ namespace Swarm.BBFM7.QuadraticEdgePayment
 rather than both neighboring coefficients independently. This includes
 the boundary case where the middle and right coefficients vanish. -/
 theorem squared_adverse (a b c r t z : ℝ)
-    (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
-    (hr : 0 ≤ r) (ht : 0 ≤ t) (hz : 0 ≤ z)
+    (_ha : 0 ≤ a) (_hb : 0 ≤ b) (hc : 0 ≤ c)
+    (_hr : 0 ≤ r) (ht : 0 ≤ t) (_hz : 0 ≤ z)
     (h1 : t*b = r*a) (h2 : (t+1)*c ≤ r*b) :
     t^2*(a+z^2*c-2*z*b) ≤ a*(t-z*r)^2 := by
   have htc : t*c ≤ r*b := by linarith only [h2, hc]
@@ -99,7 +99,7 @@ theorem quadratic_edge_margin (a b c t : ℝ)
 moment is controlled by the first; this is the ensuing sharp variance
 bound. The proof deliberately avoids replacing variance by raw L2 mass. -/
 theorem geometric_variance_cap (mu second a : ℝ)
-    (hm : 0 ≤ mu) (hma : mu ≤ a) (h2 : second ≤ (1+2*a)*mu) :
+    (_hm : 0 ≤ mu) (hma : mu ≤ a) (h2 : second ≤ (1+2*a)*mu) :
     second-mu^2 ≤ a*(a+1) := by
   have h := mul_nonneg (sub_nonneg.mpr hma)
     (show 0 ≤ a-mu+1 by linarith)
