@@ -442,4 +442,38 @@ theorem central_weighted_curvature {I : Type*} (s : Finset I)
     (wavg s w (fun i => (x i)^2)) loss delta hB hR hmiss hloss hm
     (by linarith only [hp, hdelta])
 
+
+/-- Conditional variance decomposition for the literal fine sum. The
+centering constant and the scale W can be incorporated into f and mu;
+there is no independent-path approximation. -/
+theorem conditional_variance_identity {I : Type*} (s : Finset I)
+    (w f : I → ℝ) (mu shift : ℝ)
+    (hm : (∑ i ∈ s, w i) = 1) (hmean : wavg s w f = mu) :
+    wavg s w (fun i => (f i-mu+shift)^2) =
+      wavg s w (fun i => (f i-mu)^2)+shift^2 := by
+  have hzero : wavg s w (fun i => f i-mu) = 0 := by
+    calc
+      _ = wavg s w (fun i => f i+(-mu)) := by
+        apply avg_congr
+        intro i _
+        ring
+      _ = _ := by rw [avg_add, avg_const, hm, hmean]; ring
+  rw [avg_shift_square, hm, hzero]
+  ring
+
+/-- Transfer the finite variance decomposition through the actual path
+weights; the per-path distribution can depend on the path. -/
+theorem conditional_variance_average {I J : Type*} (s : Finset I)
+    (t : Finset J) (w : I → ℝ) (p f : I → J → ℝ)
+    (mu shift : I → ℝ)
+    (hm : ∀ i ∈ s, (∑ j ∈ t, p i j) = 1)
+    (hmean : ∀ i ∈ s, wavg t (p i) (f i) = mu i) :
+    wavg s w (fun i => wavg t (p i) (fun j => (f i j-mu i+shift i)^2)) =
+      wavg s w (fun i =>
+        wavg t (p i) (fun j => (f i j-mu i)^2)+(shift i)^2) := by
+  apply avg_congr
+  intro i hi
+  exact conditional_variance_identity t (p i) (f i) (mu i) (shift i)
+    (hm i hi) (hmean i hi)
+
 end Swarm.BBFM7.CentralMomentPayment
