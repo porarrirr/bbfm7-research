@@ -143,8 +143,8 @@ theorem fine_deficit {I J : Type*} (s : Finset I) (t : Finset J)
   rw [avg_const] at h9
   have hhalf : wavg s w (fun i => (wavg t a (lag i))^2) ≤ (1/2:ℝ)^2 := by
     linarith only [hp, h9, ha6]
-  have hq2 : q^2 ≤ (1/2:ℝ)^2 := by nlinarith only
-    [mul_nonneg (sub_nonneg.mpr hq) (show 0 ≤ 1/2+q by linarith)]
+  have hq2 : q^2 ≤ (1/2:ℝ)^2 := by
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hq) (show 0 ≤ 1/2+q by linarith)]
   have hc : wavg s w (fun _ => q^2) ≤ (1/2:ℝ)^2 := by
     rw [avg_const]
     nlinarith only [mul_le_mul_of_nonneg_right hm (sq_nonneg q), hq2]
@@ -166,7 +166,7 @@ theorem centered_removal {J : Type*} (t : Finset J) (v u : J → ℝ) (x : ℝ)
 /-- Restrict to a good event depending only on path and label, not on the
 subsequently sampled pure uniform. Its squared residual error is paid by
 the full conditional fine-sum error. The bad labels may have arbitrary
-nonnegative squared errors and need not admit a pure-mask decomposition. -/
+nonnegative squared errors and need not have a pure-mask decomposition. -/
 theorem good_label_payment {I J K L : Type*} (s : Finset I) (t : Finset J)
     (r : Finset K) (u : Finset L)
     (w : I → ℝ) (p g full : I → J → ℝ)
@@ -250,7 +250,7 @@ theorem coarse_offset_payment {I : Type*} (s : Finset I)
   have hbase := square_add_le s w d (fun i => lag i/2) 1 (3/2) hw
     (by norm_num) (by norm_num) (by simpa using hd2) hlhalf
   have hbase' : wavg s w (fun i => (d i+lag i/2)^2) ≤ (5/2:ℝ)^2 := by
-    convert hbase using 1 <;> norm_num
+    convert hbase using 1; norm_num
   have hlast := square_add_const_le s w (fun i => d i+lag i/2) (5/2) U hw
     (by norm_num) hU hm hbase'
   rw [avg_add]
@@ -261,7 +261,7 @@ theorem coarse_offset_payment {I : Type*} (s : Finset I)
 /-- The exact certificate slack improvement is seven, not just a
 heuristic improvement of a square root. -/
 theorem nine_units_slack (U Sold Snew A B h R : ℝ)
-    (hU : 0 ≤ U) (hA : 0 ≤ A) (hB : 0 ≤ B) (hh : 0 ≤ h)
+    (hU : 0 ≤ U) (hA : 0 ≤ A) (_hB : 0 ≤ B) (hh : 0 ≤ h)
     (hgap : Snew + 2+(7/2+U)^2 ≤ Sold + 1+(5/2+U)^2)
     (ha : A^2 = Sold) (hb : B^2 = Snew)
     (hc : (A+h+1/2)^2 ≤ R-2) :
