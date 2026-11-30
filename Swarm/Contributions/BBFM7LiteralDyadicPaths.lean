@@ -1,6 +1,8 @@
 import BBFM.Binary.Results
 import BBFM.Binary.PrefixBudget
 import BBFM.Binary.Positivity
+import Mathlib.Analysis.Complex.Basic
+import Mathlib.Algebra.Polynomial.Eval.Algebra
 import Mathlib.Tactic
 
 /-!
@@ -26,7 +28,8 @@ private lemma tail_two (m j : ℕ) (hj : j ≤ m) :
   induction m, hj using Nat.le_induction with
   | base => simp [tailFactor_self]
   | succ m hm ih =>
-    rw [tailFactor_top_step m j hm, ih, show m+1-j=m-j+1 by omega, pow_succ]
+    rw [tailFactor_top_step m j hm, ih, show m+1-j=m-j+1 by omega,
+      pow_succ (1 + X^2 : ℤ[X]) (m-j)]
     rcases Nat.even_or_odd' m with ⟨r, hr | hr⟩
     · rw [hr, jump_even_index, show (2*r+1)/2=(2*r)/2 by omega]
       ring
@@ -271,7 +274,9 @@ def baseMass (z : ℝ) : ℕ → ℕ → ℕ → ℝ
 def evalR (z : ℝ) : ℤ[X] →+* ℝ :=
   Polynomial.eval₂RingHom (Int.castRingHom ℝ) z
 
-private lemma evalR_X (z : ℝ) : evalR z X = z := by simp [evalR]
+private lemma evalR_X (z : ℝ) : evalR z X = z := by
+  change (X : ℤ[X]).eval₂ (Int.castRingHom ℝ) z = z
+  exact Polynomial.eval₂_X _ _
 
 theorem tiltRatio_nonneg (z : ℝ) (hz : 0 ≤ z) (w : ℕ) :
     0 ≤ tiltRatio z w := by unfold tiltRatio; positivity
@@ -281,8 +286,14 @@ private lemma local_eval (z : ℝ) (hz : 0 ≤ z) (m j w : ℕ) (hj : j ≤ m) :
       (1+z^w)^(2*m) * (tiltRatio z w)^(m-j) := by
   have hp : (1+z^w) ≠ 0 := by positivity
   unfold tiltRatio
-  rw [show 2*m=2*j+2*(m-j) by omega, pow_add, div_pow, ← pow_mul]
-  field_simp [hp] <;> ring
+  let A : ℝ := 1+z^w
+  let B : ℝ := 1+z^(2*w)
+  change A^(2*j)*B^(m-j) = A^(2*m)*(B/A^2)^(m-j)
+  rw [show 2*m=2*j+2*(m-j) by omega, pow_add A (2*j) (2*(m-j)),
+    div_pow, pow_mul A 2 (m-j)]
+  have hA : A ≠ 0 := hp
+  have hD : (A^2)^(m-j) ≠ 0 := pow_ne_zero _ (pow_ne_zero 2 hA)
+  field_simp [hD, hA] <;> ring
 
 /-- Exact evaluation of the actual path law, with a positive baseline
 independent of the cutoff. Thus the unnormalized mass really is the
@@ -332,8 +343,83 @@ theorem eval_root_core (z : ℝ) (hz : 0 ≤ z) (d m : ℕ) :
       ring
     _ = _ := by rw [he]; ring
 
+/-- Generic factor-weight path sum. For complex reweighting A and B are
+norms of the two actual local polynomial factors, not norms of sums. -/
+def weightedPaths (A B : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℝ
+  | 0, _, _, _ => 1
+  | d+1, m, a, w =>
+    ∑ j ∈ range (a+1), A w^(2*j) * B w^(m-j) *
+      weightedPaths A B d (m/2) (j/2) (2*w)
+
+def weightedBase (A : ℕ → ℝ) : ℕ → ℕ → ℕ → ℝ
+  | 0, _, _ => 1
+  | d+1, m, w => A w^(2*m) * weightedBase A d (m/2) (2*w)
+
+def factorRatio (A B : ℕ → ℝ) (w : ℕ) : ℝ := B w / (A w)^2
+
+private lemma generic_factor (A B : ℝ) (hA : A ≠ 0) (m j : ℕ) (hj : j ≤ m) :
+    A^(2*j)*B^(m-j) = A^(2*m)*(B/A^2)^(m-j) := by
+  rw [show 2*m=2*j+2*(m-j) by omega, pow_add A (2*j) (2*(m-j)),
+    div_pow, pow_mul A 2 (m-j)]
+  have hd : (A^2)^(m-j) ≠ 0 := pow_ne_zero _ (pow_ne_zero 2 hA)
+  field_simp [hd, hA] <;> ring
+
+theorem weighted_paths_factor (A B : ℕ → ℝ) (hA : ∀ w, A w ≠ 0)
+    (d m a w : ℕ) (ha : a ≤ m) :
+    weightedPaths A B d m a w =
+      weightedBase A d m w * mass (factorRatio A B) d m a w := by
+  induction d generalizing m a w with
+  | zero => simp [weightedPaths, weightedBase, mass]
+  | succ d ih =>
+    simp only [weightedPaths, weightedBase, mass, layerMass, Nat.zero_add, Nat.sub_zero]
+    rw [mul_sum]
+    apply sum_congr rfl
+    intro j hj
+    have hjm : j ≤ m := by have := mem_range.mp hj; omega
+    rw [ih (m/2) (j/2) (2*w) (by omega), generic_factor (A w) (B w) (hA w) m j hjm]
+    unfold factorRatio
+    ring
+
+/-- The absolute value of EACH actual complex path factor. Taking norms
+after summing paths would be a different (and incorrect) law. -/
+theorem complex_layer_norm (t : ℂ) (m j w : ℕ) :
+    ‖(1+t^w)^(2*j)*(1+t^(2*w))^(m-j)‖ =
+      ‖1+t^w‖^(2*j) * ‖1+t^(2*w)‖^(m-j) := by
+  rw [norm_mul, norm_pow, norm_pow]
+
+def complexA (t : ℂ) (w : ℕ) : ℝ := ‖1+t^w‖
+def complexB (t : ℂ) (w : ℕ) : ℝ := ‖1+t^(2*w)‖
+
+theorem complex_ratio_nonneg (t : ℂ) (w : ℕ) :
+    0 ≤ factorRatio (complexA t) (complexB t) w := by
+  unfold factorRatio complexA complexB
+  positivity
+
+/-- The exact modulus partition function, with local weights replaced by
+the norm of the complex factor, has the same finite completion structure.
+For |t|<1 the nonzero hypothesis is automatic at positive dyadic weights. -/
+theorem complex_modulus_mass (t : ℂ) (hA : ∀ w, complexA t w ≠ 0)
+    (d m a w : ℕ) (ha : a ≤ m) :
+    weightedPaths (complexA t) (complexB t) d m a w =
+      weightedBase (complexA t) d m w *
+        mass (factorRatio (complexA t) (complexB t)) d m a w :=
+  weighted_paths_factor _ _ hA d m a w ha
+
+theorem complex_modulus_conditional_tail (t : ℂ)
+    (d m lo a h w : ℕ) (ha : a ≤ m)
+    (hp : 0 < layerMass (factorRatio (complexA t) (complexB t) w)
+      (fun b => mass (factorRatio (complexA t) (complexB t)) d (m/2) b (2*w)) m lo a) :
+    eventMass (factorRatio (complexA t) (complexB t) w)
+      (fun b => mass (factorRatio (complexA t) (complexB t)) d (m/2) b (2*w)) m lo a h /
+    layerMass (factorRatio (complexA t) (complexB t) w)
+      (fun b => mass (factorRatio (complexA t) (complexB t)) d (m/2) b (2*w)) m lo a ≤
+      (factorRatio (complexA t) (complexB t) w)^h :=
+  conditional_probability_tail _ (complex_ratio_nonneg t) d m lo a h w ha hp
+
 end
 
+#print axioms complex_modulus_mass
+#print axioms complex_modulus_conditional_tail
 #print axioms paths_eq_numB
 #print axioms root_core_identity
 #print axioms root_core_unique
