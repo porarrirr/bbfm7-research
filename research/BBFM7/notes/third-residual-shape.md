@@ -125,3 +125,6 @@ Output: `final 384 [505407, 34704, 120823, 120823]`.
 New modules: BBFM7ThirdResidual, BBFM7ThirdResidualBounds, BBFM7ThirdResidualShape under Swarm/Contributions. Candidate endpoint of this subtask: Swarm.BBFM7.ThirdResidual.secondResidual_shape_even. No protected sources, registry, verifier or dependencies modified. Local environment lacks Lean, Lake and gh and direct git DNS failed, so no local build/audit was possible. Request Research verification; only successful kernel replay and independent review can certify these results.
 
 Next: prove T or U power-concavity, and the mixed residual defect (Issue #35); do not confuse symmetric unimodality with log-concavity. The recurrence gives a possible higher-residual induction hierarchy, but climbing it alone does not close the mixed-defect problem.
+
+## CI handoff
+Run 46397998565 reached Lean and exposed three errors in the first module; commit c977d50 corrects the reported style and ring elaboration issues. The subsequent run 46399132581 stopped before Lean because main changed AGENTS.md between the event base and merge checkout. The actual branch comparison contains only the three contribution modules and this note. This note update requests verification against the current base. The remaining proof obligations are PC of the residuals and control of the mixed term; no terminal claim is made.
