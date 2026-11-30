@@ -221,7 +221,7 @@ theorem folded_pc (p : ℤ) (f : ℤ → ℤ)
       (folded f D L (k+1)) := by
   let x : ℤ := k-L
   have hx0 : k-1-L+1=x := by dsimp [x]; ring
-  have hx1 : k-L+1=x+1 := by dsimp [x]; ring
+  have hx1 : k-L+1=x+1 := rfl
   have hx2 : k+1-L+1=x+2 := by dsimp [x]; ring
   unfold folded
   rw [hx0,hx1,hx2]
@@ -289,7 +289,7 @@ theorem geometric_slope_pc_below (m : ℕ) (hm : 49≤m) (p : ℤ) (hp : 1≤p)
   have h := uniform_lowerSlope_pc (residual (2*m)) (2*center (2*m)-1)
     (2*jumpLength m) (by omega) hshape p hp hc hpc k
   unfold lowerSlope at h
-  rw [if_pos (by omega),if_pos (by omega),if_pos (by omega)] at h
+  rw [ite_eq_left (by omega),ite_eq_left (by omega),ite_eq_left (by omega)] at h
   rw [geometric_slope_below m (k-1) (by omega),
     geometric_slope_below m k (by omega),geometric_slope_below m (k+1) hk]
   exact h
