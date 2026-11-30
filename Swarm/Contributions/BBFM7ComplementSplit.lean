@@ -7,7 +7,7 @@ namespace Swarm.BBFM7ComplementRows
 /-- Separate the capacity of the unit parts from the dyadically scaled
 higher capacity. This makes the two-one decomposition subtraction-free
 even when the occupied weight exceeds the original capacity. -/
-noncomputable def splitSummand (c h : ℕ) {a : ℕ} (p : Part a) : ℤ[X] := by
+noncomputable def splitSummand (c h : ℕ) {a : ℕ} (p : BinaryResearch.Part a) : ℤ[X] := by
   classical
   exact if p.val.parts.count 1 ≤ c ∧
       (∀ j : ℕ, p.val.parts.count (2 ^ (j + 1)) ≤ h / 2 ^ j) then
@@ -17,9 +17,9 @@ noncomputable def splitSummand (c h : ℕ) {a : ℕ} (p : Part a) : ℤ[X] := by
   else 0
 
 noncomputable def splitRow (c h a : ℕ) : ℤ[X] :=
-  ∑ p : Part a, splitSummand c h p
+  ∑ p : BinaryResearch.Part a, splitSummand c h p
 
-theorem capacitySummand_split (n a : ℕ) (p : Part a) :
+theorem capacitySummand_split (n a : ℕ) (p : BinaryResearch.Part a) :
     capacitySummand n p = splitSummand n (n / 2) p := by
   classical
   have hd (j : ℕ) : n / 2 ^ (j + 1) = (n / 2) / 2 ^ j := by
@@ -69,7 +69,7 @@ theorem capacityRow_split (n a : ℕ) :
   intro p hp
   exact capacitySummand_split n a p
 
-lemma splitSummand_appendOne (c h a : ℕ) (p : Part a) :
+lemma splitSummand_appendOne (c h a : ℕ) (p : BinaryResearch.Part a) :
     splitSummand (c + 1) h (appendOne p) = splitSummand c h p := by
   classical
   have h₀ : (appendOne p).val.parts.count 1 = p.val.parts.count 1 + 1 := by
@@ -81,7 +81,7 @@ lemma splitSummand_appendOne (c h a : ℕ) (p : Part a) :
   simp_rw [h₀, h₁]
   simp
 
-lemma splitSummand_doublePart (c h a : ℕ) (p : Part a) :
+lemma splitSummand_doublePart (c h a : ℕ) (p : BinaryResearch.Part a) :
     splitSummand c h (doublePart p) =
       (1 + X) ^ c * (capacitySummand h p).comp (X ^ 2) := by
   classical
