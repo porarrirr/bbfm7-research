@@ -53,7 +53,7 @@ theorem ordered_cross (s : Finset ℕ) (u v f : ℕ → ℝ)
     ring
   rw [he] at hn
   simp only [sum_sub_distrib, sum_add_distrib, separate_sum] at hn
-  linarith only [hn]
+  nlinarith only [hn]
 
 def gate (lo : ℕ) (u : ℕ → ℝ) (j : ℕ) : ℝ :=
   if lo ≤ j then u j else 0
@@ -61,7 +61,9 @@ def gate (lo : ℕ) (u : ℕ → ℝ) (j : ℕ) : ℝ :=
 lemma gate_nn (lo : ℕ) (u : ℕ → ℝ) (hu : ∀ j, 0 ≤ u j) (j : ℕ) :
     0 ≤ gate lo u j := by
   unfold gate
-  split <;> positivity
+  split
+  · exact hu j
+  · exact le_rfl
 
 lemma gate_mul (lo : ℕ) (u v : ℕ → ℝ) (j : ℕ) :
     gate lo (fun l => u l*v l) j = gate lo u j*v j := by
@@ -76,7 +78,7 @@ lemma mlr_gate (lo hi : ℕ) (u v : ℕ → ℝ)
   · simp only [gate, if_pos hhi, if_pos (hlo.trans hhi),
       if_pos (hhi.trans hij), if_pos (hlo.trans (hhi.trans hij))]
     exact h i j hij
-  · rw [gate, if_neg hhi, mul_zero]
+  · rw [show gate hi v i = 0 by simp [gate,hhi], mul_zero]
     exact mul_nonneg (gate_nn _ _ hu _) (gate_nn _ _ hv _)
 
 /-- Tail partition ratios preserve likelihood-ratio order. -/
@@ -216,7 +218,7 @@ theorem chain_compare (K : ℕ) (eps : ℕ → ℕ) (B : ℕ → ℝ) (F : ℝ �
     have hA : ∀ j, 0 ≤ A j := fun _ => mass_nn K u eps hu _ _ _
     have hC : ∀ j, 0 ≤ C j := fun _ => mass_nn K v eps hvn _ _ _
     have hCp (j : ℕ) (hj : j ∈ range (K+1)) : 0 < C j :=
-      mass_pos K v eps hv _ _ _ (carry_le _ _ _ (by omega))
+      mass_pos K v eps hv _ _ _ (carry_le _ _ _ (by have := mem_range.mp hj; omega))
     have hAC : MLR A C := fun j k hjk =>
       mass_mlr K u v eps hu hvn hmlr d (i+1) _ _ (carry_mono (eps i) hjk)
     have hUW : MLR U W :=
@@ -230,12 +232,12 @@ theorem chain_compare (K : ℕ) (eps : ℕ → ℕ) (B : ℕ → ℝ) (F : ℝ �
       have hh := ih (i+1) (carry j (eps i)) (carry k (eps i)) v v
         (y+B i*(j:ℝ)) (y+B i*(k:ℝ)) hvn hv
         (fun i => mlr_refl (v i)) (carry_mono (eps i) hjk)
-        (carry_le _ _ _ (by omega)) hxy'
+        (carry_le _ _ _ (by have := mem_range.mp hk; omega)) hxy'
       exact (div_le_div_iff₀ (hCp j hj) (hCp k hk)).2 (by simpa only [R, C, mul_comm] using hh)
     have hP (j : ℕ) (hj : j ∈ range (K+1)) : P j ≤ A j*f j := by
       have hh := ih (i+1) (carry j (eps i)) (carry j (eps i)) u v
         (x+B i*(j:ℝ)) (y+B i*(j:ℝ)) hu hv hmlr le_rfl
-        (carry_le _ _ _ (by omega)) (add_le_add_right hxy _)
+        (carry_le _ _ _ (by have := mem_range.mp hj; omega)) (add_le_add_right hxy _)
       have h' : P j * C j ≤ A j*R j := by simpa only [P, A, R, C, mul_comm] using hh
       dsimp [f]
       rw [← mul_div_assoc]
@@ -253,7 +255,7 @@ theorem chain_compare (K : ℕ) (eps : ℕ → ℕ) (B : ℕ → ℝ) (F : ℝ �
       dsimp [W, f]
       rw [gate_mul]
       change gate hi (v i) j * C j * (R j/C j) = gate hi (v i) j * R j
-      field_simp [(hCp j hj).ne']
+      field_simp [(hCp j hj).ne'] <;> ring
     have hU : (∑ j ∈ range (K+1), U j) = mass K u eps (d+1) i lo := by
       simp only [U, gate_mul, A, mass]
     have hW : (∑ j ∈ range (K+1), W j) = mass K v eps (d+1) i hi := by
@@ -283,7 +285,9 @@ theorem capped_mlr (r R : ℝ) (M : ℕ) (g : ℕ → ℝ)
   · rw [cappedWeight, if_neg hj, zero_mul]
     apply mul_nonneg _ (pow_nonneg hR0 j)
     unfold cappedWeight
-    split <;> positivity
+    split
+    · exact mul_nonneg (pow_nonneg hr _) (hg _)
+    · exact le_rfl
 
 def literalWeights (r : ℕ → ℝ) (m h t : ℕ) (i j : ℕ) : ℝ :=
   let M := m/2^i
@@ -295,9 +299,19 @@ def literalWeights (r : ℕ → ℝ) (m h t : ℕ) (i j : ℕ) : ℝ :=
 
 lemma literalWeights_nn (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
     (m h t i j : ℕ) : 0 ≤ literalWeights r m h t i j := by
-  unfold literalWeights cappedWeight
-  split_ifs <;> try positivity
-  exact mul_nonneg (pow_nonneg (hr _) _) (LiteralDyadicPaths.mass_nonneg r hr _ _ _ _)
+  unfold literalWeights
+  dsimp only
+  by_cases hh : i+1=h
+  · simp only [if_pos hh]
+    unfold cappedWeight
+    split
+    · exact mul_nonneg (pow_nonneg (hr _) _) (LiteralDyadicPaths.mass_nonneg r hr _ _ _ _)
+    · exact le_rfl
+  · simp only [if_neg hh]
+    unfold cappedWeight
+    split
+    · exact mul_nonneg (pow_nonneg (hr _) _) zero_le_one
+    · exact le_rfl
 
 theorem literalWeights_mlr (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
     (m h t i : ℕ) (R : ℝ) (hR : r (2^i) ≤ R) :
@@ -331,7 +345,7 @@ theorem literal_finite_compare (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
 /-- Only the genuine adverse tail is needed in the centered square. -/
 def squareTail (S x : ℝ) : ℝ := max 0 (max 0 x*(max 0 x-2*S))
 
-theorem squareTail_mono (S : ℝ) (hS : 0 ≤ S) : Monotone (squareTail S) := by
+theorem squareTail_mono (S : ℝ) (_hS : 0 ≤ S) : Monotone (squareTail S) := by
   intro x y hxy
   have h := max_le_max le_rfl hxy
   have hx : 0 ≤ max 0 x := le_max_left _ _
