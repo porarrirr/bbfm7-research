@@ -29,6 +29,14 @@ and a different source-linked kernel-checker candidate.
 | 1920 | 18419899 | 136.569 |
 | 2047 | 20972539 | 161.046 |
 
+Same-container comparison against #294's exact fixed-radix
+multiplication/cache implementation, compiled with the same
+g++ -O3 -march=native options: 1,053,947 lower-half comparisons
+through m=512 in 16.5542 seconds versus 1.36499 seconds on this
+run (12.13-fold). The new time includes the independent first-128
+coefficient audit, unlike the baseline. The two runs were sequential;
+no claim about Lean speed is made.
+
 ## Why the algorithm is exact
 
 Let C=center(4094)=20481. The ring homomorphism to polynomials modulo
@@ -84,13 +92,23 @@ than a per-bit log2 recursion. bounds and quickCheck_sound are general
 exact outward integer interval comparisons. The full fallback is retained.
 rowCheck_sound reflects the lower half through the protected shape.
 certificate_sound uses #294's audited exact cache and the new checker.
-BBFM7WholewordFiniteBase.lean attempts closed acceptance96, through
-n=193, with ordinary decide +kernel; finite_through4095 has the
-remaining explicit certificate 2047 8192 11=true premise.
+The additional module BBFM7ModularFiniteStream.lean now implements the
+actual fixed-radix modular shift-only layer recurrence, using #296's
+maskOps_poly and row_step. value_eval identifies each layer with its
+exact integer evaluation. pairWord_spec and next_rep prove the modular
+invariant, where intermediate carries do not matter at all: only the
+final source coefficient digit identity needs a bound on the mass.
+A separate radix-one exact stream computes that mass. rowCheck_mod
+proves that once-truncated data give exactly the same source Boolean.
+BBFM7WholewordFiniteBase.lean now attempts closed acceptance96 on this
+modular stream (certificate 96 384 642 8=true, through n=193 if CI passes).
+The complete source endpoint finite_through4095 requires only
+certificate 2047 8192 20483 12=true. This equality is not established.
 
-The full external C++ implementation is faster because it additionally
-uses modular shift-only layers and adaptive radix width; those two
-execution optimizations are NOT yet linked to the Lean executable cache.
+The external implementation also uses adaptive radix width and disjoint
+GMP limb blocks. Those extra execution optimizations are NOT implemented
+in the Lean checker; fixed-radix modular arithmetic is. No measured
+Lean speedup or full kernel acceptance is claimed.
 Do not use the external result as a proof premise. No local Lean/Lake/gh,
 direct git DNS failed; mandatory local check_research.py and local axiom
 audit could not run. Pinned CI and independent review required. No new
