@@ -39,10 +39,10 @@ lemma geom_variance_mono {p q : ℝ} (hp : 0 ≤ p) (hpq : p ≤ q)
     apply (div_le_div_iff₀ hdp hdq).2
     linarith
   calc
-    _ = (p/(1-p))*(1/(1-p)) := by field_simp <;> ring
+    _ = (p/(1-p))*(1/(1-p)) := by field_simp
     _ ≤ (q/(1-q))*(1/(1-q)) :=
       mul_le_mul h1 h2 (by positivity) (div_nonneg (hp.trans hpq) hdq.le)
-    _ = _ := by field_simp <;> ring
+    _ = _ := by field_simp
 
 lemma geo_step_sound {a : ℚ × ℚ × ℚ} {A : ℝ × ℝ}
     {p : Box × ℚ} {P : ℝ × ℚ} (ha : MVEncl a A) (hp : GeoEncl p P) :
