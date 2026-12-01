@@ -36,9 +36,8 @@ private theorem two_layer_reserve_lower (i : Fin 10) (m : ℕ) (z : ℝ)
       TwoLayerPolarDamping.v ((z^2)^2) := by
     have he := AdaptiveDeterministicBudget.variance_ratio z hz
       (AdaptiveDeterministicBudget.W 2) (by norm_num [AdaptiveDeterministicBudget.W])
-    rw [show z^AdaptiveDeterministicBudget.W 2=(z^2)^2 by
-      norm_num [AdaptiveDeterministicBudget.W]
-      all_goals ring] at he
+    rw [show AdaptiveDeterministicBudget.W 2=4 by norm_num [AdaptiveDeterministicBudget.W],
+      show z^4=(z^2)^2 by ring] at he
     exact (mul_le_mul_of_nonneg_left h4 hz).trans he.symm.le
   have hmR : (2048:ℝ)≤(m:ℝ) := by exact_mod_cast hm
   have hfN : m≤2*(m/2)+1 := by omega
@@ -67,7 +66,8 @@ private theorem two_layer_reserve_lower (i : Fin 10) (m : ℕ) (z : ℝ)
         (z*(AdaptiveDeterministicBudget.rlo i.val (AdaptiveDeterministicBudget.W 2):ℝ)))) := by ring
     _ ≤ _ := by
       unfold TwoLayerPolarDamping.reserveCoeff
-      exact mul_le_mul_of_nonneg_left (add_le_add hroot hchild') (by norm_num)
+      simpa only [mul_assoc] using
+        (mul_le_mul_of_nonneg_left (add_le_add hroot hchild') (show (0:ℝ)≤2 by norm_num))
 
 private theorem root_rate_lower (i : Fin 10) (m : ℕ) (z : ℝ)
     (hz : 0≤z)
@@ -83,9 +83,12 @@ private theorem root_rate_lower (i : Fin 10) (m : ℕ) (z : ℝ)
     (AdaptiveDeterministicBudget.W 0)).1
   have hv : z*AdaptiveDeterministicBudget.ratio z (AdaptiveDeterministicBudget.W 0)=
       LiteralRootArc.unitVar z := by
-    unfold AdaptiveDeterministicBudget.ratio LiteralRootArc.unitVar
-    norm_num [AdaptiveDeterministicBudget.W]
-    all_goals ring
+    have he := AdaptiveDeterministicBudget.variance_ratio z hz
+      (AdaptiveDeterministicBudget.W 0) (by norm_num [AdaptiveDeterministicBudget.W])
+    rw [show z^AdaptiveDeterministicBudget.W 0=z by norm_num [AdaptiveDeterministicBudget.W]] at he
+    change TwoLayerPolarDamping.v z = _ at he
+    rw [TwoLayerPolarDamping.v_eq z hz] at he
+    exact he.symm
   calc
     _ = (m:ℝ)*(z*((AdaptivePolarScalar.data i).root:ℝ)) := by ring
     _ ≤ (m:ℝ)*(z*AdaptiveDeterministicBudget.ratio z (AdaptiveDeterministicBudget.W 0)) :=
