@@ -22,12 +22,11 @@ open SourcePathKernel.JointFourier.CenteredBits
 noncomputable section
 
 private def expTerm (c : ℝ) (n : ℕ) : ℝ :=
-  c^n/(n.factorial:ℝ)
+  ((n.factorial:ℝ))⁻¹ • c^n
 
 private lemma expTerm_hasSum (c : ℝ) : HasSum (expTerm c) (Real.exp c) := by
   rw [Real.exp_eq_exp_ℝ]
-  simpa only [expTerm, div_eq_mul_inv, smul_eq_mul, mul_comm] using
-    (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) c)
+  exact NormedSpace.exp_series_hasSum_exp' (𝕂 := ℝ) c
 
 private lemma tail_hasSum (c : ℝ) :
     HasSum (fun n => expTerm c (n+2)) (Real.exp c-1-c) := by
@@ -37,7 +36,8 @@ private lemma tail_hasSum (c : ℝ) :
   have hsum : (∑ i ∈ range 2, expTerm c i) = 1+c := by
     norm_num [Finset.sum_range_succ, expTerm]
   rw [hsum] at h
-  convert h using 1 <;> ring
+  convert h using 1
+  ring
 
 /-- The second and all higher Taylor terms retain the same square factor. -/
 theorem exp_quadratic (c x : ℝ) (hc : 0 ≤ c)
@@ -59,12 +59,18 @@ theorem exp_quadratic (c x : ℝ) (hc : 0 ≤ c)
       simpa only [one_mul] using mul_le_mul_of_nonneg_right (hp n) (sq_nonneg x)
     unfold expTerm
     rw [mul_pow]
+    have hcoef : 0 ≤ (((n+2).factorial:ℝ))⁻¹*c^(n+2) :=
+      mul_nonneg (inv_nonneg.mpr (by positivity)) (pow_nonneg hc _)
     calc
-      c^(n+2)*x^(n+2)/(↑(n+2).factorial:ℝ) =
-          (c^(n+2)/(↑(n+2).factorial:ℝ))*x^(n+2) := by ring
-      _ ≤ (c^(n+2)/(↑(n+2).factorial:ℝ))*x^2 :=
-        mul_le_mul_of_nonneg_left hxpow (by positivity)
-      _ = x^2*(c^(n+2)/(↑(n+2).factorial:ℝ)) := by ring
+      (((n+2).factorial:ℝ))⁻¹ • (c^(n+2)*x^(n+2)) =
+          ((((n+2).factorial:ℝ))⁻¹*c^(n+2))*x^(n+2) := by
+        rw [smul_eq_mul]
+        ring
+      _ ≤ ((((n+2).factorial:ℝ))⁻¹*c^(n+2))*x^2 :=
+        mul_le_mul_of_nonneg_left hxpow hcoef
+      _ = x^2*((((n+2).factorial:ℝ))⁻¹ • c^(n+2)) := by
+        rw [smul_eq_mul]
+        ring
   have h := hasSum_le hterms (tail_hasSum (c*x)) ((tail_hasSum c).mul_left (x^2))
   nlinarith only [h]
 
@@ -132,7 +138,7 @@ theorem joint_cross (d m : ℕ) (z : ℝ) (hz : 0 ≤ z)
     joint_linear d m m 0 le_rfl z hz] at hn
   have h1 := mul_le_mul_of_nonneg_left hf (sq_nonneg B)
   have h2 := mul_le_mul_of_nonneg_left hg (sq_nonneg A)
-  apply (mul_le_mul_left₀ (show 0 < 2*A*B by positivity)).1
+  apply (mul_le_mul_iff_right₀ (show 0 < 2*A*B by positivity)).1
   nlinarith only [hn,h1,h2]
 
 /-- Exact joint L2 bound for a finite weighted sum. Cross terms are
@@ -207,17 +213,20 @@ theorem actual_fraction_budget (d m i : ℕ) (hi : i < d)
   have hC : 0 < C := mul_pos hp hr
   have hm := AllTiltDisplacement.actual_scaled_lag_moments i m 0 z hz hz1
   have h1 : jointExpect d m m 0 z (fun l => p*(l i:ℝ)) ≤ 3/2 := by
-    rw [joint_marginal d i m m 0 hi le_rfl z hz.le]
+    rw [joint_marginal d i m m 0 hi le_rfl z hz.le
+      (fun li => p*(li:ℝ))]
     exact hm.1
   have h2 : jointExpect d m m 0 z (fun l => (p*(l i:ℝ))^2) ≤ 3 := by
-    rw [joint_marginal d i m m 0 hi le_rfl z hz.le]
+    rw [joint_marginal d i m m 0 hi le_rfl z hz.le
+      (fun li => (p*(li:ℝ))^2)]
     exact hm.2
   have hnon : 0 ≤ jointExpect d m m 0 z (fun l => (p*(l i:ℝ))^2) := by
     have h := joint_mono d m m 0 le_rfl z hz.le (fun _ => 0)
       (fun l => (p*(l i:ℝ))^2) (fun l => sq_nonneg _)
     rwa [joint_const d m m 0 le_rfl z hz.le] at h
   have hn : Real.sqrt (jointExpect d m m 0 z (fun l => (p*(l i:ℝ))^2)) ≤ D := by
-    rw [joint_marginal d i m m 0 hi le_rfl z hz.le]
+    rw [joint_marginal d i m m 0 hi le_rfl z hz.le
+      (fun li => (p*(li:ℝ))^2)]
     exact AllTiltDisplacement.actual_norm_budget i m 0 lam hlam
   have hn2 := pow_le_pow_left₀ (Real.sqrt_nonneg _) hn 2
   rw [Real.sq_sqrt hnon] at hn2
@@ -286,8 +295,17 @@ theorem integrated_joint_quadratic (depth m : ℕ) (z c a b d : ℝ)
     _ ≤ ∫ s, R s ∂μ := integral_mono hpay hR hpoint
     _ = _ := by
       dsimp [R,gaussianMoment]
-      rw [integral_add ((h0.const_mul b).add (h1.const_mul (1-b))) (h2.const_mul ((a-b)*c)),
-        integral_add (h0.const_mul b) (h1.const_mul (1-b))]
+      have hdecomp : (fun s => b*gaussianWeight d r s+
+          (1-b)*gaussianWeight (d+c) r s+
+          (a-b)*c*gaussianWeight (d+c) (r+2) s) =
+          (fun s => (((fun s => b*gaussianWeight d r s)+
+          (fun s => (1-b)*gaussianWeight (d+c) r s)+
+          (fun s => (a-b)*c*gaussianWeight (d+c) (r+2) s)) s)) := by
+        funext s
+        rfl
+      rw [hdecomp,
+        integral_add' ((h0.const_mul b).add (h1.const_mul (1-b))) (h2.const_mul ((a-b)*c)),
+        integral_add' (h0.const_mul b) (h1.const_mul (1-b))]
       simp only [integral_const_mul]
 
 end
