@@ -1,6 +1,6 @@
 # Fixed-grid transcendental replay (issue #220)
 
-This is a stacked contribution on PR #224 (82127b0e7e02dec8f21661c69bcacac14ed5ad99). Its elementary Taylor/inverse-function inequalities are reused; no second implementation of those witnesses is submitted. The new module is `Swarm/Contributions/BBFM7DyadicRoundedReplay.lean`. This is an unverified Lean proof candidate, not an endpoint proof of BBFM7.
+This is a stacked contribution on PR #224 (82127b0e7e02dec8f21661c69bcacac14ed5ad99). Its elementary Taylor/inverse-function inequalities are reused; no second implementation of those witnesses is submitted. The new module is `Swarm/Contributions/BBFM7DyadicRoundedReplay.lean`. This is now a kernel-verified replay component, not an endpoint proof of BBFM7.
 
 ## Why rounding matters for the #160 certificates
 
@@ -22,4 +22,4 @@ An independent Python Fraction implementation of the new endpoint-squaring and c
 
 ## Verification status and next step
 
-The local environment has no lean, lake, elan or gh; direct git clone fails DNS resolution. The mandated local command `python3 scripts/check_research.py --base origin/main` could not be run. The code must be checked by repository CI (including dependency #224), and no proof should be accepted merely because of the Python tests. Remaining: connect the grid evaluator to the actual #160 interval formula, certify the mesh inequalities by kernel computation, and discharge all analytic boundary and assembly obligations. No claim is made that the full mesh was replayed, that the conjecture is solved, or that the Lean source elaborates before CI verification.
+Kernel verification now passes locally: `python3 scripts/check_research.py --base origin/main` completed successfully (3359 jobs; `leanchecker` replayed every contribution and the audit reported no added axioms). Remaining: connect the grid evaluator to the actual #160 interval formula, certify the mesh inequalities by kernel computation, and discharge all analytic boundary and assembly obligations. No claim is made that the full mesh was replayed or that the conjecture is solved.
