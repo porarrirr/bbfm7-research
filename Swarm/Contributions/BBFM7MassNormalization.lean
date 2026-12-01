@@ -92,6 +92,9 @@ theorem M_le (m : ℕ) : M m ≤ A m * 5^m := by
       rw [he] at hs
       have hr := M_step t
       rw [he] at hr
+      have hpow : (2 : ℤ)^(2*m) = (2 : ℤ)^m * 2^m := by
+        rw [show 2*m=m+m by omega, pow_add]
+      rw [hpow] at hr
       have hbudget := exponential_budget m (by omega)
       have hd := mul_le_mul_of_nonneg_left hbudget (A_pos m).le
       rw [show 2*m=m+m by omega, pow_add] at hc
@@ -104,7 +107,8 @@ theorem M_le (m : ℕ) : M m ≤ A m * 5^m := by
       have hp : (5 : ℤ)^m = 5^t * 5 := by rw [← he, pow_succ]
       rw [hp]
       dsimp [t] at *
-      nlinarith only [hr, hb, hc, hd]
+      have hfactor : A m*5^(m-1) + A m*(4*5^(m-1)) = A m*(5^(m-1)*5) := by ring
+      nlinarith only [hr, hb, hc, hd, hfactor]
 
 theorem prefix_mass_le (m j : ℕ) (hj : j ≤ m) :
     (prefixNumerator m j).eval 1 ≤ A m * 5^j := by
@@ -112,8 +116,10 @@ theorem prefix_mass_le (m j : ℕ) (hj : j ≤ m) :
   change (prefixNumerator m j).eval 1 * A j = M j * A m at h
   have hb := mul_le_mul_of_nonneg_right (M_le j) (A_pos m).le
   have hh : (prefixNumerator m j).eval 1 * A j ≤ (A m * 5^j)*A j := by
-    rw [h]
-    convert hb using 1 <;> ring
+    calc
+      (prefixNumerator m j).eval 1 * A j = M j * A m := h
+      _ ≤ (A j * 5^j) * A m := hb
+      _ = (A m * 5^j) * A j := by ring
   exact le_of_mul_le_mul_right hh (A_pos j)
 
 #print axioms A_half

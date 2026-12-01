@@ -75,8 +75,8 @@ theorem maskedBlock_shape (m i : ℕ) (hi : 2 ≤ i) (him : i ≤ m) :
     have hs := binomial_comp_square_shape (numB i) (2*center i) r
       (by omega) (numB_shape i hi)
     constructor
-    · convert hs using 1 <;> omega
-    · rw [coeff_mul_zero, coeff_one_add_X_pow, comp_square_coeff]
+    · convert hs using 1; omega
+    · rw [mul_coeff_zero, coeff_one_add_X_pow, comp_square_coeff]
       simpa using numB_coeff_pos i hi 0 (by omega)
   | succ m him ih =>
     intro r hr
@@ -96,7 +96,8 @@ theorem maskedBlock_shape (m i : ℕ) (hi : 2 ≤ i) (him : i ≤ m) :
         omega
       rw [he] at ht
       exact ht
-    · rw [coeff_mul_zero, uniform_coeff, if_pos (by omega : 0 < 2*jumpLength m), mul_one]
+    · rw [mul_coeff_zero, uniform_coeff]
+      simp only [show 0 < 2*jumpLength m by omega, ite_true, mul_one]
       exact hp
 
 noncomputable def residualBlock (m i : ℕ) : ℤ[X] :=

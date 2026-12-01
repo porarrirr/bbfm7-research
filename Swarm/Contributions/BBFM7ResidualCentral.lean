@@ -9,39 +9,39 @@ namespace Swarm.BBFM7.ResidualCentral
 /-- Removing a nonnegative central monomial not exceeding the central
 slope preserves all four components of the symmetric shape invariant. -/
 lemma remove_center_shape (Q : ℤ[X]) (d : ℕ) (K : ℤ)
-    (hd : 1≤d) (hs : HasShape Q (2*d)) (hK : 0≤K)
+    (hd : 1≤d) (hs : HasShape Q (2*d))
     (hk : K≤Q.coeff d-Q.coeff (d-1)) :
     HasShape (Q-C K*X^d) (2*d) := by
   have hc (i : ℕ) :
       (Q-C K*X^d).coeff i = Q.coeff i - if i=d then K else 0 := by
     by_cases h : i=d
     · subst i
-      simp [coeff_sub, coeff_C_mul, coeff_X_pow]
-    · simp [coeff_sub, coeff_C_mul, coeff_X_pow, h, Ne.symm h]
+      simp [coeff_sub, coeff_X_pow]
+    · simp [coeff_sub, coeff_X_pow, h]
   constructor
   · intro i hi
-    rw [hc, hs.support i hi, if_neg (by omega)]
+    rw [hc, hs.support i hi, ite_eq_right (by omega)]
     ring
   · intro i hi
     rw [hc, hc, hs.symm i hi]
     by_cases h : i=d
     · have he : 2*d-i=d := by omega
-      rw [if_pos h, if_pos he]
-    · rw [if_neg h, if_neg (by omega : 2*d-i≠d)]
+      rw [ite_eq_left h, ite_eq_left he]
+    · rw [ite_eq_right h, ite_eq_right (by omega : 2*d-i≠d)]
   · intro i
     rw [hc]
     by_cases h : i=d
     · subst i
-      rw [if_pos rfl]
+      rw [ite_eq_left rfl]
       linarith [hs.nonneg (d-1)]
-    · rw [if_neg h, sub_zero]
+    · rw [ite_eq_right h, sub_zero]
       exact hs.nonneg i
   · intro i hi
-    rw [hc, hc, if_neg (by omega : i≠d), sub_zero]
+    rw [hc, hc, ite_eq_right (by omega : i≠d), sub_zero]
     by_cases h : i+1=d
-    · rw [if_pos h, h, show i=d-1 by omega]
+    · rw [ite_eq_left h, h, show i=d-1 by omega]
       omega
-    · rw [if_neg h, sub_zero]
+    · rw [ite_eq_right h, sub_zero]
       exact hs.mono i hi
 
 noncomputable def smoothingCore (m : ℕ) : ℤ[X] :=
@@ -61,7 +61,7 @@ lemma smoothingCore_shape (m : ℕ) (hm : 2≤m) :
     HasShape (smoothingCore m) (2*(2*center m+1)) := by
   unfold smoothingCore
   convert binomial_comp_square_shape (numB m) (2*center m) 2 (by decide)
-    (numB_shape m hm) using 1 <;> omega
+    (numB_shape m hm) using 1; omega
 
 lemma smoothingCore_slope (m : ℕ) (hm : 1024≤m) :
     (3:ℤ)^(m-1) ≤ (smoothingCore m).coeff (2*center m+1) -
@@ -80,7 +80,7 @@ lemma smoothingCore_slope (m : ℕ) (hm : 1024≤m) :
 lemma shift_scale_coeff (B : ℤ[X]) (d k : ℕ) (K : ℤ) (hk : d≤k) :
     (B*(C K*X^d)).coeff k = K*B.coeff (k-d) := by
   rw [show B*(C K*X^d)=C K*(B*X^d) by ring,
-    coeff_C_mul, coeff_mul_X_pow', if_pos hk]
+    coeff_C_mul, coeff_mul_X_pow', ite_eq_left hk]
 
 lemma shift_scale_curvature (B : ℤ[X]) (d j : ℕ) (K : ℤ) (hj : 1≤j) :
     curvature (B*(C K*X^d)) ((d:ℤ)+j) = K*curvature B j := by
@@ -111,7 +111,7 @@ theorem top_residual_margin (m u : ℕ) (hm : 1024≤m)
   let Q := smoothingCore m-C K*X^d
   have hs : HasShape Q (2*d) :=
     remove_center_shape _ d K (by dsimp [d]; omega) (smoothingCore_shape m (by omega))
-      (by dsimp [K]; positivity) (smoothingCore_slope m hm)
+      (smoothingCore_slope m hm)
   have hb : 8*(u+1)^2≤t+1 := by dsimp [t]; omega
   have hu1 : u+1≤(u+1)^2 := by nlinarith [Nat.zero_le u]
   have hj : 1≤t-u := by dsimp [t]; omega

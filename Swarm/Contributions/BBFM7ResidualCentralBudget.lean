@@ -127,10 +127,12 @@ lemma pow2_pays_quadratic (q : ℕ) (hq : 128≤q) :
   induction q,hq using Nat.le_induction with
   | base => norm_num
   | succ q hq ih =>
-    rw [pow_succ]
+    rw [show (2:ℤ)^(q+1)=2*(2:ℤ)^q by rw [pow_succ]; ring]
     push_cast
     have hqz : (128:ℤ)≤q := by exact_mod_cast hq
-    nlinarith only [ih, hqz, sq_nonneg ((q:ℤ)-128)]
+    have hratio : ((q:ℤ)+1+1)^2 ≤ 2*((q:ℤ)+1)^2 := by nlinarith only [hqz]
+    have ih2 := mul_le_mul_of_nonneg_left ih (show 0≤(2:ℤ) by norm_num)
+    nlinarith only [ih2, hratio]
 
 /-- All constants in the absorption estimate are explicit and integral. -/
 theorem power_absorption (m u : ℕ) (hm : 1024≤m) (hu : 64*(u+1)^2≤m) :
@@ -176,22 +178,28 @@ theorem binomial_pays_prefix (m u : ℕ) (hm : 1024≤m)
   change ((2*t).choose r:ℤ)≤((t:ℤ)+1)*v at hv
   have hv0 : 0≤v := by
     apply nonneg_of_mul_nonneg_right _ (show 0<(t:ℤ)+1 by positivity)
-    rw [mul_comm]
     exact (show 0≤((2*t).choose r:ℤ) by positivity).trans hv
   have ha := central_choose_average t r (by dsimp [r]; omega)
   have h1 : ((2*r+1:ℕ):ℤ)≤2*(m:ℤ) := by dsimp [r,t]; omega
   have h2 : (t:ℤ)+1≤(m:ℤ) := by dsimp [t]; omega
-  have h3 := mul_le_mul_of_nonneg_left hv (show 0≤2*(m:ℤ) by positivity)
   have h4 := mul_le_mul_of_nonneg_right h1 (show 0≤((2*t).choose r:ℤ) by positivity)
   have h5 := mul_le_mul_of_nonneg_right h2 hv0
-  have h6 := mul_le_mul_of_nonneg_left h5 (show 0≤2*(m:ℤ) by positivity)
+  have hpowB := ha.trans h4
+  have hBv := hv.trans h5
+  have h2mBv := mul_le_mul_of_nonneg_left hBv (show 0≤2*(m:ℤ) by positivity)
+  have hlow0 := hpowB.trans h2mBv
   have hlow : (2:ℤ)^(2*r)≤2*(m:ℤ)^2*v := by
-    nlinarith only [ha,h3,h4,h6]
+    have hsimpl : 2*(m:ℤ)*((m:ℤ)*v)=2*(m:ℤ)^2*v := by ring
+    rw [← hsimpl]
+    exact hlow0
   have hp : (2:ℤ)^(2*m)=(2:ℤ)^(2*r)*16*4^u := by
     have he : 2*m=2*r+4+2*u := by dsimp [r,t]; omega
-    rw [he,pow_add,pow_add,pow_mul]
+    rw [he,pow_add,pow_add]
+    have hu2 : (2:ℤ)^(2*u)=4^u := by
+      rw [pow_mul (2:ℤ) 2 u]
+      norm_num
+    rw [hu2]
     norm_num
-    ring
   have hbudget := power_absorption m u hm hu
   have hpay := mul_le_mul_of_nonneg_right hbudget hv0
   have hlow' := mul_le_mul_of_nonneg_left hlow (show 0≤(64:ℤ)*4^u*5^(m/2) by positivity)

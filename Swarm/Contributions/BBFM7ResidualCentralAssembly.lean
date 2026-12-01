@@ -60,7 +60,9 @@ lemma prefixError_coeff_step (m j k : ℕ) (hj : j ≤ m)
   rw [intCoeff_one_add_X_mul, intCoeff_nat, intCoeff_nat, coeff_sub] at he
   have hzero :
       (C ((-1 : ℤ)^center (2*m)*amplitude (2*m))*X^center (2*m) : ℤ[X]).coeff k = 0 := by
-    simp [coeff_C_mul, coeff_X_pow, ne_of_lt hk, ne_of_gt hk]
+    rw [coeff_C_mul, coeff_X_pow]
+    have hne : k ≠ center (2*m) := by omega
+    simp [hne]
   rw [hzero, sub_zero] at he
   exact he
 
@@ -120,11 +122,11 @@ lemma curvature_upperResidual (m u : ℕ) (hm : 1024 ≤ m)
       curvature (upperResidual m (m/2)) ((center (2*m):ℤ)-1-u) := by
   unfold upperResidual
   rw [curvature_sum]
-  apply single_le_sum
-  · intro i hi
-    have h := mem_Ico.mp hi
-    exact residualBlock_central_curvature m i u hm (by omega) (by omega) hu
-  · exact mem_Ico.mpr (by omega)
+  exact Finset.single_le_sum
+    (fun i hi => by
+      have hb := mem_Ico.mp hi
+      exact residualBlock_central_curvature m i u hm (by omega) (by omega) hu)
+    ((mem_Ico.mpr (by omega : m/2+1 ≤ m ∧ m < m+1)) : m ∈ Ico (m/2+1) (m+1))
 
 /-- Once the top residual block pays the prefix mass, every other upper
 block helps. This reduction does not require the reverse-variation condition. -/
