@@ -223,7 +223,8 @@ theorem actual_gaussian_low_arc (d m k : ℕ) (z a c : ℝ)
     have he : -(varianceReserve d m z*(s/r)^2/2) = -D*s^2 := by
       rw [div_pow,hr2]
       dsimp [D,gaussianDamp]
-      ring
+      field_simp [hV.ne']
+      <;> ring
     rw [he] at h
     exact h
   have hFbound : ∀ s, |F s|≤T s := by
