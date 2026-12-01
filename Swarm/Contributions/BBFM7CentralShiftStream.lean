@@ -246,9 +246,8 @@ theorem pointCheck_sound (s : RowState) (p : ℤ[X]) (h : s.Rep p)
         exactProbability p D n q (j-1) -
         exactProbability p D n q (j+1) := by
   have hAr : 0 < (approxMass s D n q : ℝ) := by exact_mod_cast hA
+  unfold pointCheck at hc
   have hci := of_decide_eq_true hc
-  change (B*(R2-(j-xi)^2)+4*(D : ℤ)) * (approxMass s D n q : ℤ) ≤
-    2^60 * signedDelta s D n q j at hci
   have hr : ((B : ℝ)*((R2 : ℝ)-((j : ℝ)-(xi : ℝ))^2)+4*(D : ℝ)) *
       (approxMass s D n q : ℝ) ≤
       2^60 * (signedDelta s D n q j : ℝ) := by exact_mod_cast hci
@@ -277,7 +276,9 @@ theorem prefixPointCheck_sound (M a D n q : ℕ) (B R2 xi j : ℤ)
         exactProbability (prefixNumerator M a) D n q (j+1) := by
   unfold prefixPointCheck at hc
   have hh := Bool.and_eq_true_iff.mp hc
-  have hd := of_decide_eq_true hh.1
+  have hd : (prefixState M a).data.size ≤ D+1 ∧
+      (prefixState M a).depth ≤ 8*D ∧ 0 < approxMass (prefixState M a) D n q :=
+    of_decide_eq_true hh.1
   exact pointCheck_sound _ _ (prefixState_rep M a ha hM)
     D n q B R2 xi j hd.2.1 hd.2.2 hh.2
 
@@ -306,8 +307,79 @@ theorem preserve_witness (D L r0 r1 r2 p0 p1 p2 v0 v1 v2 : ℝ)
   have b2 := abs_le.mp hn2
   linarith only [hD, hold, a0.2, a1.1, a2.1, b0.1, b1.2, b2.2]
 
+/-- A finite envelope witness checks all D+3 relevant indices, including
+both exterior boundary indices. The two explicit radius checks ensure
+the same bound on the remaining infinite zero tail. -/
+def prefixEnvelopeCheck (M a D n q : ℕ) (B R2 xi : ℤ) : Bool :=
+  let s := prefixState M a
+  decide (s.data.size ≤ D+1 ∧ s.depth ≤ 8*D ∧ 0 < approxMass s D n q ∧
+    0 < n ∧ 0 < q ∧ 0 ≤ B ∧ 0 ≤ xi ∧ xi ≤ (D : ℤ) ∧
+    R2 ≤ (xi+1)^2 ∧ R2 ≤ ((D : ℤ)+1-xi)^2) &&
+    (List.range (D+3)).all (fun i =>
+      pointCheck s D n q B R2 xi ((i : ℤ)-1))
+
+theorem exactProbability_out (p : ℤ[X]) (D n q : ℕ) (j : ℤ)
+    (hj : j < 0 ∨ (D : ℤ) < j) :
+    exactProbability p D n q j = 0 := by
+  have hn : ¬ (0 ≤ j ∧ j ≤ (D : ℤ)) := by omega
+  simp [exactProbability, exactWeight, hn]
+
+/-- The finite Boolean certificate implies the envelope at EVERY integer,
+including arbitrarily distant indices. -/
+theorem prefixEnvelopeCheck_sound (M a D n q : ℕ) (B R2 xi : ℤ)
+    (ha : a ≤ M) (hM : M ≤ 8191)
+    (hc : prefixEnvelopeCheck M a D n q B R2 xi = true) (j : ℤ) :
+    (B : ℝ)*((R2 : ℝ)-((j : ℝ)-(xi : ℝ))^2)/2^60 ≤
+      2*exactProbability (prefixNumerator M a) D n q j -
+        exactProbability (prefixNumerator M a) D n q (j-1) -
+        exactProbability (prefixNumerator M a) D n q (j+1) := by
+  unfold prefixEnvelopeCheck at hc
+  have hh := Bool.and_eq_true_iff.mp hc
+  have hcond : (prefixState M a).data.size ≤ D+1 ∧
+      (prefixState M a).depth ≤ 8*D ∧ 0 < approxMass (prefixState M a) D n q ∧
+      0 < n ∧ 0 < q ∧ 0 ≤ B ∧ 0 ≤ xi ∧ xi ≤ (D : ℤ) ∧
+      R2 ≤ (xi+1)^2 ∧ R2 ≤ ((D : ℤ)+1-xi)^2 := of_decide_eq_true hh.1
+  obtain ⟨_, hd, hA, _, _, hB, hx0, hxD, hRlo, hRhi⟩ := hcond
+  by_cases hj : -1 ≤ j ∧ j ≤ (D : ℤ)+1
+  · let i := (j+1).toNat
+    have hi' : (i : ℤ) = j+1 := Int.toNat_of_nonneg (by omega)
+    have hi : i ∈ List.range (D+3) := by
+      apply List.mem_range.mpr
+      omega
+    have hpc := List.all_eq_true.mp hh.2 i hi
+    rw [hi', add_sub_cancel_right] at hpc
+    exact pointCheck_sound _ _ (prefixState_rep M a ha hM)
+      D n q B R2 xi j hd hA hpc
+  · have hj' : j < -1 ∨ (D : ℤ)+1 < j := by omega
+    have hz (l : ℤ) (hl : l = j ∨ l = j-1 ∨ l = j+1) :
+        exactProbability (prefixNumerator M a) D n q l = 0 := by
+      apply exactProbability_out
+      omega
+    rw [hz j (Or.inl rfl), hz (j-1) (Or.inr (Or.inl rfl)),
+      hz (j+1) (Or.inr (Or.inr rfl))]
+    simp only [mul_zero, sub_zero]
+    have hBr : 0 ≤ (B : ℝ) := by exact_mod_cast hB
+    have hx0r : 0 ≤ (xi : ℝ) := by exact_mod_cast hx0
+    have hxDr : (xi : ℝ) ≤ (D : ℝ) := by exact_mod_cast hxD
+    have hRlor : (R2 : ℝ) ≤ ((xi : ℝ)+1)^2 := by exact_mod_cast hRlo
+    have hRhir : (R2 : ℝ) ≤ ((D : ℝ)+1-(xi : ℝ))^2 := by exact_mod_cast hRhi
+    have hsq : (R2 : ℝ) ≤ ((j : ℝ)-(xi : ℝ))^2 := by
+      rcases hj' with hjl | hjr
+      · have hjlr : (j : ℝ) ≤ -1 := by exact_mod_cast (show j ≤ -1 by omega)
+        have h := mul_nonneg (show 0 ≤ -1-(j : ℝ) by linarith)
+          (show 0 ≤ 2*(xi : ℝ)+1-(j : ℝ) by linarith)
+        nlinarith only [h, hRlor]
+      · have hjrr : (D : ℝ)+1 ≤ (j : ℝ) := by
+          exact_mod_cast (show (D : ℤ)+1 ≤ j by omega)
+        have h := mul_nonneg (show 0 ≤ (j : ℝ)-(D : ℝ)-1 by linarith)
+          (show 0 ≤ (j : ℝ)+(D : ℝ)+1-2*(xi : ℝ) by linarith)
+        nlinarith only [h, hRhir]
+    exact div_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos hBr (sub_nonpos.mpr hsq)) (by positivity)
+
 end Swarm.BBFM7.CentralShiftStream
 
 #print axioms Swarm.BBFM7.CentralShiftStream.prefixState_rep
 #print axioms Swarm.BBFM7.CentralShiftStream.prefixPointCheck_sound
 #print axioms Swarm.BBFM7.CentralShiftStream.preserve_witness
+#print axioms Swarm.BBFM7.CentralShiftStream.prefixEnvelopeCheck_sound
