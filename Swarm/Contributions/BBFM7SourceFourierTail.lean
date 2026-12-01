@@ -327,7 +327,7 @@ theorem family_high_arc (d m lo q : ℕ) (hm : 8192 ≤ m)
     _ ≤ ∑ i ∈ range n, g i := norm_sum_le _ _
     _ ≤ (∑ i ∈ range nb, f i)+E*(∑ i ∈ range n, f i) := hgSum
     _ ≤ E*(∑ i ∈ range n, f i)+E*(∑ i ∈ range n, f i) :=
-      add_le_add_right hb _
+      add_le_add_left hb _
     _ = _ := by dsimp [E]; ring
 
 theorem source_high_arc (d m : ℕ) (hm : 8192 ≤ m) (hd : m < 2^(d+1))
@@ -380,13 +380,17 @@ theorem high_volume (m : ℝ) (hm : 8192 ≤ m) :
   rw [← Real.exp_nat_mul] at h3
   have h3' : m^3 ≤ (8192:ℝ)^3 * Real.exp ((m-8192)/150) := by
     rw [div_pow] at h3
-    norm_num at h3
     have hh := (div_le_iff₀ (by norm_num : 0 < (8192:ℝ)^3)).mp h3
-    convert hh using 1 <;> ring_nf
+    have hexp : ((3:ℕ):ℝ)*((m-8192)/450) = (m-8192)/150 := by ring
+    rw [hexp] at hh
+    simpa [mul_comm] using hh
   calc
     _ ≤ ((8192:ℝ)^3 * Real.exp ((m-8192)/150))*Real.exp (-m/150) :=
       mul_le_mul_of_nonneg_right h3' (Real.exp_pos _).le
-    _ = _ := by rw [mul_assoc, ← Real.exp_add]; congr 1 <;> ring
+    _ = _ := by
+      rw [mul_assoc, ← Real.exp_add]
+      congr 1
+      ring_nf
 
 lemma exp_point_seven_gt_two : (2:ℝ) < Real.exp (7/10) := by
   have h := Real.sum_le_exp_of_nonneg (show 0 ≤ (7:ℝ)/10 by norm_num) 4
@@ -461,9 +465,17 @@ lemma local_group_le (t : ℂ) (z G : ℝ) (ht : ‖t‖ = z)
       · positivity
       · positivity
     _ = _ := by
-      simp only [mul_pow, ← pow_mul, ← pow_add]
-      rw [show j+(m-j)=m by omega]
-      ring
+      have hGm : G^j*G^(m-j) = G^m := by
+        rw [← pow_add, Nat.add_sub_cancel' hj]
+      have hA : (G*(1+z^w)^2)^j = G^j*(1+z^w)^(2*j) := by
+        rw [mul_pow, ← pow_mul]
+      have hB : (G*(1+z^(2*w)))^(m-j) = G^(m-j)*(1+z^(2*w))^(m-j) := by
+        rw [mul_pow]
+      calc
+        (G*(1+z^w)^2)^j*(G*(1+z^(2*w)))^(m-j)
+            = (G^j*(1+z^w)^(2*j))*(G^(m-j)*(1+z^(2*w))^(m-j)) := by rw [hA, hB]
+        _ = (G^j*G^(m-j))*((1+z^w)^(2*j)*(1+z^(2*w))^(m-j)) := by ring
+        _ = G^m*((1+z^w)^(2*j)*(1+z^(2*w))^(m-j)) := by rw [hGm]
 
 
 /-- Exact one-layer damping bound retaining the actual downstream
@@ -500,7 +512,7 @@ theorem one_layer_envelope (t : ℂ) (z G : ℝ)
 propagates through the preceding actual layer with its positive
 weights. It also permits multiplying two consecutive envelopes. -/
 theorem envelope_lift (t : ℂ) (z G H : ℝ)
-    (ht : ‖t‖ = z) (hG : 0 ≤ G) (hH : 0 ≤ H)
+    (ht : ‖t‖ = z) (hG : 0 ≤ G) (_hH : 0 ≤ H)
     (d m a w : ℕ) (ha : a ≤ m)
     (g1 : ‖1+t^w‖^2 ≤ G*(1+z^w)^2)
     (g2 : ‖1+t^(2*w)‖ ≤ G*(1+z^(2*w)))
