@@ -215,6 +215,17 @@ end
 deficit guard, and the same 33 prefixes. Each frame is precomputed just
 once per depth. The exact upper mass recurrence is unchanged. -/
 
+/-- Incremental jump products. Index t is the product of t+1 normalized
+binary factors, starting at stride 2*w. -/
+def jumpList (D : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ
+  | 0, _, _, _, _ => []
+  | t+1, n, q, stride, p =>
+    let v := mulPack D p (bernPack n q stride)
+    v :: jumpList D t (n*n) (q*q) (2*stride) v
+
+def jumpTable (D d n q stride : ℕ) : Array ℕ :=
+  (jumpList D d (n*n) (q*q) (2*stride) scale).toArray
+
 def liftedRows (D : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Array (ℕ × ℕ)
   | 0, _, _, _, _, _ => #[(scale,scale)]
   | d+1, M, n, q, stride, f =>
@@ -228,8 +239,8 @@ def liftedRows (D : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Array
     let b := scale*q*q/(n*n+q*q)
     let bu := ceilDiv (scale*q*q) (n*n+q*q)
     let odd := mulPack D u b
-    let js := ((List.range (d+1)).map (fun t =>
-      mulPack D (mulPack D f (jumpPack D n q stride (t+1))) a)).toArray
+    let js := (jumpTable D (d+1) n q stride).map (fun j =>
+      mulPack D (mulPack D f j) a)
     (List.range M).foldl (fun (st : Array (ℕ × ℕ)) i =>
       let m := i+1
       let prev := st[i]?.getD (0,0)
@@ -244,12 +255,13 @@ def liftedRows (D : ℕ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Array
 def liftedPrefixChecks (M n R B : ℕ) (modes : List ℕ) : Bool :=
   let D := degree9 M
   let table := liftedRows D 9 M n 4096 1 scale
+  let js := jumpTable D 9 n 4096 1
   ((List.range 33).foldl (fun (st : ℕ × Bool) i =>
     let a := M-i
     let row := table[a]?.getD (0,0)
     let p := mulPack D row.1 st.1
     let check := guardCheck D p row.2 (modes.getD (32-i) 0) R B
-    let next := mulPack D st.1 (jumpPack D n 4096 1 (padicValNat 2 a+1))
+    let next := mulPack D st.1 (js[padicValNat 2 a]?.getD 0)
     (next,st.2 && check)) (scale,true)).2
 
 #print axioms frameRow_step
