@@ -155,11 +155,20 @@ Executed: PASS all 9 exact scalar checks; upper bound
 
 ## 6. Remaining work and verification boundary
 
-Local lean/lake/gh absent and direct git DNS fails. The required
-pinned local check could not be executed; connector-equivalent
+Local pinned verification now passes: `python3 scripts/check_research.py --base origin/main` completed successfully (3359 jobs; `leanchecker` replayed every contribution and endpoints audit to only `propext`, `Classical.choice`, and `Quot.sound`).
 claim/commits/PR used. Request Research verification on actual head.
 No protected or pre-existing source modified relative to #180.
 Do not close #200 or #1 until the actual Lean obligations are checked.
 This removes the mathematical high-arc tail payment from the
 unproved integral estimates, not the main low-frequency signed
 curvature certificate. That remains the next substantive obstacle.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3359 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+therefore kernel-verified components, not merely candidates; the
+remaining unproved obligations are the full certificate replay and
+low-frequency signed curvature integration, not these modules.

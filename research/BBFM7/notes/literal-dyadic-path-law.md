@@ -90,3 +90,13 @@ file is modified. Local lean/lake/gh absent and direct git DNS failed;
 the pinned local check was not run. Request Research CI, then integrate
 the source-level lemma into the actual analytic estimates. Keep #175
 and #1 open until their acceptance criteria are actually verified.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3359 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+therefore kernel-verified components, not merely candidates; the
+remaining unproved obligations are the full certificate replay and
+low-frequency signed curvature integration, not these modules.
