@@ -90,3 +90,11 @@ print('PASS exact rational identities, global mode, score, signed envelope:',che
 ## Verification and handoff
 
 Local lean, lake, gh and direct git DNS unavailable. Connector-equivalent board/branch operations were used; the required pinned local check could not run. The new Lean file is a proof candidate, not yet kernel-certified. Run python3 scripts/check_research.py --base origin/main on the PR checkout and inspect the four axiom printouts. No placeholders, new axioms, native proof shortcuts, target edits, or protected source modifications. The next source-level goal is the actual conditional variance and mean transport of #172 using the joint lag bounds and scalar budgets. Do not close #191 until kernel checks pass, or #1 until the exact audited terminal statement is integrated.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3244 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
