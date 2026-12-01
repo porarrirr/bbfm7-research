@@ -66,12 +66,14 @@ lemma raw_moments (w : ℕ → ℝ) (n : ℕ) (r : ℝ)
       | zero => norm_num
       | succ i =>
         rw [Nat.cast_succ]
-        exact mul_nonneg (by positivity) (by linarith [Nat.cast_nonneg (R := ℝ) i]))
+        have hi : ((i:ℝ)+1)-1=(i:ℝ) := by ring
+        rw [hi]
+        positivity)
     (by norm_num) hs
   have he : (fun i : ℕ => ((i:ℝ)+1)*((i:ℝ)+1-1)) =
-      (fun i => (i:ℝ)^2+(i:ℝ)) := by funext i; ring
+      (fun i : ℕ => (i:ℝ)^2+(i:ℝ)) := by funext i; ring
   have hf : (fun i : ℕ => (i:ℝ)*((i:ℝ)-1)) =
-      (fun i => (i:ℝ)^2-(i:ℝ)) := by funext i; ring
+      (fun i : ℕ => (i:ℝ)^2-(i:ℝ)) := by funext i; ring
   simp only [Nat.cast_succ] at h
   rw [he,hf,weighted_add,weighted_sub] at h
   refine ⟨?_,?_,by nlinarith only [h]⟩
@@ -107,11 +109,13 @@ theorem centered_square (w : ℕ → ℝ) (n : ℕ) (a r : ℝ)
   have hU' : max 0 c*a*U ≤ max 0 c*a*(g1 r*S) :=
     mul_le_mul_of_nonneg_left h.1 (mul_nonneg (le_max_left 0 c) ha)
   have he : (fun i : ℕ => (a*(i:ℝ)-1)^2) =
-      (fun i => a^2*(i:ℝ)^2 + (-2*a)*(i:ℝ)+1) := by funext i; ring
+      (fun i : ℕ => a^2*(i:ℝ)^2 + (-2*a)*(i:ℝ)+1) := by funext i; ring
   rw [he,weighted_add,weighted_add,weighted_scale,weighted_scale]
   change a^2*V+(-2*a)*U+S ≤ (1+max 0 c*a*g1 r)*S
   dsimp [c] at hmax hU' ⊢
-  nlinarith only [hh,hmax,hU']
+  have hkey : a^2*((1+r)/(1-r)*U)-2*a*U =
+      (a*(1+r)/(1-r)-2)*(a*U) := by ring
+  nlinarith only [hh,hmax,hU',hkey]
 
 /-- Finite shift: no infinite geometric law or monotonicity of the
 centered square is assumed. -/
@@ -137,8 +141,12 @@ theorem hinge_shift (w : ℕ → ℝ) (n h : ℕ) (a r : ℝ)
   have hsq (i : ℕ) : (hinge a i)^2 ≤
       a^2*shifted h (fun j => (j:ℝ)^2) i := by
     have hb := pow_le_pow_left₀ (le_max_left 0 (a*(i:ℝ)-1)) (hp i) 2
-    unfold shifted at hb ⊢
-    split_ifs at hb ⊢ <;> simpa [mul_pow] using hb
+    have hid : (a*shifted h (fun j => (j:ℝ)) i)^2 =
+        a^2*shifted h (fun j => (j:ℝ)^2) i := by
+      unfold shifted
+      by_cases hi : h ≤ i <;> simp [hi,mul_pow]
+    rw [← hid]
+    exact hb
   have hstep := step_power w r hr hs h
   constructor
   · calc
@@ -195,7 +203,7 @@ theorem hinge_caps (w : ℕ → ℝ) (n : ℕ) (a r : ℝ)
       _ ≤ _ := by
         apply Real.exp_le_exp.mpr
         have he : -(1-a)/(a/(1-r)) = -(1-r)*((1-a)/a) := by
-          field_simp [ha.ne',hd.ne'] <;> ring
+          field_simp [ha.ne',hd.ne']
         rw [he]
         nlinarith only [mul_le_mul_of_nonneg_left hh' hd.le]
   have hbound := hinge_shift w n h a r ha.le hh hr hr1 hw hz hs

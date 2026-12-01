@@ -65,7 +65,8 @@ lemma root_raw_caps (d m : ℕ) (z q : ℝ) (hz : 0 < z) (hq : 0 ≤ q)
   have hn : 0 < rootNorm m z := by
     simpa only [rootNorm,Nat.sub_zero] using normalizer_pos m m 0 le_rfl z hz.le
   unfold rootAvg
-  rw [literal_root d m z q hz.le,literal_root d m z q hz.le,
+  rw [literal_root d m z q hz.le (fun i => (i:ℝ)),
+    literal_root d m z q hz.le (fun i => (i:ℝ)^2),
     literal_root_mass d m z q hz.le]
   simp only [←mul_div_assoc]
   exact ⟨div_le_div_of_nonneg_right hm.1 hn.le,div_le_div_of_nonneg_right hm.2.1 hn.le⟩
@@ -99,7 +100,8 @@ lemma child_tail_caps (d m l : ℕ) (hl : l ≤ m) (z : ℝ) (hz : 0 < z) (hz1 :
   have hg : 0 ≤ g := gain_nonneg _ _ hz2 hz21
   have hB : 0 ≤ B := intercept_nonneg _ _ _ hz2 hz21
   have hn : 2*(m/2-(m-l)/2) ≤ l+1 := by omega
-  have hc : 2*s ≤ (l:ℝ)+1 := by exact_mod_cast hn
+  have hc0 : (2:ℝ)*((m/2-(m-l)/2:ℕ):ℝ) ≤ (l:ℝ)+1 := by exact_mod_cast hn
+  have hc : 2*s ≤ (l:ℝ)+1 := by dsimp [s]; exact hc0
   have hv : 0 ≤ g*s+B := add_nonneg (mul_nonneg hg (Nat.cast_nonneg _)) hB
   have hu : 2*(g*s+B) ≤ U := by
     dsimp [U]
@@ -109,7 +111,6 @@ lemma child_tail_caps (d m l : ℕ) (hl : l ≤ m) (z : ℝ) (hz : 0 < z) (hz1 :
   change _ ≤ g*s+B ∧ _ ≤ (g*s+B)^2+slack d (m/2) (z^2) at hm
   have e : (fun t : ℕ → ℕ => (2*meanLoss d (z^2) t)^2) =
       (fun t => 4*(meanLoss d (z^2) t)^2) := by funext t; ring
-  change _ ≤ U ∧ _ ≤ U^2+4*slack d (m/2) (z^2)
   rw [e,joint_scale d (m/2) ((m-l)/2) 0 (by omega) (z^2) hz2.le,
     joint_scale d (m/2) ((m-l)/2) 0 (by omega) (z^2) hz2.le]
   constructor <;> nlinarith only [hm.1,hm.2,hu,hsq]
@@ -194,11 +195,17 @@ theorem actual_full_signed_loss (d m : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 
         · have hx : X l ≤ H l := le_max_right _ _
           linarith only [hx])
     rw [joint_linear d (m/2) ((m-l)/2) 0 (by omega) (z^2) hz2.le] at h1 h2
-    have hm := mul_le_mul_of_nonneg_left h0.1 (show 0 ≤ 2*H l by positivity)
+    have hm := mul_le_mul_of_nonneg_left h0.1 (show 0 ≤ 2*H l from mul_nonneg (by norm_num) (hH l))
     change E _ ≤ _ ∧ E _ ≤ _
     constructor <;> nlinarith only [h1,h2,h0.1,h0.2,hm]
-  have h1 := root_bound d m z q hz.le hq _ _ (fun l hl => (hchild l hl).1)
-  have h2 := root_bound d m z q hz.le hq _ _ (fun l hl => (hchild l hl).2)
+  have h1 := root_bound d m z q hz.le hq
+    (fun l => (meanLoss (d+1) z l-1)^2)
+    (fun l => (X l)^2+2*H l*U l+(U l)^2+4*D)
+    (fun l hl => (hchild l hl).1)
+  have h2 := root_bound d m z q hz.le hq
+    (fun l => max 0 (meanLoss (d+1) z l-1))
+    (fun l => H l+U l)
+    (fun l hl => (hchild l hl).2)
   change _ ≤ Q (fun l => (X l)^2+2*H l*U l+(U l)^2+4*D) at h1
   change _ ≤ Q (fun l => H l+U l) at h2
   have ep : (fun l : ℕ => (X l)^2+2*H l*U l+(U l)^2+4*D) =

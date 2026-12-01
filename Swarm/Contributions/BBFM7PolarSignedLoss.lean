@@ -43,7 +43,7 @@ lemma rootLaw_step (m : ℕ) (z q : ℝ) (hz : 0 < z) (hq : 0 ≤ q) :
         (mul_nonneg (pow_nonneg hq _) hq)
     _ = _ := by ring
 
-lemma literal_root (d m : ℕ) (z q : ℝ) (hz : 0 ≤ z) (f : ℕ → ℝ) :
+lemma literal_root (d m : ℕ) (z q : ℝ) (_hz : 0 ≤ z) (f : ℕ → ℝ) :
     jointExpect (d+1) m m 0 z (fun l => W z q l*f (l 0)) =
       weighted (rootLaw m z q) f (m+1)/rootNorm m z := by
   simp only [jointExpect,W,consLag]
@@ -125,8 +125,10 @@ theorem actual_polar_root_caps (d m : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1
     (rootLaw_step m z q hz hq)
   change _ ≤ centeredCap a R*S d m z q ∧ _ ≤ hingeFirstCap a R*S d m z q ∧
     _ ≤ hingeSecondCap a R*S d m z q
-  rw [literal_root d m z q hz.le, literal_root d m z q hz.le,
-      literal_root d m z q hz.le,literal_root_mass d m z q hz.le]
+  rw [literal_root d m z q hz.le (fun i => (a*(i:ℝ)-1)^2),
+      literal_root d m z q hz.le (hinge a),
+      literal_root d m z q hz.le (fun i => (hinge a i)^2),
+      literal_root_mass d m z q hz.le]
   simp only [←mul_div_assoc]
   exact ⟨div_le_div_of_nonneg_right hc hn.le,
     div_le_div_of_nonneg_right hh.1 hn.le,div_le_div_of_nonneg_right hh.2 hn.le⟩
@@ -139,7 +141,8 @@ lemma loss_split (d : ℕ) (z : ℝ) (l : ℕ → ℕ) :
     meanLoss (d+1) z l = rootCoeff z*(l 0:ℝ)+tailLoss d z l := by
   unfold meanLoss tailLoss rootCoeff
   rw [Finset.sum_range_succ']
-  simp only [levelTilt,pow_zero,mul_one] <;> ring
+  simp only [levelTilt,pow_zero,mul_one]
+  ring
 
 lemma tail_nonneg (d : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
     (l : ℕ → ℕ) : 0 ≤ tailLoss d z l := by
@@ -267,7 +270,7 @@ theorem actual_signed_loss (d m : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1/3) 
         rw [hsum,←mul_add]
         apply mul_le_mul_of_nonneg_left _ (hw l)
         exact max_le (add_nonneg (le_max_left 0 (X l)) (hy l))
-          (add_le_add_right (le_max_right 0 (X l)) _))
+          (add_le_add_left (le_max_right 0 (X l)) (Y l)))
     rw [AggregateLoss.joint_add (d+1) m m 0 le_rfl z hz.le] at h
     change _ ≤ E (fun l => w l*H l)+tailFirst d m z q at h
     linarith only [h,hc.2.1]

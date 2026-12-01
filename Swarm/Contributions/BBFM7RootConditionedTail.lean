@@ -86,7 +86,7 @@ lemma conditional_caps (m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 < z) :
         (fun i : ℕ => 1*(i:ℝ)+0*(i:ℝ)^2+s) := by
       funext i; rw [Nat.cast_add]; dsimp [s]; ring
     rw [he,excessAvg_affine m a b ha z hz.le]
-    <;> ring
+    ring
   have h2 : conditional m a b z (fun l => (l:ℝ)^2) =
       excessAvg m a b z (fun i => (i:ℝ)^2)+
         2*s*excessAvg m a b z (fun i => (i:ℝ))+s^2 := by
@@ -171,7 +171,8 @@ lemma loss_cons (d : ℕ) (z : ℝ) (l : ℕ) (t : ℕ → ℕ) :
     intro i _
     rw [pow_succ]
     ring
-  rw [he] <;> ring
+  rw [he]
+  ring
 
 /-- One conditional child after observing the literal parent lag.
 The mean and square remain coupled through the inherited cap. -/
@@ -205,7 +206,8 @@ lemma child_envelope (d m l : ℕ) (hl : l ≤ m) (z : ℝ) (hz : 0 < z) (hz1 : 
   have hA : 0 ≤ A := mul_nonneg (coeff_nonneg z hz hz1) (Nat.cast_nonneg _)
   have hv : 0 ≤ V := add_nonneg (mul_nonneg hg (Nat.cast_nonneg _)) hB
   have hn : 2*(m/2-(m-l)/2) ≤ l+1 := by omega
-  have hc : 2*s ≤ (l:ℝ)+1 := by exact_mod_cast hn
+  have hc0 : (2:ℝ)*((m/2-(m-l)/2:ℕ):ℝ) ≤ (l:ℝ)+1 := by exact_mod_cast hn
+  have hc : 2*s ≤ (l:ℝ)+1 := by dsimp [s]; exact hc0
   have hVU : 2*V ≤ U := by
     dsimp [V,U]
     nlinarith only [mul_le_mul_of_nonneg_left hc hg]
@@ -272,20 +274,14 @@ theorem actual_conditional_moments (d m a b : ℕ) (ha : a ≤ m)
         g^2*conditional m a b z (fun l => (l:ℝ)^2)+
           2*g*h*conditional m a b z (fun l => (l:ℝ))+(h^2+4*D) := by
       have he : (fun l : ℕ => (g*(l:ℝ)+h)^2+4*D) =
-          (fun l => g^2*(l:ℝ)^2+(2*g*h)*(l:ℝ)+(h^2+4*D)) := by funext l; ring
+          (fun l : ℕ => g^2*(l:ℝ)^2+(2*g*h)*(l:ℝ)+(h^2+4*D)) := by funext l; ring
       rw [he,conditional_linear m a b ha z hz.le]
     rw [e1] at h1
     rw [e2] at h2
     have hm1 := mul_le_mul_of_nonneg_left hm.1 hg
     have hm2 := mul_le_mul_of_nonneg_left hm.2 (sq_nonneg g)
     have hm3 := mul_le_mul_of_nonneg_left hm.1 (show 0 ≤ 2*g*h by positivity)
-    change jointExpect (d+1) m a b z (meanLoss (d+1) z) ≤
-        g*s+(g*mu m z+h) ∧
-      jointExpect (d+1) m a b z (fun t => (meanLoss (d+1) z t)^2) ≤
-        (g*s+(g*mu m z+h))^2+slack (d+1) m z
-    rw [slack]
-    change _ ≤ _ ∧ _ ≤ (g*s+(g*mu m z+h))^2+
-      (g^2*(nu m z-(mu m z)^2)+4*D)
+    rw [intercept,slack]
     constructor
     · rw [jointExpect]
       nlinarith only [h1,hm1]
