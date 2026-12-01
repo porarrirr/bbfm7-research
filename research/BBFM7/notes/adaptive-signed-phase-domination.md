@@ -199,3 +199,11 @@ kernel check the candidate and dependency, prove the uncapped
 reference/omitted-tail payments, instantiate the exact analytic
 interval box and signed baseline bounds, then integrate the Fourier
 curvature theorem. Keep #202 and #1 open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3245 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
