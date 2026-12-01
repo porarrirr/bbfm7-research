@@ -403,7 +403,7 @@ theorem reward_witness (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤bet
     (hbase : (d:ℝ)*V c.m c.lam+(q:ℝ)*(9/32)/c.lam^2≤
       groupBase (dep c) c.m (o c B) (g c B))
     (a : ℚ) (b : Option ℚ) (n power : ℕ) (hp : 0<power)
-    (hM : ∀ x : ℚ, 0<x →
+    (hM : ∀ x : ℚ, d≤x →
       evenMoment (x:ℝ) (a:ℝ) (b.map (fun y => (y:ℝ))) n≤
         (moment x a b (2*n):ℝ)) :
     ∃ w : AngularCell, AngularOK c.m c.lam q w ∧ w.beta=(beta B:ℝ) ∧
@@ -417,7 +417,7 @@ theorem reward_witness (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤bet
   let J := moment d a b (2*n)
   have hinit : P J := by
     refine ⟨fallback c B d,fallback_OK c hc B hB d q hd hbase,rfl,rfl,?_⟩
-    simpa [powerPayment,fallback,J] using hM d hd
+    simpa [powerPayment,fallback,J] using hM d le_rfl
   have hstep : ∀ x∈gs,∀ ans,P ans→P (step c a b d n power ans x) := by
     intro x hx ans hAns
     let f := fracQ c x
@@ -443,8 +443,8 @@ theorem reward_witness (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤bet
         apply le_trans _ (ru _)
         push_cast
         exact add_le_add
-          (mul_le_mul_of_nonneg_left (hM d hd) hw.fracNonneg)
-          (mul_le_mul_of_nonneg_left (hM (d+e) (add_pos hd he)) (sub_nonneg.mpr hw.fracLe))
+          (mul_le_mul_of_nonneg_left (hM d le_rfl) hw.fracNonneg)
+          (mul_le_mul_of_nonneg_left (hM (d+e) (by linarith only [he])) (sub_nonneg.mpr hw.fracLe))
       change P (min ans Y)
       by_cases h : ans≤Y
       · simpa [min_eq_left h] using hAns
@@ -459,7 +459,7 @@ theorem actual_reward_witness (c : Cell) (hc : CellOK c) (B : Option ℚ)
     (hB : 0≤beta B) (q : ℕ) (hvu : 0<vu c)
     (hd : 0<damp (groups (rows c) B) c.N q (vu c))
     (a : ℚ) (b : Option ℚ) (n power : ℕ) (hp : 0<power)
-    (hM : ∀ x : ℚ, 0<x →
+    (hM : ∀ x : ℚ, damp (groups (rows c) B) c.N q (vu c)≤x →
       evenMoment (x:ℝ) (a:ℝ) (b.map (fun y => (y:ℝ))) n≤
         (moment x a b (2*n):ℝ)) :
     let d := damp (groups (rows c) B) c.N q (vu c)
@@ -472,7 +472,7 @@ theorem actual_reward_witness (c : Cell) (hc : CellOK c) (B : Option ℚ)
 theorem actual_gaussian_reward_witness (c : Cell) (hc : CellOK c) (U : Option ℚ)
     (hvu : 0<vu c) (hv : 0<V c.m c.lam) (hamin : 16/25≤amin c U)
     (a : ℚ) (b : Option ℚ) (n power : ℕ) (hp : 0<power)
-    (hM : ∀ x : ℚ, 0<x →
+    (hM : ∀ x : ℚ, amin c U/2≤x →
       evenMoment (x:ℝ) (a:ℝ) (b.map (fun y => (y:ℝ))) n≤
         (moment x a b (2*n):ℝ)) :
     ∃ w : AngularCell, GaussianOK c.m c.lam w ∧
