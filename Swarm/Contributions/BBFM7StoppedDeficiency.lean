@@ -80,7 +80,8 @@ lemma marginalTerm_root (s m a b : ℕ) (z : ℝ) :
     marginalTerm (s+1) m a b z s =
       (8:ℝ)^(s+1)*conditional m a b z (badIndicator m) := by
   unfold marginalTerm
-  rw [show s+1-1-s=0 by omega] <;> rfl
+  rw [show s+1-1-s=0 by omega]
+  rfl
 
 lemma marginalTerm_child (s m a b u : ℕ) (hu : u < s) (ha : a ≤ m)
     (z : ℝ) (hz : 0 ≤ z) :
@@ -129,10 +130,10 @@ theorem firstCost_le_marginals (s m a b : ℕ) (ha : a ≤ m)
     intro l _
     by_cases hb : m/2 < l
     · have hnn := marginalScore_nonneg s (m/2) ((m-l)/2) 0 (by omega) (z^2) (sq_nonneg z)
-      simpa only [hb, if_true, badIndicator, mul_one] using
+      simpa only [hb, ↓reduceIte, badIndicator, mul_one] using
         (le_add_of_nonneg_right hnn : (8:ℝ)^(s+1) ≤
           (8:ℝ)^(s+1) + marginalScore s (m/2) ((m-l)/2) 0 (z^2))
-    · simpa only [hb, if_false, badIndicator, mul_zero, zero_add] using
+    · simpa only [hb, ↓reduceIte, badIndicator, mul_zero, zero_add] using
         ih (m/2) ((m-l)/2) 0 (by omega) (z^2) (sq_nonneg z)
 
 /-- Literal dyadic capacity bound, valid for arbitrary depth. -/
