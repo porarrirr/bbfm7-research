@@ -38,7 +38,7 @@ theorem scaled_reverse (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmw : Monotone
     have hcross : (M:ℚ)*(t:ℚ)^2 ≤ (33/64:ℚ)*((t:ℚ)+2)*D := by
       calc
         _ ≤ ((33/64:ℚ)*(2*(M:ℚ)-t))*(((t:ℚ)+2)*((t:ℚ)-1)) :=
-          mul_le_mul hmcap htcap (sq_nonneg _) (by positivity)
+          mul_le_mul hmcap htcap (sq_nonneg _) (mul_nonneg (by norm_num) hd2.le)
         _ = _ := by dsimp [D]; ring
     have hscaled := mul_le_mul_of_nonneg_left hforward (show 0 ≤ (M:ℚ) by positivity)
     have hpaid := mul_le_mul_of_nonneg_right hcross hL

@@ -29,8 +29,8 @@ theorem centered_square_payment (t d c A J J2 W Q : ℚ)
     exact add_nonneg
       (add_nonneg (sq_nonneg _) (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hbudget)))
       (mul_nonneg (mul_nonneg (mul_nonneg hd.le ht) hA) (sub_nonneg.mpr hE))
-  apply (mul_le_mul_iff_left₀ hd).mp
-  exact sub_nonneg.mp (by simpa only [mul_sub] using hp)
+  by_contra! hn
+  exact (not_lt_of_ge hp) (mul_neg_of_pos_of_neg hd (sub_neg.mpr hn))
 
 theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
     ((k:ℚ)+1)*coeff (H M) M (k-1)*coeff (H M) M (k+1) ≤
