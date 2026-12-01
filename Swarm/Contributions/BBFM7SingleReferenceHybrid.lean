@@ -47,7 +47,7 @@ private lemma sin_quadratic (x : ℝ) : |Real.sin x-x| ≤ x^2/2 := by
     have h1 : |Real.sin x-x| ≤ 1+|x| := by
       calc
         _ ≤ |Real.sin x|+|x| := abs_sub _ _
-        _ ≤ _ := add_le_add_right (Real.abs_sin_le_one x) _
+        _ ≤ _ := add_le_add_left (Real.abs_sin_le_one x) |x|
     have hh := mul_nonneg (sub_nonneg.mpr h3) (show 0 ≤ |x|+1 by positivity)
     nlinarith only [h1,hh,sq_abs x,h3]
 
@@ -60,7 +60,7 @@ lemma unitV_nonneg (z : ℝ) (hz : 0 ≤ z) : 0 ≤ unitV z :=
 
 lemma unitV_formula (z : ℝ) (hz : 0 ≤ z) : unitV z = z/(1+z)^2 := by
   unfold unitV variance probability
-  field_simp [show 1+z ≠ 0 by linarith] <;> ring
+  field_simp [show 1+z ≠ 0 by linarith]; ring
 
 lemma dampBit_le_one (z t : ℝ) (hz : 0 ≤ z) : dampBit z t ≤ 1 := by
   unfold dampBit
@@ -341,7 +341,7 @@ theorem actual_source_single_reference (d m k : ℕ) (z t : ℝ)
     jointExpect (d+1) m m 0 z (referenceRotated (d+1) m k z t) -
       jointExpect (d+1) m m 0 z (rootPayment (d+1) m z t) ≤
       ExactFourier.phase (numB (2*m)) z k t := by
-  rw [← jointPhase_eq (d+1) m hm z hz k t,jointPhase_rotated _ _ _ _ hz]
+  rw [← jointPhase_eq (d+1) m hm z hz k t,jointPhase_rotated (d+1) m z t k hz]
   have h := joint_mono_cap (d+1) m m 0 le_rfl z hz
     (fun l => referenceRotated (d+1) m k z t l-rootPayment (d+1) m z t l)
     (fun l => rotated (actualBits (d+1) m z l) t (k:ℝ)) (by
