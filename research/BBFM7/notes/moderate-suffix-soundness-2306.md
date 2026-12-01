@@ -82,8 +82,13 @@ detilting from the signed integral.
 Exact CI inspected: #534 run 46659037950 failed (moments lines
 201 and 214, simp made no progress); #537 run 46659553216 failed
 (two unnecessary sequence focus lints); #542 run 46660876640 failed
-(polar factors lint/simp at 91,136,166,371). #541 and #539 were in
-progress at inspection. Do not count them as verified. No changes made
+(polar factors lint/simp at 91,136,166,371). #541 run 46660349803 subsequently failed at LedgerCover line 76
+and Moments lines 201/214 (linter). All four Band0--Band3 modules
+individually built with accepted depending only on propext,
+Classical.choice and Quot.sound; allAccepted/tilt_cell_cover/row_band_cover
+also printed only those dependencies, but LedgerCover as a module failed,
+including an invalid accept_spec elaboration. Full Research replay/audit
+is NOT successful. #539 run 46660154883 also failed (Moments lints). No changes made
 to any of their overlapping modules.
 
 Local lean/lake/gh absent and git ls-remote failed DNS. Mandatory local
