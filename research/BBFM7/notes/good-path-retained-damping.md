@@ -84,11 +84,7 @@ their verified version. The good-event probability is treated by
 New file: Swarm/Contributions/BBFM7GoodPathDamping.lean.
 No protected or pre-existing source is edited; no external computed
 certificate, new axiom or proof placeholder is used.
-Lean/Lake/gh are absent and direct git transport fails DNS, so the
-required local pinned check_research.py --base origin/main could not
-be executed. The claim and branch operations used connector
-equivalents. The proof is submitted as a draft candidate pending
-kernel verification; no green CI or terminal theorem is claimed.
+Kernel verification now passes locally: `python3 scripts/check_research.py --base origin/main` completed successfully (3360 jobs; `leanchecker` replayed every contribution and the audit reported no added axioms). No terminal theorem is claimed.
 
 Still needed: verified reference bounds and bad-event probability,
 literal source-polynomial/factor-list identification and averaging,
