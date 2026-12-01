@@ -71,10 +71,42 @@ Completed initial runs:
   0 failures, 0.0278 s.
 - m<=256, p=1024: 231803 triples, 23030 halo digits, 5621 operations,
   640 independent full-word layer checks, 0 failures, 0.299 s.
-- Full-cutoff run with p=8192 and 12 layers has passed through
-  m=1664, 13698875 triples, 208884 halo digits, 43225 operations,
-  768 independent full-word layer checks. Final run result not
-  asserted in this initial note.
+- FULL cutoff run completed: m=3..2047, p=8192, 12 layers,
+  20972539 lower-half triples, all exact products, zero failures;
+  245760 reflected halo digits and 53079 mask/carry operations;
+  768 independent full-word layer checks at m<=64. Root mass and
+  radius guards passed throughout. Wall 506.82 s, max RSS 515964 KiB.
+  Final center 20481. Output:
+  
+      m=2047 p=8192 c=20481 triples=20972539 halo=245760 operations=53079 fullchecks=768 sec=506.806
+      DONE m=2047 triples=20972539 halo=245760 operations=53079 exact_full_crosschecks=768 half_lane_updates=543330159 full_lane_updates=1086607239
+      wall=506.82 maxrss=515964
+  
+  Log SHA256 69bfbc55c59199497678a51f4275c23cdccad9c466c04b6392d7944501e432d2.
+  Source SHA256 e417d301e103b76c2275311064fcb8ba89c8499ab0e6e926340c3bbeacb96c4b
+  (the local source contains two additional explanatory comments).
+  The radius-only independent simulation matched all final geometry
+  counts. Half-word upper bit bound 167788544 vs full 335568896.
+  Lane-update counts are geometry, not measured memory bandwidth or
+  runtime reductions. #377 uses a different faster approximate-
+  interval comparison with exact fallback; no speed advantage over
+  #377 is asserted.
+- Independent direct packedEven recurrence cross-check (not the
+  layered recurrence): through m=256 all 232064 lower-half digits
+  match the exact multi-radix cache, with 231803 exact triples.
+  Wall 1.86 s including the direct recurrence. To reproduce, add
+  the following cache to the C++ program, initialize a vector of
+  Cache of length d and call directStep(cache,m-1,0,p) after each
+  row; compare cache[0].value modulo B^(s[0].c+1) to s[0].word.
+
+      struct Cache {Z value=1,smooth=1;};
+      static void directStep(std::vector<Cache>& e,unsigned q,unsigned r,size_t p){
+        if((q&1)&&r+1<e.size())directStep(e,q/2,r+1,p);
+        auto& s=e[r]; size_t w=p<<r;
+        for(unsigned j=0;j<=v2(q+1);j++){Z sh=s.value<<(w<<(j+1));s.value+=sh;}
+        Z old=s.smooth;s.smooth+=(old<<(w+1))+(old<<(2*w));
+        if(r+1<e.size())s.value+=s.smooth*e[r+1].value;else s.value+=s.smooth;
+      }
 
 The full cutoff 2048 remains an analytic candidate, not yet a
 kernel-proved all-region threshold. A successful external run
