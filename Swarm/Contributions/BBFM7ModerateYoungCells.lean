@@ -55,17 +55,16 @@ def cells : List Cell := [
   (7616,7648,5),
   (7648,7680,5),
   (7680,7712,5),
-  (7712,7744,5),
+  (7712,7728,5),
+  (7728,7744,5),
   (7744,7760,5),
   (7760,7776,5),
   (7776,7792,5),
   (7792,7808,5),
   (7808,7824,5),
   (7824,7840,5),
-  (7840,7856,5),
-  (7856,7872,5),
-  (7872,7888,5),
-  (7888,7904,5),
+  (7840,7872,5),
+  (7872,7904,5),
   (7904,7936,5),
   (7936,7968,5),
   (7968,8000,5),
@@ -120,30 +119,29 @@ theorem accept39 : accept 7584 7616 5=true := by decide +kernel
 theorem accept40 : accept 7616 7648 5=true := by decide +kernel
 theorem accept41 : accept 7648 7680 5=true := by decide +kernel
 theorem accept42 : accept 7680 7712 5=true := by decide +kernel
-theorem accept43 : accept 7712 7744 5=true := by decide +kernel
-theorem accept44 : accept 7744 7760 5=true := by decide +kernel
-theorem accept45 : accept 7760 7776 5=true := by decide +kernel
-theorem accept46 : accept 7776 7792 5=true := by decide +kernel
-theorem accept47 : accept 7792 7808 5=true := by decide +kernel
-theorem accept48 : accept 7808 7824 5=true := by decide +kernel
-theorem accept49 : accept 7824 7840 5=true := by decide +kernel
-theorem accept50 : accept 7840 7856 5=true := by decide +kernel
-theorem accept51 : accept 7856 7872 5=true := by decide +kernel
-theorem accept52 : accept 7872 7888 5=true := by decide +kernel
-theorem accept53 : accept 7888 7904 5=true := by decide +kernel
-theorem accept54 : accept 7904 7936 5=true := by decide +kernel
-theorem accept55 : accept 7936 7968 5=true := by decide +kernel
-theorem accept56 : accept 7968 8000 5=true := by decide +kernel
-theorem accept57 : accept 8000 8032 4=true := by decide +kernel
-theorem accept58 : accept 8032 8064 5=true := by decide +kernel
-theorem accept59 : accept 8064 8096 4=true := by decide +kernel
-theorem accept60 : accept 8096 8128 4=true := by decide +kernel
-theorem accept61 : accept 8128 8160 4=true := by decide +kernel
-theorem accept62 : accept 8160 8192 4=true := by decide +kernel
+theorem accept43 : accept 7712 7728 5=true := by decide +kernel
+theorem accept44 : accept 7728 7744 5=true := by decide +kernel
+theorem accept45 : accept 7744 7760 5=true := by decide +kernel
+theorem accept46 : accept 7760 7776 5=true := by decide +kernel
+theorem accept47 : accept 7776 7792 5=true := by decide +kernel
+theorem accept48 : accept 7792 7808 5=true := by decide +kernel
+theorem accept49 : accept 7808 7824 5=true := by decide +kernel
+theorem accept50 : accept 7824 7840 5=true := by decide +kernel
+theorem accept51 : accept 7840 7872 5=true := by decide +kernel
+theorem accept52 : accept 7872 7904 5=true := by decide +kernel
+theorem accept53 : accept 7904 7936 5=true := by decide +kernel
+theorem accept54 : accept 7936 7968 5=true := by decide +kernel
+theorem accept55 : accept 7968 8000 5=true := by decide +kernel
+theorem accept56 : accept 8000 8032 4=true := by decide +kernel
+theorem accept57 : accept 8032 8064 5=true := by decide +kernel
+theorem accept58 : accept 8064 8096 4=true := by decide +kernel
+theorem accept59 : accept 8096 8128 4=true := by decide +kernel
+theorem accept60 : accept 8128 8160 4=true := by decide +kernel
+theorem accept61 : accept 8160 8192 4=true := by decide +kernel
 
 theorem all_cells_accepted :
     cells.all (fun c => accept c.1 c.2.1 c.2.2)=true := by
-  simp [cells, accept0, accept1, accept2, accept3, accept4, accept5, accept6, accept7, accept8, accept9, accept10, accept11, accept12, accept13, accept14, accept15, accept16, accept17, accept18, accept19, accept20, accept21, accept22, accept23, accept24, accept25, accept26, accept27, accept28, accept29, accept30, accept31, accept32, accept33, accept34, accept35, accept36, accept37, accept38, accept39, accept40, accept41, accept42, accept43, accept44, accept45, accept46, accept47, accept48, accept49, accept50, accept51, accept52, accept53, accept54, accept55, accept56, accept57, accept58, accept59, accept60, accept61, accept62]
+  simp [cells, accept0, accept1, accept2, accept3, accept4, accept5, accept6, accept7, accept8, accept9, accept10, accept11, accept12, accept13, accept14, accept15, accept16, accept17, accept18, accept19, accept20, accept21, accept22, accept23, accept24, accept25, accept26, accept27, accept28, accept29, accept30, accept31, accept32, accept33, accept34, accept35, accept36, accept37, accept38, accept39, accept40, accept41, accept42, accept43, accept44, accept45, accept46, accept47, accept48, accept49, accept50, accept51, accept52, accept53, accept54, accept55, accept56, accept57, accept58, accept59, accept60, accept61]
 
 def chainFrom : ℕ → List Cell → Bool
   | s, [] => decide (s=8192)
@@ -165,9 +163,10 @@ theorem chain_cover (cs : List Cell) (s : ℕ) (x : ℝ)
     obtain ⟨heq,_⟩ := of_decide_eq_true hparts.1
     by_cases hx : x≤(c.2.1:ℝ)
     · exact ⟨c,by simp,by simpa only [heq] using hl,hx⟩
-    · have hlt : (c.2.1:ℝ)<8192 := by linarith
+    · have hx' : (c.2.1:ℝ)<x := lt_of_not_ge hx
+      have hlt : (c.2.1:ℝ)<8192 := hx'.trans_le hu
       have hn : c.2.1<8192 := by exact_mod_cast hlt
-      obtain ⟨a,ha,hlo,hhi⟩ := ih c.2.1 hparts.2 hn (by linarith) 
+      obtain ⟨a,ha,hlo,hhi⟩ := ih c.2.1 hparts.2 hn hx'.le
       exact ⟨a,by simp [ha],hlo,hhi⟩
 
 /-- Closed continuous cover of the entire moderate tilt interval. It
