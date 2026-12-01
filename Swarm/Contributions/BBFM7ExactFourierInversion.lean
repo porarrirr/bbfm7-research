@@ -38,7 +38,7 @@ theorem phase_eval (P : ℤ[X]) (z θ : ℝ) (k : ℕ) :
   rw [Polynomial.eval₂_eq_sum, Polynomial.sum_def, Finset.mul_sum, Complex.re_sum]
   apply Finset.sum_congr rfl
   intro j _
-  simp only [map_intCast, mul_pow, ← Complex.exp_nat_mul]
+  simp only [mul_pow, ← Complex.exp_nat_mul]
   have he : Complex.exp (-(k : ℂ) * (θ : ℂ) * Complex.I) *
       Complex.exp ((j : ℂ) * ((θ : ℂ) * Complex.I)) =
       Complex.exp (((((j : ℝ) - (k : ℝ)) * θ : ℝ) : ℂ) * Complex.I) := by
@@ -54,6 +54,7 @@ theorem phase_eval (P : ℤ[X]) (z θ : ℝ) (k : ℕ) :
       congr 1
       unfold weight
       push_cast
+      rw [eq_intCast]
       ring
     _ = _ := by rw [he, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
 
@@ -134,8 +135,10 @@ theorem curve_integral (P : ℤ[X]) (z : ℝ) (k : ℕ) (hk : 1 ≤ k) :
     (∫ θ in (0 : ℝ)..Real.pi, curve P z k θ) =
       Real.pi * (2 * weight P z k - weight P z (k - 1) - weight P z (k + 1)) := by
   simp_rw [curve_identity P z k hk]
-  have hleft := (phase_continuous P z (k - 1)).intervalIntegrable 0 Real.pi
-  have hright := (phase_continuous P z (k + 1)).intervalIntegrable 0 Real.pi
+  have hleft : IntervalIntegrable (phase P z (k - 1)) volume 0 Real.pi :=
+    (phase_continuous P z (k - 1)).intervalIntegrable 0 Real.pi
+  have hright : IntervalIntegrable (phase P z (k + 1)) volume 0 Real.pi :=
+    (phase_continuous P z (k + 1)).intervalIntegrable 0 Real.pi
   have hm : IntervalIntegrable (fun θ => 2 * phase P z k θ) volume 0 Real.pi :=
     (continuous_const.mul (phase_continuous P z k)).intervalIntegrable _ _
   rw [intervalIntegral.integral_sub (hm.sub hleft) hright,
@@ -145,25 +148,25 @@ theorem curve_integral (P : ℤ[X]) (z : ℝ) (k : ℕ) (hk : 1 ≤ k) :
 
 /-- The rescaling used by the N=m*lambda certificates introduces exactly
 one power of lambda for density and three for curvature. -/
-theorem scaled_phase_integral (P : ℤ[X]) (z λ : ℝ) (k : ℕ) (hλ : 0 < λ) :
-    λ * (∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ * β)) =
+theorem scaled_phase_integral (P : ℤ[X]) (z lam : ℝ) (k : ℕ) (hlam : 0 < lam) :
+    lam * (∫ β in (0 : ℝ)..Real.pi / lam, phase P z k (lam * β)) =
       Real.pi * weight P z k := by
   have h := intervalIntegral.mul_integral_comp_mul_left
-    (f := phase P z k) (a := 0) (b := Real.pi / λ) λ
-  rw [mul_zero, show λ * (Real.pi / λ) = Real.pi by field_simp [hλ.ne']] at h
+    (f := phase P z k) (a := 0) (b := Real.pi / lam) lam
+  rw [mul_zero, (show lam * (Real.pi / lam) = Real.pi by field_simp [hlam.ne'])] at h
   exact h.trans (phase_integral P z k)
 
-theorem scaled_curve_integral (P : ℤ[X]) (z λ : ℝ) (k : ℕ)
-    (hk : 1 ≤ k) (hλ : 0 < λ) :
-    λ ^ 3 * (∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ * β) / λ ^ 2) =
+theorem scaled_curve_integral (P : ℤ[X]) (z lam : ℝ) (k : ℕ)
+    (hk : 1 ≤ k) (hlam : 0 < lam) :
+    lam ^ 3 * (∫ β in (0 : ℝ)..Real.pi / lam, curve P z k (lam * β) / lam ^ 2) =
       Real.pi * (2 * weight P z k - weight P z (k - 1) - weight P z (k + 1)) := by
   have h := intervalIntegral.mul_integral_comp_mul_left
-    (f := curve P z k) (a := 0) (b := Real.pi / λ) λ
-  rw [mul_zero, show λ * (Real.pi / λ) = Real.pi by field_simp [hλ.ne']] at h
+    (f := curve P z k) (a := 0) (b := Real.pi / lam) lam
+  rw [mul_zero, (show lam * (Real.pi / lam) = Real.pi by field_simp [hlam.ne'])] at h
   calc
-    _ = λ * (∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ * β)) := by
+    _ = lam * (∫ β in (0 : ℝ)..Real.pi / lam, curve P z k (lam * β)) := by
       rw [intervalIntegral.integral_div]
-      field_simp [hλ.ne'] <;> ring
+      field_simp [hlam.ne']
     _ = _ := h.trans (curve_integral P z k hk)
 
 /-- A signed integrand lower bound must be multiplied by the lower
@@ -186,13 +189,13 @@ theorem mesh_integral_lower (f : ℝ → ℝ) (hf : Continuous f)
     (∑ i ∈ range n, (x (i + 1) - x i) * L i) ≤
       ∫ t in x 0..x n, f t := by
   rw [← intervalIntegral.sum_integral_adjacent_intervals
-    (fun i _ => hf.intervalIntegrable (x i) (x (i + 1)))]
+    (fun i _ => hf.intervalIntegrable (μ := volume) (x i) (x (i + 1)))]
   apply Finset.sum_le_sum
   intro i hi
   have hi' := Finset.mem_range.mp hi
   have h := intervalIntegral.integral_mono_on (hx i hi')
-    (continuous_const.intervalIntegrable (x i) (x (i + 1)))
-    (hf.intervalIntegrable (x i) (x (i + 1))) (hL i hi')
+    (continuous_const.intervalIntegrable (μ := volume) (x i) (x (i + 1)))
+    (hf.intervalIntegrable (μ := volume) (x i) (x (i + 1))) (hL i hi')
   simpa only [intervalIntegral.integral_const, smul_eq_mul] using h
 
 theorem mesh_integral_upper (f : ℝ → ℝ) (hf : Continuous f)
@@ -200,13 +203,13 @@ theorem mesh_integral_upper (f : ℝ → ℝ) (hf : Continuous f)
     (hU : ∀ i < n, ∀ t ∈ Set.Icc (x i) (x (i + 1)), f t ≤ U i) :
     (∫ t in x 0..x n, f t) ≤ ∑ i ∈ range n, (x (i + 1) - x i) * U i := by
   rw [← intervalIntegral.sum_integral_adjacent_intervals
-    (fun i _ => hf.intervalIntegrable (x i) (x (i + 1)))]
+    (fun i _ => hf.intervalIntegrable (μ := volume) (x i) (x (i + 1)))]
   apply Finset.sum_le_sum
   intro i hi
   have hi' := Finset.mem_range.mp hi
   have h := intervalIntegral.integral_mono_on (hx i hi')
-    (hf.intervalIntegrable (x i) (x (i + 1)))
-    (continuous_const.intervalIntegrable (x i) (x (i + 1))) (hU i hi')
+    (hf.intervalIntegrable (μ := volume) (x i) (x (i + 1)))
+    (continuous_const.intervalIntegrable (μ := volume) (x i) (x (i + 1))) (hU i hi')
   simpa only [intervalIntegral.integral_const, smul_eq_mul] using h
 
 /-- Mesh and tail estimates concatenate without a sign assumption on f. -/
@@ -219,7 +222,7 @@ theorem mesh_tail_lower (f : ℝ → ℝ) (hf : Continuous f)
       ∫ t in x 0..b, f t := by
   have h := add_le_add (mesh_integral_lower f hf x L n hx hL) ht
   rw [intervalIntegral.integral_add_adjacent_intervals
-    (hf.intervalIntegrable (x 0) (x n)) (hf.intervalIntegrable (x n) b)] at h
+    (hf.intervalIntegrable (μ := volume) (x 0) (x n)) (hf.intervalIntegrable (μ := volume) (x n) b)] at h
   simpa [sub_eq_add_neg] using h
 
 /-- The normalized arithmetic curvature pays at least half as much
@@ -261,18 +264,18 @@ lemma detilt (P : ℤ[X]) (z M : ℝ) (k : ℕ) (hk : 1 ≤ k)
   have hs : (t*z)^2 * (P.coeff k : ℝ)^2 ≤
       (t*z)^2 * (M*((P.coeff k : ℝ)^2 -
         (P.coeff (k-1) : ℝ)*(P.coeff (k+1) : ℝ))) := by nlinarith only [h]
-  exact (mul_le_mul_left (pow_pos (mul_pos ht hz) 2)).mp hs
+  exact le_of_mul_le_mul_left hs (pow_pos (mul_pos ht hz) 2)
 
 /-- Direct source-level endpoint for the scaled continuous interval
 certificate. For example A=.015/N^(3/2), B=2/sqrt(N), and
 M=2^31*m^2 satisfy the payment when N=m*lambda >= 4.
 The remaining tasks are the actual path bound and certified A/B values. -/
-theorem certificate_margin (P : ℤ[X]) (z λ A B : ℝ) (M k : ℕ)
-    (hk : 1 ≤ k) (hz : 0 < z) (hλ : 0 < λ) (hm : 0 < mass P z)
+theorem certificate_margin (P : ℤ[X]) (z lam A B : ℝ) (M k : ℕ)
+    (hk : 1 ≤ k) (hz : 0 < z) (hlam : 0 < lam) (hm : 0 < mass P z)
     (hn : ∀ j, 0 ≤ P.coeff j) (hA : 0 ≤ A)
-    (hcurv : A ≤ ∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ * β) / λ^2)
-    (hden : (∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ * β)) ≤ B)
-    (hbudget : 2*B ≤ (M : ℝ)*λ^2*A) :
+    (hcurv : A ≤ ∫ β in (0 : ℝ)..Real.pi / lam, curve P z k (lam * β) / lam^2)
+    (hden : (∫ β in (0 : ℝ)..Real.pi / lam, phase P z k (lam * β)) ≤ B)
+    (hbudget : 2*B ≤ (M : ℝ)*lam^2*A) :
     P.coeff k ^ 2 ≤ (M : ℤ) * (P.coeff k ^ 2 -
       P.coeff (k-1) * P.coeff (k+1)) := by
   let c := weight P z k
@@ -280,22 +283,22 @@ theorem certificate_margin (P : ℤ[X]) (z λ A B : ℝ) (M k : ℕ)
   let r := weight P z (k+1)
   let D := 2*c-l-r
   have hM : 0 ≤ (M : ℝ) := by positivity
-  have h1 : λ^3*A ≤ Real.pi*D := by
-    have h := mul_le_mul_of_nonneg_left hcurv (pow_nonneg hλ.le 3)
-    rwa [scaled_curve_integral P z λ k hk hλ] at h
-  have h2 : Real.pi*c ≤ λ*B := by
-    have h := mul_le_mul_of_nonneg_left hden hλ.le
-    rwa [scaled_phase_integral P z λ k hλ] at h
+  have h1 : lam^3*A ≤ Real.pi*D := by
+    have h := mul_le_mul_of_nonneg_left hcurv (pow_nonneg hlam.le 3)
+    rwa [scaled_curve_integral P z lam k hk hlam] at h
+  have h2 : Real.pi*c ≤ lam*B := by
+    have h := mul_le_mul_of_nonneg_left hden hlam.le
+    rwa [scaled_phase_integral P z lam k hlam] at h
   have hD : 0 ≤ D := by
-    have h := (mul_nonneg (pow_nonneg hλ.le 3) hA).trans h1
+    have h := (mul_nonneg (pow_nonneg hlam.le 3) hA).trans h1
     exact (mul_nonneg_iff_of_pos_left Real.pi_pos).mp h
-  have h3 := mul_le_mul_of_nonneg_left hbudget hλ.le
+  have h3 := mul_le_mul_of_nonneg_left hbudget hlam.le
   have h4 := mul_le_mul_of_nonneg_left h1 hM
   have h5 : Real.pi*(2*c) ≤ Real.pi*((M : ℝ)*D) := by
-    linarith only [show 2*(Real.pi*c) ≤ 2*(λ*B) by linarith only [h2],
-      show 2*(λ*B) ≤ (M : ℝ)*(λ^3*A) by nlinarith only [h3],
-      show (M : ℝ)*(λ^3*A) ≤ Real.pi*((M : ℝ)*D) by nlinarith only [h4]]
-  have hpay := (mul_le_mul_left Real.pi_pos).mp h5
+    linarith only [(show 2*(Real.pi*c) ≤ 2*(lam*B) by linarith only [h2]),
+      (show 2*(lam*B) ≤ (M : ℝ)*(lam^3*A) by nlinarith only [h3]),
+      (show (M : ℝ)*(lam^3*A) ≤ Real.pi*((M : ℝ)*D) by nlinarith only [h4])]
+  have hpay := le_of_mul_le_mul_left h5 Real.pi_pos
   have hh := weight_margin (weight_nonneg P z hz hm hn (k-1))
     (weight_nonneg P z hz hm hn (k+1)) (weight_nonneg P z hz hm hn k) hM hD hpay
   exact_mod_cast detilt P z (M : ℝ) k hk hz hm hh
@@ -304,16 +307,16 @@ theorem certificate_margin (P : ℤ[X]) (z λ A B : ℝ) (M k : ℕ)
 sweeps imply the required relative margin with M=100*m^2, for the
 whole stated effective count range N=m*lambda >= 4. In particular
 there is no implicit floating point comparison of the final margin. -/
-theorem phase160_margin (P : ℤ[X]) (z λ : ℝ) (m k : ℕ)
-    (hk : 1 ≤ k) (hz : 0 < z) (hλ : 0 < λ) (hm : 0 < mass P z)
-    (hn : ∀ j, 0 ≤ P.coeff j) (hN4 : 4 ≤ (m : ℝ)*λ)
-    (hcurv : (3 : ℝ)/200 ≤ ((m : ℝ)*λ)*Real.sqrt ((m : ℝ)*λ) *
-      (∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ*β) / λ^2))
-    (hden : Real.sqrt ((m : ℝ)*λ) *
-      (∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ*β)) ≤ 2) :
+theorem phase160_margin (P : ℤ[X]) (z lam : ℝ) (m k : ℕ)
+    (hk : 1 ≤ k) (hz : 0 < z) (hlam : 0 < lam) (hm : 0 < mass P z)
+    (hn : ∀ j, 0 ≤ P.coeff j) (hN4 : 4 ≤ (m : ℝ)*lam)
+    (hcurv : (3 : ℝ)/200 ≤ ((m : ℝ)*lam)*Real.sqrt ((m : ℝ)*lam) *
+      (∫ β in (0 : ℝ)..Real.pi / lam, curve P z k (lam*β) / lam^2))
+    (hden : Real.sqrt ((m : ℝ)*lam) *
+      (∫ β in (0 : ℝ)..Real.pi / lam, phase P z k (lam*β)) ≤ 2) :
     P.coeff k ^ 2 ≤ ((100*m^2 : ℕ) : ℤ) *
       (P.coeff k ^ 2 - P.coeff (k-1) * P.coeff (k+1)) := by
-  let N : ℝ := (m : ℝ)*λ
+  let N : ℝ := (m : ℝ)*lam
   let S : ℝ := Real.sqrt N
   let A : ℝ := 3/(200*N*S)
   let B : ℝ := 2/S
@@ -325,32 +328,32 @@ theorem phase160_margin (P : ℤ[X]) (z λ : ℝ) (m k : ℕ)
   have hA : 0 ≤ A := by positivity
   have hAeq : A*(200*N*S) = 3 := div_mul_cancel₀ _ hNS.ne'
   have hBeq : B*S = 2 := div_mul_cancel₀ _ hS.ne'
-  have hcurv' : A ≤ ∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ*β) / λ^2 := by
+  have hcurv' : A ≤ ∫ β in (0 : ℝ)..Real.pi / lam, curve P z k (lam*β) / lam^2 := by
     apply (div_le_iff₀ hNS).2
     change (3 : ℝ)/200 ≤ N*S *
-      (∫ β in (0 : ℝ)..Real.pi / λ, curve P z k (λ*β) / λ^2) at hcurv
+      (∫ β in (0 : ℝ)..Real.pi / lam, curve P z k (lam*β) / lam^2) at hcurv
     nlinarith only [hcurv]
-  have hden' : (∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ*β)) ≤ B := by
+  have hden' : (∫ β in (0 : ℝ)..Real.pi / lam, phase P z k (lam*β)) ≤ B := by
     apply (le_div_iff₀ hS).2
-    change S*(∫ β in (0 : ℝ)..Real.pi / λ, phase P z k (λ*β)) ≤ 2 at hden
+    change S*(∫ β in (0 : ℝ)..Real.pi / lam, phase P z k (lam*β)) ≤ 2 at hden
     linarith only [hden]
-  have hM : ((100*m^2 : ℕ) : ℝ)*λ^2 = 100*N^2 := by
+  have hM : ((100*m^2 : ℕ) : ℝ)*lam^2 = 100*N^2 := by
     push_cast
     dsimp [N]
     ring
   have hbound : 800*N ≤ 300*N^2 := by
     change 4 ≤ N at hN4
     nlinarith only [mul_nonneg hN.le (sub_nonneg.mpr hN4), hN.le]
-  have hbudget : 2*B ≤ ((100*m^2 : ℕ) : ℝ)*λ^2*A := by
-    apply (mul_le_mul_right hNS).mp
+  have hbudget : 2*B ≤ ((100*m^2 : ℕ) : ℝ)*lam^2*A := by
+    apply le_of_mul_le_mul_right _ hNS
     calc
       2*B*(200*N*S) = (B*S)*(400*N) := by ring
       _ = 800*N := by rw [hBeq]; ring
       _ ≤ 300*N^2 := hbound
-      _ = (((100*m^2 : ℕ) : ℝ)*λ^2)*3 := by rw [hM]; ring
-      _ = ((100*m^2 : ℕ) : ℝ)*λ^2*A*(200*N*S) := by
-        rw [mul_assoc (((100*m^2 : ℕ) : ℝ)*λ^2) A _, hAeq]
-  exact certificate_margin P z λ A B (100*m^2) k hk hz hλ hm hn hA hcurv' hden' hbudget
+      _ = (((100*m^2 : ℕ) : ℝ)*lam^2)*3 := by rw [hM]; ring
+      _ = ((100*m^2 : ℕ) : ℝ)*lam^2*A*(200*N*S) := by
+        rw [mul_assoc (((100*m^2 : ℕ) : ℝ)*lam^2) A _, hAeq]
+  exact certificate_margin P z lam A B (100*m^2) k hk hz hlam hm hn hA hcurv' hden' hbudget
 
 end
 end Swarm.BBFM7.ExactFourier
