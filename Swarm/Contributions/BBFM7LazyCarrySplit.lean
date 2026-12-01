@@ -53,6 +53,7 @@ theorem join_range_checked (lo mid hi p N d : ℕ)
   unfold rangeCertificate at hleft hright ⊢
   rw [show hi-lo=(mid-lo)+(hi-mid) by omega, replay_append_checked]
   rw [hidx, hm, hv, hleft, hright]
+  rfl
 
 end Swarm.BBFM7.LazyCarry
 

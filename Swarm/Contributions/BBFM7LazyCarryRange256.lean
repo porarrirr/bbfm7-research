@@ -8,6 +8,7 @@ set_option maxHeartbeats 0
 Serial module dependencies keep large range builds from competing
 for the same kernel memory. -/
 theorem accept256 : rangeCertificate 128 256 1024 2306 9=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 end Swarm.BBFM7.LazyCarry

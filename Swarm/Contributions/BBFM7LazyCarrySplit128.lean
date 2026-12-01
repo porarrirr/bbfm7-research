@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7LazyCarrySplit
+import Swarm.Contributions.BBFM7LazyCarryExactTree
 
 namespace Swarm.BBFM7.LazyCarry
 
@@ -10,51 +11,67 @@ with a weaker range or a hypothesis. Separate theorem declarations delimit
 the reductions; the aggregate proof only invokes opaque proof terms. -/
 
 theorem splitAccept8 : rangeCertificate 0 8 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept16 : rangeCertificate 8 16 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept24 : rangeCertificate 16 24 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept32 : rangeCertificate 24 32 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept40 : rangeCertificate 32 40 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept48 : rangeCertificate 40 48 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept56 : rangeCertificate 48 56 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept64 : rangeCertificate 56 64 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept72 : rangeCertificate 64 72 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept80 : rangeCertificate 72 80 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept88 : rangeCertificate 80 88 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept96 : rangeCertificate 88 96 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept104 : rangeCertificate 96 104 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept112 : rangeCertificate 104 112 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept120 : rangeCertificate 112 120 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 theorem splitAccept128 : rangeCertificate 120 128 512 1026 8=true := by
+  rw [rangeCertificate_eq_exact]
   decide +kernel
 
 
