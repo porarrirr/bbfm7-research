@@ -32,7 +32,7 @@ theorem packedJump_prod (m b : ℕ) :
   have h : (packedJump m b : ℤ) =
       ∏ j ∈ range (padicValNat 2 (m+1)+1), (1+(b:ℤ)^(2^(j+1))) := by
     rw [← jump_eval_packed, jump_carry_product]
-    simp [eval_finsetProd]
+    simp [eval_prod]
   have hh : packedJump m b =
       ∏ j ∈ range (padicValNat 2 (m+1)+1), (1+b^(2^(j+1))) := by
     exact_mod_cast h
@@ -107,10 +107,10 @@ theorem step_rep (b q : ℕ) (ss : List Entry)
     have htail : CacheRep (b^2) ((q+1)/2) tail := by
       by_cases he : q%2=0
       · have hd : (q+1)/2=q/2 := by omega
-        simpa only [tail, if_pos he, hd] using ht
+        simpa only [tail, ite_eq_left he, hd] using ht
       · have hd : (q+1)/2=q/2+1 := by omega
         have hcap' : q/2+1<2^ss.length := by omega
-        simpa only [tail, if_neg he, hd] using ih (b^2) (q/2) ht hcap'
+        simpa only [tail, ite_eq_right he, hd] using ih (b^2) (q/2) ht hcap'
     have hsm : smoothNext b s.smooth = (1+b)^(2*(q+1)) := by
       rw [hs, smoothNext_pow]
     have hchild := head_value (b^2) ((q+1)/2) tail htail
@@ -120,7 +120,8 @@ theorem step_rep (b q : ℕ) (ss : List Entry)
       smoothNext b s.smooth=(1+b)^(2*(q+1)) ∧
       CacheRep (b^2) ((q+1)/2) tail
     refine ⟨?_,hsm,htail⟩
-    rw [jumpApply_packed, hv, hsm, hchild, packedEven]
+    rw [jumpApply_packed, hv, hsm, hchild, packedEven,
+      show 2*(q+1)=2*q+2 by omega]
 
 def initial (d : ℕ) : List Entry := List.replicate d entryInit
 
@@ -128,7 +129,9 @@ theorem initial_rep (b d : ℕ) : CacheRep b 0 (initial d) := by
   induction d generalizing b with
   | zero => rfl
   | succ d ih =>
-    simp [initial, List.replicate_succ, CacheRep, entryInit, packedEven, ih]
+    change entryInit.value = packedEven 0 b ∧ entryInit.smooth = (1+b)^(2*0) ∧
+      CacheRep (b^2) 0 (initial d)
+    exact ⟨by simp [entryInit, packedEven], by simp [entryInit], ih _⟩
 
 theorem initial_length (d : ℕ) : (initial d).length=d := by
   simp [initial]
@@ -178,11 +181,12 @@ theorem decode_value (b t x : ℕ) (hb : 0<b) (hx : x<b^(2^t)) :
   induction t generalizing x with
   | zero =>
     have hx' : x<b := by simpa using hx
-    simp [decode, Nat.ofDigits, Nat.mod_eq_of_lt hx']
+    simp [decode, Nat.mod_eq_of_lt hx']
   | succ t ih =>
     have hB : 0<b^(2^t) := by positivity
     have hxx : x<b^(2^t)*b^(2^t) := by
-      simpa only [pow_succ, pow_mul, pow_two] using hx
+      have hexp : 2^(t+1)=2^t+2^t := by ring
+      rwa [hexp,pow_add] at hx
     have hq : x/b^(2^t)<b^(2^t) :=
       (Nat.div_lt_iff_lt_mul hB).2 hxx
     rw [decode, ofDigits_append, decode_length,
@@ -291,7 +295,7 @@ theorem replay_sound (n b m : ℕ) (ms vs : List Entry)
     by_cases he : j=m+1
     · have h3 : 3≤m+1 := by omega
       have hr := hp.1
-      rw [if_pos h3, head_value 1 (m+1) ms' hm',
+      rw [ite_eq_left h3, head_value 1 (m+1) ms' hm',
         head_value b (m+1) vs' hv'] at hr
       rw [he]
       exact rowCheck_sound (m+1) b hr k hk
