@@ -8,7 +8,7 @@ open Swarm.BBFM7.LiteralDyadicPaths
 namespace Swarm.BBFM7.JointAggregateReserve
 
 /-- The tilted, finite conditional layer, with the actual continuation. -/
-def expLayer (r beta : ℝ) (next : ℕ → ℝ) (m lo a : ℕ) : ℝ :=
+noncomputable def expLayer (r beta : ℝ) (next : ℕ → ℝ) (m lo a : ℕ) : ℝ :=
   ∑ j ∈ range (a+1-lo),
     r^(m-(lo+j)) * next ((lo+j)/2) * Real.exp (beta * (m-(lo+j):ℕ))
 
@@ -67,7 +67,7 @@ theorem expLayer_bound (r beta K : ℝ) (hr : 0 ≤ r) (hb : 0 ≤ beta)
       rw [ht]
       change _ ≤ E*K*Z'
       calc
-        _ ≤ (E*Real.exp beta)*K*Z+c*E := add_le_add_right hp _
+        _ ≤ (E*Real.exp beta)*K*Z+c*E := add_le_add_left hp _
         _ = E*(Z'+(Real.exp beta*K-1)*Z) := by rw [hz']; ring
         _ ≤ E*(K*Z') := mul_le_mul_of_nonneg_left h3 (Real.exp_pos _).le
         _ = _ := by ring
@@ -124,15 +124,15 @@ theorem geometric_pay (p r t : ℝ) (hp : 0 ≤ p)
   change r*(q*K-1) ≤ K-1
   nlinarith only [h7,h8]
 
-def weightSum (u : ℕ → ℝ) : ℕ → ℕ → ℝ
+noncomputable def weightSum (u : ℕ → ℝ) : ℕ → ℕ → ℝ
   | 0, _ => 0
   | d+1, w => u w + weightSum u d (2*w)
 
-def carry (u : ℕ → ℝ) : ℕ → ℕ → ℝ
+noncomputable def carry (u : ℕ → ℝ) : ℕ → ℕ → ℝ
   | 0, _ => 0
   | d+1, w => u w + carry u d (2*w)/2
 
-def carrySum (u : ℕ → ℝ) : ℕ → ℕ → ℝ
+noncomputable def carrySum (u : ℕ → ℝ) : ℕ → ℕ → ℝ
   | 0, _ => 0
   | d+1, w => carry u (d+1) w + carrySum u d (2*w)
 
@@ -150,7 +150,7 @@ theorem carry_bounds (u : ℕ → ℝ) (hu : ∀ w, 0 ≤ u w) (d w : ℕ) :
 
 /-- The normalized denominator is the exact literal mass, also for
 a root cut lo=1. All deeper cuts are 0. -/
-def cutMass (r : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ
+noncomputable def cutMass (r : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ
   | 0, _, _, _, _ => 1
   | d+1, m, lo, a, w =>
     layerMass (r w) (fun b => mass r d (m/2) b (2*w)) m lo a
@@ -158,7 +158,7 @@ def cutMass (r : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ
 @[simp] theorem cutMass_zero (r : ℕ → ℝ) (d m a w : ℕ) :
     cutMass r d m 0 a w = mass r d m a w := by cases d <;> rfl
 
-def scoreMass (r p u : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ
+noncomputable def scoreMass (r p u : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ
   | 0, _, _, _, _ => 1
   | d+1, m, lo, a, w =>
     ∑ j ∈ range (a+1-lo), (r w)^(m-(lo+j)) *
@@ -266,7 +266,7 @@ theorem score_bound (r p u : ℕ → ℝ)
 
 /-- The actual weighted tail mass: on terminating paths the accumulated
 score has reached the requested threshold. -/
-def eventScore (r p u : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ → ℝ
+noncomputable def eventScore (r p u : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ → ℝ
   | 0, _, _, _, _, T => if T ≤ 0 then 1 else 0
   | d+1, m, lo, a, w, T =>
     ∑ j ∈ range (a+1-lo), (r w)^(m-(lo+j)) *
@@ -331,6 +331,7 @@ theorem joint_tail (r p u : ℕ → ℝ)
     cases d with
     | zero => simp [cutMass]
     | succ d =>
+      dsimp [cutMass, layerMass]
       exact sum_nonneg (fun j _ => mul_nonneg (pow_nonneg (hr w) _)
         (mass_nonneg r hr d (m/2) ((lo+j)/2) (2*w)))
   have h := score_bound r p u hp hp' hdec hr hr' hu d m lo m w (le_refl _) hl hU
@@ -348,7 +349,7 @@ theorem joint_tail (r p u : ℕ → ℝ)
 
 
 /-- Bernoulli probability of a bit at a literal dyadic stride. -/
-def refProb (z : ℝ) (w : ℕ) : ℝ := z^w/(1+z^w)
+noncomputable def refProb (z : ℝ) (w : ℕ) : ℝ := z^w/(1+z^w)
 
 theorem refProb_bounds (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (w : ℕ) :
     0 ≤ refProb z w ∧ refProb z w ≤ 1/2 := by
@@ -384,7 +385,7 @@ theorem ratio_le_one_sub (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (w : ℕ) :
     (show (z^w)^2 ≤ z^w by nlinarith only [mul_nonneg hx0 (sub_nonneg.mpr hx)]) hp.le
   nlinarith only [h]
 
-def strideWeight (W : ℝ) (w : ℕ) : ℝ :=
+noncomputable def strideWeight (W : ℝ) (w : ℕ) : ℝ :=
   if (w:ℝ) ≤ W then (w:ℝ)^2 else 0
 
 theorem weightSum_nonneg (u : ℕ → ℝ) (hu : ∀ w, 0 ≤ u w) (d w : ℕ) :
@@ -411,9 +412,11 @@ theorem strideSum_zero (W : ℝ) (d w : ℕ) (hw : W < (w:ℝ)) :
     have hnext : W < ((2*w:ℕ):ℝ) := by
       push_cast
       linarith only [hw,show 0 ≤ (w:ℝ) by positivity]
-    simp only [weightSum,strideWeight,if_neg (not_le.mpr hw)]
-    change 0 + weightSum (strideWeight W) d (2*w) = 0
-    rw [ih (2*w) hnext,zero_add]
+    have hzero : strideWeight W w = 0 := by
+      simp [strideWeight, not_le.mpr hw]
+    simp only [weightSum]
+    rw [hzero, zero_add]
+    exact ih (2*w) hnext
 
 /-- Exact finite dyadic geometric square sum, no infinite-series
 approximation and no sampled stride assumption. -/
@@ -428,14 +431,13 @@ theorem strideSum_budget (W : ℝ) (d w : ℕ) (hw : (w:ℝ) ≤ W) :
     by_cases hnext : ((2*w:ℕ):ℝ) ≤ W
     · have h := ih (2*w) hnext
       push_cast at h
-      simp only [weightSum,strideWeight,if_pos hw]
-      change 3*((w:ℝ)^2+weightSum (strideWeight W) d (2*w))+(w:ℝ)^2 ≤ _
+      simp [weightSum,strideWeight,hw]
       nlinarith only [h]
     · have h := strideSum_zero W d (2*w) (lt_of_not_ge hnext)
       simp only [weightSum]
       rw [h,add_zero]
       unfold strideWeight
-      rw [if_pos hw]
+      simp [hw]
       have hsq := pow_le_pow_left₀ (show 0 ≤ (w:ℝ) by positivity) hw 2
       linarith only [hsq]
 
@@ -457,7 +459,7 @@ theorem literal_reserve_tail (z N L V : ℝ)
   have hS : 0 < S := by
     have h := weightSum_nonneg (strideWeight (8*L)) (strideWeight_nonneg _) d 2
     change 0 < strideWeight (8*L) 1+weightSum (strideWeight (8*L)) d (2*1)
-    simp only [strideWeight,Nat.cast_one,if_pos h1,one_pow,Nat.mul_one]
+    simp [strideWeight,h1]
     change 0 < 1+weightSum (strideWeight (8*L)) d 2
     linarith only [h]
   have hu : ∀ w, 0 ≤ u w := fun w =>
@@ -468,10 +470,9 @@ theorem literal_reserve_tail (z N L V : ℝ)
     change (1/(2*S))*S ≤ _
     have hn : S ≠ 0 := hS.ne'
     field_simp [hn]
-    <;> linarith
+    linarith
   have hSbound : 3*S ≤ 256*L^2 := by
     have h := strideSum_budget (8*L) (d+1) 1 (by simpa using h1)
-    change 3*S+(1:ℝ)^2 ≤ 4*(8*L)^2 at h
     nlinarith only [h]
   have hthreshold : 3*N/16384 ≤ V/(32*S) := by
     apply (le_div_iff₀ (by positivity : 0 < 32*S)).2
@@ -482,8 +483,9 @@ theorem literal_reserve_tail (z N L V : ℝ)
     (fun w => (refProb_bounds z hz hz1 w).2)
     (refProb_double z hz hz1) (tiltRatio_nonneg z hz)
     (ratio_le_one_sub z hz hz1) hu (d+1) m lo 1 hl hU (V/(32*S))
-  have hZ : 0 ≤ cutMass (tiltRatio z) (d+1) m lo m 1 :=
-    sum_nonneg (fun j _ => mul_nonneg (pow_nonneg (tiltRatio_nonneg z hz 1) _)
+  have hZ : 0 ≤ cutMass (tiltRatio z) (d+1) m lo m 1 := by
+    dsimp [cutMass, layerMass]
+    exact sum_nonneg (fun j _ => mul_nonneg (pow_nonneg (tiltRatio_nonneg z hz 1) _)
       (mass_nonneg (tiltRatio z) (tiltRatio_nonneg z hz) d (m/2) ((lo+j)/2) 2))
   exact h.trans (mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith only [hthreshold])) (by norm_num)) hZ)
