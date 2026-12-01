@@ -15,6 +15,13 @@ namespace Swarm.BBFM7.LiteralAmplitude
 
 noncomputable section
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+set_option linter.unusedVariables false
+
 /-- Root-restricted mass, using the exact continuation from #180. -/
 def rootMass (r : ℕ → ℝ) : ℕ → ℕ → ℕ → ℕ → ℕ → ℝ
   | 0, _, _, _, _ => 1
@@ -46,7 +53,7 @@ theorem rootMass_pos (r : ℕ → ℝ) (hr : ∀ w, 0 < r w)
       rw [← rootMass_zeroLo]
       exact ih (m/2) 0 ((lo+0)/2) (2*w) (Nat.zero_le _)
     apply h₀.trans_le
-    exact single_le_sum (fun j _ => mul_nonneg (pow_nonneg (hr w).le _)
+    exact single_le_sum (fun j _ => mul_nonneg (pow_nonneg (hr w).le (m-(lo+j)))
       (mass_nonneg r (fun v => (hr v).le) d (m/2) ((lo+j)/2) (2*w))) hmem
 
 /-- Unnormalized expectation of the actual additive lag payoff.
@@ -155,7 +162,7 @@ theorem partition_upper (r ell : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
         rw [reweight, mul_pow, ← Real.exp_nat_mul, Real.exp_add]
         ring
       _ ≤ _ := mul_le_mul_of_nonneg_right
-        (Real.exp_le_exp.mpr (add_le_add_right hc _))
+        (Real.exp_le_exp.mpr (by linarith only [hc]))
         (mul_nonneg (pow_nonneg (hr w) _) (mass_nonneg r hr d (m/2) b (2*w)))
 
 /-- The exact modulus or real partition with q unit factors deleted.
