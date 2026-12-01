@@ -39,7 +39,7 @@ theorem digit_cons_succ (p a x i : ℕ) (ha : a < 2^p) :
   apply Nat.eq_of_testBit_eq
   intro j
   simp only [digit_bit, Nat.mul_succ, Nat.testBit_two_pow_mul_add x ha]
-  rw [if_neg (by omega : ¬ j+(p*i+p)<p),
+  rw [ite_eq_right (by omega : ¬ j+(p*i+p)<p),
     show j+(p*i+p)-p=j+p*i by omega]
 
 theorem decompose (p x : ℕ) :
@@ -119,7 +119,7 @@ theorem digit_laneMask (p t b i : ℕ) (ht : t≤p) :
 theorem laneMask_bit (p t b i j : ℕ) (ht : t≤p) (hi : i<b) (hj : j<p) :
     (laneMask p t b).testBit (j+p*i) = decide (j<t) := by
   have h := congrArg (fun x : ℕ => x.testBit j) (digit_laneMask p t b i ht)
-  rw [if_pos hi, digit_bit, Nat.testBit_two_pow_sub_one] at h
+  rw [ite_eq_left hi, digit_bit, Nat.testBit_two_pow_sub_one] at h
   simpa [hj] using h
 
 /-- One mask check certifies every lane bound, including all lanes
@@ -167,7 +167,9 @@ theorem digit_floorPacked (p b s x i : ℕ) (hi : i<b) :
   · rw [laneMask_bit p (p-s) b i j (Nat.sub_le _ _) hi hjp]
     by_cases hjs : j+s<p
     · have ht : j<p-s := by omega
-      simp [hjp, ht, hjs, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
+      have harg : s+(j+p*i)=j+s+p*i := by omega
+      rw [harg]
+      simp [hjp, ht, hjs]
     · have ht : ¬ j<p-s := by omega
       simp [hjp, ht, hjs]
   · have hjs : ¬ j+s<p := by omega
@@ -197,7 +199,7 @@ theorem digit_ceilPacked (p b s x i : ℕ) (hp : 2≤p) (hi : i<b)
     split <;> omega
   change digit p i (floorPacked p b t (x+laneMask p t b)) = _
   rw [digit_floorPacked _ _ _ _ _ hi, digit_add _ _ _ hn,
-    digit_laneMask p t b i (by omega), if_pos hi]
+    digit_laneMask p t b i (by omega), ite_eq_left hi]
 
 theorem ceil_ge (x s : ℕ) : x ≤ ((x+(2^s-1))/2^s)*2^s := by
   have hp : 0<(2:ℕ)^s := Nat.two_pow_pos _
@@ -213,11 +215,11 @@ def slicePacked (p off len dst x : ℕ) : ℕ :=
 
 theorem digit_slicePacked (p off len dst x i : ℕ) :
     digit p i (slicePacked p off len dst x) =
-      if dst≤i ∧ i<dst+len then digit p (off+(i-dst)) x else 0 := by
+      if (dst ≤ i ∧ i < dst+len) then digit p (off+(i-dst)) x else 0 := by
   apply Nat.eq_of_testBit_eq
   intro j
   by_cases hj : j<p
-  · by_cases hd : dst≤i
+  · by_cases hd : dst ≤ i
     · have he : p*i=p*(i-dst)+p*dst := by
         rw [← Nat.mul_add, Nat.sub_add_cancel hd]
       have hle : p*dst≤j+p*i := by omega
@@ -225,7 +227,7 @@ theorem digit_slicePacked (p off len dst x i : ℕ) :
       simp only [slicePacked, digit_bit, Nat.testBit_shiftLeft,
         Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, hj, decide_true,
         Bool.true_and, hle, hsub]
-      by_cases hi : i<dst+len
+      by_cases hi : i < dst+len
       · have hprod : p*(i-dst+1)≤p*len :=
           Nat.mul_le_mul_left p (by omega)
         rw [Nat.mul_add, Nat.mul_one] at hprod
@@ -258,8 +260,8 @@ def Block.slice (x : Block) (p off len dst : ℕ) : Block :=
 theorem Block.slice_sound (x : Block) (p off len dst i : ℕ) (f : ℕ → ℤ)
     (h : ∀ j, x.Encloses p j (f j)) :
     (x.slice p off len dst).Encloses p i
-      (if dst≤i ∧ i<dst+len then f (off+(i-dst)) else 0) := by
-  by_cases hi : dst≤i ∧ i<dst+len
+      (if (dst ≤ i ∧ i < dst+len) then f (off+(i-dst)) else 0) := by
+  by_cases hi : dst ≤ i ∧ i < dst+len
   · simpa [Block.slice, Block.Encloses, digit_slicePacked, hi] using h (off+(i-dst))
   · simp [Block.slice, Block.Encloses, digit_slicePacked, hi]
 
@@ -329,15 +331,13 @@ theorem scaledLE_iff (x e y f : ℕ) :
       conv_lhs => rw [hf]
       rw [pow_add]
       ring
-    simp only [scaledLE, if_pos h, decide_eq_true_eq, hh,
-      Nat.mul_le_mul_right_iff (Nat.two_pow_pos e)]
+    simp [scaledLE, h, hh, Nat.mul_le_mul_right_iff (Nat.two_pow_pos e)]
   · have he : e=f+(e-f) := by omega
     have hh : x*2^e=(x*2^(e-f))*2^f := by
       conv_lhs => rw [he]
       rw [pow_add]
       ring
-    simp only [scaledLE, if_neg h, decide_eq_true_eq, hh,
-      Nat.mul_le_mul_right_iff (Nat.two_pow_pos f)]
+    simp [scaledLE, h, hh, Nat.mul_le_mul_right_iff (Nat.two_pow_pos f)]
 
 def checkTriple (p : ℕ) (l a r : Block) (i j k : ℕ) : Bool :=
   scaledLE (digit p i l.hi*digit p k r.hi) (l.e+r.e)
