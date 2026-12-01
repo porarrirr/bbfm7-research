@@ -228,7 +228,8 @@ theorem actual_slice_mean (M k l : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k)
   have hpoint (s : ℕ) : 1-a k ≤ u M k l s+K*D s := by
     have he : u M k l s+K*D s=K-K*((r:ℚ)/(2*(M:ℚ))) := by
       dsimp [u,K,D,h,r]
-      field_simp [hMq.ne', (gap_pos k l hl).ne'] <;> ring
+      field_simp [hMq.ne', (gap_pos k l hl).ne']
+      ring
     rw [he]
     linarith only [hK1,ht]
   have hp : ∀ s ∈ range (M+1),
@@ -237,8 +238,9 @@ theorem actual_slice_mean (M k l : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k)
         H M s l*C (2*s) r*(K*D s) := by
     intro s hs
     calc
-      _ ≤ (H M s l*C (2*s) r)*(u M k l s+K*D s) :=
-        mul_le_mul_of_nonneg_right (hpoint s) (mul_nonneg (H_nn M s l) (C_nonneg _ _))
+      _ ≤ (H M s l*C (2*s) r)*(u M k l s+K*D s) := by
+        simpa [mul_comm, mul_left_comm, mul_assoc] using
+          mul_le_mul_of_nonneg_right (hpoint s) (mul_nonneg (H_nn M s l) (C_nonneg _ _))
       _ = _ := by ring
   have hsum := sum_le_sum hp
   rw [← mul_sum, sum_add_distrib] at hsum
@@ -280,7 +282,7 @@ theorem actual_slice_mean (M k l : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k)
   have hsum' : (1-a k)*slice (H M) M (k-1) l ≤
       (∑ s ∈ range (M+1), H M s l*C (2*s) r*u M k l s) +
         (∑ s ∈ range (M+1), H M s l*C (2*s) r*(K*D s)) := hsum
-  exact hsum'.trans (add_le_add_left hdef' _)
+  exact hsum'.trans (add_le_add_right hdef' _)
 
 /-- Charge the first-moment deficit of every occupied slice, rather than
 discarding all nonleading first moments. -/
@@ -343,9 +345,10 @@ lemma variance_term_eq (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
   simp only [gap_eq]
   have he : 1-2*(l:ℚ)/(k:ℚ)=gap k l/(k:ℚ) := by
     unfold gap
-    ring
+    field_simp [hkq]
   rw [he]
-  field_simp [hkq,hg.ne',show gap k l+1 ≠ 0 by linarith] <;> ring
+  field_simp [hkq,hg.ne',show gap k l+1 ≠ 0 by linarith]
+  ring
 
 lemma term_nn (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
     0 ≤ term k l := by
@@ -389,7 +392,9 @@ theorem actual_boundary (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k �
   have hu := Swarm.BBFM7.DirectSourceEdgeAssembly.leading_upper_step M (k-1) w w_nonneg
   rw [show k-1+1=k by omega, Nat.cast_sub (show 1 ≤ k by omega)] at hu
   have hu' : leading w M k ≤ J*leading w M (k-1) := by
-    convert hu using 1 <;> dsimp [J] <;> ring
+    convert hu using 1
+    dsimp [J]
+    ring
   have hv := Swarm.BBFM7.DirectSourceEdgeAssembly.leading_upper_step M k w w_nonneg
   have hc : 2*(M:ℚ)/((k:ℚ)+1) ≤ J := by
     dsimp [J]
