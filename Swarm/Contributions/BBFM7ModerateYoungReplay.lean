@@ -1,5 +1,6 @@
-import Mathlib
+import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Data.Nat.Sqrt
+import Mathlib.Tactic
 
 /-! Directed rational scalar evaluator for the full moderate saddle.
 This file recomputes the scalar budget from each interval endpoint.
@@ -46,7 +47,11 @@ theorem expSquares_sound (n : ℕ) (q : ℚ) (u : ℝ)
       ring
     rw [he]
     have hh := pow_le_pow_left₀ (Real.exp_pos _).le ih 2
-    exact hh.trans (by exact_mod_cast le_up ((expSquares n q)^2))
+    have hr : ((expSquares n q:ℝ)^2) ≤ (up ((expSquares n q)^2):ℝ) := by
+      have h0 := (Rat.cast_le (K:=ℝ)).mpr (le_up ((expSquares n q)^2))
+      push_cast at h0
+      exact h0
+    exact hh.trans hr
 
 theorem expUpper_sound (x : ℚ) (hx : 0≤x) :
     Real.exp (-(x:ℝ))≤(expUpper x:ℝ) := by
@@ -61,7 +66,7 @@ theorem expUpper_sound (x : ℚ) (hx : 0≤x) :
     rfl
   have hround : ((1/(1+x/(2:ℚ)^32):ℚ):ℝ) ≤
       (up (1/(1+x/(2:ℚ)^32)):ℝ) := by
-    exact_mod_cast le_up (1/(1+x/(2:ℚ)^32))
+    exact (Rat.cast_le (K:=ℝ)).mpr (le_up (1/(1+x/(2:ℚ)^32)))
   rw [hrat] at hround
   have hh := expSquares_sound 32 _ u (hseed.trans hround)
   have he : (2:ℝ)^32*u=(x:ℝ) := by
@@ -209,10 +214,10 @@ def bounds (zl zu : ℚ) : Bounds :=
     | some (b,c) => (min a b,min e c)) (10^6,10^6)
   ⟨rs,vl,vu,amin,D,J3,J4,A,E⟩
 
-def damping (rs : List Row) (vu t omit : ℚ) : ℚ :=
+def damping (rs : List Row) (vu t om : ℚ) : ℚ :=
   down (sumQ (rs.map (fun r =>
     if t*r.w≤2 then
-      r.w*max 0 (1-(1+omit)*r.w/M)*
+      r.w*max 0 (1-(1+om)*r.w/M)*
         min (2*r.vl*(1-(t*r.w/2)^2/6)^2)
           (4*r.ul*(1-(t*r.w)^2/6)^2)/2
     else 0))/vu)
@@ -266,16 +271,34 @@ def cutoff (i : ℕ) : ℚ := (i:ℚ)/128
 
 def accept (l u a : ℕ) : Bool :=
   decide (l<u ∧ u≤8192 ∧ 2≤a ∧ a≤64 ∧
-    cutoff a≤(1-zAt u)/2 ∧ 1/100<margin (zAt l) (zAt u) (cutoff a))
+    cutoff a ≤ (1-zAt u)/2 ∧ 1/100 < margin (zAt l) (zAt u) (cutoff a))
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
+lemma pow89_512_lt_tiny : (8/9:ℚ)^512 < 1/10^25 := by
+  have h20 : (8/9:ℚ)^20 < 1/10 := by norm_num
+  have hpos : 0 < (8/9:ℚ) := by norm_num
+  have hpow : ((8/9:ℚ)^20)^25 < (1/10)^25 :=
+    pow_lt_pow_left₀ h20 (pow_nonneg hpos.le _) (by norm_num)
+  have h12le : (8/9:ℚ)^12 ≤ 1 := pow_le_one₀ hpos.le (by norm_num)
+  rw [show 512=20*25+12 by norm_num,pow_add,pow_mul]
+  simpa using mul_lt_mul_of_lt_of_le_of_nonneg_of_pos hpow h12le
+    (pow_nonneg (pow_nonneg hpos.le _) _) (by norm_num : (0:ℚ)<1)
+
 theorem tail_constants :
     (16*2*512^3:ℚ)*(8/9)^512 < pad ∧
     (16*512*(7/4):ℚ)*(8/9)^512 < 1/10^18 ∧
     (2:ℚ)*(8/9)^512 < 1/4 ∧
     (4:ℚ)*(8/9)^512 < 1/10^9 := by
-  decide +kernel
+  constructor
+  · exact (mul_lt_mul_of_pos_left pow89_512_lt_tiny (by norm_num)).trans
+      (by norm_num [pad])
+  constructor
+  · exact (mul_lt_mul_of_pos_left pow89_512_lt_tiny (by norm_num)).trans
+      (by norm_num)
+  constructor
+  · exact (mul_lt_mul_of_pos_left pow89_512_lt_tiny (by norm_num)).trans
+      (by norm_num)
+  · exact (mul_lt_mul_of_pos_left pow89_512_lt_tiny (by norm_num)).trans
+      (by norm_num)
 
 #print axioms expUpper_sound
 #print axioms tail_constants
