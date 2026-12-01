@@ -22,7 +22,7 @@ def fastJump (m b : ℕ) : ℕ :=
 theorem fastJump_eq (m b : ℕ) : fastJump m b = packedJump m b := by
   have h := congrArg (fun P : ℤ[X] => P.eval (b : ℤ)) (jump_carry_product m)
   rw [jump_eval_packed] at h
-  simp only [Polynomial.eval_finsetProd, eval_add, eval_one, eval_pow, eval_X] at h
+  simp only [eval_prod, eval_add, eval_one, eval_pow, eval_X] at h
   exact_mod_cast h.symm
 
 
@@ -159,7 +159,7 @@ lemma packedPrefix_mass_le (a d : ℕ) :
 
 lemma packedEven_one_step (m : ℕ) : packedEven m 1 ≤ packedEven (m+1) 1 := by
   have hj : 1 ≤ packedJump m 1 := by
-    simpa [packedJump] using jumpLength_pos m
+    simpa [packedJump] using Nat.succ_le_of_lt (jumpLength_pos m)
   calc
     _ ≤ packedJump m 1 * packedEven m 1 := by
       simpa using Nat.mul_le_mul_right (packedEven m 1) hj
@@ -267,11 +267,18 @@ lemma low_digit (b v k t : ℕ) (hb : 0 < b) (hk : k < t) :
     rw [← pow_succ', ← pow_add]
     congr 1
     omega
-  let u := b^(t-k-1)*(v/b^t)
-  have hv : v = v%b^t+b^k*(b*u) := by
+  let q := v / b^t
+  have hq : v = b^t*q+v%b^t := by
+    dsimp [q]
+    exact (Nat.div_add_mod v (b^t)).symm
+  have hfactor : b^t*q = b^k*(b*(b^(t-k-1)*q)) := by
     calc
-      v = b^t*(v/b^t)+v%b^t := (Nat.div_add_mod v (b^t)).symm
-      _ = _ := by rw [he]; dsimp [u]; ring
+      b^t*q = (b^k*(b*b^(t-k-1)))*q := by rw [he]
+      _ = b^k*(b*(b^(t-k-1)*q)) := by ring
+  have hv : v = v%b^t+b^k*(b*(b^(t-k-1)*q)) := by
+    calc
+      v = b^t*q+v%b^t := hq
+      _ = v%b^t+b^k*(b*(b^(t-k-1)*q)) := by rw [hfactor]; ring
   conv_rhs => rw [hv]
   rw [Nat.add_mul_div_left _ _ hp]
   simp [Nat.add_mod]
