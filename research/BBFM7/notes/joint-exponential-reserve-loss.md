@@ -63,3 +63,11 @@ This discharges the probabilistic step of #143 equation (A) at mathematical leve
 New module Swarm/Contributions/BBFM7JointAggregateReserve.lean: expLayer_bound, geometric_pay, score_bound, markov_score, joint_tail, literal_reserve_tail. The Lean candidate is uncompiled locally. The available shell has no lean, lake or gh; git ls-remote failed DNS. Thus the mandated board.py and check_research.py local commands could not be run; connector-equivalent board/branch operations and draft PR are used. No protected or existing main file is modified; no axiom, placeholder or native proof shortcut is introduced. Need pinned Research CI and independent code review; do not close #238 or #1 pending verification. Dependency: #180's verified module; #234 separately handles the literal V bounds. This is not a terminal theorem.
 
 Concurrent update: #240 appeared after this attempt's claim and independently proposes the same aggregate event with the stronger constant 3, using source-linked marginal MGF and finite Jensen. Do not count the aggregate event as two distinct discharged obligations. This attempt's independently derived contribution is the direct finite conditional exponential payoff and explicit backward-carry joint bound for arbitrary nonnegative stride weights, with arbitrary initial minimum lag, without marginal reconstruction or Jensen. Both routes require pinned CI; prefer whichever verifies first and is easier to integrate.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3244 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
