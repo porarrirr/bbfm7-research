@@ -37,7 +37,7 @@ lemma start_pad (pivot : ℕ) : physicalStart pivot=0 ∨ padding pivot=0 := by
 lemma pad_length (pivot cut : ℕ) :
     padding pivot+physicalLength pivot cut=cut+13 := by
   unfold padding physicalLength
-  omega
+  exact Nat.add_sub_cancel' (by omega : 12-pivot≤cut+13)
 
 lemma last_physical (pivot cut : ℕ) (hc : cut≤4) :
     physicalStart pivot+physicalLength pivot cut+(19-(cut+13))=pivot+7 := by
@@ -57,7 +57,7 @@ theorem physical_scale (pivot i : ℕ) (lam u : ℝ)
     _=lam*(2:ℝ)^(physicalStart pivot+i+12)/4096 := by
       unfold scaleAt
       rw [pow_add]
-      norm_num <;> ring
+      ring
     _=_ := by
       rw [he,pow_add,←mul_assoc]
       exact congrArg (fun x : ℝ => x*(2:ℝ)^(padding pivot+i)/4096) hp
@@ -68,7 +68,8 @@ lemma actual_depth (m pivot : ℕ) (lam u : ℝ) (hl : 0<lam)
   have h : lam*(2:ℝ)^(pivot+6)=64*u := by
     change lam*(2:ℝ)^pivot=u at hp
     rw [pow_add,←mul_assoc,hp]
-    norm_num <;> ring
+    norm_num
+    ring
   have hh : lam*(2:ℝ)^(pivot+6)≤lam*(m:ℝ) := by linarith only [hN,h,hu]
   have hmR : (2:ℝ)^(pivot+6)≤(m:ℝ) := by
     by_contra! hbad
@@ -252,6 +253,7 @@ theorem actual_unbounded_cell_deficit (m pivot cut : ℕ) (lam u : ℝ)
     by_contra! h
     have he : m=0 := by omega
     simp [he] at hN
+    norm_num at hN
   have hb0 : 0≤b := by exact_mod_cast (show (0:ℝ)≤b by linarith only [hu0,hub])
   have hlen : p+d=cut+13 := pad_length pivot cut
   have hdepth : s+d+(19-(cut+13))≤depth m := by
