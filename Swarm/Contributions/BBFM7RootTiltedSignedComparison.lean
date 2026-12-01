@@ -44,7 +44,7 @@ private lemma merge_variance_le (x : ℝ) (hx : 0 ≤ x) (hu : x ≤ 1/3) :
 private lemma level_third (i : ℕ) (z : ℝ) (hz : 0 ≤ z)
     (hu : z ≤ 1/3) : 0 ≤ levelTilt i z ∧ levelTilt i z ≤ 1/3 := by
   induction i generalizing z with
-  | zero => simpa [levelTilt]
+  | zero => exact ⟨hz,hu⟩
   | succ i ih =>
     rw [levelTilt]
     apply ih _ (sq_nonneg z)
@@ -83,9 +83,10 @@ private lemma no_deletion (d m : ℕ) (z w : ℝ) (l : ℕ → ℕ) :
   induction d generalizing m z w l with
   | zero => rfl
   | succ d ih =>
-    change (0:ℝ)+deletedTotal
-      (layers d (m/2) (z^2) (2*w) (fun i => l (i+1))) = 0
-    rw [zero_add,ih]
+    rw [layers, deletedTotal]
+    simp only [List.map_cons, List.sum_cons]
+    norm_num
+    exact ih _ _ _ _
 
 private lemma bitTotal_le_variance (theta B : ℝ) (bs : List (ℝ × ℝ))
     (hp : ∀ b ∈ bs, 0 ≤ b.1 ∧ b.1 ≤ 1) :
@@ -128,8 +129,8 @@ theorem recovered_variance_cost (d m : ℕ) (z theta B : ℝ)
   have ht : ∀ a ∈ tail, LayerOK a := by
     intro a ha
     apply hok
-    change a ∈ ⟨m,l 0,0,z,1⟩ :: tail
-    exact List.mem_cons_of_mem _ ha
+    rw [layers]
+    simpa using List.mem_cons_of_mem _ ha
   have htail := path_group_payment theta B tail ht
   rw [no_deletion,zero_mul,sub_zero,
     tail_group_eq d (m/2) (z^2) 2 theta B (fun i => l (i+1)) (fun _ => 0)] at htail
@@ -148,9 +149,9 @@ theorem recovered_variance_cost (d m : ℕ) (z theta B : ℝ)
     exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hn)
   have hbits : RootWeightedTaylor.recoveredReserve d m z theta B -
       2*c*(l 0:ℝ) ≤ bitTotal theta B bs := by
-    change _ ≤ bitTotal theta B
-      (layerBits ⟨m,l 0,0,z,1⟩ ++ pathBits tail)
-    rw [bitTotal_append]
+    have hbs : bs = layerBits ⟨m,l 0,0,z,1⟩ ++ pathBits tail := by
+      simp [bs,actualBits,tail,layers,pathBits]
+    rw [hbs,bitTotal_append]
     change 2*(m:ℝ)*c + _ - 2*c*(l 0:ℝ) ≤ _
     linarith only [hroot,htail]
   exact hbits.trans (bitTotal_le_variance theta B bs (path_probs _ hok))
@@ -186,7 +187,7 @@ def phaseDelta (d m : ℕ) (z : ℝ) (k : ℕ) (l : ℕ → ℕ) : ℝ :=
 def signedCost (d m k : ℕ) (z theta : ℝ) (l : ℕ → ℕ) : ℝ :=
   (phaseDelta d m z k l*theta)^2/2 + fourthBudget m d z theta +
     (cubicBudget m d z theta)^2/2 +
-    |phaseDelta d m z k l*theta|*cubicBudget m d z theta
+    |phaseDelta d m z k l*theta| *cubicBudget m d z theta
 
 /-- A source-level one-sided comparison, with the literal weighted
 phase-square and mixed Taylor payments. No assumed damping, variance,
@@ -240,7 +241,7 @@ theorem actual_signed_source_compare (d m k : ℕ) (z theta B : ℝ)
       nlinarith only [mul_nonneg (sub_nonneg.mpr hi) (add_nonneg hi0 hT)]
     have hpair : pairI fs ≤ T^2/2 :=
       (pairI_le_square fs).trans (by linarith only [hsq])
-    have hsin : |Real.sin P|*sumI fs ≤ |P|*T :=
+    have hsin : |Real.sin P| *sumI fs ≤ |P| *T :=
       mul_le_mul (Real.abs_sin_le_abs (x := P)) hi hi0 (abs_nonneg _)
     have hweight := actual_cutoff_weight z theta hz.le ht0 ht1 l
     have hret := RootWeightedTaylor.actual_retained_recovered d m 2 z theta B
@@ -250,8 +251,8 @@ theorem actual_signed_source_compare (d m k : ℕ) (z theta B : ℝ)
       simpa [D,W] using mul_le_mul_of_nonneg_left hweight hD
     have herr := actual_retained_error d m z theta (D*W l) k l hz.le hz1 hl hret'
     change |F l - Real.cos P*A| ≤
-      D*W l*(sumE fs+pairI fs+|Real.sin P|*sumI fs) at herr
-    have herr' : |F l-Real.cos P*A| ≤ D*W l*(U+T^2/2+|P|*T) :=
+      D*W l*(sumE fs+pairI fs+|Real.sin P| *sumI fs) at herr
+    have herr' : |F l-Real.cos P*A| ≤ D*W l*(U+T^2/2+|P| *T) :=
       herr.trans (mul_le_mul_of_nonneg_left
         (by linarith only [he,hpair,hsin]) (mul_nonneg hD (hW l)))
     have hvar := actual_variance_nonincrease (d+1) m z l hz.le hz3 hl
@@ -268,13 +269,13 @@ theorem actual_signed_source_compare (d m k : ℕ) (z theta B : ℝ)
           linarith only [hvc,hB0]
         _ ≤ _ := mul_le_mul_of_nonneg_left hweight hD
     have hcos := mul_le_mul_of_nonneg_right
-      (Real.one_sub_sq_div_two_le_cos (x := P)) (Real.exp_nonneg _)
+      (Real.one_sub_sq_div_two_le_cos (x := P)) (show 0 ≤ A by exact Real.exp_nonneg _)
     change (1-P^2/2)*A ≤ Real.cos P*A at hcos
     have hphase := mul_le_mul_of_nonneg_left hA (show 0 ≤ P^2/2 by positivity)
     have hgauss : G-(P^2/2)*(D*W l) ≤ Real.cos P*A := by
       linarith only [hGA,hcos,hphase]
     have hh := neg_abs_le (F l-Real.cos P*A)
-    change G-D*(W l*(P^2/2+U+T^2/2+|P|*T)) ≤ F l
+    change G-D*(W l*(P^2/2+U+T^2/2+|P| *T)) ≤ F l
     nlinarith only [hgauss,herr',hh]
   have h := joint_mono_cap (d+1) m m 0 le_rfl z hz.le
     (fun l => G-D*(W l*signedCost d m k z theta l)) F hpw

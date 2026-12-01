@@ -52,7 +52,7 @@ lemma tiltMass_ge_one (d m : ℕ) (z q : ℝ) (hz : 0 ≤ z) (hq : 1 ≤ q) :
 
 /-- Exact disintegration: the new root weights multiply the original
 source-block masses by q^i, and the entire child law is UNCHANGED. -/
-theorem root_disintegrate (d m : ℕ) (z q : ℝ) (hz : 0 ≤ z)
+theorem root_disintegrate (d m : ℕ) (z q : ℝ) (_hz : 0 ≤ z)
     (f : (ℕ → ℕ) → ℝ) :
     jointExpect (d+1) m m 0 z (fun l => rootWeight q l*f l) =
       weighted (tiltedWeight m z q) (fun i =>
@@ -162,7 +162,7 @@ theorem factorial_second_payment (w : ℕ → ℝ) (r : ℝ) (n : ℕ)
       nlinarith only [Nat.cast_nonneg (α := ℝ) j,sq_nonneg (j:ℝ)]
   have h := affine_test w f r n hr hw hf (by simp [f]) hs
   have h1 : (fun i : ℕ => f (i+1)) =
-      (fun i => (i:ℝ)^2+(i:ℝ)) := by
+      (fun i : ℕ => (i:ℝ)^2+(i:ℝ)) := by
     funext i
     dsimp [f]
     push_cast
@@ -228,6 +228,7 @@ theorem actual_tiltMass_bound (d m : ℕ) (z : ℝ) (hz : 0 < z) :
   have hv1 : v ≤ 1/4 := variance_quarter' _
   have hq : 1 ≤ q := cutoffQ_ge_one z hz.le
   have hden : 0 < 1-v/16 := by linarith
+  have h16 : (0:ℝ)<16-v := by linarith only [hden]
   have hr : r = 1-2*v := by
     dsimp [r,v]
     rw [rho_prob z hz]
@@ -237,16 +238,22 @@ theorem actual_tiltMass_bound (d m : ℕ) (z : ℝ) (hz : 0 < z) :
     rw [hr]
     dsimp [q,cutoffQ]
     change (1-(1-2*v)*(1/(1-v/16)))*(1-v/16) = _
-    field_simp [hden.ne']
-    <;> ring
+    calc
+      (1-(1-2*v)*(1/(1-v/16)))*(1-v/16) = (1-v/16)-(1-2*v) := by
+        field_simp [h16.ne']
+      _ = (31/16)*v := by ring
   have hd : 0 < 1-r*q := by
     apply pos_of_mul_pos_left _ hden.le
     rw [he]
     positivity
   have hcoef : 1-r ≤ (32/31)*(1-r*q) := by
-    have h := mul_nonneg hd.le hv.le
-    rw [hr]
-    nlinarith only [he,h]
+    have hfac1 : 1-v/16 ≤ 1 := by linarith only [hv]
+    have hmul := mul_le_mul_of_nonneg_left hfac1 hd.le
+    rw [he,mul_one] at hmul
+    calc
+      1-r = 2*v := by rw [hr]; ring
+      _ = (32/31)*((31/16)*v) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hmul (by norm_num : (0:ℝ)≤32/31)
   let W := weighted (excessWeight m m 0 z) (fun _ => 1) (m+1)
   have hW : 0 < W := by
     simpa [W] using normalizer_pos m m 0 le_rfl z hz.le
