@@ -1,4 +1,4 @@
-import Swarm.Contributions.BBFM7CentralPathLaw
+import Swarm.Contributions.BBFM7CentralUnconditionalCurvature
 import Mathlib.Tactic
 
 /-!
@@ -11,6 +11,9 @@ kernel verification, not the finite certificate acceptance theorem.
 open Polynomial Finset BinaryResearch
 open Swarm.BBFM7.SourcePathKernel
 open Swarm.BBFM7.CentralPathLaw
+open Swarm.BBFM7.TiltedUniformLoss
+open Swarm.BBFM7.LiteralDeficiency
+open Swarm.BBFM7.CentralUnconditionalCurvature
 
 namespace Swarm.BBFM7.CentralReferenceReplay
 
@@ -100,14 +103,14 @@ theorem scaledRow_step (m : ℕ) (z : ℝ) (hz : 0 ≤ z) :
       alpha z * (mass z (jump m))⁻¹ * (refMass m z)⁻¹ := by
     rw [refMass_step]
     unfold alpha
-    field_simp [hz1, hJ, hR]
+    field_simp [hz1, hJ, hR] <;> ring
   have hr : (refMass (m+1) z)⁻¹ =
       beta (m+1) z * ((1+z)⁻¹)^(2*(m+1)) *
         (refMass ((m+1)/2) (z^2))⁻¹ := by
     rw [refMass_half]
     unfold beta
     rw [inv_pow]
-    field_simp [hz1, hz2, hH]
+    field_simp [hz1, hz2, hH] <;> ring
   have hlC : C ((refMass (m+1) z)⁻¹) =
       C (alpha z) * C ((mass z (jump m))⁻¹) * C ((refMass m z)⁻¹) := by
     rw [← map_mul, ← map_mul, ← hl]
@@ -122,7 +125,8 @@ theorem scaledRow_step (m : ℕ) (z : ℝ) (hz : 0 ≤ z) :
   unfold scaledRow normPoly normBern
   rw [hsrc, tiltedPoly_add, tiltedPoly_mul, tiltedPoly_mul,
     tiltedPoly_pow, tiltedPoly_one_add_X, numB_even_part (m+1), tiltedPoly_comp_X_sq]
-  simp only [mul_add, Polynomial.mul_comp, Polynomial.C_comp, mul_pow]
+  rw [mul_add]
+  simp only [Polynomial.mul_comp, Polynomial.C_comp, mul_pow]
   congr 1
   · rw [hlC]
     ring
@@ -160,7 +164,7 @@ theorem scaledPrefix_eq (m a : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z) :
   have hR := (refMass_pos a z hz).ne'
   have h : (refMass a z * mass z (tailFactor m a))⁻¹ =
       (mass z (tailFactor m a))⁻¹ * (refMass a z)⁻¹ := by
-    field_simp [hT,hR]
+    field_simp [hT,hR] <;> ring
   unfold scaledPrefix normPoly scaledRow prefixNumerator
   rw [tiltedPoly_mul, h, map_mul]
   ring
@@ -170,11 +174,32 @@ theorem scaledPrefix_mass (m a : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z) :
   rw [scaledPrefix_eq m a ha z hz, polyMass_mul,
     normPoly_mass _ _ (tailMass_pos m a ha z hz), one_mul]
 
+/-- The precise curvature field required by #345; positive scaling cancels
+without evaluating any homogeneous source mass. -/
+theorem scaledPrefix_henv (M a : ℕ) (ha : a ≤ M) (z B R xi : ℝ)
+    (hz : 0 ≤ z) (j : ℤ)
+    (h : polyMass (scaledPrefix M a z)*B*(R-((j:ℝ)-xi)^2) ≤
+      second (coeffZ (scaledPrefix M a z)) j) :
+    polyMass (tiltedPoly (prefixNumerator M a) z)*B*(R-((j:ℝ)-xi)^2) ≤
+      second (coeffZ (tiltedPoly (prefixNumerator M a) z)) j := by
+  let c := (refMass a z * mass z (tailFactor M a))⁻¹
+  let P := tiltedPoly (prefixNumerator M a) z
+  have hc : 0 < c := inv_pos.mpr
+    (mul_pos (refMass_pos a z hz) (tailMass_pos M a ha z hz))
+  change polyMass (C c*P)*B*(R-((j:ℝ)-xi)^2) ≤ second (coeffZ (C c*P)) j at h
+  rw [polyMass_mul, polyMass_C'] at h
+  have he : coeffZ (C c*P) = fun i => c*coeffZ P i :=
+    funext (coeffZ_C_mul c P)
+  rw [he, second_smul] at h
+  change polyMass P*B*(R-((j:ℝ)-xi)^2) ≤ second (coeffZ P) j
+  apply (mul_le_mul_iff_of_pos_left hc).mp
+  convert h using 1 <;> ring
+
 /-- Signed curvature with a global upper mass deficit. Here p and l are
 in the same units; T is true mass, L the sum of lower digits, U an
 outward upper mass. The sign of q need not be positive. -/
 theorem signed_deficit_payment (p0 pm pp l0 lm lp T L U c q R A : ℝ)
-    (h0 : l0 ≤ p0) (hm : lm ≤ pm) (hp : lp ≤ pp)
+    (h0 : l0 ≤ p0)
     (hT : L ≤ T) (hU : T ≤ U)
     (he : (pm-lm)+(pp-lp) ≤ U-L)
     (hc : 0 ≤ c) (hR : 0 ≤ R) (hq : q ≤ R) (hcR : c*R ≤ 1)
@@ -252,9 +277,18 @@ def degree9 (M : ℕ) : ℕ :=
   (List.range 9).foldl (fun s i => s+2*(M/2^i)*2^i) 0
 
 def moments (D : ℕ) : ℕ × ℕ × ℕ :=
-  (List.range D).foldl (fun s i =>
-    let v := sh 1 i
-    (s.1+v,s.2.1+i*v,s.2.2+i*i*v)) (0,0,0)
+  if D = 0 then (0,0,0) else
+    let h := D/2
+    let (g,s,t) := moments h
+    let g' := g+sh g h
+    let s' := s+sh (s+h*g) h
+    let t' := t+sh (t+2*h*s+h*h*g) h
+    if D%2 = 0 then (g',s',t') else
+      let i := 2*h
+      let v := sh 1 i
+      (g'+v,s'+i*v,t'+i*i*v)
+termination_by D
+decreasing_by omega
 
 def guardCheck (D p u xi R B : ℕ) : Bool :=
   let L := packMass p
@@ -284,6 +318,7 @@ def prefixChecks (M n R B : ℕ) (modes : List ℕ) : Bool :=
 #print axioms scaledRow_step
 #print axioms scaledMass_step
 #print axioms scaledPrefix_mass
+#print axioms scaledPrefix_henv
 #print axioms signed_deficit_payment
 
 end Swarm.BBFM7.CentralReferenceReplay
