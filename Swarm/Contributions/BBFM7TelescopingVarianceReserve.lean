@@ -38,8 +38,7 @@ lemma w_mono {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
 
 lemma v_eq (x : ℝ) (hx : 0 ≤ x) : variance (probability x) = w x := by
   unfold variance probability w
-  field_simp [show 1+x ≠ 0 by positivity]
-  ring
+  field_simp [show 1+x ≠ 0 by positivity] <;> ring
 
 lemma fine_increases (x : ℝ) (hx : 4/11 ≤ x) (hhi : x ≤ 1) :
     w x ≤ 2*w (x^2) := by
@@ -237,7 +236,7 @@ theorem loss_le_peak (d m p : ℕ) (z : ℝ) (hz : 0 ≤ z)
       rcases le_total (F z p) (F z (p+1)) with h | h
       · rw [min_eq_left h]
         change F z p-F z p ≤ max (F z p) (F z (p+1))-F z (p+1)
-        rw [max_eq_right h]
+        simp [max_eq_right h]
       · rw [min_eq_right h]
         change _ ≤ max (F z p) (F z (p+1))-F z (p+1)
         rw [max_eq_left h]
@@ -253,7 +252,7 @@ theorem loss_le_peak (d m p : ℕ) (z : ℝ) (hz : 0 ≤ z)
     _ = (m:ℝ)*(G 0-G d) := by rw [← mul_sum,sum_drop]
     _ ≤ (m:ℝ)*P := by
       apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg m)
-      simp only [G,Nat.zero_le,if_true]
+      change P-G d ≤ P
       linarith only [hG d]
 
 lemma F_add (z : ℝ) (r j : ℕ) :
@@ -284,12 +283,12 @@ theorem total_ge_six (d m r : ℕ) (l : ℝ) (hl : 0 < l)
       rw [pow_add]
       nlinarith only [hc,hN']
     have hmcap : (m:ℝ)*(1-(2:ℝ)^j/512) ≤ cap m (r+j) := by
-      linarith only [hc',(cap_bounds m (r+j)).2.2]
+      nlinarith only [hc',(cap_bounds m (r+j)).2.2]
     have hw := w_nonneg ((tilt z r)^(2^j:ℕ))
       (pow_nonneg (pow_nonneg hz.le _) _)
     rw [show H (r+j) = cap m (r+j)*F z (r+j) by rfl,F_add,scaleWeight]
     have hmul := mul_le_mul_of_nonneg_right hmcap
-      (show 0 ≤ (2:ℝ)^r*((2:ℝ)^j*w ((tilt z r)^(2^j:ℕ))) by positivity)
+      (mul_nonneg (by positivity : 0 ≤ (2:ℝ)^r) (mul_nonneg hj1 hw))
     nlinarith only [hmul]
   change _ ≤ ∑ i ∈ range d, H i
   calc
