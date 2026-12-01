@@ -220,8 +220,8 @@ def realBuckets (rs : List Row) (parity : ℕ)
     (cs : List ℚ) (r P : ℕ → ℝ) : List (List RealTriple) :=
   let h := rs.length
   let r0 := rs.getD 0 default
-  let start := [(List.range (rad h 0)).map (fun a =>
-    rshift rone ((r0.ac*(a:ℚ)):ℝ) (r 0 ^ a))]
+  let start := [(List.range (rad h 0)).map (fun a : ℕ =>
+    rshift rone ((r0.ac*(↑a:ℚ)):ℝ) (r 0 ^ a))]
   (List.range (h-1)).foldl (fun v j =>
     let i := j+1
     let e := (parity/2^j)%2
@@ -230,9 +230,9 @@ def realBuckets (rs : List Row) (parity : ℕ)
     (List.range (i+1)).map (fun cnt =>
       let below := v.getD cnt []
       let above := if cnt=0 then [] else v.getD (cnt-1) []
-      (List.range (rad h i)).map (fun b =>
+      (List.range (rad h i)).map (fun b : ℕ =>
         let k := 2*b+e+1
-        let x := ri.ac*(b:ℚ)
+        let x := ri.ac*(↑b:ℚ)
         let w := r i ^ b
         radd (rshift (rsum (below.take k)) (x:ℝ) w)
           (rshift (rsum (above.drop k)) ((x+C:ℚ):ℝ) (w*P i))))) start
@@ -253,8 +253,9 @@ theorem residueBuckets_sound (rs : List Row) (parity : ℕ)
   · apply Align.cons
     · apply align_map_same
       intro a
-      exact tencl_shift tencl_one (encl_point _ (mul_nonneg (hc 0) (by positivity)))
-        (encl_round (encl_pow (hr 0) a))
+      have hp0 := encl_point _ (mul_nonneg (hc 0) (Nat.cast_nonneg (α:=ℚ) a))
+      push_cast at hp0
+      exact tencl_shift tencl_one hp0 (encl_round (encl_pow (hr 0) a))
     · exact Align.nil
   · intro v V j hv
     apply align_map_same
