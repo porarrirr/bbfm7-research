@@ -21,7 +21,7 @@ lemma rawFactor_ratio (z w theta : ℝ) (hz : 0 ≤ z) :
   unfold rawFactor
   push_cast
   field_simp [h]
-  <;> ring
+  ring
 
 theorem rawBits_product (d m : ℕ) (z w theta : ℝ)
     (hz : 0 ≤ z) (l : ℕ → ℕ) :
