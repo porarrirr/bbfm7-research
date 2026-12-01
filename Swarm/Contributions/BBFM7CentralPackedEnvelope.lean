@@ -38,7 +38,7 @@ theorem floor_ratio_le (a b : ℕ) (hb : 0 < b) :
   rw [← mul_div_assoc]
   exact (le_div_iff₀ hb').mpr h'
 
-theorem lower_monomial (a j : ℕ) (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
+theorem lower_monomial (a j : ℕ) (r : ℝ) (_hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (ha : (a : ℝ) ≤ (scale : ℝ)*r) :
     Lower (a*radix^j) (monomial j r) := by
   have haS : a ≤ scale := by
@@ -73,7 +73,7 @@ theorem lower_monomial (a j : ℕ) (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
 
 theorem lower_const (a : ℕ) (r : ℝ) (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     (ha : (a : ℝ) ≤ (scale : ℝ)*r) : Lower a (C r) := by
-  simpa using lower_monomial a 0 r hr0 hr1 ha
+  simpa [Polynomial.monomial_zero_left] using lower_monomial a 0 r hr0 hr1 ha
 
 theorem lower_add (x y : ℕ) (P Q : ℝ[X])
     (hx : Lower x P) (hy : Lower y Q)
@@ -210,7 +210,8 @@ theorem sourceGuardCheck_sound (x D xi R B : ℕ) (P : ℝ[X])
     rw [hsupp k hk, mul_zero] at hd
     have he : digit 161 x k = 0 := by
       exact_mod_cast (le_antisymm hd (show 0 ≤ (digit 161 x k : ℝ) by positivity))
-    rw [L, decode_coeff _ _ _ (by decide), he]
+    change (decode 161 x).coeff k = 0
+    rw [decode_coeff _ _ _ (by decide), he]
     simp
   have hmod : ((x%(radix-1) : ℕ) : ℤ) = L.eval 1 :=
     mass_mod 161 x (by decide) (hmL.trans_lt (by norm_num [scale]))
@@ -218,15 +219,17 @@ theorem sourceGuardCheck_sound (x D xi R B : ℕ) (P : ℝ[X])
     rw [← hmod] at hmL
     exact_mod_cast hmL
   have hE : (E : ℝ) = (scale : ℝ)-(decodeReal 161 x).eval 1 := by
-    unfold E missingMass
+    dsimp only [E, missingMass]
     rw [Nat.cast_sub hmodle, decodeReal_eval_one]
     have he : ((x%(radix-1) : ℕ) : ℝ) = (L.eval 1 : ℝ) := by exact_mod_cast hmod
     exact congrArg (fun r : ℝ => (scale : ℝ)-r) he
   have hV (k : ℕ) : 0 ≤ V.coeff k := by
-    rw [V, Polynomial.coeff_sub, Polynomial.coeff_C_mul, decodeReal_coeff _ _ _ (by decide)]
+    change 0 ≤ (C (scale : ℝ)*P-decodeReal 161 x).coeff k
+    rw [Polynomial.coeff_sub, Polynomial.coeff_C_mul, decodeReal_coeff _ _ _ (by decide)]
     exact sub_nonneg.mpr (hx k)
   have hVmass : V.eval 1 = (E : ℝ) := by
-    rw [V, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C, hmP, mul_one, hE]
+    change (C (scale : ℝ)*P-decodeReal 161 x).eval 1 = (E : ℝ)
+    rw [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C, hmP, mul_one, hE]
   have hVcoeff (i : ℤ) : coeffZ V i =
       (scale : ℝ)*coeffZ P i-(zcoeff L i : ℝ) := by
     by_cases hi : 0 ≤ i
@@ -263,8 +266,7 @@ theorem sourceGuardCheck_sound (x D xi R B : ℕ) (P : ℝ[X])
       nlinarith only [hr, hpair, hcenter]
     apply (mul_le_mul_iff_of_pos_left hs).mp
     convert hcurv using 1
-    norm_num [scale]
-    ring
+    norm_num [scale] <;> ring
   · have hz (l : ℤ) (hl : l = j ∨ l = j-1 ∨ l = j+1) : coeffZ P l = 0 := by
       by_cases h : 0 ≤ l
       · rw [coeffZ, if_pos h]
@@ -273,14 +275,12 @@ theorem sourceGuardCheck_sound (x D xi R B : ℕ) (P : ℝ[X])
     unfold second
     rw [hz j (Or.inl rfl), hz (j-1) (Or.inr (Or.inl rfl)),
       hz (j+1) (Or.inr (Or.inr rfl))]
-    simp only [mul_zero, sub_zero]
+    simp only [mul_zero, sub_zero, add_zero]
     have hRlor : (R : ℝ) ≤ ((xi : ℝ)+1)^2 := by exact_mod_cast hRlo
     have hRhir : (R : ℝ) ≤ ((D : ℝ)+1-(xi : ℝ))^2 := by
-      rw [show (D+1-xi : ℕ) = D+1-xi by rfl] at hRhi
       have he : ((D+1-xi : ℕ) : ℝ) = (D : ℝ)+1-(xi : ℝ) := by
         rw [Nat.cast_sub (by omega : xi ≤ D+1)]
-        push_cast
-        rfl
+        push_cast <;> ring
       have h : (R : ℝ) ≤ ((D+1-xi : ℕ) : ℝ)^2 := by exact_mod_cast hRhi
       rwa [he] at h
     have hx0 : 0 ≤ (xi : ℝ) := by positivity
@@ -319,8 +319,7 @@ theorem packed_henv (x D xi R B : ℕ) (A : ℝ[X]) (hm : 0 < polyMass A)
   unfold polyMass
   convert hp using 1
   · ring
-  · field_simp [ne_of_gt hm']
-    ring
+  · field_simp [ne_of_gt hm'] <;> ring
 
 theorem actual_prefix_henv (x xi R B M a : ℕ) (ha : a ≤ M) (y : ℝ) (hy : 0 ≤ y)
     (hx : Lower x (normalizedPoly (tiltedPoly (prefixNumerator M a) y)))
