@@ -285,7 +285,11 @@ theorem Block.raise_sound (x : Block) (p b s i : ℕ) (a : ℤ)
   unfold Block.Encloses Block.raise
   dsimp only
   rw [digit_floorPacked _ _ _ _ _ hi, digit_ceilPacked _ _ _ _ _ hp hi hx]
-  exact ⟨(by exact_mod_cast hl).trans h.1, h.2.trans (by exact_mod_cast hu)⟩
+  have hlz : (((digit p i x.lo / 2^s)*2^(x.e+s) : ℕ):ℤ) ≤
+      ((digit p i x.lo*2^x.e : ℕ):ℤ) := by exact_mod_cast hl
+  have huz : ((digit p i x.hi*2^x.e : ℕ):ℤ) ≤
+      ((((digit p i x.hi+(2^t-1))/2^t)*2^(x.e+s) : ℕ):ℤ) := by exact_mod_cast hu
+  exact ⟨hlz.trans h.1, h.2.trans huz⟩
 
 def Block.addSame (x y : Block) : Block := ⟨x.lo+y.lo,x.hi+y.hi,x.e⟩
 
@@ -346,15 +350,14 @@ theorem checkTriple_sound (p : ℕ) (l a r : Block) (i j k : ℕ) (L A R : ℤ)
   have hn :
       (digit p i l.hi*2^l.e)*(digit p k r.hi*2^r.e) ≤
         (digit p j a.lo*2^a.e)^2 := by
-    rw [pow_add] at hc
-    rw [pow_two (digit p j a.lo), pow_two] at hc ⊢
-    rw [show 2*a.e=a.e+a.e by omega, pow_add] at hc
-    nlinarith only [hc]
+    calc
+      _=(digit p i l.hi*digit p k r.hi)*2^(l.e+r.e) := by rw [pow_add]; ring
+      _≤digit p j a.lo^2*2^(2*a.e) := hc
+      _=_ := by rw [show 2*a.e=a.e+a.e by omega, pow_add]; ring
   have hz :
       (((digit p i l.hi*2^l.e : ℕ):ℤ))*
         (((digit p k r.hi*2^r.e : ℕ):ℤ)) ≤
         (((digit p j a.lo*2^a.e : ℕ):ℤ))^2 := by exact_mod_cast hn
-  have hl0 : 0≤L := (by positivity : 0≤((digit p i l.lo*2^l.e : ℕ):ℤ)).trans hl.1
   have hr0 : 0≤R := (by positivity : 0≤((digit p k r.lo*2^r.e : ℕ):ℤ)).trans hr.1
   have ha0 : 0≤A := (by positivity : 0≤((digit p j a.lo*2^a.e : ℕ):ℤ)).trans ha.1
   calc
@@ -362,7 +365,7 @@ theorem checkTriple_sound (p : ℕ) (l a r : Block) (i j k : ℕ) (L A R : ℤ)
           ((digit p k r.hi*2^r.e : ℕ):ℤ) :=
       mul_le_mul hl.2 hr.2 hr0 (by positivity)
     _≤_ := hz.trans (by
-      rw [pow_two, pow_two]
+      simp only [pow_two]
       exact mul_le_mul ha.1 ha.1 (by positivity) ha0)
 
 structure PackedRow where
