@@ -295,9 +295,21 @@ theorem fineExp_sound (t : Box) (T : ℝ) (ht : Contains t T) (h : 0 ≤ t.lo) :
   have h₂ := (Real.exp_le_exp.mpr (by linarith : -T ≤ -(t.lo:ℝ))).trans
     (exp_neg_quadratic hlo)
   have h₃ : Real.exp (-T) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
-  simp only [Contains,fineExp]
-  push_cast
-  exact ⟨max_le (Real.exp_pos _).le h₁,le_min h₃ h₂⟩
+  constructor
+  · change ((max 0 (1-t.hi+t.hi^2/2-t.hi^3/6) : ℚ) : ℝ) ≤ Real.exp (-T)
+    rcases le_total (0:ℚ) (1-t.hi+t.hi^2/2-t.hi^3/6) with hpos | hneg
+    · rw [max_eq_right hpos]
+      push_cast
+      exact h₁
+    · rw [max_eq_left hneg]
+      simpa only [Rat.cast_zero] using (Real.exp_pos (-T)).le
+  · change Real.exp (-T) ≤ ((min 1 (1-t.lo+t.lo^2/2) : ℚ) : ℝ)
+    rcases le_total (1:ℚ) (1-t.lo+t.lo^2/2) with hone | hsmall
+    · rw [min_eq_left hone]
+      simpa only [Rat.cast_one] using h₃
+    · rw [min_eq_right hsmall]
+      push_cast
+      exact h₂
 
 /-- A complete rational input check for the actual continuous fine tilt
 and angle. The caller can reuse these endpoints in the larger evaluator. -/
