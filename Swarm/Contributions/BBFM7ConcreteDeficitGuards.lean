@@ -60,7 +60,7 @@ theorem expBox_lower_sixteen (x : ℚ) (hx : 0≤x) (hx16 : x≤16) :
   have h := expBounds_lower_sixteen x.num.toNat x.den x.den_pos ha
   have hx32 : x≤(2:ℚ)^32 := hx16.trans (by norm_num)
   unfold expBox
-  rw [if_neg (by exact not_or_intro (not_lt.mpr hx) (not_lt.mpr hx32))]
+  rw [ite_eq_right (by exact not_or_intro (not_lt.mpr hx) (not_lt.mpr hx32))]
   have hq : (10^12:ℚ)≤((expBounds grid x.num.toNat x.den 32).1:ℚ) :=
     by exact_mod_cast h
   apply (le_div_iff₀ (by norm_num [grid] : (0:ℚ)<grid)).2
@@ -134,7 +134,7 @@ theorem selected_row_ratio (a b : ℚ) (j : ℕ)
 
 theorem selected_table_ratio (a b : ℚ) (cut : ℕ)
     (hc1 : 1≤cut) (hc4 : cut≤4) (hb0 : 0≤b) (hb1 : b≤1) :
-    ∀ r∈selected (table a b) cut,0≤r.rho ∧ r.rho<1 := by
+    ∀ r∈DirectedFiniteDominator.selected (table a b) cut,0≤r.rho ∧ r.rho<1 := by
   rw [selected_table a b cut hc1 hc4]
   intro r hr
   rcases List.mem_map.mp hr with ⟨j,hj,rfl⟩
