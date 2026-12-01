@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7CentralConcreteAssembly
+import Swarm.Contributions.BBFM7CentralConcreteRows
 import Swarm.Contributions.BBFM7CentralWitness384
 import Swarm.Contributions.BBFM7CentralWitness400
 import Swarm.Contributions.BBFM7CentralWitness416
@@ -399,6 +400,174 @@ theorem geometry510 : RowGeometry 510 row510 := by
 
 theorem geometry511 : RowGeometry 511 row511 := by
   decide +kernel
+
+
+theorem geometryBlock384 (M : ℕ) (hlo : 384 ≤ M) (hhi : M ≤ 399) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry384
+  · exact geometry385
+  · exact geometry386
+  · exact geometry387
+  · exact geometry388
+  · exact geometry389
+  · exact geometry390
+  · exact geometry391
+  · exact geometry392
+  · exact geometry393
+  · exact geometry394
+  · exact geometry395
+  · exact geometry396
+  · exact geometry397
+  · exact geometry398
+  · exact geometry399
+
+
+theorem geometryBlock400 (M : ℕ) (hlo : 400 ≤ M) (hhi : M ≤ 415) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry400
+  · exact geometry401
+  · exact geometry402
+  · exact geometry403
+  · exact geometry404
+  · exact geometry405
+  · exact geometry406
+  · exact geometry407
+  · exact geometry408
+  · exact geometry409
+  · exact geometry410
+  · exact geometry411
+  · exact geometry412
+  · exact geometry413
+  · exact geometry414
+  · exact geometry415
+
+
+theorem geometryBlock416 (M : ℕ) (hlo : 416 ≤ M) (hhi : M ≤ 431) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry416
+  · exact geometry417
+  · exact geometry418
+  · exact geometry419
+  · exact geometry420
+  · exact geometry421
+  · exact geometry422
+  · exact geometry423
+  · exact geometry424
+  · exact geometry425
+  · exact geometry426
+  · exact geometry427
+  · exact geometry428
+  · exact geometry429
+  · exact geometry430
+  · exact geometry431
+
+
+theorem geometryBlock432 (M : ℕ) (hlo : 432 ≤ M) (hhi : M ≤ 447) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry432
+  · exact geometry433
+  · exact geometry434
+  · exact geometry435
+  · exact geometry436
+  · exact geometry437
+  · exact geometry438
+  · exact geometry439
+  · exact geometry440
+  · exact geometry441
+  · exact geometry442
+  · exact geometry443
+  · exact geometry444
+  · exact geometry445
+  · exact geometry446
+  · exact geometry447
+
+
+theorem geometryBlock448 (M : ℕ) (hlo : 448 ≤ M) (hhi : M ≤ 463) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry448
+  · exact geometry449
+  · exact geometry450
+  · exact geometry451
+  · exact geometry452
+  · exact geometry453
+  · exact geometry454
+  · exact geometry455
+  · exact geometry456
+  · exact geometry457
+  · exact geometry458
+  · exact geometry459
+  · exact geometry460
+  · exact geometry461
+  · exact geometry462
+  · exact geometry463
+
+
+theorem geometryBlock464 (M : ℕ) (hlo : 464 ≤ M) (hhi : M ≤ 479) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry464
+  · exact geometry465
+  · exact geometry466
+  · exact geometry467
+  · exact geometry468
+  · exact geometry469
+  · exact geometry470
+  · exact geometry471
+  · exact geometry472
+  · exact geometry473
+  · exact geometry474
+  · exact geometry475
+  · exact geometry476
+  · exact geometry477
+  · exact geometry478
+  · exact geometry479
+
+
+theorem geometryBlock480 (M : ℕ) (hlo : 480 ≤ M) (hhi : M ≤ 495) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry480
+  · exact geometry481
+  · exact geometry482
+  · exact geometry483
+  · exact geometry484
+  · exact geometry485
+  · exact geometry486
+  · exact geometry487
+  · exact geometry488
+  · exact geometry489
+  · exact geometry490
+  · exact geometry491
+  · exact geometry492
+  · exact geometry493
+  · exact geometry494
+  · exact geometry495
+
+
+theorem geometryBlock496 (M : ℕ) (hlo : 496 ≤ M) (hhi : M ≤ 511) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry496
+  · exact geometry497
+  · exact geometry498
+  · exact geometry499
+  · exact geometry500
+  · exact geometry501
+  · exact geometry502
+  · exact geometry503
+  · exact geometry504
+  · exact geometry505
+  · exact geometry506
+  · exact geometry507
+  · exact geometry508
+  · exact geometry509
+  · exact geometry510
+  · exact geometry511
 
 
 end Swarm.BBFM7.CentralConcreteBand

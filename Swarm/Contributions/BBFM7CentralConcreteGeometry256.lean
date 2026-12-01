@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7CentralConcreteAssembly
+import Swarm.Contributions.BBFM7CentralConcreteRows
 import Swarm.Contributions.BBFM7CentralWitness256
 import Swarm.Contributions.BBFM7CentralWitness272
 import Swarm.Contributions.BBFM7CentralWitness288
@@ -399,6 +400,174 @@ theorem geometry382 : RowGeometry 382 row382 := by
 
 theorem geometry383 : RowGeometry 383 row383 := by
   decide +kernel
+
+
+theorem geometryBlock256 (M : ℕ) (hlo : 256 ≤ M) (hhi : M ≤ 271) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry256
+  · exact geometry257
+  · exact geometry258
+  · exact geometry259
+  · exact geometry260
+  · exact geometry261
+  · exact geometry262
+  · exact geometry263
+  · exact geometry264
+  · exact geometry265
+  · exact geometry266
+  · exact geometry267
+  · exact geometry268
+  · exact geometry269
+  · exact geometry270
+  · exact geometry271
+
+
+theorem geometryBlock272 (M : ℕ) (hlo : 272 ≤ M) (hhi : M ≤ 287) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry272
+  · exact geometry273
+  · exact geometry274
+  · exact geometry275
+  · exact geometry276
+  · exact geometry277
+  · exact geometry278
+  · exact geometry279
+  · exact geometry280
+  · exact geometry281
+  · exact geometry282
+  · exact geometry283
+  · exact geometry284
+  · exact geometry285
+  · exact geometry286
+  · exact geometry287
+
+
+theorem geometryBlock288 (M : ℕ) (hlo : 288 ≤ M) (hhi : M ≤ 303) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry288
+  · exact geometry289
+  · exact geometry290
+  · exact geometry291
+  · exact geometry292
+  · exact geometry293
+  · exact geometry294
+  · exact geometry295
+  · exact geometry296
+  · exact geometry297
+  · exact geometry298
+  · exact geometry299
+  · exact geometry300
+  · exact geometry301
+  · exact geometry302
+  · exact geometry303
+
+
+theorem geometryBlock304 (M : ℕ) (hlo : 304 ≤ M) (hhi : M ≤ 319) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry304
+  · exact geometry305
+  · exact geometry306
+  · exact geometry307
+  · exact geometry308
+  · exact geometry309
+  · exact geometry310
+  · exact geometry311
+  · exact geometry312
+  · exact geometry313
+  · exact geometry314
+  · exact geometry315
+  · exact geometry316
+  · exact geometry317
+  · exact geometry318
+  · exact geometry319
+
+
+theorem geometryBlock320 (M : ℕ) (hlo : 320 ≤ M) (hhi : M ≤ 335) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry320
+  · exact geometry321
+  · exact geometry322
+  · exact geometry323
+  · exact geometry324
+  · exact geometry325
+  · exact geometry326
+  · exact geometry327
+  · exact geometry328
+  · exact geometry329
+  · exact geometry330
+  · exact geometry331
+  · exact geometry332
+  · exact geometry333
+  · exact geometry334
+  · exact geometry335
+
+
+theorem geometryBlock336 (M : ℕ) (hlo : 336 ≤ M) (hhi : M ≤ 351) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry336
+  · exact geometry337
+  · exact geometry338
+  · exact geometry339
+  · exact geometry340
+  · exact geometry341
+  · exact geometry342
+  · exact geometry343
+  · exact geometry344
+  · exact geometry345
+  · exact geometry346
+  · exact geometry347
+  · exact geometry348
+  · exact geometry349
+  · exact geometry350
+  · exact geometry351
+
+
+theorem geometryBlock352 (M : ℕ) (hlo : 352 ≤ M) (hhi : M ≤ 367) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry352
+  · exact geometry353
+  · exact geometry354
+  · exact geometry355
+  · exact geometry356
+  · exact geometry357
+  · exact geometry358
+  · exact geometry359
+  · exact geometry360
+  · exact geometry361
+  · exact geometry362
+  · exact geometry363
+  · exact geometry364
+  · exact geometry365
+  · exact geometry366
+  · exact geometry367
+
+
+theorem geometryBlock368 (M : ℕ) (hlo : 368 ≤ M) (hhi : M ≤ 383) :
+    RowGeometry M (concreteRow M) := by
+  interval_cases M
+  · exact geometry368
+  · exact geometry369
+  · exact geometry370
+  · exact geometry371
+  · exact geometry372
+  · exact geometry373
+  · exact geometry374
+  · exact geometry375
+  · exact geometry376
+  · exact geometry377
+  · exact geometry378
+  · exact geometry379
+  · exact geometry380
+  · exact geometry381
+  · exact geometry382
+  · exact geometry383
 
 
 end Swarm.BBFM7.CentralConcreteBand
