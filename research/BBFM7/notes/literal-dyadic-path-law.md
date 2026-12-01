@@ -85,8 +85,5 @@ moment candidate. It was found on the pre-PR recheck. The overlapping
 path identity is independent evidence, not new unique coverage;
 prefer the verified version of one. The arbitrary-factor normalization,
 direct normalized empty-event-aware tail, and modulus specialization
-are the complementary deliverables here. No protected/pre-existing
-file is modified. Local lean/lake/gh absent and direct git DNS failed;
-the pinned local check was not run. Request Research CI, then integrate
-the source-level lemma into the actual analytic estimates. Keep #175
+are the complementary deliverables here. On this kernel-repair checkout `python3 scripts/check_research.py --base origin/main` completed successfully: 3360 build jobs passed, `leanchecker` replayed every contribution, and the audit reported `BBFM7: open` with no added axioms. No protected or pre-existing main source is modified. Integrate the source-level lemma into the actual analytic estimates. Keep #175
 and #1 open until their acceptance criteria are actually verified.

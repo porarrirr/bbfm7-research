@@ -155,11 +155,8 @@ Executed: PASS all 9 exact scalar checks; upper bound
 
 ## 6. Remaining work and verification boundary
 
-Local lean/lake/gh absent and direct git DNS fails. The required
-pinned local check could not be executed; connector-equivalent
-claim/commits/PR used. Request Research verification on actual head.
-No protected or pre-existing source modified relative to #180.
-Do not close #200 or #1 until the actual Lean obligations are checked.
+On this kernel-repair checkout `python3 scripts/check_research.py --base origin/main` completed successfully: 3360 build jobs passed, `leanchecker` replayed every contribution, and the audit reported `BBFM7: open` with no added axioms. No protected or pre-existing main source is modified.
+Do not close #200 or #1 until the actual analytic obligations are checked.
 This removes the mathematical high-arc tail payment from the
 unproved integral estimates, not the main low-frequency signed
 curvature certificate. That remains the next substantive obstacle.

@@ -13,6 +13,13 @@ open Swarm.BBFM7.SourceFourierTail
 
 namespace Swarm.BBFM7.LiteralPolarPayoff
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+set_option linter.unusedVariables false
+
 noncomputable section
 
 def unit (x : ℝ) : ℂ := Complex.exp ((x : ℂ) * Complex.I)
@@ -261,7 +268,9 @@ theorem root_cos_lower (p : ℕ → ℝ) (t : ℂ) (d m lo q : ℕ) (h : ℝ)
   rw [root_cos p t d m lo q h hq]
   have hl := root_mono p t (normWeight t) (normWeight_nonneg t)
     (fun x => (1 : ℝ)*1+(-1/2)*x^2) Real.cos
-    (fun x => by linarith [Real.one_sub_sq_div_two_le_cos x]) d m lo q h
+    (fun x => by
+      have hc : 1-x^2/2 ≤ Real.cos x := Real.one_sub_sq_div_two_le_cos
+      linarith) d m lo q h
   have he := root_linear p t (normWeight t) (fun _ => 1) (fun x => x^2)
     1 (-1/2) d m lo q h
   linarith only [hl, he]
