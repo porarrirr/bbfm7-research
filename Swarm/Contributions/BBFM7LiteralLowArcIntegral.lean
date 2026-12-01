@@ -328,6 +328,42 @@ theorem vl_checker_eq (a b N0 : ℚ) :
         (fun r => down (2*r.tl*r.vl*(1-r.tu/N0)))) := by
   rfl
 
+/-- Positivity of the exact lower variance table is a numerical guard
+of the existing evaluator, not a source-analysis assumption. -/
+theorem margin_positive_vl (a b N0 : ℚ) (U : Option ℚ)
+    (h : 0 < margin a b N0 U) : 1 < VlowerTable a b N0 := by
+  unfold margin at h
+  dsimp only at h
+  split at h
+  · rename_i hg
+    rw [vl_checker_eq]
+    exact hg.1
+  · norm_num at h
+
+lemma uniform_cover (n : ℕ) (hn : 0<n) (x : ℝ) (h0 : 0≤x) (h1 : x≤n) :
+    ∃ i : ℕ, i<n ∧ (i:ℝ)≤x ∧ x≤(i:ℝ)+1 := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases h : x≤(n:ℝ)
+    · by_cases hn0 : n=0
+      · subst n
+        exact ⟨0,by decide,by simpa using h0,by norm_num at h ⊢; linarith⟩
+      · obtain ⟨i,hi,hlo,hhi⟩ := ih (Nat.pos_of_ne_zero hn0) h
+        exact ⟨i,by omega,hlo,hhi⟩
+    · refine ⟨n,Nat.lt_succ_self _,le_of_not_ge h,?_⟩
+      exact_mod_cast h1
+
+/-- Every positive small-tilt pivot is in one of the exact 128 closed
+cells. No floating logarithm or rounding in the cover. -/
+theorem pivot_cell_cover (u : ℝ) (h0 : 1/2≤u) (h1 : u≤1) :
+    ∃ i : Fin 128,
+      ((128+(i.val:ℚ))/256:ℚ) ≤ u ∧ u ≤ ((129+(i.val:ℚ))/256:ℚ) := by
+  have h : 0≤256*u-128 := by linarith
+  have hh : 256*u-128≤(128:ℝ) := by linarith
+  obtain ⟨i,hi,hlo,hhi⟩ := uniform_cover 128 (by decide) (256*u-128) h (by exact_mod_cast hh)
+  refine ⟨⟨i,hi⟩,?_,?_⟩ <;> push_cast <;> linarith only [hlo,hhi]
+
 #print axioms normalized_integrand_le
 #print axioms literal_low_arc_integral_payment
 
