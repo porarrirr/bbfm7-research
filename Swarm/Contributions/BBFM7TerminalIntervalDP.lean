@@ -10,6 +10,7 @@ and the same forced-carry cuts as TerminalResidueReplay.residueBuckets.
 namespace Swarm.BBFM7.TerminalIntervalDP
 open Swarm.BBFM7.PositiveCarryReplay
 open Swarm.BBFM7.TerminalResidueReplay
+noncomputable section
 
 /-- An enclosure also records the sign needed for directed multiplication. -/
 def Encl (b : Box) (x : ℝ) : Prop :=
@@ -21,7 +22,7 @@ lemma encl_nonneg {b : Box} {x : ℝ} (h : Encl b x) : 0 ≤ x :=
 lemma encl_hi_nonneg {b : Box} {x : ℝ} (h : Encl b x) : 0 ≤ (b.hi : ℝ) :=
   (encl_nonneg h).trans h.2.2
 
-lemma down_nonneg (s : ℕ) (hs : 0 < s) (x : ℚ) (hx : 0 ≤ x) :
+lemma down_nonneg (s : ℕ) (_hs : 0 < s) (x : ℚ) (hx : 0 ≤ x) :
     0 ≤ downAt s x := by
   unfold downAt
   apply div_nonneg _ (by positivity)
@@ -159,8 +160,7 @@ lemma align_getD {α β : Type*} {R : α → β → Prop} {xs ys}
 lemma align_take {α β : Type*} {R : α → β → Prop} {xs ys}
     (h : Align R xs ys) (k : ℕ) : Align R (xs.take k) (ys.take k) := by
   induction h generalizing k with
-  | nil => simp
-    exact Align.nil
+  | nil => simpa using (Align.nil : Align R [] [])
   | cons h₁ _ ih =>
     cases k with
     | zero => exact Align.nil
@@ -169,8 +169,7 @@ lemma align_take {α β : Type*} {R : α → β → Prop} {xs ys}
 lemma align_drop {α β : Type*} {R : α → β → Prop} {xs ys}
     (h : Align R xs ys) (k : ℕ) : Align R (xs.drop k) (ys.drop k) := by
   induction h generalizing k with
-  | nil => simp
-    exact Align.nil
+  | nil => simpa using (Align.nil : Align R [] [])
   | cons h₁ h₂ ih =>
     cases k with
     | zero => exact Align.cons h₁ h₂
@@ -254,7 +253,7 @@ theorem residueBuckets_sound (rs : List Row) (parity : ℕ)
   · apply Align.cons
     · apply align_map_same
       intro a
-      exact tencl_shift tencl_one (encl_point _ (by positivity [hc 0]))
+      exact tencl_shift tencl_one (encl_point _ (mul_nonneg (hc 0) (by positivity)))
         (encl_round (encl_pow (hr 0) a))
     · exact Align.nil
   · intro v V j hv
@@ -265,8 +264,7 @@ theorem residueBuckets_sound (rs : List Row) (parity : ℕ)
         (if cnt=0 then [] else v.getD (cnt-1) [])
         (if cnt=0 then [] else V.getD (cnt-1) []) := by
       by_cases h : cnt=0
-      · simp [h]
-        exact Align.nil
+      · simpa [h] using (Align.nil : Align TEncl [] [])
       · simpa [h] using align_getD hv (Align.nil : Align TEncl [] []) (cnt-1)
     apply align_map_same
     intro b
@@ -322,4 +320,5 @@ theorem normalized_variance_sound (t : Triple) (T : RealTriple)
 #print axioms cumulative_buckets_sound
 #print axioms normalized_variance_sound
 
+end
 end Swarm.BBFM7.TerminalIntervalDP
