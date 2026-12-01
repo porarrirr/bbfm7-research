@@ -6,7 +6,14 @@ literal source inequality is already complete. -/
 namespace Swarm.BBFM7.DiscreteLargeReplay
 
 structure Row where
-  lo hi N f C H sqrtLo sqrtHi : ℚ
+  lo : ℚ
+  hi : ℚ
+  N : ℚ
+  f : ℚ
+  C : ℚ
+  H : ℚ
+  sqrtLo : ℚ
+  sqrtHi : ℚ
 
 def rows : List Row :=
   [⟨0,1/64,49,13/100,9/8,439/1000,7,7001/1000⟩,

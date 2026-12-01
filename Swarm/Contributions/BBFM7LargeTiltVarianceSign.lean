@@ -18,7 +18,8 @@ lemma variance_probability (x : ℝ) (hx : 0 ≤ x) :
     variance (probability x) = x/(1+x)^2 := by
   unfold variance probability
   have h : 1+x ≠ 0 := by linarith
-  field_simp [h] <;> ring
+  field_simp [h]
+  ring
 
 theorem merge_variance_le (x : ℝ) (hx : 0 ≤ x) (hu : x ≤ 1/3) :
     4*variance (probability (x^2)) ≤ 2*variance (probability x) := by
@@ -42,7 +43,7 @@ theorem merge_variance_le (x : ℝ) (hx : 0 ≤ x) (hu : x ≤ 1/3) :
 lemma levelTilt_le_third (i : ℕ) (z : ℝ) (hz : 0 ≤ z)
     (hu : z ≤ 1/3) : 0 ≤ levelTilt i z ∧ levelTilt i z ≤ 1/3 := by
   induction i generalizing z with
-  | zero => simpa [levelTilt]
+  | zero => exact ⟨hz,hu⟩
   | succ i ih =>
     rw [levelTilt]
     apply ih _ (sq_nonneg z)

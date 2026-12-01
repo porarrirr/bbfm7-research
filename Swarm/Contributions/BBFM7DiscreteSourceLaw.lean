@@ -73,7 +73,6 @@ theorem prefix_joint_additive (d m a : ℕ) (hm : m < 2^d) (ha : a ≤ m)
           simp only [pathPoly, consLag, hlag, map_mul, mass_local, mass_comp_square]
           change F (localPoly m (a-e) * (pathPoly d (m/2) tail).comp (X^2)) /
               (localR z m (a-e) * mass (z^2) (pathPoly d (m/2) tail)) = _
-          rw [← div_div_eq_div_mul]
           dsimp [G, attach]
           ring
         rw [hlag, hfun, joint_scale d (m/2) ((a-e)/2) 0 (by omega) (z^2) (sq_nonneg z)]
