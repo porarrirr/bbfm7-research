@@ -45,7 +45,7 @@ theorem ordered_cross (s : Finset ℕ) (u v f : ℕ → ℝ)
         (sub_nonpos.mpr (h j i hji)) (sub_nonpos.mpr (hf j hj i hi hji))
   have he : (∑ i ∈ s, ∑ j ∈ s, (u i*v j-u j*v i)*(f j-f i)) =
       (∑ i ∈ s, ∑ j ∈ s,
-        (u i*(v j*f j)+(v i*f i)*u j)-((u i*f i)*v j+v i*(u j*f j))) := by
+        ((u i * (v j * f j) + (v i * f i) * u j) - ((u i * f i) * v j + v i * (u j * f j)))) := by
     apply sum_congr rfl
     intro i _
     apply sum_congr rfl
@@ -75,8 +75,8 @@ lemma mlr_gate (lo hi : ℕ) (u v : ℕ → ℝ)
     (h : MLR u v) : MLR (gate lo u) (gate hi v) := by
   intro i j hij
   by_cases hhi : hi ≤ i
-  · simp only [gate, if_pos hhi, if_pos (hlo.trans hhi),
-      if_pos (hhi.trans hij), if_pos (hlo.trans (hhi.trans hij))]
+  · simp only [gate, ite_eq_left hhi, ite_eq_left (hlo.trans hhi),
+      ite_eq_left (hhi.trans hij), ite_eq_left (hlo.trans (hhi.trans hij))]
     exact h i j hij
   · rw [show gate hi v i = 0 by simp [gate,hhi], mul_zero]
     exact mul_nonneg (gate_nn _ _ hu _) (gate_nn _ _ hv _)
@@ -107,7 +107,7 @@ def carry (j eps : ℕ) : ℕ := (j+1-eps)/2
 lemma carry_mono (eps : ℕ) : Monotone (fun j => carry j eps) := by
   intro i j hij
   unfold carry
-  omega
+  exact Nat.div_le_div_right (Nat.sub_le_sub_right (Nat.add_le_add_right hij 1) eps)
 
 lemma carry_le (j K eps : ℕ) (h : j ≤ K) : carry j eps ≤ K := by
   unfold carry
@@ -151,12 +151,14 @@ theorem mass_pos (K : ℕ) (u : ℕ → ℕ → ℝ) (eps : ℕ → ℕ)
     rw [mass]
     have hterm : 0 < gate lo (u i) lo *
         mass K u eps d (i+1) (carry lo (eps i)) := by
-      rw [gate, if_pos le_rfl]
+      rw [gate, ite_eq_left le_rfl]
       exact mul_pos (hu i lo) (ih _ _ (carry_le _ _ _ hlo))
     exact hterm.trans_le (single_le_sum
+      (f := fun j => gate lo (u i) j *
+        mass K u eps d (i+1) (carry j (eps i)))
       (fun j _ => mul_nonneg (gate_nn _ _ (fun l => (hu i l).le) _)
         (mass_nn K u eps (fun i j => (hu i j).le) _ _ _))
-      (mem_range.mpr (by omega)))
+      (mem_range.mpr (Nat.lt_succ_of_le hlo)))
 
 lemma mlr_product (u v A B : ℕ → ℝ)
     (hu : ∀ j, 0 ≤ u j) (hv : ∀ j, 0 ≤ v j)
@@ -228,7 +230,7 @@ theorem chain_compare (K : ℕ) (eps : ℕ → ℕ) (B : ℕ → ℝ) (F : ℝ �
     have hf : ∀ j ∈ range (K+1), ∀ k ∈ range (K+1), j ≤ k → f j ≤ f k := by
       intro j hj k hk hjk
       have hxy' : y+B i*(j:ℝ) ≤ y+B i*(k:ℝ) :=
-        add_le_add_left (mul_le_mul_of_nonneg_left (by exact_mod_cast hjk) (hB i)) _
+        add_le_add_right (mul_le_mul_of_nonneg_left (show (j:ℝ) ≤ (k:ℝ) by exact_mod_cast hjk) (hB i)) _
       have hh := ih (i+1) (carry j (eps i)) (carry k (eps i)) v v
         (y+B i*(j:ℝ)) (y+B i*(k:ℝ)) hvn hv
         (fun i => mlr_refl (v i)) (carry_mono (eps i) hjk)
@@ -237,7 +239,7 @@ theorem chain_compare (K : ℕ) (eps : ℕ → ℕ) (B : ℕ → ℝ) (F : ℝ �
     have hP (j : ℕ) (hj : j ∈ range (K+1)) : P j ≤ A j*f j := by
       have hh := ih (i+1) (carry j (eps i)) (carry j (eps i)) u v
         (x+B i*(j:ℝ)) (y+B i*(j:ℝ)) hu hv hmlr le_rfl
-        (carry_le _ _ _ (by have := mem_range.mp hj; omega)) (add_le_add_right hxy _)
+        (carry_le _ _ _ (by have := mem_range.mp hj; omega)) (add_le_add_left hxy _)
       have h' : P j * C j ≤ A j*R j := by simpa only [P, A, R, C, mul_comm] using hh
       dsimp [f]
       rw [← mul_div_assoc]
@@ -255,7 +257,7 @@ theorem chain_compare (K : ℕ) (eps : ℕ → ℕ) (B : ℕ → ℝ) (F : ℝ �
       dsimp [W, f]
       rw [gate_mul]
       change gate hi (v i) j * C j * (R j/C j) = gate hi (v i) j * R j
-      field_simp [(hCp j hj).ne'] <;> ring
+      field_simp [(hCp j hj).ne']
     have hU : (∑ j ∈ range (K+1), U j) = mass K u eps (d+1) i lo := by
       simp only [U, gate_mul, A, mass]
     have hW : (∑ j ∈ range (K+1), W j) = mass K v eps (d+1) i hi := by
@@ -275,14 +277,14 @@ theorem capped_mlr (r R : ℝ) (M : ℕ) (g : ℕ → ℝ)
   intro i j hij
   have hR0 := hr.trans hR
   by_cases hj : j ≤ M
-  · rw [cappedWeight, if_pos hj, cappedWeight, if_pos (hij.trans hj)]
+  · rw [cappedWeight, ite_eq_left hj, cappedWeight, ite_eq_left (hij.trans hj)]
     rcases Nat.exists_eq_add_of_le hij with ⟨k,rfl⟩
-    rw [pow_add, pow_add]
+    simp only [pow_add]
     have hh := mul_le_mul (pow_le_pow_left₀ hr hR k) (hgm (show i ≤ i+k by omega))
       (hg (i+k)) (pow_nonneg hR0 k)
     have h := mul_le_mul_of_nonneg_left hh (mul_nonneg (pow_nonneg hr i) (pow_nonneg hR0 i))
     nlinarith only [h]
-  · rw [cappedWeight, if_neg hj, zero_mul]
+  · rw [cappedWeight, ite_eq_right hj, zero_mul]
     apply mul_nonneg _ (pow_nonneg hR0 j)
     unfold cappedWeight
     split
@@ -302,12 +304,12 @@ lemma literalWeights_nn (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
   unfold literalWeights
   dsimp only
   by_cases hh : i+1=h
-  · simp only [if_pos hh]
+  · simp only [ite_eq_left hh]
     unfold cappedWeight
     split
     · exact mul_nonneg (pow_nonneg (hr _) _) (LiteralDyadicPaths.mass_nonneg r hr _ _ _ _)
     · exact le_rfl
-  · simp only [if_neg hh]
+  · simp only [ite_eq_right hh]
     unfold cappedWeight
     split
     · exact mul_nonneg (pow_nonneg (hr _) _) zero_le_one
@@ -347,7 +349,7 @@ def squareTail (S x : ℝ) : ℝ := max 0 (max 0 x*(max 0 x-2*S))
 
 theorem squareTail_mono (S : ℝ) (_hS : 0 ≤ S) : Monotone (squareTail S) := by
   intro x y hxy
-  have h := max_le_max le_rfl hxy
+  have h : max (0:ℝ) x ≤ max 0 y := max_le_max le_rfl hxy
   have hx : 0 ≤ max 0 x := le_max_left _ _
   have hy : 0 ≤ max 0 y := le_max_left _ _
   unfold squareTail
@@ -365,7 +367,7 @@ theorem centered_square_tail (S x : ℝ) (hx : 0 ≤ x) :
   linarith only [h]
 
 theorem squareTail_centered_upper (S x c : ℝ) (hx : 0 ≤ x)
-    (hc : 0 ≤ c) (hcS : c ≤ S) : squareTail S x ≤ (x-c)^2 := by
+    (_hc : 0 ≤ c) (hcS : c ≤ S) : squareTail S x ≤ (x-c)^2 := by
   simp only [squareTail, max_eq_right hx]
   apply max_le (sq_nonneg _)
   nlinarith only [mul_nonneg (sub_nonneg.mpr hcS) hx, sq_nonneg c]

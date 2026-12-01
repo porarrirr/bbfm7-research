@@ -65,7 +65,7 @@ theorem total_series (ts : List (ℝ × ℝ)) (n : ℕ)
     have hbn : b ≠ 1 := hb (c,b) (by simp)
     have ht : ∀ a ∈ ts, a.2 ≠ 1 := fun a ha => hb a (by simp [ha])
     simp only [series,sum_add_distrib,← Finset.mul_sum,geom_eq b _ hbn,
-      ih ht,List.map_cons,List.sum_cons,Prod.fst,Prod.snd]
+      ih ht,List.map_cons,List.sum_cons ]
     ring
 
 /-- The endpoint a=16/25 of the clipped Gaussian score, for every
@@ -82,12 +82,12 @@ theorem clipped_endpoint (x : ℝ) (hx : 0 ≤ x) :
   · have hx1 : 1 ≤ x := le_of_lt (lt_of_not_ge h)
     let P := 1+x/2+x^2/8+x^3/48
     have he : P ≤ Real.exp (x/2) := by
-      have hh := Real.sum_le_exp_of_nonneg (x:=x/2) (by positivity) 4
+      have hh := Real.sum_le_exp_of_nonneg (x:=x/2) (div_nonneg hx (by norm_num)) 4
       norm_num [Finset.sum_range_succ,Nat.factorial] at hh
       dsimp [P]
       nlinarith only [hh]
     have hP : P*Real.exp (-x/2) ≤ 1 := by
-      have hh := mul_le_mul_of_nonneg_right he (Real.exp_pos _).le
+      have hh := mul_le_mul_of_nonneg_right he (Real.exp_pos (-x/2)).le
       rw [← Real.exp_add,show x/2+ -x/2=0 by ring,Real.exp_zero] at hh
       exact hh
     have hcoef : 0 ≤ (128/125:ℝ)*x-1 := by linarith
@@ -96,7 +96,7 @@ theorem clipped_endpoint (x : ℝ) (hx : 0 ≤ x) :
       dsimp [P]
       nlinarith only [sq_nonneg (x-1-(5959/40152:ℝ)),
         pow_nonneg hy 3,pow_nonneg hy 4]
-    have h1 := mul_le_mul_of_nonneg_right hpoly (Real.exp_pos _).le
+    have h1 := mul_le_mul_of_nonneg_right hpoly (Real.exp_pos (-x/2)).le
     have h2 := mul_le_mul_of_nonneg_left hP hcoef
     nlinarith only [h1,h2]
 

@@ -116,7 +116,7 @@ theorem actual_source_signed_wide (d m k : ℕ) (lam S theta : ℝ)
 
 /-- A cell may use the rational cutoff a <= 1-z and 4a/(1-z)<=3.
 Both sign requirements then hold throughout the cell. -/
-theorem moderate_cutoff (lam theta : ℝ) (hl : 0 < lam) (ht : 0 ≤ theta)
+theorem moderate_cutoff (lam theta : ℝ) (_hl : 0 < lam) (_ht : 0 ≤ theta)
     (ht1 : theta ≤ 1-Real.exp (-lam))
     (ht2 : 4*theta/(1-Real.exp (-lam)) ≤ 3) :
     theta ≤ lam ∧ (4/(1-Real.exp (-lam)))*theta ≤ Real.pi := by
