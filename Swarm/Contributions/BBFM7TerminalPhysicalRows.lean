@@ -53,7 +53,7 @@ lemma gap_formula (x : ℝ) (hx : 0≤x) :
 
 /-- The physical local mean deficit per merged pair. -/
 def physicalScore (z : ℝ) (i : ℕ) : ℝ :=
-  2*(2^i:ℕ)*(pReal (z^(2^i))-pReal (z^(2^i)*z^(2^i)))
+  (2:ℝ)*((2^i:ℕ):ℝ)*(pReal (z^(2^i))-pReal (z^(2^i)*z^(2^i)))
 
 /-- Rational row bounds are valid for every real z in the closed cell.
 The min in ac is safe because both of its branches are genuine upper
@@ -106,8 +106,6 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
       have hh := p_half (y:ℝ) (by exact_mod_cast hy0) (by exact_mod_cast hy1)
       exact_mod_cast hh
     exact (up_mono _ _ hyh).trans (by rw [up_half])
-  have hph0 : 0≤ph := by exact_mod_cast (p_nonneg t ht0).trans hph
-  have hpl1 : pl≤1/2 := by exact_mod_cast hpl.trans (p_half t ht0 ht1)
   have hql : (ql:ℝ)≤pReal (t*t) := by
     have hr : (ql:ℝ)≤pReal ((x:ℝ)*(x:ℝ)) := by
       dsimp [ql,pReal]
@@ -130,7 +128,7 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
   have hrho : actualRatio z i=1-2*bVar (pReal t) := by
     unfold actualRatio LiteralDyadicPaths.tiltRatio bVar pReal
     change (1+z^(2*n))/(1+z^n)^2=_
-    rw [pow_mul,show z^2^n=(z^n)^2 by rw [← pow_mul,Nat.mul_comm n 2,pow_mul]]
+    rw [Nat.mul_comm 2 n,pow_mul]
     change (1+t^2)/(1+t)^2=_
     field_simp [show 1+t≠0 by positivity]
     ring
@@ -201,8 +199,8 @@ lemma fold_product (xs : List ℕ) (b : ℕ → Box) (r : ℕ → ℝ) (a : Box)
       ih (exactMul a (b i)) (v*r i) (exact_mul_encl _ _ _ _ ha (h i (by simp)))
         (fun j hj => h j (by simp [hj]))
 
-lemma fold_sum (xs : List ℕ) (f : ℕ → ℚ) (a : ℚ) :
-    xs.foldl (fun p i => p+f i) a=a+(xs.map f).sum := by
+lemma fold_sum (xs : List ℚ) (a : ℚ) :
+    xs.foldl (·+·) a=a+xs.sum := by
   induction xs generalizing a with
   | nil => simp
   | cons i xs ih => simp [ih,add_assoc]
@@ -249,16 +247,7 @@ theorem suffix_input_sound (rs : List Row) (h : ℕ) (hn : rs.length=h+1)
     unfold PositiveCarryReplay.suffixScore sumQ
     change (((xs.map (fun i => (rs.getD i default).ac*(rad rs.length i:ℚ))).foldl
       (·+·) 0:ℚ):ℝ)=_
-    have hfold : ((xs.map (fun i => (rs.getD i default).ac*(rad rs.length i:ℚ))).foldl
-      (·+·) 0)=
-      (xs.map (fun i => (rs.getD i default).ac*(rad rs.length i:ℚ))).sum := by
-      induction xs with
-      | nil => simp
-      | cons a as ih =>
-        simp only [List.map_cons,List.foldl_cons,zero_add,List.sum_cons]
-        -- Fold with a nonzero accumulator follows from fold_sum.
-        rw [List.foldl_map,fold_sum]
-    rw [hfold]
+    rw [fold_sum,zero_add]
     have hsum : (xs.map (fun i => (rs.getD i default).ac*(rad rs.length i:ℚ))).sum=
         ∑ i∈xs.toFinset,(rs.getD i default).ac*(rad rs.length i:ℚ) :=
       (List.sum_toFinset _ hnodup).symm
