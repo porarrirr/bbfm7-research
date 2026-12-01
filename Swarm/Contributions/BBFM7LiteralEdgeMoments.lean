@@ -64,7 +64,7 @@ theorem choose_shift_cross (a b h r : ℕ) (hab : a ≤ b) :
       have hfa : 0 ≤ ((a : ℚ)-r)*(((b+h : ℕ) : ℚ)-r) :=
         mul_nonneg (sub_nonneg.mpr (by exact_mod_cast har))
           (sub_nonneg.mpr (by exact_mod_cast hbh))
-      apply (mul_le_mul_left₀ (show 0 < ((r : ℚ)+1)^2 by positivity)).mp
+      apply (mul_le_mul_iff_right₀ (show 0 < ((r : ℚ)+1)^2 by positivity)).mp
       calc
         _ = (C a (r+1)*((r : ℚ)+1))*(C (b+h) (r+1)*((r : ℚ)+1)) := by ring
         _ = (C a r*C (b+h) r)*(((a : ℚ)-r)*(((b+h : ℕ) : ℚ)-r)) := by rw [hA,hB]; ring
@@ -106,7 +106,7 @@ lemma shift_sum_le (a : ℕ → ℚ) (ha : ∀ i, 0 ≤ a i) (n d : ℕ) :
   | succ n ih =>
     unfold psum at *
     rw [sum_range_succ, show n+1+d=n+d+1 by omega, sum_range_succ]
-    exact add_le_add_right ih _
+    exact add_le_add_left ih _
 
 /-- Exact finite lower-prefix domination: stronger than the power tail in #158. -/
 theorem prefix_bound (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmono : Monotone w)
@@ -223,7 +223,7 @@ theorem first_bound (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmono : Monotone 
   have he := congrArg (fun x : ℚ => leading w M r*x) hs
   have hn := mul_nonneg (mul_nonneg (leading_nonneg w hw M r) hc.le)
     (show 0 ≤ (r : ℚ) by positivity)
-  apply (mul_le_mul_left₀ hc).mp
+  apply (mul_le_mul_iff_right₀ hc).mp
   nlinarith only [hp,he,hn]
 
 /-- The exact second gap moment used by the quadratic edge of #158. -/
@@ -260,11 +260,11 @@ theorem second_bound (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmono : Monotone
     have hp := mul_le_mul_of_nonneg_left h
       (show 0 ≤ ((r : ℚ)+1)*((r : ℚ)+2) by positivity)
     have he := congrArg (fun x : ℚ => leading w M r*x) hE'
-    apply (mul_le_mul_left₀ hc).mp
+    apply (mul_le_mul_iff_right₀ hc).mp
     nlinarith only [hp,he,hB]
   · rw [C_zero (2*M) (r+1) (by omega), C_zero (2*M) (r+2) (by omega)] at h
     have hG : mom2 (mass w r) M ≤ 0 := by
-      apply (mul_le_mul_left₀ (show 0 < 4*C (2*M) r from mul_pos (by norm_num) hc)).mp
+      apply (mul_le_mul_iff_right₀ (show 0 < 4*C (2*M) r from mul_pos (by norm_num) hc)).mp
       simpa using h
     exact (mul_nonpos_of_nonneg_of_nonpos (by positivity) hG).trans
       (mul_nonneg (by positivity) hL)
@@ -314,7 +314,9 @@ theorem first_zero (w : ℕ → ℚ) (hmono : Monotone w) (M : ℕ) :
         sum_le_sum hp
       _ = _ := sum_add_distrib
   rw [← hf, hwflip] at hsum
-  rw [mul_sum]
+  have hright : (∑ i ∈ range (M+1), (M : ℚ)*w i) =
+      (M : ℚ)*(∑ i ∈ range (M+1), w i) := (mul_sum _ _ _).symm
+  rw [hright] at hsum
   linarith only [hsum]
 
 /-- The next leading coefficient is exactly the first gap payment. -/
