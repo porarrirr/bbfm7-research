@@ -37,8 +37,7 @@ set_option maxHeartbeats 0
 lemma normAt_eq_normalized (P : ℤ[X]) (z : ℝ) :
     normAt P z = normalizedPoly (tiltedPoly P z) := by
   unfold normAt normalizedPoly
-  rw [← polyMass_tiltedPoly]
-  rfl
+  rw [← polyMass_tiltedPoly] <;> rfl
 
 lemma tail_mass_pos (M a : ℕ) (ha : a ≤ M) (z : ℝ) (hz : 0 ≤ z) :
     0 < mass z (tailFactor M a) := by
@@ -127,9 +126,9 @@ theorem schedule_member_source (f lo : ℕ) (ts : List Task) (g : ℕ × List Ta
   | succ f ih =>
     simp only [schedule,List.mem_append] at hg
     rcases hg with h | h
-    · have hm := ih lo _ g h
+    · have hm := ih lo _ g h ht
       exact (List.mem_filter.mp hm).1
-    · have hm := ih (lo+2^f) _ g h
+    · have hm := ih (lo+2^f) _ g h ht
       exact (List.mem_filter.mp hm).1
 
 lemma task_row_bounds (t : Task) (ht : t ∈ allTasks) :
@@ -199,7 +198,6 @@ lemma reduced_ratio (n : ℕ) :
     let c := Nat.gcd n 4096
     ((n/c : ℕ) : ℝ)/((4096/c : ℕ) : ℝ) = (n:ℝ)/4096 := by
   intro c
-  have hc : 0 < c := Nat.gcd_pos_of_pos_right _ (by decide)
   have hq : 0 < 4096/c := Nat.div_gcd_pos_of_pos_right n (by decide)
   have hn := Nat.div_mul_cancel (Nat.gcd_dvd_left n 4096)
   have hq' := Nat.div_mul_cancel (Nat.gcd_dvd_right n 4096)
