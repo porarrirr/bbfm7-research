@@ -8,7 +8,7 @@ import Mathlib.Tactic
 The weights are norms of individual path factors, not norms of sums.
 The arbitrary-depth identity includes the two deleted unit bits of the core. -/
 
-open Polynomial Finset
+open Polynomial Finset BinaryResearch
 open scoped BigOperators
 
 namespace Swarm.BBFM7.LiteralPhaseEvaluation
@@ -59,7 +59,11 @@ theorem angle_arctan (z theta : ℝ) (w : ℕ) (hz : 0 ≤ z) (hz1 : z < 1)
         (1+z^w * Real.cos ((w:ℝ)*theta))) := by
   let a : ℂ := 1+point z theta ^ w
   have hp : 0 ≤ z^w := pow_nonneg hz _
-  have hp1 : z^w < 1 := pow_lt_one₀ hz hz1 (Nat.ne_of_gt hw)
+  have hp1 : z^w < 1 := by
+    obtain ⟨v, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hw)
+    have hv : z^v ≤ 1 := pow_le_one₀ hz hz1.le
+    rw [pow_succ]
+    exact (mul_le_mul_of_nonneg_right hv hz).trans_lt (by simpa only [one_mul] using hz1)
   have hre : a.re = 1+z^w*Real.cos ((w:ℝ)*theta) := by
     simp [a, point_pow, Complex.mul_re, cis_re]
   have him : a.im = z^w*Real.sin ((w:ℝ)*theta) := by
@@ -112,12 +116,15 @@ theorem rotated_layer (t : ℂ) (m j w : ℕ) (h : ℝ) :
     cis h * ((1+t^w)^(2*j)*(1+t^(2*w))^(m-j)) =
       ((amplitude t w^(2*j)*amplitude t (2*w)^(m-j) : ℝ) : ℂ) *
         cis (h+localPhase t m j w) := by
-  rw [factor_polar t w, factor_polar t (2*w), mul_pow, mul_pow,
-    cis_pow, cis_pow, Complex.ofReal_mul, Complex.ofReal_pow, Complex.ofReal_pow]
-  unfold localPhase
-  push_cast
-  rw [cis_add, cis_add]
-  ring
+  have h1 := factor_polar t w
+  have h2 := factor_polar t (2*w)
+  calc
+    _ = cis h*(((amplitude t w : ℂ)*cis (angle t w))^(2*j)*
+        (((amplitude t (2*w) : ℂ)*cis (angle t (2*w)))^(m-j))) := by rw [← h1, ← h2]
+    _ = _ := by
+      simp only [mul_pow, cis_pow, Complex.ofReal_mul, Complex.ofReal_pow,
+        localPhase, cis_add, Nat.cast_mul, Nat.cast_ofNat]
+      ring
 
 /-- At any depth the exact rotated complex evaluation is the real
 cosine payoff, with the literal product of individual norms. -/
@@ -131,8 +138,7 @@ theorem rotated_paths (t : ℂ) (d m a w : ℕ) (h : ℝ) :
       evalC_X, pay, mul_sum, Complex.sum_re]
     apply sum_congr rfl
     intro j hj
-    rw [← mul_assoc, rotated_layer, mul_assoc, Complex.mul_re]
-    simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+    rw [← mul_assoc, rotated_layer, mul_assoc, Complex.re_ofReal_mul]
     rw [ih]
 
 /-- The actual cutoff and exactly two unit bits removed at the root. -/
@@ -147,15 +153,9 @@ private theorem rotated_core_layer (t : ℂ) (m j : ℕ) (h : ℝ) :
         cis (h+localPhase t m (j+1) 1-2*angle t 1) := by
   have he : h+localPhase t m (j+1) 1-2*angle t 1 =
       h+localPhase t (m-(j+1)+j) j 1 := by
-    by_cases hj : j+1 ≤ m
-    · unfold localPhase
-      rw [show m-(j+1)+j-j=m-(j+1) by omega]
-      push_cast
-      ring
-    · unfold localPhase
-      rw [show m-(j+1)+j-j=m-(j+1) by omega]
-      push_cast
-      ring
+    unfold localPhase
+    rw [show m-(j+1)+j-j=m-(j+1) by omega, Nat.cast_add, Nat.cast_one]
+    ring
   rw [he]
   have hsub : m-(j+1)+j-j=m-(j+1) := by omega
   simpa only [pow_one, Nat.mul_one, hsub] using
@@ -167,8 +167,7 @@ theorem rotated_core (t : ℂ) (d m : ℕ) (h : ℝ) :
     evalC_X, corePay, mul_sum, Complex.sum_re]
   apply sum_congr rfl
   intro j hj
-  rw [← mul_assoc, rotated_core_layer, mul_assoc, Complex.mul_re]
-  simp only [Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+  rw [← mul_assoc, rotated_core_layer, mul_assoc, Complex.re_ofReal_mul]
   rw [rotated_paths]
 
 theorem pay_mono (t : ℂ) (F G : ℝ → ℝ) (hFG : ∀ x, F x ≤ G x)
@@ -251,9 +250,133 @@ theorem source_cosine_square (t : ℂ) (d m : ℕ) (h : ℝ)
     (hd : m < 2^d) :
     pay t (fun _ => 1) d m m 1 h -
       pay t (fun x => x^2) d m m 1 h/2 ≤
-      (cis h*evalC t (BBFM.numB (2*m))).re := by
+      (cis h*evalC t (numB (2*m))).re := by
   rw [← paths_eq_numB d m hd]
   exact paths_cosine_square t d m m 1 h
+
+/-- Reference phase sum over the exact floor capacities. -/
+def reference (z theta : ℝ) : ℕ → ℕ → ℕ → ℝ
+  | 0, _, _ => 0
+  | d+1, m, w => localReference z theta m w +
+    reference z theta d (m/2) (2*w)
+
+/-- Use the certificate's signed deficit and carry instead of raw angles. -/
+def deficitPay (z theta : ℝ) (F : ℝ → ℝ) :
+    ℕ → ℕ → ℕ → ℕ → ℝ → ℝ
+  | 0, _, _, _, h => F h
+  | d+1, m, a, w, h =>
+    ∑ j ∈ range (a+1), amplitude (point z theta) w^(2*j) *
+      amplitude (point z theta) (2*w)^(m-j) *
+      deficitPay z theta F d (m/2) (j/2) (2*w)
+        (h-2*(m:ℝ)*alpha z theta w-((m-j:ℕ):ℝ)*carry (point z theta) w)
+
+theorem deficitPay_eq (z theta : ℝ) (F : ℝ → ℝ)
+    (d m a w : ℕ) (ha : a ≤ m) (h : ℝ) :
+    pay (point z theta) F d m a w (h-reference z theta d m w) =
+      deficitPay z theta F d m a w h := by
+  induction d generalizing m a w h with
+  | zero => simp [pay, reference, deficitPay]
+  | succ d ih =>
+    rw [pay, reference, deficitPay]
+    apply sum_congr rfl
+    intro j hj
+    have hjm : j ≤ m := by have := mem_range.mp hj; omega
+    have hphase := local_phase_deficit z theta m j w hjm
+    have he : h-(localReference z theta m w+reference z theta d (m/2) (2*w))+
+        localPhase (point z theta) m j w =
+        (h-2*(m:ℝ)*alpha z theta w-((m-j:ℕ):ℝ)*carry (point z theta) w)-
+          reference z theta d (m/2) (2*w) := by linarith only [hphase]
+    rw [he, ih _ _ _ (by omega)]
+
+/-- Exact root correction for the literal positive core, now using
+the certificate's signed phase deficits at every level. -/
+def coreDeficitPay (z theta : ℝ) (F : ℝ → ℝ) (d m : ℕ) (h : ℝ) : ℝ :=
+  ∑ j ∈ range m, amplitude (point z theta) 1^(2*j) *
+    amplitude (point z theta) 2^(m-(j+1)) *
+    deficitPay z theta F d (m/2) ((j+1)/2) 2
+      (h-2*(m:ℝ)*alpha z theta 1-
+        ((m-(j+1):ℕ):ℝ)*carry (point z theta) 1-2*angle (point z theta) 1)
+
+theorem coreDeficitPay_eq (z theta : ℝ) (F : ℝ → ℝ) (d m : ℕ) (h : ℝ) :
+    corePay (point z theta) F d m (h-reference z theta (d+1) m 1) =
+      coreDeficitPay z theta F d m h := by
+  rw [corePay, reference, coreDeficitPay]
+  apply sum_congr rfl
+  intro j hj
+  have hjm : j+1 ≤ m := by have := mem_range.mp hj; omega
+  have hphase := local_phase_deficit z theta m (j+1) 1 hjm
+  have he : h-(localReference z theta m 1+reference z theta d (m/2) (2*1))+
+      localPhase (point z theta) m (j+1) 1-2*angle (point z theta) 1 =
+      (h-2*(m:ℝ)*alpha z theta 1-((m-(j+1):ℕ):ℝ)*carry (point z theta) 1-
+        2*angle (point z theta) 1)-reference z theta d (m/2) 2 := by
+    simp only [Nat.mul_one]
+    linarith only [hphase]
+  rw [he, deficitPay_eq z theta F d (m/2) ((j+1)/2) 2 (by omega)]
+
+/-- The exact source core characteristic value after rotation by the
+reference mean phase, with the very same signed phase used by #160. -/
+theorem literal_core_deficit_cosine (z theta h : ℝ) (d m : ℕ) :
+    (cis (h-reference z theta (d+1) m 1)*evalC (point z theta) (rootCore d m)).re =
+      coreDeficitPay z theta Real.cos d m h := by
+  rw [rotated_core, coreDeficitPay_eq]
+
+theorem literal_core_deficit_lower (z theta h : ℝ) (d m : ℕ) :
+    coreDeficitPay z theta (fun _ => 1) d m h-
+      coreDeficitPay z theta (fun x => x^2) d m h/2 ≤
+      (cis (h-reference z theta (d+1) m 1)*evalC (point z theta) (rootCore d m)).re := by
+  rw [← coreDeficitPay_eq, ← coreDeficitPay_eq]
+  exact core_cosine_square (point z theta) d m (h-reference z theta (d+1) m 1)
+
+/-- The modulus mass is the sum of norms of individual path products.
+This identifies the actual denominator for normalized phase moments. -/
+theorem pay_one (t : ℂ) (d m a w : ℕ) (h : ℝ) :
+    pay t (fun _ => 1) d m a w h =
+      weightedPaths (complexA t) (complexB t) d m a w := by
+  induction d generalizing m a w h with
+  | zero => rfl
+  | succ d ih =>
+    rw [pay, weightedPaths]
+    apply sum_congr rfl
+    intro j hj
+    rw [ih]
+    rfl
+
+theorem corePay_one (t : ℂ) (d m : ℕ) (h : ℝ) :
+    corePay t (fun _ => 1) d m h =
+      ∑ j ∈ range m, complexA t 1^(2*j)*complexB t 1^(m-(j+1)) *
+        weightedPaths (complexA t) (complexB t) d (m/2) ((j+1)/2) 2 := by
+  unfold corePay
+  apply sum_congr rfl
+  intro j hj
+  rw [pay_one]
+  rfl
+
+/-- Literal normalization by the #180 modulus ratio completion mass.
+The deleted two root factors appear on the left, not in the path law. -/
+theorem core_modulus_mass (t : ℂ) (hA : ∀ w, complexA t w ≠ 0)
+    (d m : ℕ) (h : ℝ) :
+    (complexA t 1)^2 * corePay t (fun _ => 1) d m h =
+      weightedBase (complexA t) (d+1) m 1 *
+        layerMass (factorRatio (complexA t) (complexB t) 1)
+          (fun b => mass (factorRatio (complexA t) (complexB t)) d (m/2) b 2) m 1 m := by
+  rw [corePay_one, weightedBase, layerMass]
+  simp only [Nat.add_sub_cancel, Nat.mul_one]
+  rw [mul_sum, mul_sum]
+  apply sum_congr rfl
+  intro j hj
+  have hjm : j+1 ≤ m := by have := mem_range.mp hj; omega
+  rw [weighted_paths_factor _ _ hA d (m/2) ((j+1)/2) 2 (by omega)]
+  rw [show 1+j=j+1 by omega]
+  have he : complexA t 1^2*(complexA t 1^(2*j)*complexB t 1^(m-(j+1))) =
+      complexA t 1^(2*m)*(factorRatio (complexA t) (complexB t) 1)^(m-(j+1)) := by
+    unfold factorRatio
+    rw [show 2*m=2+2*j+2*(m-(j+1)) by omega, pow_add, pow_add, div_pow, pow_mul]
+    have hn : (complexA t 1)^2^(m-(j+1)) ≠ 0 :=
+      pow_ne_zero _ (pow_ne_zero _ (hA 1))
+    field_simp [hn]
+  rw [← he]
+  ring
+
 
 end
 
@@ -262,5 +385,7 @@ end
 #print axioms rotated_core
 #print axioms core_cosine_square
 #print axioms source_cosine_square
+#print axioms literal_core_deficit_lower
+#print axioms core_modulus_mass
 
 end Swarm.BBFM7.LiteralPhaseEvaluation
