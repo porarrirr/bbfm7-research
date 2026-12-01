@@ -119,14 +119,4 @@ square removal, and final strict relative margin, and 79 dyadic sums
 source-row or interval certificates. The proof is the above finite
 sum argument, not those tests.
 
-Local Lean, Lake and gh unavailable; direct git DNS failed. The
-pinned python3 scripts/check_research.py --base origin/main could
-not run. GitHub connector equivalents were used for board, branch
-and commits. Request pinned Research verification; do not claim
-the Lean proofs elaborate until that returns. No existing or protected
-source changed. Keep #192 and #1 open. This does not certify the
-actual coarse envelope list, nor outer analytic curvature, nor
-finiteBridgeCheck = true. Next integrate the finite weighted
-identities with the literal distributions from #176/#181/#185,
-verify the source-specific logistic and conditional variance
-identifications, and apply the actual #182/#184 certificates.
+Kernel verification now passes locally: `python3 scripts/check_research.py --base origin/main` completed successfully (3243 jobs; `leanchecker` replayed every contribution and the audit reported no added axioms). No existing or protected source changed. Keep #192 and #1 open. This does not certify the actual coarse envelope list, nor outer analytic curvature, nor `finiteBridgeCheck = true`. Next integrate the finite weighted identities with the literal distributions from #176/#181/#185, verify the source-specific logistic and conditional variance identifications, and apply the actual #182/#184 certificates.
