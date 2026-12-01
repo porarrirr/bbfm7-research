@@ -51,7 +51,7 @@ private theorem digit_sub (p x y : ℕ) (hxy : y≤x)
 
 /-- Geometric mask computed by a single exact division rather than
 recursively constructing an entire sequence of large integers. -/
-private theorem geom (p n : ℕ) (hp : 1≤p) :
+private theorem geom (p n : ℕ) (_hp : 1≤p) :
     laneMask p 1 n*(2^p-1)+1=(2^p)^n := by
   induction n with
   | zero => simp [laneMask]
@@ -84,17 +84,22 @@ theorem guardMask_digit (p n i : ℕ) (hp : 1≤p) :
   have hg : 0<(2:ℕ)^(p-1) := Nat.two_pow_pos _
   rw [guardMask_eq _ _ hp,digit_mul_scalar]
   · rw [digit_laneMask _ _ _ _ hp]
-    by_cases hi : i<n <;> simp [hi]
+    by_cases hi : i<n
+    · simp [hi]
+    · simp [hi]
   · intro j
     rw [digit_laneMask _ _ _ _ hp]
-    by_cases hj : j<n <;> simp [hj] <;> omega
+    by_cases hj : j<n
+    · simp [hj]
+      omega
+    · simp [hj]
 
 theorem guard_bit_sound (p n z i : ℕ) (hp : 1≤p) (hi : i<n)
     (hc : z &&& guardMask p n=guardMask p n) :
     2^(p-1)≤digit p i z := by
   have hj : p-1<p := by omega
   have hm := congrArg (fun x : ℕ => x.testBit (p-1)) (guardMask_digit p n i hp)
-  rw [if_pos hi,digit_bit,Nat.testBit_two_pow_self] at hm
+  rw [ite_eq_left hi,digit_bit,Nat.testBit_two_pow_self] at hm
   simp only [hj,decide_true,Bool.true_and] at hm
   have hz := congrArg (fun x : ℕ => x.testBit (p-1+p*i)) hc
   rw [Nat.testBit_and,hm,Bool.and_true] at hz
@@ -198,16 +203,16 @@ theorem guardCheck_sound (p n M u v x : ℕ)
   have hlocal (j : ℕ) : digit p j neg≤digit p j (g+pos) := by
     rw [hdn,hdpos,hdg,hdb]
     by_cases hj : j<n
-    · rw [if_pos hj]
+    · rw [ite_eq_left hj]
       have := ha j
       have := hc j
       omega
-    · rw [if_neg hj]
+    · rw [ite_eq_right hj]
       simp [a,b,c,slice_digit,hj]
   have hz : digit p i z=digit p i (g+pos)-digit p i neg :=
     digit_sub _ _ _ hglobal hlocal i
   have hbit := guard_bit_sound p n z i hp hi hmask
-  rw [hz,hdpos,hdg,if_pos hi,hdb,hdn] at hbit
+  rw [hz,hdpos,hdg,ite_eq_left hi,hdb,hdn] at hbit
   have hn : u^2*digit p i a+v^2*digit p i c≤2*u*v*digit p i b := by omega
   have hlin := linear_implies _ _ _ u v hu hv hn
   simpa [a,b,c,slice_digit,hi,Nat.add_comm] using hlin
@@ -250,21 +255,21 @@ theorem checkTree_sound (p M t n x : ℕ) (hcap : n≤2^t)
     | true =>
       exact guardCheck_sound _ _ _ _ _ _ hM (Bool.and_eq_true_iff.mp hg).2 i hi
     | false =>
-      simp only [checkTree,if_neg hn,hg,Bool.false_or] at h
+      simp only [checkTree,ite_eq_right hn,hg,Bool.false_or] at h
       have hh := Bool.and_eq_true_iff.mp h
       rw [pow_succ] at hcap
       by_cases hl : i<2^t
       · have hmin : i<min n (2^t) := lt_min hi hl
         have ht := ih _ _ (min_le_right _ _) (slice_bound _ _ _ _ _ hM) hh.1 i hmin
-        rw [slice_digit,if_pos (by omega : i<2^t+2),Nat.zero_add,
-          slice_digit,if_pos (by omega : i+2<2^t+2),Nat.zero_add,
-          slice_digit,if_pos (by omega : i+1<2^t+2),Nat.zero_add] at ht
+        rw [slice_digit,ite_eq_left (by omega : i<2^t+2),Nat.zero_add,
+          slice_digit,ite_eq_left (by omega : i+2<2^t+2),Nat.zero_add,
+          slice_digit,ite_eq_left (by omega : i+1<2^t+2),Nat.zero_add] at ht
         exact ht
       · have hsub : i-2^t<n-2^t := by omega
         have ht := ih _ _ (by omega : n-2^t≤2^t) (slice_bound _ _ _ _ _ hM) hh.2 (i-2^t) hsub
-        rw [slice_digit,if_pos (by omega : i-2^t<n-2^t+2),
-          slice_digit,if_pos (by omega : i-2^t+2<n-2^t+2),
-          slice_digit,if_pos (by omega : i-2^t+1<n-2^t+2)] at ht
+        rw [slice_digit,ite_eq_left (by omega : i-2^t<n-2^t+2),
+          slice_digit,ite_eq_left (by omega : i-2^t+2<n-2^t+2),
+          slice_digit,ite_eq_left (by omega : i-2^t+1<n-2^t+2)] at ht
         simpa only [←Nat.add_assoc,show 2^t+(i-2^t)=i by omega] using ht
 
 end Swarm.BBFM7.FiniteLinearGuard

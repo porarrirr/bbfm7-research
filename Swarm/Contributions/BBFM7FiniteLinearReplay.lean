@@ -36,7 +36,7 @@ theorem source_digit (m p i : ℕ) (hm : packedEven m 1<2^p) :
 theorem coeff_le_mass (m i : ℕ) :
     (numB (2*m)).coeff i≤(packedEven m 1:ℤ) := by
   rw [←numB_eval_packed m 1,Polynomial.eval_eq_sum,Polynomial.sum_def]
-  simp only [one_pow,mul_one]
+  simp only [Nat.cast_one,one_pow,mul_one]
   by_cases h : i∈(numB (2*m)).support
   · exact Finset.single_le_sum (fun j _ => numB_nonneg (2*m) j) h
   · rw [Polynomial.notMem_support_iff.mp h]
@@ -62,7 +62,9 @@ theorem rowCheck_mod (m p N mass x : ℕ)
     ⟨(2^p)^(N-(centerFast 14 (2*m)+2)),by rw [←pow_add,Nat.add_sub_of_le h]⟩
   simp only [slice,RadixInterval.slicePacked,Nat.mul_zero,Nat.shiftRight_zero,
     Nat.shiftLeft_zero,←pow_mul]
-  rw [Nat.mod_mod_of_dvd' hd]
+  have hd' : 2^(p*(centerFast 14 (2*m)+2)) ∣ 2^(p*N) := by
+    simpa only [pow_mul] using hd
+  rw [Nat.mod_mod_of_dvd _ hd']
 
 theorem rowCheck_sound (m p : ℕ) (hm : 3≤m)
     (h : rowCheck m p (packedEven m 1) (packedEven m (2^p))=true)
@@ -88,8 +90,8 @@ theorem rowCheck_sound (m p : ℕ) (hm : 3≤m)
   have ht := checkTree_sound p M t c (slice p 0 (c+2) x) hcap
     (slice_bound _ _ _ _ _ hb) hh.2 (j-1) (by omega)
   rw [show j-1+1=j by omega,show j-1+2=j+1 by omega] at ht
-  simp only [slice_digit,if_pos (by omega : j-1<c+2),
-    if_pos (by omega : j+1<c+2),if_pos (by omega : j<c+2),Nat.zero_add] at ht
+  simp only [slice_digit,ite_eq_left (by omega : j-1<c+2),
+    ite_eq_left (by omega : j+1<c+2),ite_eq_left (by omega : j<c+2),Nat.zero_add] at ht
   have hz : (RadixInterval.digit p (j-1) x:ℤ)*(RadixInterval.digit p (j+1) x:ℤ)≤
       (RadixInterval.digit p j x:ℤ)^2 := by exact_mod_cast ht
   rw [source_digit m p (j-1) hM,source_digit m p (j+1) hM,
@@ -143,7 +145,7 @@ theorem replay_sound (p N n m : ℕ) (ms vs : List ℕ)
       have hvhead : vs'.headD (1%c)=packedEven (m+1) (2^p)%c := by
         simpa [value] using head_rep (m+1) p c 0 vs' hvn hv'
       have hr := hp.1
-      rw [if_pos h3,hmhead,hvhead] at hr
+      rw [ite_eq_left h3,hmhead,hvhead] at hr
       have hq := Bool.and_eq_true_iff.mp hr
       have hcN : centerFast 14 (2*(m+1))+2≤N := of_decide_eq_true hq.1
       have hs := hq.2
