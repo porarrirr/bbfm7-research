@@ -1,7 +1,5 @@
 import Swarm.Contributions.BBFM7CentralConcreteAssembly
 import Swarm.Contributions.BBFM7CentralConcreteRows
-import Swarm.Contributions.BBFM7CentralConcreteGeometry256
-import Swarm.Contributions.BBFM7CentralConcreteGeometry384
 import Swarm.Contributions.BBFM7CentralWitness256
 import Swarm.Contributions.BBFM7CentralWitness272
 import Swarm.Contributions.BBFM7CentralWitness288
@@ -40,53 +38,38 @@ namespace Swarm.BBFM7.CentralConcreteBand
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
 
-theorem concrete_geometry (M : ℕ) (hlo : 256 ≤ M) (hhi : M ≤ 511) :
-    RowGeometry M (concreteRow M) := by
-  by_cases h256 : M ≤ 271
-  · exact geometryBlock256 M (by omega) h256
-  by_cases h272 : M ≤ 287
-  · exact geometryBlock272 M (by omega) h272
-  by_cases h288 : M ≤ 303
-  · exact geometryBlock288 M (by omega) h288
-  by_cases h304 : M ≤ 319
-  · exact geometryBlock304 M (by omega) h304
-  by_cases h320 : M ≤ 335
-  · exact geometryBlock320 M (by omega) h320
-  by_cases h336 : M ≤ 351
-  · exact geometryBlock336 M (by omega) h336
-  by_cases h352 : M ≤ 367
-  · exact geometryBlock352 M (by omega) h352
-  by_cases h368 : M ≤ 383
-  · exact geometryBlock368 M (by omega) h368
-  by_cases h384 : M ≤ 399
-  · exact geometryBlock384 M (by omega) h384
-  by_cases h400 : M ≤ 415
-  · exact geometryBlock400 M (by omega) h400
-  by_cases h416 : M ≤ 431
-  · exact geometryBlock416 M (by omega) h416
-  by_cases h432 : M ≤ 447
-  · exact geometryBlock432 M (by omega) h432
-  by_cases h448 : M ≤ 463
-  · exact geometryBlock448 M (by omega) h448
-  by_cases h464 : M ≤ 479
-  · exact geometryBlock464 M (by omega) h464
-  by_cases h480 : M ≤ 495
-  · exact geometryBlock480 M (by omega) h480
-  exact geometryBlock496 M (by omega) hhi
+def rowGeometryCheck (M : ℕ) (xs : List Witness) : Bool :=
+  decide (RowGeometry M xs)
+
+def rowAcceptance (M : ℕ) (xs : List Witness) : Bool :=
+  replayCheck M xs && rowGeometryCheck M xs
 
 /-- Reference acceptance statement. No proof of the equality to true is
 asserted. Optimized interval/packed checks must prove this contract (or
 a more efficient equivalent contract) inside the kernel. -/
 def fullReplay : Bool :=
-  (List.range 256).all (fun i => replayCheck (256+i) (concreteRow (256+i)))
+  (List.range 256).all (fun i => rowAcceptance (256+i) (concreteRow (256+i)))
+
+theorem accepted_row (h : fullReplay = true) (M : ℕ)
+    (hlo : 256 ≤ M) (hhi : M ≤ 511) :
+    replayCheck M (concreteRow M) = true ∧
+      rowGeometryCheck M (concreteRow M) = true := by
+  have hi : M-256 ∈ List.range 256 := List.mem_range.mpr (by omega)
+  have h' : (List.range 256).all (fun i =>
+      rowAcceptance (256+i) (concreteRow (256+i))) = true := h
+  have hh := List.all_eq_true.mp h' (M-256) hi
+  rw [rowAcceptance] at hh
+  simpa only [Nat.add_sub_of_le hlo] using Bool.and_eq_true_iff.mp hh
+
+theorem concrete_geometry (h : fullReplay = true) (M : ℕ)
+    (hlo : 256 ≤ M) (hhi : M ≤ 511) :
+    RowGeometry M (concreteRow M) := by
+  exact of_decide_eq_true (accepted_row h M hlo hhi).2
 
 theorem replay_row (h : fullReplay = true) (M : ℕ)
     (hlo : 256 ≤ M) (hhi : M ≤ 511) :
-    replayCheck M (concreteRow M) = true := by
-  have hi : M-256 ∈ List.range 256 := List.mem_range.mpr (by omega)
-  have h' : (List.range 256).all (fun i => replayCheck (256+i) (concreteRow (256+i))) = true := h
-  have hh := List.all_eq_true.mp h' (M-256) hi
-  simpa only [Nat.add_sub_of_le hlo] using hh
+    replayCheck M (concreteRow M) = true :=
+  (accepted_row h M hlo hhi).1
 
 /-- The unique coarse mantissa range can be reached for every original
 row m>=512. This is independent of the certificate computations. -/
@@ -166,7 +149,7 @@ theorem actual_central_band_concrete (h : fullReplay = true)
   have he := mean_eq_complete m d (s+9) (Real.exp (-(128:ℝ)/(m:ℝ))) hd hdepth
   rw [he] at hklo
   exact actual_band_of_replay s m q (concreteRow (levelRow s m)) hs hl hu hq hbase
-    (concrete_geometry (levelRow s m) hl hu) (replay_row h (levelRow s m) hl hu) k hk hklo hkhi
+    (concrete_geometry h (levelRow s m) hl hu) (replay_row h (levelRow s m) hl hu) k hk hklo hkhi
 
 theorem actual_numB_central_lc_concrete (h : fullReplay = true)
     (m d k : ℕ) (hm : 512 ≤ m) (hd : m < 2^d)
