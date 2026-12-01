@@ -89,8 +89,7 @@ theorem pairFn_reflect (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ) :
 theorem pairFn_out (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ)
     (h : k < 0 ∨ 2*((c+w:ℕ):ℤ) < k) : pairFn c xs w k = mzero := by
   unfold pairFn
-  rw [read_out c xs k (by omega), read_out c xs (k-2*(w:ℤ)) (by omega)]
-  rfl
+  rw [read_out c xs k (by omega), read_out c xs (k-2*(w:ℤ)) (by omega)] <;> rfl
 
 theorem squareFn_reflect (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ) :
     squareFn c xs w (2*((c+w:ℕ):ℤ)-k) = squareFn c xs w k := by
@@ -102,8 +101,7 @@ theorem squareFn_reflect (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ) :
 theorem squareFn_out (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ)
     (h : k < 0 ∨ 2*((c+w:ℕ):ℤ) < k) : squareFn c xs w k = mzero := by
   unfold squareFn
-  rw [pairFn_out c xs w k h, read_out c xs (k-(w:ℤ)) (by omega)]
-  rfl
+  rw [pairFn_out c xs w k h, read_out c xs (k-(w:ℤ)) (by omega)] <;> rfl
 
 def sumFn (c : ℕ) (xs ys : Array Mantissa) (k : ℤ) : Mantissa :=
   addDown (read c xs k) (read c ys k)
@@ -114,8 +112,7 @@ theorem sumFn_reflect (c : ℕ) (xs ys : Array Mantissa) (k : ℤ) :
 
 theorem sumFn_out (c : ℕ) (xs ys : Array Mantissa) (k : ℤ)
     (h : k < 0 ∨ 2*(c:ℤ) < k) : sumFn c xs ys k = mzero := by
-  simp only [sumFn, read_out c xs k h, read_out c ys k h]
-  rfl
+  simp only [sumFn, read_out c xs k h, read_out c ys k h] <;> rfl
 
 /-- Logical reference expansion. It is not evaluated by normal
 half-array arithmetic. -/
@@ -180,8 +177,7 @@ theorem halfSum_rep (c : ℕ) (xs ys : Array Mantissa) (d e : ℕ) (p q : ℤ[X]
     rw [expand_read, read_build c (sumFn c xs ys) (sumFn_reflect c xs ys) (sumFn_out c xs ys)]
     change sumFn c xs ys (k:ℤ) =
       arrRead (sumArray (expandHalf c xs d).data (expandHalf c ys e).data) k
-    rw [arrRead_sum, expand_read, expand_read]
-    rfl
+    rw [arrRead_sum, expand_read, expand_read] <;> rfl
   · exact (expandHalf c xs d).sum_rep (expandHalf c ys e) p q hp hq
 
 /-- Total executable representation. A non-even pair or mismatched
