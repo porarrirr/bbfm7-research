@@ -209,3 +209,11 @@ kernel audit or terminal theorem is claimed. Verify the new module with
 `python3 scripts/check_research.py --base origin/main` on the pinned
 toolchain. The exact middle reverse-variation and mixed-slope premises
 of #105 remain open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
