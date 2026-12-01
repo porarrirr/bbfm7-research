@@ -614,11 +614,13 @@ theorem normalized_floor_payment (m i : ℕ) (lam N0 tl tu : ℝ)
     rw [levelRow_div]
     let a : ℕ := 2^i
     have ha : 0 < a := by dsimp [a]; positivity
-    have h := Nat.div_add_mod m a
+    have h : m/a*a+m%a = m := by simpa [Nat.mul_comm] using Nat.div_add_mod m a
     have hmod := Nat.mod_lt m ha
     have he : ((m/a:ℕ):ℝ)*(a:ℝ)+(m%a:ℕ) = (m:ℝ) := by exact_mod_cast h
     have hm : ((m%a:ℕ):ℝ) < (a:ℝ) := by exact_mod_cast hmod
-    change (m:ℝ)-(a:ℝ) ≤ ((m/a:ℕ):ℝ)*(a:ℝ)
+    have haw : (a:ℝ) = w := by dsimp [a,w]; push_cast; rfl
+    rw [haw] at he hm
+    change (m:ℝ)-w ≤ ((m/a:ℕ):ℝ)*w
     linarith only [he,hm]
   have h4 := mul_le_mul_of_nonneg_right hcap (show 0 ≤ lam^2*w by positivity)
   change N*(tl*(1-tu/N0)) ≤ lam^2*(levelRow i m:ℝ)*w^2
