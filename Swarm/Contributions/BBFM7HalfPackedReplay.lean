@@ -2,6 +2,8 @@ import Swarm.Contributions.BBFM7HalfPackedSource
 
 open Polynomial BinaryResearch
 namespace Swarm.BBFM7.HalfPacked
+
+set_option exponentiation.threshold 10000
 open Swarm.BBFM7.ShiftStream
 
 def applyMask (p : ℕ) (op : MaskOp) (s : State) : State :=
@@ -259,7 +261,7 @@ theorem finite_through2047 (h : certificate 2047 8192 12=true)
     (m k : ℕ) (hm : 3≤m) (hhi : m≤2047) (hk : 1≤k) :
     (numB (2*m)).coeff (k-1)*(numB (2*m)).coeff (k+1)≤
       ((numB (2*m)).coeff k)^2 :=
-  certificate_sound 2047 8192 12 (by decide) (by decide) h m k hm hhi hk
+  certificate_sound 2047 8192 12 (Nat.one_lt_pow (by omega) (by omega)) (by decide) h m k hm hhi hk
 
 end Swarm.BBFM7.HalfPacked
 
