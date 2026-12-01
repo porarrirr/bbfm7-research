@@ -92,3 +92,11 @@ m,k=2458,14 exact literal slope: 18*lhs < rhs < 19*lhs; PC total-cap positive; r
 A [22513811748772562561547813329505219978936422961123904, 7552942514821750292485701164005827192012617165995934464, 2369539492361702197239419932988071106173622466827170475552]
 B [199614302133868086066383393138126238788905754497440, 70072106000995977060361020777701120227472498619046208, 22957559412573394486953560305876032296892265554847641952]
 ```
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
