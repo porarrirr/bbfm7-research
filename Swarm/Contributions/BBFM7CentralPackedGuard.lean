@@ -221,7 +221,8 @@ theorem offset_bounds (L : ℤ[X]) (D xi R A E : ℕ)
       rw [zcoeff, if_pos (by omega)]
       exact hsupp _ (by omega)
     have hcurv := negative_curvature_coeff L i
-    rw [hout _ (by omega), hout _ (by omega), hout _ (by omega)] at hcurv
+    rw [hout ((i : ℤ)-1) (by omega), hout ((i : ℤ)-2) (by omega),
+      hout (i : ℤ) (by omega)] at hcurv
     rw [offsetPoly, Polynomial.coeff_sub, rangePoly_coeff, if_neg hi]
     have hc : ((1-X)^2*L).coeff i = 0 := by linarith only [hcurv]
     rw [hc]
@@ -243,8 +244,8 @@ theorem guardCheck_sound (x D xi R A E : ℕ)
   let v := guardValue x D xi R A E
   let L := decode 161 x
   let P := offsetPoly L D xi R A E
-  have hc' : decide (0 ≤ v) &&
-      decide (v.toNat &&& guardMask 161 (D+3) = guardMask 161 (D+3)) = true := hc
+  have hc' : (decide (0 ≤ v) &&
+      decide (v.toNat &&& guardMask 161 (D+3) = guardMask 161 (D+3))) = true := hc
   obtain ⟨h0, hmask⟩ := Bool.and_eq_true_iff.mp hc'
   have hv : 0 ≤ v := of_decide_eq_true h0
   have hm : v.toNat &&& guardMask 161 (D+3) = guardMask 161 (D+3) :=
