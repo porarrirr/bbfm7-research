@@ -42,31 +42,43 @@ theorem weighted_tangent (c a x : ℝ) (hc : 0 < c) (ha : 0 < a)
   rw [← Real.exp_nat_mul] at hsq
   have hsq' : x^2 ≤ a^2*Real.exp (2*((x-a)/a)) := by
     have h := mul_le_mul_of_nonneg_left hsq (sq_nonneg a)
-    rw [show a^2*(x/a)^2=x^2 by field_simp [ha.ne'] <;> ring] at h
-    simpa using h
+    have hsqa : a^2*(x/a)^2=x^2 := by field_simp [ha.ne']
+    rw [hsqa,show (((2:ℕ):ℝ)*((x-a)/a))=2*((x-a)/a) by norm_num] at h
+    exact h
   have harg1 : 2/a ≤ c*a/4 := by
     apply (div_le_iff₀ ha).2
     nlinarith only [h8]
   have harg : 2*((x-a)/a)-c*x^2 ≤ -c*a^2-(7/4)*c*a*(x-a) := by
     have h1 := mul_le_mul_of_nonneg_right harg1 hxa
     have h2 := mul_nonneg hc.le (sq_nonneg (x-a))
-    nlinarith only [h1,h2]
+    rw [show 2*((x-a)/a)=2/a*(x-a) by ring]
+    nlinarith only [h1,h2,ha]
   calc
     _ ≤ (a^2*Real.exp (2*((x-a)/a)))*Real.exp (-c*x^2) :=
       mul_le_mul_of_nonneg_right hsq' (Real.exp_pos _).le
-    _ = a^2*Real.exp (2*((x-a)/a)-c*x^2) := by rw [← Real.exp_add]; congr 1; ring
+    _ = a^2*Real.exp (2*((x-a)/a)-c*x^2) := by
+      rw [show a^2*Real.exp (2*((x-a)/a))*Real.exp (-c*x^2) =
+        a^2*(Real.exp (2*((x-a)/a))*Real.exp (-c*x^2)) by ring,
+        ← Real.exp_add]
+      congr 1
+      ring_nf
     _ ≤ a^2*Real.exp (-c*a^2-(7/4)*c*a*(x-a)) :=
       mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr harg) (sq_nonneg _)
-    _ = _ := by rw [← Real.exp_add]; congr 1; ring
+    _ = _ := by
+      rw [show a^2*Real.exp (-c*a^2)*Real.exp (-(7/4)*c*a*(x-a)) =
+        a^2*(Real.exp (-c*a^2)*Real.exp (-(7/4)*c*a*(x-a))) by ring,
+        ← Real.exp_add]
+      congr 1
+      ring_nf
 
-lemma integral_shift_exp_le (a b c : ℝ) (hab : a ≤ b) (hc : 0 < c) :
+lemma integral_shift_exp_le (a b c : ℝ) (_hab : a ≤ b) (hc : 0 < c) :
     (∫ x in a..b, Real.exp (-c*(x-a))) ≤ 1/c := by
   let F : ℝ → ℝ := fun x => -Real.exp (-c*(x-a))/c
   have hd : ∀ x ∈ uIcc a b, HasDerivAt F (Real.exp (-c*(x-a))) x := by
     intro x _
     have h := ((hasDerivAt_id x).sub_const a).const_mul (-c)
-    exact (((Real.hasDerivAt_exp (-c*(x-a))).comp x h).neg.div_const c).congr_deriv
-      (by field_simp [hc.ne'])
+    have he := (Real.hasDerivAt_exp (-c*(x-a))).comp x h
+    exact (he.neg.div_const c).congr_deriv (by field_simp [hc.ne'])
   have hi : IntervalIntegrable (fun x => Real.exp (-c*(x-a))) volume a b := by
     apply Continuous.intervalIntegrable
     fun_prop
@@ -74,7 +86,11 @@ lemma integral_shift_exp_le (a b c : ℝ) (hab : a ≤ b) (hc : 0 < c) :
   have hpos := Real.exp_pos (-c*(b-a))
   dsimp [F]
   simp only [sub_self, mul_zero, Real.exp_zero]
-  linarith only [div_nonneg hpos.le hc.le]
+  have hn : 1-Real.exp (-c*(b-a)) ≤ 1 := by linarith only [hpos]
+  have hd := div_le_div_of_nonneg_right hn hc.le
+  have heq : -Real.exp (-c*(b-a))/c - -1/c = (1-Real.exp (-c*(b-a)))/c := by ring
+  rw [heq]
+  exact hd
 
 theorem tangent_integral (f : ℝ → ℝ) (hf : Continuous f)
     (a b c : ℝ) (ha : 0 < a) (hab : a ≤ b) (hc : 0 < c)
@@ -87,17 +103,19 @@ theorem tangent_integral (f : ℝ → ℝ) (hf : Continuous f)
   have hL : 0 ≤ L := by dsimp [L]; positivity
   have hcont : Continuous (fun x : ℝ => L*Real.exp (-t*(x-a))) := by fun_prop
   have hI := intervalIntegral.integral_mono_on hab
-    ((kernel_continuous f hf).intervalIntegrable a b) (hcont.intervalIntegrable a b)
+    ((kernel_continuous f hf).intervalIntegrable (μ:=volume) a b) (hcont.intervalIntegrable (μ:=volume) a b)
     (fun x hx => by
-      have hx' : x ∈ Icc a b := by rwa [uIcc_of_le hab] at hx
       have h1 := (kernel_le_sq f x).trans
-        (mul_le_mul_of_nonneg_left (hb x hx') (sq_nonneg x))
-      exact h1.trans (weighted_tangent c a x hc ha hx'.1 h8))
+        (mul_le_mul_of_nonneg_left (hb x hx) (sq_nonneg x))
+      exact h1.trans (by
+        dsimp [L,t]
+        simpa only [neg_mul,mul_neg,mul_assoc] using
+          weighted_tangent c a x hc ha hx.1 h8))
   rw [intervalIntegral.integral_const_mul] at hI
   have hJ := mul_le_mul_of_nonneg_left (integral_shift_exp_le a b t hab ht) hL
   calc
     _ ≤ L*(1/t) := hI.trans hJ
-    _ = _ := by dsimp [L,t]; field_simp [ha.ne',hc.ne']; ring
+    _ = _ := by dsimp [L,t]; field_simp [ha.ne',hc.ne']
 
 lemma scale_bound (m U V : ℝ) (hm : 0 ≤ m) (hU : 0 ≤ U)
     (hV : 0 ≤ V) (hVU : V ≤ m*U) :
@@ -196,7 +214,7 @@ theorem normalized_first_slab (f : ℝ → ℝ) (hf : Continuous f)
   have hh8 : 8 ≤ (m*D)*a^2 := by
     nlinarith only [h8,mul_nonneg (show 0 ≤ m-2048 by linarith)
       (mul_nonneg hD.le (sq_nonneg a))]
-  have hI := tangent_integral f hf a (2*a) (m*D) ha (by linarith) hmd hh8 hb
+  have hI := tangent_integral f hf a (2*a) (m*D) ha (by linarith) hmd hh8 (fun x hx => by simpa only [mul_assoc,neg_mul] using hb x hx)
   have hR : 0 ≤ (4/7:ℝ)*a/(m*D)*Real.exp (-(m*D)*a^2) := by positivity
   have hS : 0 ≤ scale V := by unfold scale; positivity
   have hdec := sqrt_row_decay m (D*a^2) hm (by nlinarith only [h8])
@@ -210,7 +228,7 @@ theorem normalized_first_slab (f : ℝ → ℝ) (hf : Continuous f)
     _ ≤ (U*(U+1)/2*(m*Real.sqrt m))*((4/7)*a/(m*D)*Real.exp (-(m*D)*a^2)) :=
       mul_le_mul_of_nonneg_right (scale_bound m U V hm0 hU hV hVU) hR
     _ = (U*(U+1)/2*(4/7)*a/D)*(Real.sqrt m*Real.exp (-(m*D)*a^2)) := by
-      field_simp [hma.ne',hD.ne']; ring
+      field_simp [hma.ne',hD.ne']
     _ ≤ (U*(U+1)/2*(4/7)*a/D)*(46*Real.exp (-(2048*D*a^2))) :=
       mul_le_mul_of_nonneg_left hdec hC
     _ ≤ (U*(U+1)/2*(4/7)*a/D)*(46*(1/expPolynomial (2048*D*a^2))) :=
@@ -219,7 +237,7 @@ theorem normalized_first_slab (f : ℝ → ℝ) (hf : Continuous f)
 
 lemma exp_neg_nat_upper (n : ℕ) :
     Real.exp (-(n:ℝ)) ≤ (3/8:ℝ)^n := by
-  rw [show -(n:ℝ)=(-1:ℝ)*n by ring, Real.exp_nat_mul]
+  rw [show -(n:ℝ)=(n:ℝ)*(-1:ℝ) by ring, Real.exp_nat_mul]
   exact pow_le_pow_left₀ (Real.exp_pos _).le ReferenceVariance.exp_neg_one_upper _
 
 /-- Common volume payment for an entire interval, including all its
@@ -231,8 +249,8 @@ theorem normalized_volume (f : ℝ → ℝ) (hf : Continuous f)
     scale V*(∫ x in a..b, kernel f x) ≤
       (b-a)*K*(78*2048*46)*Real.exp (-c*2048) := by
   have hI := intervalIntegral.integral_mono_on hab
-    ((kernel_continuous f hf).intervalIntegrable a b)
-    (intervalIntegrable_const (μ:=volume)) (fun x hx => hpoint x (by rwa [uIcc_of_le hab] at hx))
+    ((kernel_continuous f hf).intervalIntegrable (μ:=volume) a b)
+    (intervalIntegrable_const (μ:=volume)) (fun x hx => hpoint x hx)
   rw [intervalIntegral.integral_const, smul_eq_mul] at hI
   have hB : 0 ≤ (b-a)*(K*Real.exp (-c*m)) := by positivity
   have hS : 0 ≤ scale V := by unfold scale; positivity
