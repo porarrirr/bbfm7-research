@@ -103,7 +103,7 @@ lemma leading_upper_step (M j : ℕ) (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) :
   apply (mul_le_mul_iff_right₀ (show 0 < (j : ℚ)+1 by positivity)).mp
   calc
     _ ≤ 2*(M : ℚ)*leading w M j := by nlinarith only [hs,h1,h2]
-    _ = _ := by field_simp <;> ring
+    _ = _ := by field_simp
 
 lemma mean_factor_nonneg (k : ℕ) (hk : 11 ≤ k) :
     0 ≤ 1-9/(8*(k : ℚ)) := by
@@ -136,7 +136,7 @@ lemma leading_middle_lower (M k : ℕ) (hk : 11 ≤ k)
   apply (mul_le_mul_iff_right₀ (sq_pos_of_pos hp)).mp
   calc
     _ = (2*(M : ℚ))*((k : ℚ)-9/8)*leading w M (k-1) := by
-      field_simp [hp.ne'] <;> ring
+      field_simp [hp.ne']
     _ ≤ ((k : ℚ)-1)*(2*(M : ℚ)-(k : ℚ))*leading w M (k-1) :=
       mul_le_mul_of_nonneg_right hc (leading_nonneg w hw M (k-1))
     _ ≤ _ := hf'
@@ -211,7 +211,7 @@ theorem joint_error_bound (M k : ℕ) (hk : 11 ≤ k) (hM : 4*(k+2)^2 ≤ M)
         (div_nonneg (scaledTerm_nonneg k l hl') (sq_nonneg _))
     _ = _ := by
       unfold varianceBudget scaledVar
-      rw [rsum_eq,mul_div_assoc,Finset.sum_div,mul_sum]
+      rw [rsum_eq, Finset.sum_div, mul_sum]
       apply sum_congr rfl
       intro l _
       ring
@@ -231,7 +231,9 @@ theorem parity_boundary_bound (M k : ℕ) (hk : 11 ≤ k) (hM : 4*(k+2)^2 ≤ M)
   have hs := leading_upper_step M (k-1) w hw
   rw [show k-1+1=k by omega, Nat.cast_sub (show 1 ≤ k by omega)] at hs
   have hs' : leading w M k ≤ S*leading w M (k-1) := by
-    convert hs using 1 <;> dsimp [S] <;> ring
+    convert hs using 1
+    · dsimp [S]
+      ring
   have ht := leading_upper_step M k w hw
   have hscale : 2*(M : ℚ)/((k : ℚ)+1) ≤ S := by
     dsimp [S]
@@ -320,7 +322,7 @@ theorem edge_margin_of_budget (M k : ℕ) (hk : 11 ≤ k) (hM : 4*(k+2)^2 ≤ M)
   calc
     _ ≤ (((k : ℚ)+1)*A)*(S^2*((k : ℚ)/((k : ℚ)+1))*J2+S^2*A*Q) :=
       mul_le_mul_of_nonneg_left hnext (mul_nonneg (by positivity) hA)
-    _ = S^2*((k : ℚ)*A*J2+((k : ℚ)+1)*A^2*Q) := by field_simp <;> ring
+    _ = S^2*((k : ℚ)*A*J2+((k : ℚ)+1)*A^2*Q) := by field_simp
     _ ≤ S^2*(((k : ℚ)+1-eta)*J^2) := mul_le_mul_of_nonneg_left hmain (sq_nonneg _)
     _ = ((k : ℚ)+1-eta)*(S*J)^2 := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hsq hcoef
