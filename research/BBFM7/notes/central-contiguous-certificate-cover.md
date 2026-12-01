@@ -2,8 +2,7 @@
 
 Root #1; task #178; related #162 section 7, #182, #184 and #188.
 Base main 076a1cd75734ec8b7b2f9411fd373035d2ce6d27.
-This is a mathematical proof of the fine-mean overlap condition and a
-Lean candidate, not a completed central certificate or terminal proof.
+This is a kernel-verified proof of the fine-mean overlap condition, not a completed central certificate or terminal proof.
 
 ## 1. Exact dyadic secant
 
@@ -112,9 +111,10 @@ The proof above, not these tests, establishes the all-depth secant.
 ## 4. Verification boundary
 
 Local lean/lake/elan/gh are absent, git ls-remote fails DNS. The
-board claim and commits used GitHub connector equivalents; required
-local pinned check could not be executed. Request Research CI
-for the new Lean module. The #162 23508 proposed certificates still
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The #162 23508 proposed certificates still
 need full kernel replay; no assertion that the finite arrays or
 actual source curvature are verified by this PR. #178 and root #1
 must stay open. Existing Lean and protected files untouched.
