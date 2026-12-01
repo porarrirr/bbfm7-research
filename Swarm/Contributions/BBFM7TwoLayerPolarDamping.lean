@@ -162,7 +162,7 @@ theorem literal_two_layer (d m : ℕ) (z t : ℝ) (lag : ℕ → ℕ)
     (hz : 0 ≤ z) (hz' : z ≤ 1/3) (h : CapOK (d+2) m lag) :
     ‖charProduct (d+2) m z (centeredPoint z t) lag‖ ≤
       Real.exp (-(2*((m:ℝ)-(lag 0:ℝ))*cost z t)-
-        ((m/2:ℕ):ℝ)*cost (z^2)^2 (2*(2*t))) := by
+        ((m/2:ℕ):ℝ)*cost ((z^2)^2) (2*(2*t))) := by
   have hl0 : lag 0 ≤ m := by simpa using h 0 (by omega)
   have h1 := cap_tail (d+1) m lag h
   have hl1 : lag (0+1) ≤ m/2 := by simpa using h1 0 (by omega)
@@ -170,16 +170,16 @@ theorem literal_two_layer (d m : ℕ) (z t : ℝ) (lag : ℕ → ℕ)
   have hr := local_root m (lag 0) z t hz hl0
   have hc := local_child (m/2) (lag (0+1)) (z^2) (2*t) (sq_nonneg z)
     (child_range z hz hz') hl1
-  have ht := path_le_one d (m/2/2) (z^2)^2 (2*(2*t))
+  have ht := path_le_one d (m/2/2) ((z^2)^2) (2*(2*t))
     (fun i => lag ((i+1)+1)) (sq_nonneg (z^2)) h2
   change ‖localRatio z (centeredPoint z t) m (m-lag 0) *
     (localRatio (z^2) ((centeredPoint z t)^2) (m/2) (m/2-lag (0+1)) *
-    charProduct d (m/2/2) (z^2)^2 (((centeredPoint z t)^2)^2)
+    charProduct d (m/2/2) ((z^2)^2) (((centeredPoint z t)^2)^2)
       (fun i => lag ((i+1)+1)))‖ ≤ _
   rw [point_square,point_square,norm_mul,norm_mul]
   calc
     _ ≤ Real.exp (-(2*((m:ℝ)-(lag 0:ℝ))*cost z t)) *
-        (Real.exp (-((m/2:ℕ):ℝ)*cost (z^2)^2 (2*(2*t)))*1) :=
+        (Real.exp (-((m/2:ℕ):ℝ)*cost ((z^2)^2) (2*(2*t)))*1) :=
       mul_le_mul hr (mul_le_mul hc ht (norm_nonneg _) (Real.exp_pos _).le)
         (mul_nonneg (norm_nonneg _) (norm_nonneg _)) (Real.exp_pos _).le
     _ = _ := by
@@ -188,7 +188,7 @@ theorem literal_two_layer (d m : ℕ) (z t : ℝ) (lag : ℕ → ℕ)
       ring
 
 def reserveCoeff (m : ℕ) (z : ℝ) : ℝ :=
-  (191/192:ℝ)*(m:ℝ)*v z+(22/3:ℝ)*((m/2:ℕ):ℝ)*v (z^2)^2
+  (191/192:ℝ)*(m:ℝ)*v z+(22/3:ℝ)*((m/2:ℕ):ℝ)*v ((z^2)^2)
 
 def oldQ (z : ℝ) : ℝ := 1/(1-v z/16)
 
@@ -220,13 +220,13 @@ theorem literal_two_layer_oldQ (d m : ℕ) (z t : ℝ) (lag : ℕ → ℕ)
   have h0 := mul_le_mul_of_nonneg_left hc0
     (mul_nonneg (Nat.cast_nonneg m) (v_nonneg z hz))
   have h1 := mul_le_mul_of_nonneg_left hc1
-    (mul_nonneg (Nat.cast_nonneg (m/2)) (v_nonneg (z^2)^2 (sq_nonneg (z^2))))
+    (mul_nonneg (Nat.cast_nonneg (m/2)) (v_nonneg ((z^2)^2) (sq_nonneg (z^2))))
   have hup : 2*(1-Real.cos t) ≤ 1/16 := by
     linarith only [Real.one_sub_sq_div_two_le_cos (x := t),hsq]
   have hp := mul_le_mul_of_nonneg_left hup
     (mul_nonneg (Nat.cast_nonneg (lag 0)) (v_nonneg z hz))
   have hb : -(2*((m:ℝ)-(lag 0:ℝ))*cost z t)-
-      ((m/2:ℕ):ℝ)*cost (z^2)^2 (2*(2*t)) ≤
+      ((m/2:ℕ):ℝ)*cost ((z^2)^2) (2*(2*t)) ≤
       -reserveCoeff m z*t^2+(lag 0:ℝ)*(v z/16) := by
     unfold reserveCoeff cost
     nlinarith only [h0,h1,hp]
@@ -234,7 +234,7 @@ theorem literal_two_layer_oldQ (d m : ℕ) (z t : ℝ) (lag : ℕ → ℕ)
   rw [← Real.exp_nat_mul] at hq
   calc
     _ ≤ Real.exp (-(2*((m:ℝ)-(lag 0:ℝ))*cost z t)-
-        ((m/2:ℕ):ℝ)*cost (z^2)^2 (2*(2*t))) :=
+        ((m/2:ℕ):ℝ)*cost ((z^2)^2) (2*(2*t))) :=
       literal_two_layer d m z t lag hz hz' h
     _ ≤ Real.exp (-reserveCoeff m z*t^2+(lag 0:ℝ)*(v z/16)) :=
       Real.exp_le_exp.mpr hb
