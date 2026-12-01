@@ -61,7 +61,7 @@ theorem expLayer_bound (r beta K : ℝ) (hr : 0 ≤ r) (hb : 0 ≤ beta)
       have hp := ih (by omega) hla
       rw [he] at hp
       have h1 := mul_le_mul_of_nonneg_left htail hq
-      have h2 := mul_le_mul_of_nonneg_right hpay (show 0 ≤ Z' by rw [hz']; positivity)
+      have h2 := mul_le_mul_of_nonneg_right hpay (show 0 ≤ Z' by rw [hz']; exact add_nonneg hZ hc)
       have h3 : Z'+(Real.exp beta*K-1)*Z ≤ K*Z' := by
         nlinarith only [h1,h2]
       rw [ht]
@@ -230,7 +230,8 @@ theorem score_bound (r p u : ℕ → ℝ)
       calc
         _ ≤ (r w)^(m-(lo+j))*Real.exp (u w*p w*(m-(lo+j):ℕ))*
           (Real.exp (b*p (2*w)*(m/2-(lo+j)/2:ℕ)+(9/4)*B-b/4)*Z ((lo+j)/2)) :=
-          mul_le_mul_of_nonneg_left hIH (by positivity)
+          mul_le_mul_of_nonneg_left hIH
+            (mul_nonneg (pow_nonneg (hr w) _) (Real.exp_pos _).le)
         _ = ((r w)^(m-(lo+j))*Z ((lo+j)/2))*
           Real.exp (u w*p w*(m-(lo+j):ℕ)+
             (b*p (2*w)*(m/2-(lo+j)/2:ℕ)+(9/4)*B-b/4)) := by
