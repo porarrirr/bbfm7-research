@@ -106,7 +106,7 @@ theorem rounded_variance_upper (j : Fin 10) (d m : ℕ) (z : ℝ)
     refVariance d m z ≤ ((m:ℝ)*z)*
       ((∑ i ∈ range 6, 2*(W i:ℝ)*(rhi j.val (W i):ℝ))+1/10^12) := by
   have hz : 0≤z := (show 0≤(cellLo j.val:ℝ) by unfold cellLo; positivity).trans hlz
-  have hu : (cellHi j.val:ℝ)≤1/3 := by exact_mod_cast cellHi_le j
+  have hu : (cellHi j.val:ℝ)≤1/3 := cellHi_real_le j
   rw [actual_variance_eq d m z hz]
   apply (sourceCost_upper vRow d m z hz (fun i => by unfold vRow ratio; positivity)).trans
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -204,7 +204,7 @@ theorem literal_angular_budgets (j : Fin 10) (d m : ℕ) (z : ℝ) (hd : 6≤d)
     actualQ d m z ≤ ((m:ℝ)*z)*
       ((∑ i ∈ range 6, (Qhi j.val (W i):ℝ))+1/10^12) := by
   have hz : 0≤z := (show 0≤(cellLo j.val:ℝ) by unfold cellLo; positivity).trans hlz
-  have hu : (cellHi j.val:ℝ)≤1/3 := by exact_mod_cast cellHi_le j
+  have hu : (cellHi j.val:ℝ)≤1/3 := cellHi_real_le j
   have hz1 := hzu.trans hu
   have H := continuous_angular_costs j d z hd hlz hzu
   have hp (w : ℕ) : 0≤phaseRatio z w := by
