@@ -26,9 +26,9 @@ lemma pathAmp_eq_norm (d m : ℕ) (z theta : ℝ) (l : ℕ → ℕ)
   have hc : ‖cis (argList (actualBits d m z l) theta)‖ = 1 := by
     rw [cis, Complex.norm_exp]
     simp [Complex.mul_re]
+  change ampList (actualBits d m z l) theta = _
   rw [hc, mul_one, Complex.norm_real, Real.norm_eq_abs,
     abs_of_nonneg (ampList_nonneg _ _)]
-  rfl
 
 /-- The exact old-q payment appears inside the literal source Fourier
 phase, with the root-plus-child reserve rather than the recursive
@@ -137,7 +137,7 @@ theorem actual_large_shift_low_phase (m k : ℕ) (z : ℝ)
   intro theta ht ha
   let d := Nat.log 2 m+4
   have hd : m < 2^(d+2) := by
-    have hh := Nat.lt_pow_succ_log_self (by norm_num : 1<2) m
+    have hh := Nat.lt_pow_succ_log_self (by norm_num : (1:ℕ)<2) m
     exact hh.trans_le (Nat.pow_le_pow_right (by decide) (by dsimp [d]; omega))
   let T := cubicBudget (d+2) m z (1/4)*theta^3/6
   have hMass : weightMass (d+1) m z ≤ 32/31 := hM.1
