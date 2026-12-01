@@ -110,7 +110,7 @@ theorem actual_table_reference_lower (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ)
     rfl
   exact hsum.trans (hmid.trans (hfull.trans_eq he))
 
-def adverse (d m : ℕ) (lam : ℝ) (l : ℕ→ℕ) : ℝ :=
+def adverse (d _m : ℕ) (lam : ℝ) (l : ℕ→ℕ) : ℝ :=
   max 0 (lam*meanLoss d (Real.exp (-lam)) l-4)
 
 def ret2 (d m : ℕ) (lam theta : ℝ) (l : ℕ→ℕ) : ℝ :=
@@ -150,7 +150,7 @@ Use the real lower variance table to convert each original signed
 Taylor cost into EXACTLY the powers used by the scalar certificate. -/
 theorem normalized_costs (N N0 v0 beta s A3 A4 C3 C4 : ℝ)
     (hN0 : 0 < N0) (hN : N0≤N) (hv0 : 0<v0)
-    (hb : 0≤beta) (h3 : 0≤C3) (h4 : 0≤C4)
+    (_hb : 0≤beta) (h3 : 0≤C3) (h4 : 0≤C4)
     (hC3 : C3≤N*A3) (hC4 : C4≤N*A4)
     (hs : N*v0*beta^2≤s^2) :
     C4*beta^4 ≤ A4*s^4/(N0*v0^2) ∧
@@ -261,9 +261,9 @@ theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
     intro i _
     obtain ⟨h1,h2⟩ := tilt_probability i lam
     rw [h1,h2]
-    have h3 : 0≤cubicCost (p (lam*(2:ℝ)^i)) :=
+    have h3 : 0≤cubicCost (ReferenceVariance.p (lam*(2:ℝ)^i)) :=
       mul_nonneg (v_nonneg _ (by positivity)) (abs_nonneg _)
-    have h4 : 0≤cubicCost (p (2*(lam*(2:ℝ)^i))) :=
+    have h4 : 0≤cubicCost (ReferenceVariance.p (2*(lam*(2:ℝ)^i))) :=
       mul_nonneg (v_nonneg _ (by positivity)) (abs_nonneg _)
     positivity
   have hC4non : 0≤C4 := by
@@ -274,8 +274,8 @@ theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
     intro i _
     obtain ⟨h1,h2⟩ := tilt_probability i lam
     rw [h1,h2]
-    have h3 : 0≤fourthCost' (p (lam*(2:ℝ)^i)) := c4_nonneg' _
-    have h4 : 0≤fourthCost' (p (2*(lam*(2:ℝ)^i))) := c4_nonneg' _
+    have h3 : 0≤fourthCost' (ReferenceVariance.p (lam*(2:ℝ)^i)) := c4_nonneg' _
+    have h4 : 0≤fourthCost' (ReferenceVariance.p (2*(lam*(2:ℝ)^i))) := c4_nonneg' _
     positivity
   have hs : N*v0*beta^2≤s^2 := by
     have hh := mul_le_mul_of_nonneg_right hvl (sq_nonneg beta)
