@@ -68,9 +68,9 @@ theorem parameter_cover (u N : ℝ)
       (uEndpoint i : ℝ) ≤ u ∧ u ≤ (uEndpoint (i+1) : ℝ) ∧
       (nEndpoint j : ℝ) ≤ N ∧ N ≤ (nEndpoint (j+1) : ℝ) := by
   have huL : (uEndpoint 0 : ℝ) ≤ u := by
-    norm_num [uEndpoint] <;> assumption
+    norm_num [uEndpoint]; assumption
   have huH : u ≤ (uEndpoint 64 : ℝ) := by
-    norm_num [uEndpoint] <;> assumption
+    norm_num [uEndpoint]; assumption
   have hnL : (nEndpoint 0 : ℝ) ≤ N := by simpa [nEndpoint] using hn0
   have hnH : N ≤ (nEndpoint 24 : ℝ) := by simpa [nEndpoint] using hn1
   obtain ⟨i, hi, hil, hih⟩ := adjacent_cover
@@ -83,8 +83,8 @@ theorem frequency_cover (beta : ℝ) (hl : 0 ≤ beta) (hh : beta ≤ 8) :
     ∃ i : ℕ, i < 320 ∧ (betaEndpoint i : ℝ) ≤ beta ∧
       beta ≤ (betaEndpoint (i+1) : ℝ) := by
   apply adjacent_cover (fun k => (betaEndpoint k : ℝ)) beta 320 (by decide)
-  · norm_num [betaEndpoint] <;> assumption
-  · norm_num [betaEndpoint] <;> assumption
+  · norm_num [betaEndpoint]; assumption
+  · norm_num [betaEndpoint]; assumption
 
 /-- Sign-aware product bound, used on each literal frequency subcell.
 The sign of the LOWER bound determines which multiplier to use. -/
@@ -93,9 +93,9 @@ theorem signed_lower (ell a b f w : ℝ)
     (if 0 ≤ ell then ell*a else ell*b) ≤ f*w := by
   have ht : ell*w ≤ f*w := mul_le_mul_of_nonneg_right hf hw
   by_cases h : 0 ≤ ell
-  · rw [if_pos h]
+  · simp only [h, ↓reduceIte]
     exact (mul_le_mul_of_nonneg_left ha h).trans ht
-  · rw [if_neg h]
+  · simp only [h, ↓reduceIte]
     exact (mul_le_mul_of_nonpos_left hb (le_of_lt (lt_of_not_ge h))).trans ht
 
 /-- Final acceptance eliminates BOTH transcendental square-root comparisons.
@@ -115,7 +115,9 @@ theorem accepts_sound (lo hi : ℕ) (c d : ℚ) (N curvature density : ℝ)
   obtain ⟨hc, hd, hc2, hd2⟩ := hp
   have hc' : (0 : ℝ) < (c : ℝ) := by exact_mod_cast hc
   have hd' : (0 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
-  have hc2' : (3/200 : ℝ)^2 < (c : ℝ)^2*(lo : ℝ)^3 := by exact_mod_cast hc2
+  have hc2' : (3/200 : ℝ)^2 < (c : ℝ)^2*(lo : ℝ)^3 := by
+    have h' : (((3/200 : ℚ)^2 : ℚ) : ℝ) < ((c^2*(lo : ℚ)^3 : ℚ) : ℝ) := by exact_mod_cast hc2
+    simpa using h'
   have hd2' : (d : ℝ)^2*(hi : ℝ) < 4 := by exact_mod_cast hd2
   have hN : 0 ≤ N := (Nat.cast_nonneg lo).trans hlo
   have hs : 0 ≤ Real.sqrt N := Real.sqrt_nonneg _
@@ -161,6 +163,6 @@ theorem diagnostic_accepts :
     accepts 259 275 (74978520136247894587/q80) (101696297750675947842132/q80) = true ∧
     accepts 488 512 (30012111300571320566/q80) (74889319150335229833530/q80) = true ∧
     accepts 488 512 (35019080822942508339/q80) (75438820069846470987977/q80) = true := by
-  decide
+  norm_num [accepts, q80]
 
 end Swarm.BBFM7.NecessaryPhaseMesh
