@@ -161,6 +161,11 @@ theorem actual_row_coarseNorm (D i m : ℕ) (lam : ℝ) (hl : 0<lam)
       unfold ans
       push_cast [Rat.cast_min]
       exact le_min h1 h2
+    have hans' : W≤min ((up (2*r.tu*c/sqrtDown N)):ℝ)
+        ((up (3*sqrtUp (r.tu*(expBox r.tl).2))):ℝ) := by
+      dsimp [ans] at hans
+      rwa [Rat.cast_min] at hans
+    unfold coarseNorm
     by_cases hpl0 : 0<r.pl
     · have hpl0R : 0<(r.pl:ℝ) := by exact_mod_cast hpl0
       have htlR : 0<(r.tl:ℝ) := by exact_mod_cast htl
@@ -180,7 +185,10 @@ theorem actual_row_coarseNorm (D i m : ℕ) (lam : ℝ) (hl : 0<lam)
       have hrat : C/(p*t)≤C/((r.pl:ℝ)*(r.tl:ℝ)) :=
         div_le_div_of_nonneg_left hC (by positivity) hd'
       have hrat0 : 0≤c/(r.pl*r.tl) := by
-        exact div_nonneg (by exact_mod_cast hC) (mul_nonneg hpl0.le htl.le)
+        have hcq : 0≤c := by
+          have hh : (0:ℝ)≤(c:ℝ) := hC
+          exact_mod_cast hh
+        exact div_nonneg hcq (mul_nonneg hpl0.le htl.le)
       have hsr := (sqrtRound_sound (c/(r.pl*r.tl)) hrat0).2
       push_cast at hsr
       have h4 : W≤(up (r.ac*sqrtUp (c/(r.pl*r.tl))):ℝ) := by
@@ -196,16 +204,20 @@ theorem actual_row_coarseNorm (D i m : ℕ) (lam : ℝ) (hl : 0<lam)
             have hu := cast_up (r.ac*sqrtUp (c/(r.pl*r.tl)))
             push_cast at hu
             exact hu
-      change W≤((if 0<r.pl then min ans (min
-        (up (r.ac*c/(r.pl*sqrtDown N))) (up (r.ac*sqrtUp (c/(r.pl*r.tl)))))
-        else ans):ℝ)
-      rw [if_pos hpl0]
+      rw [ite_eq_left hpl0]
+      have hc2 : 2*r.tu*c/sqrtDown N=
+          (2*r.tu*(if first=true then min (Cbound r) (3/2) else Cbound r))/sqrtDown N := by
+        cases first <;> rfl
+      have hc3 : r.ac*c/(r.pl*sqrtDown N)=
+          (r.ac*(if first=true then min (Cbound r) (3/2) else Cbound r))/(r.pl*sqrtDown N) := by
+        cases first <;> rfl
+      have hc4 : c/(r.pl*r.tl)=
+          (if first=true then min (Cbound r) (3/2) else Cbound r)/(r.pl*r.tl) := by
+        cases first <;> rfl
+      rw [←hc2,←hc3,←hc4]
       push_cast [Rat.cast_min]
-      exact le_min hans (le_min h3 h4)
-    · change W≤((if 0<r.pl then min ans (min
-        (up (r.ac*c/(r.pl*sqrtDown N))) (up (r.ac*sqrtUp (c/(r.pl*r.tl)))))
-        else ans):ℝ)
-      rw [if_neg hpl0]
+      exact le_min hans' (le_min h3 h4)
+    · rw [ite_eq_right hpl0]
       exact hans
   exact hW
 
@@ -236,7 +248,7 @@ lemma highWeight_start (t : ℝ) (ht : 64≤t) :
     calc
       _≤(64*Real.exp (t-64))*Real.exp (-t) :=
         mul_le_mul_of_nonneg_right h' (Real.exp_pos _).le
-      _=_ := by rw [mul_assoc,← Real.exp_add]; congr 1; ring
+      _=_ := by rw [mul_assoc,← Real.exp_add]; congr 1; ring_nf
   apply nonneg_le_of_sq_le (highWeight_nonneg _) (by positivity)
   unfold highWeight
   have he : (Real.exp (-32))^2=Real.exp (-64) := by
@@ -263,7 +275,7 @@ theorem omitted_high_sum (t : ℝ) (ht : 64≤t) (d : ℕ) :
   have h32 := pow_le_pow_left₀ (by norm_num : (0:ℝ)≤2) h2 32
   rw [← Real.exp_nat_mul] at h32
   norm_num at h32
-  have he : Real.exp (-32)≤1/(2:ℝ)^32 := by
+  have he : Real.exp (-32)≤1/4294967296 := by
     rw [Real.exp_neg,one_div]
     exact inv_anti₀ (by positivity) h32
   simp only [pow_zero,mul_one] at hs
@@ -354,9 +366,9 @@ theorem actual_coarse_list_payment (D m : ℕ) (lam : ℝ) (hl : 0<lam) (hm : 0<
   | nil =>
     simp only [List.map_nil,List.sum_nil,sumQ_eq_sum,Rat.cast_zero,lossMoment]
     cases first
-    · simp only [Bool.false_eq_true,if_false,actualNorm,zero_pow (by norm_num : 2≠0)]
+    · simp only [Bool.false_eq_true,ite_false,actualNorm,zero_pow (by norm_num : 2≠0)]
       rw [joint_const D m m 0 le_rfl z hz 0,Real.sqrt_zero,zero_div]
-    · simp only [if_true]
+    · simp only [ite_true]
       rw [joint_const D m m 0 le_rfl z hz 0,zero_div]
   | cons r rs ih =>
     obtain ⟨hi,htl,ht,htu,hpl,hac⟩ := hrow r (by simp)
@@ -374,7 +386,7 @@ theorem actual_coarse_list_payment (D m : ℕ) (lam : ℝ) (hl : 0<lam) (hm : 0<
         div_le_div_of_nonneg_right hh (Real.sqrt_nonneg _)
       _≤_ := by
         rw [add_div]
-        exact add_le_add h1 h2
+        exact add_le_add h1 (by simpa [z,rt,sumQ_eq_sum] using h2)
 
 /-- Both the mean and L² version of the actual highPay output, with
 the beyond-table sum included. Only row alignment and interval
@@ -408,7 +420,6 @@ theorem actual_highPay_budget (D m i0 h cut : ℕ) (lam : ℝ) (hl : 0<lam) (hm 
     _≤(highPay rs N cut first:ℝ) := by
       unfold highPay
       push_cast
-      change lossMoment D m z first F/root+lossMoment D m z first H/root≤_
       linarith only [hF,hH]
 
 #print axioms actual_highPay_budget
