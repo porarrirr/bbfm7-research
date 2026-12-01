@@ -30,15 +30,17 @@ theorem unpack_eval (x : ℕ) : (unpack x).eval (base : ℤ) = (x : ℤ) := by
 
 theorem unpack_coeff (x k : ℕ) :
     (unpack x).coeff k = (digit width x k : ℤ) := by
-  rw [unpack, listPoly_coeff, ← List.getD_eq_getElem?_getD,
-    Nat.getD_digits x k (by norm_num [base, width])] <;> rfl
+  rw [unpack, listPoly_coeff, digit,
+    ← Nat.getD_digits x k (b := base) (by norm_num [base, width]),
+    List.getD_eq_getElem?_getD]
 
 theorem unpack_nonneg (x k : ℕ) : 0 ≤ (unpack x).coeff k := by
   rw [unpack_coeff]
   positivity
 
 lemma unpack_mass_nn (x : ℕ) : 0 ≤ (unpack x).eval 1 := by
-  rw [unpack, listPoly_eval]
+  rw [unpack]
+  rw [show (1:ℤ) = ((1:ℕ):ℤ) by norm_num, listPoly_eval]
   positivity
 
 /-- Carry-free equality can be established without extracting any digits. -/
@@ -120,8 +122,9 @@ theorem floor_coeff_le (x n k : ℕ) :
   · rw [unpack_coeff, unpack_coeff,
       floorPacked_digit width 80 n x k (by decide) (by decide) hk]
     push_cast
-    apply (le_div_iff₀ (by positivity : (0 : ℝ) < (scale : ℝ))).2
-    exact_mod_cast Nat.div_mul_le_self (digit width x k) scale
+    apply (le_div_iff₀ (by positivity : (0:ℝ) < 2^80)).2
+    have hi := Int.ediv_mul_le (digit width x k : ℤ) (b := (2^80:ℤ)) (by positivity)
+    exact_mod_cast hi
   · rw [unpack_out _ n k (floor_bound x n) (by omega)]
     push_cast
     exact div_nonneg (by exact_mod_cast unpack_nonneg x k) (by positivity)
@@ -162,9 +165,12 @@ theorem lower_mass (x : ℕ) (P : ℝ[X]) (h : Lower x P)
         Finset.sum_le_sum fun k _ => h k
       _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg hsub
         (fun k _ _ => mul_nonneg (by positivity) (lower_nonneg x P h k))
-  have hL : ((unpack x).eval 1 : ℝ) =
+  have hL : ((Polynomial.eval (1:ℤ) (unpack x) : ℤ) : ℝ) =
       ∑ k ∈ (unpack x).support, ((unpack x).coeff k : ℝ) := by
-    rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
+    have hh : ((Polynomial.eval (1:ℤ) (unpack x) : ℤ) : ℝ) =
+        Polynomial.eval₂ (Int.castRingHom ℝ) ((Int.castRingHom ℝ) 1) (unpack x) :=
+      (Polynomial.eval₂_hom (p := unpack x) (Int.castRingHom ℝ) (1:ℤ)).symm
+    rw [hh, Polynomial.eval₂_eq_sum, Polynomial.sum_def]
     simp
   have hP : (∑ k ∈ P.support, (scale : ℝ)*P.coeff k) =
       (scale : ℝ)*polyMass P := by
@@ -176,7 +182,7 @@ theorem lower_mass (x : ℕ) (P : ℝ[X]) (h : Lower x P)
   have hfin := hsum.trans (mul_le_mul_of_nonneg_left hm
     (show 0 ≤ (scale : ℝ) by positivity))
   rw [mul_one] at hfin
-  exact_mod_cast hfin
+  exact (Int.cast_le (R := ℝ)).mp hfin
 
 /-- One multiplication and one bitwise mask implement a valid lower
 coefficient convolution of the two exact subprobability polynomials. -/
@@ -206,7 +212,9 @@ theorem lower_mul (x y n : ℕ) (P Q : ℝ[X])
       rw [unpack_mul x y hxmass hymass]
     _ ≤ _ := by
       apply (div_le_iff₀ (by positivity : 0 < (scale : ℝ))).2
-      convert hcoeff using 1 <;> ring
+      rw [show (scale:ℝ)*(P*Q).coeff k*(scale:ℝ) =
+        (scale:ℝ)^2*(P*Q).coeff k by ring]
+      exact hcoeff
 
 theorem lower_add (x y : ℕ) (P Q : ℝ[X])
     (hx : Lower x P) (hy : Lower y Q)
@@ -228,7 +236,9 @@ theorem lower_constant (w : ℕ) (a : ℝ) (ha : a ≤ 1)
   have hwbase : w < base := hN.trans_lt (by norm_num [scale, base, width])
   intro k
   rw [unpack_const w hwbase, Polynomial.coeff_C, Polynomial.coeff_C]
-  split_ifs <;> push_cast <;> linarith
+  split_ifs with hk
+  · simpa using hw
+  · simp
 
 theorem lower_scalar (x w n : ℕ) (P : ℝ[X]) (a : ℝ)
     (hx : Lower x P) (hP : polyMass P ≤ 1) (ha : a ≤ 1)
