@@ -41,8 +41,9 @@ theorem coverage (test : ℚ → ℚ → Bool) (t : Tree) (a b : ℚ)
     have hac : a ≤ c := by dsimp [c]; linarith only [hab]
     have hcb : c ≤ b := by dsimp [c]; linarith only [hab]
     change (accepted test l a c && accepted test r c b) = true at h
-    have hl : accepted test l a c = true := (Bool.and_eq_true.mp h).1
-    have hr : accepted test r c b = true := (Bool.and_eq_true.mp h).2
+    rw [Bool.and_eq_true] at h
+    have hl := h.1
+    have hr := h.2
     by_cases hx : x ≤ (c:ℝ)
     · obtain ⟨p,q,hp,hpq,hq,hpx,hxq,ht⟩ := il a c hl ha hx
       exact ⟨p,q,hp,hpq,hq.trans hcb,hpx,hxq,ht⟩

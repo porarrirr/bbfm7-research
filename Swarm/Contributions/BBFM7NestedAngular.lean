@@ -15,6 +15,7 @@ open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointFourier SourcePathKernel.JointFourier.CenteredBits
 open RetainedFourier RetainedFourier.GoodPath RetainedFourier.AllPathReserve
 open RetainedFourier.SignedError
+open ActualSignedArc128
 open IntegratedChordSource
 
 noncomputable section
@@ -237,7 +238,7 @@ theorem integrated_nested (d m : ℕ) (z D : ℝ) (hz : 0 ≤ z)
     · exact ae_of_all _ (fun s => mul_nonneg (by unfold weight; positivity) (hb s).1)
     · apply ae_of_all
       intro s
-      simpa only [F,mul_one] using
+      simpa only [F,mul_one,Pi.mul_apply] using
         mul_le_mul_of_nonneg_left (hb s).2 (show 0 ≤ weight D r s by unfold weight; positivity)
   have hI (t : ℝ) (ht : D ≤ t) : Integrable (weight t r) μ := by
     have hcont : Continuous (weight t r) := by unfold weight; fun_prop

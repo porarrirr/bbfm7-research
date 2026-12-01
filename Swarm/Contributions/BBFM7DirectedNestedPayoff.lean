@@ -58,7 +58,8 @@ theorem orderedQ_sound (p : ℚ) (xs : List DirectedLayer)
     exact_mod_cast (of_decide_eq_true h : p≤1)
   | cons x xs ih =>
     change (decide (p≤x.f) && orderedQ x.f xs)=true at h
-    have h' := Bool.and_eq_true.mp h
+    rw [Bool.and_eq_true] at h
+    have h' := h
     change (p:ℝ)≤(x.f:ℝ) ∧ Ordered (x.f:ℝ) (xs.map DirectedLayer.real)
     exact ⟨by exact_mod_cast (of_decide_eq_true h'.1 : p≤x.f),ih x.f h'.2⟩
 
@@ -80,7 +81,8 @@ theorem payQ_sound (J : ℝ → ℝ) (K : ℚ → ℚ) (D p : ℚ)
       (sub_nonneg.mpr (by exact_mod_cast hp))
   | cons x xs ih =>
     change (decide (p≤x.f) && orderedQ x.f xs)=true at hs
-    have h' := Bool.and_eq_true.mp hs
+    rw [Bool.and_eq_true] at hs
+    have h' := hs
     have hp : p≤x.f := of_decide_eq_true h'.1
     have hD : D≤D+x.c := le_add_of_nonneg_right (hc x (by simp))
     have hi := ih (D+x.c) x.f h'.2 (fun y hy => hc y (by simp [hy]))
