@@ -328,8 +328,105 @@ theorem normalized_high_suffix (d n m : ℕ) (z : ℝ)
     le_rfl z hz.le (highLoss n z)
   exact ⟨(div_le_div_of_nonneg_right hL1 hms.le).trans hL2,hL2⟩
 
+
+/-- Exactly the coefficient c in the old ledger, prior to rational
+rounding. In the pLo=0 branch the universal weight <=2w*p suffices. -/
+def cellC (i : ℕ) (B pLo : ℝ) : ℝ :=
+  if pLo=0 then 2*(2:ℝ)^i else min (2*(2:ℝ)^i) (B/pLo)
+
+theorem cellC_bounds (i : ℕ) (z B pLo : ℝ)
+    (hz : 0 < z) (hz1 : z ≤ 1) (hlo : 0 ≤ pLo)
+    (hp : pLo ≤ SmallTilt.prob (levelTilt i z))
+    (hB : weight z i ≤ B) :
+    0 ≤ cellC i B pLo ∧
+      weight z i ≤ cellC i B pLo*SmallTilt.prob (levelTilt i z) := by
+  have h := weight_bounds i z hz hz1
+  have hB0 := h.1.trans hB
+  have hP : 0 ≤ SmallTilt.prob (levelTilt i z) := hlo.trans hp
+  by_cases h0 : pLo=0
+  · rw [cellC,if_pos h0]
+    exact ⟨by positivity,h.2⟩
+  · have hpos : 0 < pLo := lt_of_le_of_ne hlo (Ne.symm h0)
+    rw [cellC,if_neg h0]
+    have hb : weight z i ≤ (B/pLo)*SmallTilt.prob (levelTilt i z) := by
+      calc
+        _ ≤ B := hB
+        _ = (B/pLo)*pLo := by rw [div_mul_cancel₀ _ h0]
+        _ ≤ _ := mul_le_mul_of_nonneg_left hp (div_nonneg hB0 hlo)
+    exact ⟨le_min (by positivity) (div_nonneg hB0 hlo),
+      by
+        by_cases hc : 2*(2:ℝ)^i ≤ B/pLo
+        · rw [min_eq_left hc]
+          exact h.2
+        · rw [min_eq_right (le_of_not_ge hc)]
+          exact hb⟩
+
+/-- Simultaneous first and L2 bounds by the unrounded formula used for
+rows h through 8. Their minima may be taken independently. -/
+theorem normalized_cell_tail (d m M i : ℕ) (z B pLo pHi : ℝ)
+    (hi : i < d) (hM : 0 < M) (hm : M ≤ m) (hz : 0 < z) (hz1 : z ≤ 1)
+    (hlo : 0 ≤ pLo) (hpLo : pLo ≤ SmallTilt.prob (levelTilt i z))
+    (hpHi : SmallTilt.prob (levelTilt i z) ≤ pHi)
+    (hB : weight z i ≤ B) :
+    let C := cellC i B pLo
+    let f := weightedLag (weight z i) i
+    let R := Real.sqrt ((3/2)*pHi/(2:ℝ)^i)
+    jointExpect d m m 0 z f / Real.sqrt (m:ℝ) ≤
+      C*min ((3/2)/Real.sqrt (M:ℝ)) R ∧
+    Real.sqrt (jointExpect d m m 0 z (fun l => (f l)^2))/Real.sqrt (m:ℝ) ≤
+      C*min (Real.sqrt (3/(M:ℝ))) R := by
+  let C := cellC i B pLo
+  let f := weightedLag (weight z i) i
+  let R := Real.sqrt ((3/2)*pHi/(2:ℝ)^i)
+  have h := cellC_bounds i z B pLo hz hz1 hlo hpLo hB
+  have hw := (weight_bounds i z hz hz1).1
+  have hm0 : 0 < m := lt_of_lt_of_le hM hm
+  have hr := normalized_layer_root d m i z (weight z i) C pHi hi hm0 hz hz1
+    hw h.1 h.2 hpHi
+  have hl := normalized_layer_lower_row d m M i z (weight z i) C hi hM hm hz hz1
+    hw h.1 h.2
+  have hE := OuterDependentMoments.joint_expect_le_sqrt_sq d m m 0 le_rfl z hz.le f
+  have hfirst : jointExpect d m m 0 z f/Real.sqrt (m:ℝ) ≤ C*R :=
+    (div_le_div_of_nonneg_right hE (Real.sqrt_nonneg _)).trans hr
+  dsimp only
+  constructor
+  · by_cases ha : (3/2)/Real.sqrt (M:ℝ) ≤ R
+    · rw [min_eq_left ha]
+      exact hl.1
+    · rw [min_eq_right (le_of_not_ge ha)]
+      exact hfirst
+  · by_cases ha : Real.sqrt (3/(M:ℝ)) ≤ R
+    · rw [min_eq_left ha]
+      exact hl.2
+    · rw [min_eq_right (le_of_not_ge ha)]
+      exact hr
+
+lemma literal_meanLoss_sum (d : ℕ) (z : ℝ) (l : ℕ → ℕ) :
+    meanLoss d z l = ∑ i ∈ range d, weightedLag (weight z i) i l := by
+  unfold meanLoss
+  apply Finset.sum_congr rfl
+  intro i _
+  unfold weightedLag weight
+  ring
+
+/-- The highLoss in the pad theorem is literally the omitted part of the
+same meanLoss as #534 and #542, not a new proxy random variable. -/
+theorem meanLoss_split_nine (n : ℕ) (z : ℝ) (l : ℕ → ℕ) :
+    meanLoss (9+n) z l = meanLoss 9 z l+highLoss n z l := by
+  induction n with
+  | zero => simp [highLoss]
+  | succ n ih =>
+    rw [literal_meanLoss_sum (9+(n+1)),show 9+(n+1)=9+n+1 by omega,
+      Finset.sum_range_succ,← literal_meanLoss_sum (9+n),ih]
+    unfold highLoss
+    rw [Finset.sum_range_succ]
+    ring
+
 end
 
+#print axioms cellC_bounds
+#print axioms normalized_cell_tail
+#print axioms meanLoss_split_nine
 #print axioms actual_scaled_layer_bounds
 #print axioms normalized_layer_root
 #print axioms normalized_layer_lower_row
