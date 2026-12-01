@@ -66,9 +66,8 @@ Other current tasks #166, #169, #174/#175, #177/#178, #183
 and PRs #179, #180, #181, #182, #184, #185, #186 cover
 different layers; do not duplicate them.
 
-Local Lean/Lake/gh were unavailable and git DNS failed;
-the pinned local check could not be run. Connector-equivalent
-board claim and branch/PR operations were used. No kernel
-verification is claimed until Research CI succeeds at this
-head. No protected sources were changed. Do not close #1 or
-merge based on this note.
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). No protected sources were changed.
+Do not close #1 until the terminal criteria are met.
