@@ -74,9 +74,13 @@ theorem layer_recovered (a : Layer) (ha : LayerOK a)
     (by linarith) le_rfl (by linarith) (hgv.trans hV) k
   apply clipped_group_payment _ _ _ U V (Nat.cast_nonneg _) (Nat.cast_nonneg _) hu hv
   · rw [Nat.cast_sub hk]
-    convert h₁ using 2 <;> dsimp [g] <;> ring
+    convert h₁ using 2
+    dsimp [g]
+    ring
   · rw [Nat.cast_sub hk]
-    convert h₂ using 2 <;> dsimp [g] <;> ring
+    convert h₂ using 2
+    dsimp [g]
+    ring
 
 end
 end Swarm.BBFM7.ModerateRecoveredDamping

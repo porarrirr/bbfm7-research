@@ -22,19 +22,20 @@ theorem recovered_exp_linear (R H Y : ℝ) (hy : 0 ≤ Y) (hh : Y ≤ H) :
       rw [sub_mul, one_mul, heq] at hp
       linarith
     _ ≤ Real.exp (-R) + Y * Real.exp (-R + H) :=
-      add_le_add_left (mul_le_mul_of_nonneg_left he hy) _
+      add_le_add_right (mul_le_mul_of_nonneg_left he hy) (Real.exp (-R))
 
 /-- Two independent deterministic reserves imply a clipped loss payment.
 C is the number of groups surviving omissions, L the original merge count.
 U and V are valid lower payments per original pair and merged singleton. -/
 theorem clipped_group_payment (D C L U V : ℝ)
-    (hc : 0 ≤ C) (hl : 0 ≤ L) (hu : 0 ≤ U) (hv : 0 ≤ V)
+    (_hc : 0 ≤ C) (_hl : 0 ≤ L) (_hu : 0 ≤ U) (_hv : 0 ≤ V)
     (h₁ : D ≤ Real.exp (-(C * U - (U - min U V) * L)))
     (h₂ : D ≤ Real.exp (-(C * min U V))) :
     D ≤ Real.exp (-(C * U - (U - min U V) * min C L)) := by
   by_cases h : C ≤ L
   · rw [min_eq_left h]
-    convert h₂ using 2 <;> ring
+    convert h₂ using 2
+    ring
   · rw [min_eq_right (le_of_not_ge h)]
     exact h₁
 
