@@ -1,4 +1,4 @@
-import Swarm.Contributions.BBFM7CompactPackedState16
+import Swarm.Contributions.BBFM7CompactPackedState028
 
 namespace Swarm.BBFM7.LazyCarry.CompactPilot
 set_option maxRecDepth 1000000
@@ -15,14 +15,17 @@ def value32 : Stream :=
      ⟨1, 0, 0x1⟩,
      ⟨1, 0, 0x1⟩]
 
-/-- Check every cache entry and the root, not a digest. -/
-theorem step16 : advance radix modulus 16 16 value16 = value32 := by
+theorem run28 : replayRun radix 1026 4 28 (mass 28) value28 =
+    (mass 32, value32, true) := by
   decide +kernel
 
-theorem massStep16 : advance 1 0 16 16 (mass 16) = mass 32 := by
-  decide +kernel
+theorem advanceMass28 : advance 1 0 4 28 (mass 28) = mass 32 := by
+  rw [← replayRun_ms radix 1026 4 28 (mass 28) value28, run28]
 
-theorem segment16 : replay radix 1026 16 16 (mass 16) value16 = true := by
-  decide +kernel
+theorem advanceValue28 : advance radix (radix^1026) 4 28 value28 = value32 := by
+  rw [← replayRun_vs radix 1026 4 28 (mass 28) value28, run28]
+
+theorem segment28 : replay radix 1026 4 28 (mass 28) value28 = true := by
+  rw [← replayRun_bool radix 1026 4 28 (mass 28) value28, run28]
 
 end Swarm.BBFM7.LazyCarry.CompactPilot

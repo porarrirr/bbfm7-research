@@ -319,6 +319,21 @@ theorem finite_through2047 (h : certificate 2047 8192 11=true)
       ((numB (2*m)).coeff k)^2 :=
   certificate_sound 2047 8192 11 (by decide) h m k hm hhi hk
 
+
+theorem acceptance64 : certificate 64 256 7=true := by
+  decide +kernel
+
+theorem even_through128 (m k : ℕ) (hm : 3≤m) (hhi : m≤64) (hk : 1≤k) :
+    (numB (2*m)).coeff (k-1)*(numB (2*m)).coeff (k+1)≤
+      ((numB (2*m)).coeff k)^2 :=
+  certificate_sound 64 256 7 (by decide) acceptance64 m k hm hhi hk
+
+theorem source_through129 (n k : ℕ) (hn : 6≤n) (hhi : n≤129) (hk : 1≤k) :
+    (numB n).coeff (k-1)*(numB n).coeff (k+1)≤
+      ((numB n).coeff k)^2 := by
+  rw [BinaryCertificate.numB_reduce_half n]
+  exact even_through128 (n/2) k (by omega) (by omega) hk
+
 end Swarm.BBFM7.LazyExactPacked
 
 #print axioms Swarm.BBFM7.LazyExactPacked.step_rep

@@ -9,16 +9,20 @@ BBFM7LazyCarryReplay, but accept128 failed to reduce, not an evaluated
 false result. Existing #394 independent-prefix split work is separate.
 
 The original accept128 and source_through257 statement are unchanged.
-The proof candidate at 4354f52714df42f5bcd1c98a3a4bcad68732df08 has eight
-16-row decisions, seven complete value-stream transition equalities and
-seven exact mass-stream transition equalities. All are ordinary kernel
-decisions; appendAccepted composes the existing replay Boolean itself.
-The initial value state is the original Stream.start. Every checkpoint
-is a literal candidate; its entire restored Stream must equal advance
-from the previous checked state. It is not a trusted digest. Even a
-wrong compressor, repacker, or candidate word cannot establish the
-original Boolean without the closed equalities. No external assertion
-is used as a theorem premise.
+The current proof uses thirty-two adjacent four-row fused decisions.
+Each decision evaluates one tail-recursive runner which advances the exact
+mass stream, advances the modular value stream, and accumulates the same
+guard Boolean as the original replay. Algebra proved inside Lean projects
+the two advanced streams and the replay Boolean from that single run;
+appendAccepted then composes the segments. The initial value state is
+the original Stream.start. Every four-row checkpoint is a literal
+candidate whose entire restored Stream must equal the advanced stream
+returned by the fused run. It is not a trusted digest. Even a wrong
+compressor, repacker, or candidate word cannot establish the original
+Boolean without the closed equalities. No external assertion is used as
+a theorem premise. The tail-recursive runner was required because the
+first non-tail fused version retained intermediate streams and pushed
+later segments toward the 6 GiB compiler memory cap.
 
 ## Compression
 

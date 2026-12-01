@@ -70,6 +70,54 @@ def restore (m : ℕ) (root : Word) (children : List Word) : Stream :=
 def value0 : Stream := Stream.start radix modulus 8
 def mass (m : ℕ) : Stream := advance 1 0 m 0 (Stream.start 1 0 8)
 
+/-- Tail-recursive fused replay execution. One kernel evaluation advances
+    the exact mass stream, advances the modular value stream, and evaluates
+    the same guard Boolean as `replay`, avoiding three recomputations without
+    retaining every intermediate stream on the recursion stack. -/
+def replayRunAux (b N : ℕ) :
+    ℕ → ℕ → Stream → Stream → Bool → Stream × Stream × Bool
+  | 0, _, ms, vs, accepted => (ms, vs, accepted)
+  | n+1, m, ms, vs, accepted =>
+    let ms' := ms.step 1 0 m
+    let vs' := vs.step b (b^N) m
+    let ok := if 3≤m+1 then fastCheck (m+1) b N ms'.root vs'.root else true
+    replayRunAux b N n (m+1) ms' vs' (accepted && ok)
+
+def replayRun (b N n m : ℕ) (ms vs : Stream) : Stream × Stream × Bool :=
+  replayRunAux b N n m ms vs true
+
+theorem replayRunAux_ms (b N n m : ℕ) (ms vs : Stream) (accepted : Bool) :
+    (replayRunAux b N n m ms vs accepted).1 = advance 1 0 n m ms := by
+  induction n generalizing m ms vs accepted with
+  | zero => rfl
+  | succ n ih => simp [replayRunAux, advance, ih]
+
+theorem replayRunAux_vs (b N n m : ℕ) (ms vs : Stream) (accepted : Bool) :
+    (replayRunAux b N n m ms vs accepted).2.1 = advance b (b^N) n m vs := by
+  induction n generalizing m ms vs accepted with
+  | zero => rfl
+  | succ n ih => simp [replayRunAux, advance, ih]
+
+theorem replayRunAux_bool (b N n m : ℕ) (ms vs : Stream) (accepted : Bool) :
+    (replayRunAux b N n m ms vs accepted).2.2 =
+      (accepted && replay b N n m ms vs) := by
+  induction n generalizing m ms vs accepted with
+  | zero => simp [replayRunAux, replay]
+  | succ n ih => simp [replayRunAux, replay, ih, Bool.and_assoc]
+
+theorem replayRun_ms (b N n m : ℕ) (ms vs : Stream) :
+    (replayRun b N n m ms vs).1 = advance 1 0 n m ms :=
+  replayRunAux_ms b N n m ms vs true
+
+theorem replayRun_vs (b N n m : ℕ) (ms vs : Stream) :
+    (replayRun b N n m ms vs).2.1 = advance b (b^N) n m vs :=
+  replayRunAux_vs b N n m ms vs true
+
+theorem replayRun_bool (b N n m : ℕ) (ms vs : Stream) :
+    (replayRun b N n m ms vs).2.2 = replay b N n m ms vs := by
+  rw [replayRun, replayRunAux_bool]
+  simp
+
 end CompactPilot
 end Swarm.BBFM7.LazyCarry
 
