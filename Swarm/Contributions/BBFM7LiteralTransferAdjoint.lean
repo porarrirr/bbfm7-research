@@ -67,7 +67,7 @@ lemma row_end (i m : ℕ) : levelRow (i+1) m = levelRow i m/2 := by
 
 lemma row_le (i m : ℕ) : levelRow i m ≤ m := by
   induction i with
-  | zero => rfl
+  | zero => exact le_rfl
   | succ i ih =>
     rw [row_end]
     exact (Nat.div_le_self _ _).trans ih
@@ -270,8 +270,9 @@ theorem reverse_cone (K m : ℕ) (z : ℝ) (hK : m ≤ K) (B : ℕ → ℝ)
       have hi' : ¬ i ≤ L := by
         intro h
         exact hi (mem_range.mpr (by omega))
-      simp [g,ratioEdge,L,hj] at hi' ⊢
-      exact hi'
+      have hn : ¬ i ≤ 2*j+levelRow n m%2 := by
+        simpa only [L] using hi'
+      simp [g,ratioEdge,hj,hn]
     rw [ht,Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro i hi
@@ -333,8 +334,88 @@ theorem actual_reverse_identity (K m : ℕ) (z : ℝ) (hz : 0 < z) (hK : m ≤ K
       rw [reverse_cone K m z hK B F n j x hj']
       ring
 
+/-- The continuation weight is genuinely antitone, with zero extension
+past the final source capacity. No bound on the unused suffix depth is
+needed. -/
+def terminalWeight (m : ℕ) (z : ℝ) (n j : ℕ) : ℝ :=
+  if j ≤ levelRow n m then suffixMass m z n j else 0
+
+theorem terminalWeight_nonneg (m : ℕ) (z : ℝ) (hz : 0 < z) (n j : ℕ) :
+    0 ≤ terminalWeight m z n j := by
+  by_cases hj : j ≤ levelRow n m
+  · rw [terminalWeight,ite_eq_left hj]
+    unfold suffixMass
+    have ha : (levelRow n m-j)/2 ≤ levelRow (n+1) m := by
+      rw [row_end n m]
+      omega
+    exact (mass_prefix_positive _ _ ha _ (tilt_pos (n+1) z hz).le).le
+  · simp [terminalWeight,hj]
+
+theorem terminalWeight_antitone (m : ℕ) (z : ℝ) (hz : 0 < z) (n : ℕ) :
+    Antitone (terminalWeight m z n) := by
+  intro i j hij
+  by_cases hj : j ≤ levelRow n m
+  · rw [terminalWeight,ite_eq_left hj,terminalWeight,ite_eq_left (hij.trans hj)]
+    unfold suffixMass
+    apply mass_prefix_mono _ _ _ _ _ _ (tilt_pos (n+1) z hz).le
+    · omega
+    · rw [row_end n m]
+      omega
+  · rw [terminalWeight,ite_eq_right hj]
+    exact terminalWeight_nonneg m z hz n i
+
+lemma rowProd_pos (m : ℕ) (z : ℝ) (hz : 0 < z) (n : ℕ) :
+    0 < rowProd (rowConstant m z) n := by
+  have hc (i : ℕ) : 0 < rowConstant m z i := by
+    unfold rowConstant
+    have ht := tilt_pos i z hz
+    positivity
+  induction n with
+  | zero => exact hc 0
+  | succ n ih => exact mul_pos ih (hc (n+1))
+
+def reverseNumerator (m : ℕ) (z : ℝ) (B : ℕ → ℝ) (F : ℝ → ℝ)
+    (n : ℕ) (x : ℝ) : ℝ :=
+  ∑ j ∈ range (levelRow n m+1), suffixMass m z n j * ratio z n^j *
+    backPay m z B F n j (x+B n*(j:ℝ))
+
+/-- The normalized actual law equals the finite reverse law with literal
+terminal continuation. This equality has no assumed comparator identity,
+moment bound, or independence premise. -/
+theorem actual_reverse_expectation (m : ℕ) (z : ℝ) (hz : 0 < z)
+    (B : ℕ → ℝ) (F : ℝ → ℝ) (n : ℕ) (x : ℝ) :
+    jointExpect (n+1) m m 0 z (fun l => F (addScore B (n+1) 0 x l)) =
+      reverseNumerator m z B F n x /
+        reverseNumerator m z B (fun _ => 1) n x := by
+  let P := mass z (numB (2*m))
+  let C := rowProd (rowConstant m z) n
+  let N := reverseNumerator m z B F n x
+  let D := reverseNumerator m z B (fun _ => 1) n x
+  let E := jointExpect (n+1) m m 0 z (fun l => F (addScore B (n+1) 0 x l))
+  have hF : P*E=C*N := actual_reverse_identity m m z hz le_rfl B F n x
+  have h1 := actual_reverse_identity m m z hz le_rfl B (fun _ => 1) n x
+  rw [joint_const (n+1) m m 0 le_rfl z hz.le 1,mul_one] at h1
+  have hD : P=C*D := h1
+  have hP : 0 < P := by
+    simpa only [P,prefixNumerator,tailFactor_self,one_mul] using
+      mass_prefix_positive m m le_rfl z hz.le
+  have hC : 0 < C := rowProd_pos m z hz n
+  have hd : D ≠ 0 := by
+    intro hh
+    rw [hh,mul_zero] at hD
+    exact hP.ne' hD
+  change E=N/D
+  apply (eq_div_iff hd).2
+  apply mul_left_cancel₀ hC.ne'
+  calc
+    C*(E*D)= (C*D)*E := by ring
+    _ = P*E := by rw [← hD]
+    _ = C*N := hF
+
 end
 
+#print axioms terminalWeight_antitone
+#print axioms actual_reverse_expectation
 #print axioms conditional_raw
 #print axioms walk_source
 #print axioms reverse_cone
