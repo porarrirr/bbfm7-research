@@ -233,7 +233,7 @@ theorem actual_scaled_lag_moments (d m b : ℕ) (z : ℝ)
     rw [tilt_succ] at ht2
     have h := actual_child_payment d m b z (1/2) (1/4) hz hhi
       (by simpa using prob_child_le (levelTilt d z) ht.1 ht.2)
-      (by simpa using prob_half ((levelTilt d z)^2) ht2.1 ht2.2)
+      (by have hp := prob_half ((levelTilt d z)^2) ht2.1 ht2.2; linarith only [hp])
     constructor
     · linarith only [h.1,ih.1]
     · linarith only [h.2,ih.1,ih.2]
@@ -301,8 +301,8 @@ theorem actual_norm_budget (i m b : ℕ) (lambda : ℝ) (hl : 0 ≤ lambda) :
       calc
         _ ≤ Real.sqrt ((7/8:ℝ)^2) := Real.sqrt_le_sqrt (by linarith only [h])
         _ = _ := by rw [Real.sqrt_sq (by norm_num : 0 ≤ (7/8:ℝ))]
-    exact hs.trans (by linarith [Real.exp_pos (-lambda*(2:ℝ)^0/2),
-      Real.exp_pos (-lambda*(2:ℝ)^0)])
+    have hpos : (0 : ℝ) ≤ (45/32)*Real.exp (-lambda*(2:ℝ)^0/2) + (1/2)*Real.exp (-lambda*(2:ℝ)^0) := by positivity
+    exact hs.trans (by linarith)
   | succ i =>
     have h := actual_large_stride_square i m b (Real.exp (-lambda)) hz hhi
     rw [tilt_exp i lambda] at h
@@ -334,7 +334,7 @@ theorem exp_dyadic_sum (d : ℕ) (a : ℝ) (ha : 0 < a) :
     | succ n ih =>
       rw [Finset.sum_range_succ,pow_succ]
       have ht := exp_tangent_step (a*(2:ℝ)^n)
-      have harg : -a*((2:ℝ)^n*2)/2 = -(a*(2:ℝ)^n) := by ring
+      have harg : -a*((2:ℝ)^n*2)/2 = -a*(2:ℝ)^n := by ring
       rw [harg]
       have harg2 : -(a*(2:ℝ)^n)/2 = -a*(2:ℝ)^n/2 := by ring
       have harg3 : -(a*(2:ℝ)^n) = -a*(2:ℝ)^n := by ring
@@ -374,7 +374,7 @@ theorem actual_low_mean_budget (d m b : ℕ) (lambda : ℝ) (hl : 0 < lambda) :
   rw [he] at h
   have h1 := exp_dyadic_sum d (lambda/2) (by positivity)
   have h2 := exp_dyadic_sum d lambda hl
-  have h3 : 2/(lambda/2) = 4/lambda := by field_simp [ne_of_gt hl] <;> ring
+  have h3 : 2/(lambda/2) = 4/lambda := by field_simp [ne_of_gt hl]; ring
   rw [h3] at h1
   linarith only [h,h1,h2,show (53/4:ℝ)/lambda = (45/16)*(4/lambda)+2/lambda by ring]
 
@@ -472,7 +472,6 @@ theorem exp_high_sum (h : ℕ) (a : ℝ) (hcut : Real.exp (-a) ≤ 1/4) :
   have hsum := finite_decay_sum (fun i => Real.exp (-a*(2:ℝ)^i)) h
     (fun _ => (Real.exp_pos _).le) (by
       intro i
-      dsimp
       rw [dyadic_exp_succ]
       have hc := exp_cut_all i a hcut
       have hp := Real.exp_pos (-a*(2:ℝ)^i)
@@ -484,7 +483,6 @@ theorem exp_high_weighted_sum (h : ℕ) (a : ℝ) (hcut : Real.exp (-a) ≤ 1/4)
   have hsum := finite_decay_sum (fun i => (2:ℝ)^i*Real.exp (-a*(2:ℝ)^i)) h
     (fun _ => by positivity) (by
       intro i
-      dsimp
       rw [dyadic_exp_succ,pow_succ]
       have hc := exp_cut_all i a hcut
       have hp := Real.exp_pos (-a*(2:ℝ)^i)
