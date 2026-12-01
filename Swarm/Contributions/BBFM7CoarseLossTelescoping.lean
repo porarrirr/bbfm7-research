@@ -1,5 +1,7 @@
 import Swarm.Contributions.BBFM7OuterDependentMoments
 
+set_option exponentiation.threshold 1024
+
 /-! Literal coarse-tail moment transport.
 The same capacity bound controls every dyadic layer.  Retaining the
 telescoping differences of squared probabilities pays the entire
@@ -35,7 +37,8 @@ private lemma shifted_head (f : ℕ → ℝ) (h t : ℕ) :
     apply Finset.sum_congr rfl
     intro j _
     rw [show h+(j+1)=h+1+j by omega]
-  rw [he] <;> ring
+  rw [he]
+  ring
 
 private lemma loss_head (p y : ℕ → ℝ) (h t : ℕ) :
     loss p y h (t+1) = 2*(p h-p (h+1))*y h + loss p y (h+1) t := by
@@ -187,8 +190,11 @@ theorem actual_coarse_square (m h t : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1
           _ ≤ P^2*(w*(l i:ℝ)) :=
             mul_le_mul_of_nonneg_right (sub_le_self _ (sq_nonneg _)) (by positivity)
           _ = _ := by ring)
-    rw [joint_scale d m m 0 le_rfl z hz.le,
-      joint_marginal d i m m 0 hi le_rfl z hz.le (fun n => P*(n:ℝ))] at hmono
+    have hupper : jointExpect d m m 0 z (fun l => (w*P)*(P*(l i:ℝ))) =
+        (w*P)*pathExpect i m m 0 z (fun n => P*(n:ℝ)) := by
+      rw [joint_scale d m m 0 le_rfl z hz.le (w*P) (fun l => P*(l i:ℝ)),
+        joint_marginal d i m m 0 hi le_rfl z hz.le (fun n => P*(n:ℝ))]
+    rw [hupper] at hmono
     have hm := (actual_scaled_lag_moments i m 0 z hz hz1).1
     change pathExpect i m m 0 z (fun n => P*(n:ℝ)) ≤ 3/2 at hm
     calc
@@ -215,7 +221,7 @@ theorem actual_full_square (m h t : ℕ) (z S : ℝ) (hz : 0 < z) (hz1 : z ≤ 1
   let F := fun l => meanLoss h z l-S
   let T := coarseLoss h t z
   let C := 4*(m:ℝ)*pAt z h
-  have h := joint_mono_cap d m m 0 le_rfl z hz.le
+  have hmain := joint_mono_cap d m m 0 le_rfl z hz.le
     (fun l => (meanLoss d z l-S)^2)
     (fun l => F l^2+C*max 0 (F l)+(T l)^2) (by
       intro l hl
@@ -234,10 +240,11 @@ theorem actual_full_square (m h t : ℕ) (z S : ℝ) (hz : 0 < z) (hz1 : z ≤ 1
       change (meanLoss h z l+T l-S)^2 ≤ _
       calc
         _ = (F l)^2+2*(F l)*(T l)+(T l)^2 := by dsimp [F]; ring
-        _ ≤ _ := add_le_add_right (add_le_add_left hcross _) _)
-  rw [joint_add d m m 0 le_rfl z hz.le, joint_add d m m 0 le_rfl z hz.le,
-    joint_scale d m m 0 le_rfl z hz.le] at h
-  exact h.trans (add_le_add_left (actual_coarse_square m h t z hz hz1) _)
+        _ ≤ _ := by linarith [hcross])
+  rw [joint_add d m m 0 le_rfl z hz.le (fun l => F l^2+C*max 0 (F l)) (fun l => (T l)^2),
+    joint_add d m m 0 le_rfl z hz.le (fun l => F l^2) (fun l => C*max 0 (F l)),
+    joint_scale d m m 0 le_rfl z hz.le C (fun l => max 0 (F l))] at hmain
+  nlinarith only [hmain, (actual_coarse_square m h t z hz hz1)]
 
 /-- The positive-part moment transport for the literal full loss. -/
 theorem actual_full_positive (m h t : ℕ) (z S : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) :
@@ -252,7 +259,7 @@ theorem actual_full_positive (m h t : ℕ) (z S : ℝ) (hz : 0 < z) (hz1 : z ≤
     rw [Real.sq_sqrt hB]
     exact actual_coarse_square m h t z hz hz1
   have ht1 := joint_abs_mean_le d m z hz.le T (Real.sqrt B) (Real.sqrt_nonneg _) ht2
-  have h := joint_mono_cap d m m 0 le_rfl z hz.le
+  have hmain := joint_mono_cap d m m 0 le_rfl z hz.le
     (fun l => max 0 (meanLoss d z l-S))
     (fun l => max 0 (meanLoss h z l-S)+|T l|) (by
       intro l _
@@ -264,13 +271,14 @@ theorem actual_full_positive (m h t : ℕ) (z S : ℝ) (hz : 0 < z) (hz1 : z ≤
         have hy := le_abs_self (T l)
         change meanLoss h z l+T l-S ≤ _
         linarith only [hx,hy])
-  rw [joint_add d m m 0 le_rfl z hz.le] at h
-  exact h.trans (add_le_add_left ht1 _)
+  rw [joint_add d m m 0 le_rfl z hz.le (fun l => max 0 (meanLoss h z l-S))
+    (fun l => |T l|)] at hmain
+  nlinarith only [hmain, ht1]
 
 /-- A finite geometric potential bounds the infinite-depth remainder.
 The proof is an induction on the actual number of remaining layers. -/
 lemma tail_potential (h t : ℕ) (z R : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
-    (hR : 0 ≤ R) (hR2 : 2*R ≤ 1) (hr : levelTilt h z ≤ R) :
+    (_hR : 0 ≤ R) (hR2 : 2*R ≤ 1) (hr : levelTilt h z ≤ R) :
     (1-2*R)*(∑ j ∈ range t, (2:ℝ)^(h+j)*pAt z (h+j)) ≤
       (2:ℝ)^h*levelTilt h z := by
   induction t generalizing h with
@@ -331,7 +339,7 @@ theorem moderate_remainder_square (m t : ℕ) (z : ℝ)
   have hR2 : 2*R < 1 := by norm_num [R]
   have hr : levelTilt 9 z ≤ R := by
     rw [levelTilt_pow]
-    norm_num only [show (2:ℕ)^9=512 by norm_num]
+    change z^512 ≤ R
     exact pow_le_pow_left₀ hz.le hz9 _
   have hnum : 6*(2:ℝ)^9*R/(1-2*R) ≤ 1/10^18 := by norm_num [R]
   exact (actual_coarse_square m 9 t z hz hz1).trans
