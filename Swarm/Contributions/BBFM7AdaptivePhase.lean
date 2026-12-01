@@ -25,9 +25,9 @@ private theorem prefix_if_sum (g : ℕ → ℝ) (n t : ℕ) :
   | succ n ih =>
     rw [sum_range_succ, ih]
     by_cases h : n < t
-    · rw [if_pos h, min_eq_left (by omega : n ≤ t),
+    · rw [ite_eq_left h, min_eq_left (by omega : n ≤ t),
         min_eq_left (by omega : n+1 ≤ t), sum_range_succ]
-    · rw [if_neg h, min_eq_right (by omega : t ≤ n),
+    · rw [ite_eq_right h, min_eq_right (by omega : t ≤ n),
         min_eq_right (by omega : t ≤ n+1), add_zero]
 
 private theorem sum_delta (f : ℕ → ℝ) (n : ℕ) :
@@ -108,7 +108,7 @@ theorem geoPay_cap_mono (ρ : ℝ) (hρ : 0 ≤ ρ)
     (n K : ℕ) (hK : n ≤ K) (f : ℕ → ℝ) (hf : Monotone f) :
     geoPay ρ n f ≤ geoPay ρ K f := by
   rw [geoPay_tail, geoPay_tail]
-  apply add_le_add_left
+  apply add_le_add_right
   exact sum_le_sum_of_subset_of_nonneg (range_mono hK)
     (fun h _ _ => mul_nonneg (pow_nonneg hρ _) (sub_nonneg.mpr (hf (by omega))))
 
@@ -162,7 +162,7 @@ theorem layer_compare (r ρ : ℝ) (hr : 0 ≤ r) (hρ : 0 ≤ ρ)
     W*geoPay ρ K f
   calc
     _ ≤ W*f 0 + ∑ h ∈ range n, (ρ^(h+1)*W)*(f (h+1)-f h) := by
-      apply add_le_add_left
+      apply add_le_add_right
       exact sum_le_sum (fun h hh =>
         mul_le_mul_of_nonneg_right (htail h hh) (sub_nonneg.mpr (hf (by omega))))
     _ = W*geoPay ρ n f := by
@@ -218,7 +218,7 @@ theorem refLagPay_mono (ρ b : ℕ → ℝ) (K : ℕ → ℕ → ℕ) (F : ℝ �
     apply ih
     · linarith
     · exact add_le_add hx (mul_le_mul_of_nonneg_left
-        (add_le_add_right hp _) (hb w))
+        (add_le_add_left hp _) (hb w))
 
 /-- The two-step dyadic minimum-lag relation with integer rounding.
 Crucially no probabilistic independence is used here. -/
@@ -250,7 +250,7 @@ theorem actual_lag_compare (r ρ b : ℕ → ℝ) (K : ℕ → ℕ → ℕ) (F :
       have he' : (e:ℝ) ≤ (e':ℝ) := by exact_mod_cast he
       apply refLagPay_mono ρ b K F hρ hρ' hb hF
       · linarith
-      · exact add_le_add_left (mul_le_mul_of_nonneg_left (add_le_add_left he' p) (hb w)) x
+      · exact add_le_add_right (mul_le_mul_of_nonneg_left (add_le_add_right he' p) (hb w)) x
     rw [actualLagPay, cutMass, refLagPay]
     change _ ≤ layerMass (r w) next m lo a * geoPay (ρ w) (K m w) f
     calc
@@ -263,13 +263,13 @@ theorem actual_lag_compare (r ρ b : ℕ → ℝ) (K : ℕ → ℕ → ℕ) (F :
         have hja : lo+j ≤ a := by omega
         have hl : ((m-(lo+j) : ℕ) : ℝ) ≤ p+((a-(lo+j) : ℕ) : ℝ) := by
           rw [show m-(lo+j) = (m-a)+(a-(lo+j)) by omega, Nat.cast_add]
-          exact add_le_add_right hp _
+          exact add_le_add_left hp _
         have hchild := minimum_lag_next m (lo+j) hjm
         have hpc : ((m/2-(lo+j)/2 : ℕ) : ℝ) ≤
             (p+((a-(lo+j) : ℕ) : ℝ)+1)/2 := by linarith
         have hx : x+b w*((m-(lo+j) : ℕ) : ℝ) ≤
             x+b w*(p+((a-(lo+j) : ℕ) : ℝ)) :=
-          add_le_add_left (mul_le_mul_of_nonneg_left hl (hb w)) x
+          add_le_add_right (mul_le_mul_of_nonneg_left hl (hb w)) x
         have hi := ih (m/2) 0 ((lo+j)/2) (2*w)
           ((p+((a-(lo+j) : ℕ) : ℝ)+1)/2)
           (x+b w*((m-(lo+j) : ℕ) : ℝ)) (by omega) (by omega) hpc
@@ -301,7 +301,11 @@ theorem signedPay_mono (h : ℝ) : Monotone (signedPay h) := by
       exact (show (max 0 x-h)^2 ≤ h^2 by nlinarith only [hh]).trans
         (le_max_left _ _)
     · have hh := mul_nonneg (sub_nonneg.mpr hxy')
-        (show 0 ≤ max 0 y+max 0 x-2*h by linarith)
+        (show 0 ≤ max 0 y+max 0 x-2*h by
+          have hgt : 2*h < max 0 x := lt_of_not_ge hs
+          have hx0 : 0 ≤ max 0 x := le_max_left _ _
+          have hy0 : 0 ≤ max 0 y := le_max_left _ _
+          linarith)
       exact (show (max 0 x-h)^2 ≤ (max 0 y-h)^2 by nlinarith only [hh]).trans
         (le_max_right _ _)
 
