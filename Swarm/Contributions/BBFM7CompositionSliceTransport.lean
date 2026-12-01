@@ -106,7 +106,7 @@ lemma multichoose_step (M l : ℕ) (hM : 2048 ≤ M) :
       (M.multichoose l:ℚ)*(((M:ℚ)+l)/((l:ℚ)+1)) := by
   have h := Nat.add_one_mul_choose_eq (M+l-1) l
   rw [show M+l-1+1=M+l by omega] at h
-  have hh : (M:ℚ + (l:ℚ))*((M+l-1).choose l:ℚ) =
+  have hh : ((M:ℚ) + (l:ℚ))*((M+l-1).choose l:ℚ) =
       ((M+l).choose (l+1):ℚ)*((l:ℚ)+1) := by exact_mod_cast h
   rw [Nat.multichoose_eq, Nat.multichoose_eq, show M+(l+1)-1=M+l by omega]
   rw [← mul_div_assoc]
