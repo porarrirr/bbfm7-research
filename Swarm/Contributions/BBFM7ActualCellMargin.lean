@@ -216,9 +216,12 @@ theorem hlow_margin_small_tilt (m k : ℕ) (lam : ℝ) (hl : 0<lam)
   have hV : 0 < V m lam :=
     lt_of_lt_of_le (by positivity : 0 < (23/20:ℝ)*(m:ℝ)/lam)
       (OuterReferenceMoments.variance_small_lower_eighth m lam hl hl8 hn)
-  unfold actualGap at h
-  have hp := pos_of_mul_pos_right ((by norm_num : (0:ℝ)<9/500).trans h)
-    (Real.rpow_nonneg hV.le _)
+  dsimp only [actualGap] at h
+  have remove_scale (a b : ℝ) (ha : 0≤a) (hab : 0<a*b) : 0<b := by
+    by_contra! hb
+    exact (not_lt_of_ge (mul_nonpos_of_nonneg_of_nonpos ha hb)) hab
+  have hp := remove_scale _ _ (Real.rpow_nonneg hV.le _)
+    ((by norm_num : (0:ℝ)<9/500).trans h)
   linarith only [hp]
 
 /-- No curvature margin or unverified moment is a theorem parameter. -/
