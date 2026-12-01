@@ -33,14 +33,14 @@ private lemma coeffZ_indicator (A : ℝ[X]) (j : ℤ) :
     coeffZ A j = ∑ i ∈ A.support, if (i : ℤ) = j then A.coeff i else 0 := by
   classical
   by_cases hj : 0 ≤ j
-  · rw [coeffZ, if_pos hj]
+  · rw [coeffZ, ite_eq_left hj]
     have heq (i : ℕ) : ((i : ℤ) = j) ↔ i = j.toNat := by omega
     simp_rw [heq]
-    rw [Finset.sum_ite_eq]
+    rw [Finset.sum_ite_eq']
     split_ifs with hm
     · rfl
     · exact Polynomial.notMem_support_iff.mp hm
-  · rw [coeffZ, if_neg hj]
+  · rw [coeffZ, ite_eq_right hj]
     symm
     apply Finset.sum_eq_zero
     intro i _
@@ -59,7 +59,7 @@ lemma weighted_pair_le_eval (A : ℝ[X]) (hA : ∀ n, 0 ≤ A.coeff n)
   intro n _
   by_cases hni : (n : ℤ) = i
   · have hnj : (n : ℤ) ≠ j := fun h => hij (hni.symm.trans h)
-    rw [if_pos hni, if_neg hnj, add_zero]
+    rw [ite_eq_left hni, ite_eq_right hnj, add_zero]
     have hp := hi (by omega)
     have hn : i.toNat = n := by omega
     rw [hn] at hp
@@ -68,7 +68,7 @@ lemma weighted_pair_le_eval (A : ℝ[X]) (hA : ∀ n, 0 ≤ A.coeff n)
         mul_le_mul_of_nonneg_right hp (hA n)
       _ = A.coeff n * r ^ n := mul_comm _ _
   · by_cases hnj : (n : ℤ) = j
-    · rw [if_neg hni, if_pos hnj, zero_add]
+    · rw [ite_eq_right hni, ite_eq_left hnj, zero_add]
       have hp := hj (by omega)
       have hn : j.toNat = n := by omega
       rw [hn] at hp
@@ -76,7 +76,7 @@ lemma weighted_pair_le_eval (A : ℝ[X]) (hA : ∀ n, 0 ≤ A.coeff n)
         c * A.coeff n ≤ r ^ n * A.coeff n :=
           mul_le_mul_of_nonneg_right hp (hA n)
         _ = A.coeff n * r ^ n := mul_comm _ _
-    · simp only [if_neg hni, if_neg hnj, add_zero, mul_zero]
+    · simp only [ite_eq_right hni, ite_eq_right hnj, add_zero, mul_zero]
       exact mul_nonneg (hA n) (pow_nonneg hr _)
 
 lemma eval_tilted_at (P : ℤ[X]) (y r : ℝ) :
