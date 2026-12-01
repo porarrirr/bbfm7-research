@@ -79,7 +79,7 @@ lemma scaled_excess (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1/9) :
     unfold geomSecond
     rw [hid]
     field_simp [hp.ne',hpn.ne']
-    <;> ring
+    ring
   change 0 ≤ p*geomFirst r ∧ p*geomFirst r ≤ 5/9 ∧
     0 ≤ p^2*geomSecond r ∧ p^2*geomSecond r ≤ 50/81
   rw [h1,h2]
@@ -113,7 +113,10 @@ theorem polar_root (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1/3) :
   have hD1 : D ≤ 1 := by dsimp [D]; linarith
   have hr0 : 0 ≤ r := rho_nonneg z
   have hr1 : r < 1 := rho_lt_one z hz
-  have hr : r = 1-2*v := rho_prob z hz
+  have hr : r = 1-2*v := by
+    dsimp [r,v,p]
+    rw [rho_prob z hz]
+    ring
   have hq : q = 1/D := rfl
   have hR : r*q < 1 := by
     rw [hq,mul_one_div]
@@ -127,17 +130,14 @@ theorem polar_root (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1/3) :
   have hRden : 1-r*q = (D-r)/D := by
     rw [hq]
     field_simp [hD.ne']
-    <;> ring
   have h1 : p*geomFirst (r*q) = r/((31/16)*(1-p)) := by
     unfold geomFirst
     rw [hRden,hdiff,hq]
     field_simp [hD.ne',hp.ne',hpn.ne']
-    <;> ring
   have h2 : p^2*geomSecond (r*q) = r*(D+r)/((31/16)^2*(1-p)^2) := by
     unfold geomSecond
     rw [hRden,hdiff,hq]
     field_simp [hD.ne',hp.ne',hpn.ne']
-    <;> ring
   change 0 ≤ q ∧ r*q < 1 ∧ 0 ≤ p*geomFirst (r*q) ∧
     p*geomFirst (r*q) ≤ 1 ∧ 0 ≤ p^2*geomSecond (r*q) ∧
     p^2*geomSecond (r*q) ≤ 1
@@ -182,7 +182,7 @@ theorem all_scaled_budgets (i : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1/3) :
     have hx : 0 < x ∧ x ≤ 1/3 := tilt_third i z hz hz1
     have hx2 : x^2 ≤ 1/9 := by
       nlinarith only [mul_nonneg (sub_nonneg.mpr hx.2)
-        (show 0 ≤ 1/3+x by positivity)]
+        (show 0 ≤ 1/3+x by linarith)]
     have hp : 0 ≤ p := (prob_pos _ (sq_pos_of_pos hx.1)).le
     have hp1 : p ≤ 1/10 := prob_le_tenth _ (sq_pos_of_pos hx.1) hx2
     have ht : 0 ≤ t ∧ t ≤ 1/5 := child_ratio x hx.1 hx.2
