@@ -2,6 +2,7 @@ import BBFM.Binary.Results
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Data.Nat.Log
 import Mathlib.Tactic
 
@@ -124,8 +125,7 @@ lemma exp_neg_one_upper : Real.exp (-1) ≤ 3/8 := by
 private lemma exp_neg_eight_upper : Real.exp (-8) ≤ (3/8:ℝ)^8 := by
   have h := pow_le_pow_left₀ (Real.exp_pos (-1)).le exp_neg_one_upper 8
   rw [← exp_nat] at h
-  norm_num at h
-  exact h
+  simpa [show ((8 : ℕ) : ℝ) * (-1) = -8 by norm_num] using h
 
 private lemma exp_two_upper : Real.exp 2 ≤ 8 := by
   have h := pow_le_pow_left₀ (Real.exp_pos 1).le exp_one_upper 2
@@ -181,14 +181,16 @@ private lemma variance_at_three (t : ℝ) (ht : 0 ≤ t) (hh : t ≤ 3) :
 /-- Derivative of the actual logistic function; used only to prove a
 finite secant. No integral evaluation is an input. -/
 lemma p_deriv (t : ℝ) : HasDerivAt p (-v t) t := by
-  have h : HasDerivAt (fun x : ℝ => 1+Real.exp x) (Real.exp t) t := by
-    simpa using (hasDerivAt_const t (1:ℝ)).add (Real.hasDerivAt_exp t)
-  have h' := (hasDerivAt_const t (1:ℝ)).div h
-    (by positivity : 1+Real.exp t ≠ 0)
-  rw [v_formula]
-  convert h' using 1
-  all_goals simp [p]
-  all_goals ring
+  have h : HasDerivAt (fun x : ℝ => 1 + Real.exp x) (Real.exp t) t :=
+    (Real.hasDerivAt_exp t).const_add 1
+  have h' : HasDerivAt (fun x : ℝ => (1 + Real.exp x)⁻¹)
+      (-(Real.exp t) / (1 + Real.exp t) ^ 2) t :=
+    h.inv (by positivity : 1 + Real.exp t ≠ 0)
+  have heq : p = fun x : ℝ => (1 + Real.exp x)⁻¹ := by
+    funext x
+    simp [p]
+  rw [heq, v_formula]
+  exact h'.congr_deriv (by ring)
 
 theorem logistic_secant {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
     (t-s)*v t ≤ p s-p t := by
@@ -252,7 +254,7 @@ private lemma capacity (m i : ℕ) :
   exact ⟨by linarith,by linarith⟩
 
 lemma term_upper (m : ℕ) (l : ℝ) (hl : 0 ≤ l) (i : ℕ) :
-    term m l i ≤ 2*(m:ℝ)*D i*v(l*D i) := by
+    term m l i ≤ 2*(m:ℝ)*D i*v (l*D i) := by
   have hh := mul_le_mul_of_nonneg_right (capacity m i).2
     (mul_nonneg (D_pos i).le (v_nonneg _ (mul_nonneg hl (D_pos i).le)))
   unfold term
@@ -279,7 +281,7 @@ lemma dyadSum_succ (f : ℝ → ℝ) (t : ℝ) (d : ℕ) :
 /-- Finite telescoping upper bound. Compare the endpoint variance
 to the logistic mass of its preceding half-interval. -/
 theorem dyadic_variance_sum (t : ℝ) (ht : 0 ≤ t) (d : ℕ) :
-    dyadSum (fun x => x*v x) t d ≤ 2*p(t/2) := by
+    dyadSum (fun x => x*v x) t d ≤ 2*p (t/2) := by
   induction d generalizing t with
   | zero =>
     simp only [dyadSum,range_zero,sum_empty]
@@ -328,7 +330,7 @@ theorem variance_global_upper (m : ℕ) (hm : 0 < m) (l : ℝ) (hl : 0 ≤ l) :
     apply sum_le_sum
     intro i _
     have h := mul_le_mul_of_nonneg_left (v_le_quarter (l*D i))
-      (show 0 ≤ 2*(m:ℝ)*D i by positivity)
+      (show 0 ≤ 2 * (m : ℝ) * D i from mul_nonneg (by positivity) (D_pos i).le)
     exact (term_upper m l hl i).trans (by linarith only [h])
   rw [D_sum,D_succ] at hsum
   have hh := mul_le_mul_of_nonneg_left hpow' (show 0 ≤ (m:ℝ) by positivity)
@@ -355,7 +357,7 @@ private lemma scale_exists (l : ℝ) (hl : 0 < l) (hl1 : l ≤ 1) :
   have go : ∀ n : ℕ, 1 < l*D n → ∃ i : ℕ, 1/2 < l*D i ∧ l*D i ≤ 1 := by
     intro n
     induction n with
-    | zero => simp [D,stride]; linarith
+    | zero => intro h; simp [D, stride] at h; linarith
     | succ n ih =>
       intro h
       by_cases hn : l*D n ≤ 1
@@ -371,8 +373,8 @@ private lemma reserve_term (m : ℕ) (l : ℝ) (hl : 0 ≤ l) (i : ℕ)
   have hf' : (15/16:ℝ)*(m:ℝ) ≤ ((m/stride i:ℕ):ℝ)*D i := by
     linarith only [hf,hcap]
   have h := mul_le_mul hf' hv hc
-    (show 0 ≤ ((m/stride i:ℕ):ℝ)*D i by positivity)
-  have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ 2*l*D i by positivity)
+    (mul_nonneg (by positivity) (D_pos i).le)
+  have hh := mul_le_mul_of_nonneg_left h (mul_nonneg (by positivity) (D_pos i).le)
   unfold term
   nlinarith only [hh]
 
@@ -425,7 +427,7 @@ theorem variance_small_lower (m : ℕ) (l : ℝ) (hl : 0 < l) (hl1 : l ≤ 1)
   have hu1 : u ≤ 1 := hhi
   have hm : 0 ≤ (m:ℝ) := by positivity
   have hcap : 64*D i ≤ (m:ℝ) := by
-    apply (mul_le_mul_right₀ hl).mp
+    apply le_of_mul_le_mul_left _ hl
     nlinarith only [hhi,hn]
   have hD1 : D (i+1)=2*D i := D_succ i
   have hD2 : D (i+2)=4*D i := by
@@ -474,7 +476,7 @@ theorem variance_small_lower (m : ℕ) (l : ℝ) (hl : 0 < l) (hl1 : l ≤ 1)
 
 /-- A finite geometric majorant for a dyadic sequence, with no series limit. -/
 theorem dyad_geometric (f : ℝ → ℝ) (a r : ℝ) (ha : 0 ≤ a)
-    (hr : 0 ≤ r) (hr1 : r < 1)
+    (_hr : 0 ≤ r) (hr1 : r < 1)
     (hf : ∀ t ≥ a, 0 ≤ f t)
     (hstep : ∀ t ≥ a, f (2*t) ≤ r*f t)
     (t : ℝ) (ht : a ≤ t) (d : ℕ) :
@@ -489,7 +491,7 @@ theorem dyad_geometric (f : ℝ → ℝ) (a r : ℝ) (ha : 0 ≤ a)
     have h := ih (2*t) ht2
     have hh := div_le_div_of_nonneg_right (hstep t ht) (sub_nonneg.mpr hr1.le)
     calc
-      _ ≤ f t+(r*f t)/(1-r) := add_le_add_left (h.trans hh) _
+      _ ≤ f t+(r*f t)/(1-r) := add_le_add le_rfl (h.trans hh)
       _ = _ := by field_simp [ne_of_gt (sub_pos.mpr hr1)]; ring
 
 private lemma decay_after (l a t : ℝ) (hl : 0 < l) (ha : 1 ≤ l*a)
@@ -535,14 +537,17 @@ private lemma cut_sum_bound (f : ℝ → ℝ) (a r B : ℝ)
         intro i _
         have hi : 1 ≤ D i := by
           rw [D_eq]
-          exact one_le_pow₀ (by norm_num) _
+          exact one_le_pow₀ (by norm_num : (1 : ℝ) ≤ 2)
         have hit : a ≤ t*D i := by
           have h := mul_le_mul_of_nonneg_left hi ht
-          simpa only [mul_one] using ht'.trans h
-        rw [if_pos hit]
+          rw [mul_one] at h
+          exact ht'.trans h
+        dsimp only
+        simp only [hit, ↓reduceIte]
       rw [he]
       exact (dyad_geometric f a r ha hr hr1 hf hstep t ht' (d+1)).trans (hcap t ht')
-    · rw [dyadSum_succ,if_neg ht',zero_add]
+    · rw [dyadSum_succ]
+      simp only [ht', ↓reduceIte, zero_add]
       exact ih (2*t) (by positivity)
 
 /-- Uniform high-stride envelope at effective angles >=8.
@@ -584,14 +589,16 @@ theorem variance_small_tail (m : ℕ) (l : ℝ) (hl : 0 < l) :
     · have h' : 8 ≤ l*D i := by
         have := (div_lt_iff₀ hl).mp h
         nlinarith only [this]
-      rw [if_pos h,if_pos h']
+      dsimp only
+      simp only [h, h', ↓reduceIte]
       have hu := mul_le_mul_of_nonneg_left (term_upper m l hl.le i) hl.le
       have he := mul_le_mul_of_nonneg_left (v_le_decay (l*D i))
-        (show 0 ≤ 2*(m:ℝ)*(l*D i) by positivity)
+        (show 0 ≤ 2 * (m : ℝ) * (l * D i) from mul_nonneg (by positivity) (mul_nonneg hl.le (D_pos i).le))
       nlinarith only [hu,he]
-    · rw [if_neg h,mul_zero]
+    · dsimp only
+      simp only [h, ↓reduceIte, mul_zero]
       split_ifs
-      · positivity
+      · exact mul_nonneg (by positivity) (mul_nonneg (mul_nonneg hl.le (D_pos i).le) (by positivity))
       · simp
   exact hsum.trans (mul_le_mul_of_nonneg_left (high_angle_sum l hl.le _)
     (by positivity))
@@ -607,19 +614,20 @@ theorem small_reserve (m : ℕ) (l : ℝ) (hl : 0 < l) (hl1 : l ≤ 1)
   have hm : 0 ≤ (m:ℝ) := by positivity
   have hnum : 2*((32/3:ℝ)*(3/8)^8) ≤ 1/100 := by norm_num
   have hmul := mul_le_mul_of_nonneg_left hnum hm
-  apply (mul_le_mul_right₀ hl).mp
+  apply le_of_mul_le_mul_left _ hl
   nlinarith only [h,hv',hmul]
 
 private lemma large_decay_ratio (l t : ℝ) (hl : 1 ≤ l) (ht : 2 ≤ t) :
     (2*t)*Real.exp (-l*(2*t)) ≤ (1/2)*(t*Real.exp (-l*t)) := by
   have hlt : 2 ≤ l*t := by
-    nlinarith only [mul_nonneg (show 0 ≤ l-1 by linarith) (show 0 ≤ t by linarith)]
+    nlinarith only [hl, ht]
   have he : Real.exp (-l*t) ≤ (3/8:ℝ)^2 := by
     have h := Real.exp_le_exp.mpr (show -l*t ≤ -2 by linarith only [hlt])
     have h' := pow_le_pow_left₀ (Real.exp_pos (-1)).le exp_neg_one_upper 2
     rw [← exp_nat] at h'
-    norm_num at h'
-    exact h.trans h'
+    have h'' : Real.exp (-2) ≤ (3/8:ℝ)^2 := by
+      simpa [show ((2 : ℕ) : ℝ) * (-1) = -2 by norm_num] using h'
+    exact h.trans h''
   rw [decay_double]
   exact mul_le_mul_of_nonneg_right (by nlinarith only [he]) (by positivity)
 
@@ -629,7 +637,7 @@ private lemma large_decay_sum (l : ℝ) (hl : 1 ≤ l) (d : ℕ) :
   | zero => simp [dyadSum]; positivity
   | succ d =>
     rw [dyadSum_succ]
-    norm_num
+    simp only [one_mul, mul_one]
     have hs := dyad_geometric (fun t => t*Real.exp (-l*t)) 2 (1/2)
       (by norm_num) (by norm_num) (by norm_num)
       (fun t ht => by positivity) (fun t ht => large_decay_ratio l t hl ht) 2 le_rfl d
@@ -644,8 +652,8 @@ private lemma large_decay_sum (l : ℝ) (hl : 1 ≤ l) (d : ℕ) :
       norm_num
       ring
     have hp := mul_le_mul_of_nonneg_right he (Real.exp_pos (-l)).le
-    rw [hE] at hs'
-    nlinarith only [hs',hp]
+    rw [hE, pow_two] at hs'
+    linarith only [hs', hp]
 
 theorem variance_large_upper (m : ℕ) (l : ℝ) (hl : 1 ≤ l) :
     V m l ≤ 5*(m:ℝ)*Real.exp (-l) := by
@@ -655,10 +663,15 @@ theorem variance_large_upper (m : ℕ) (l : ℝ) (hl : 1 ≤ l) :
     rw [mul_sum]
     apply sum_le_sum
     intro i _
+    dsimp only
     simp only [one_mul]
-    exact (term_upper m l (by linarith) i).trans
-      (mul_le_mul_of_nonneg_left (v_le_decay (l*D i)) (by positivity))
-  have hh := mul_le_mul_of_nonneg_left (large_decay_sum l hl _) (show 0 ≤ 2*(m:ℝ) by positivity)
+    have hu := term_upper m l (by linarith) i
+    have hv := mul_le_mul_of_nonneg_left (v_le_decay (l * D i))
+      (show 0 ≤ 2 * (m : ℝ) * D i from mul_nonneg (by positivity) (D_pos i).le)
+    have hmul := hu.trans hv
+    rw [show -(l * D i) = -l * D i by ring] at hmul
+    nlinarith only [hmul]
+  have hh := mul_le_mul_of_nonneg_left (large_decay_sum l hl (Nat.log 2 m + 1)) (show 0 ≤ 2*(m:ℝ) by positivity)
   nlinarith only [hsum,hh]
 
 theorem variance_large_lower (m : ℕ) (l : ℝ) (hl : 1 ≤ l) :
@@ -694,7 +707,7 @@ private lemma large_cut_sum (l : ℝ) (hl : 1 ≤ l) (d : ℕ) :
     exact large_decay_ratio l t hl (by linarith)
   · intro t ht
     have h := decay_after l 16 t (by linarith) (by linarith) ht
-    norm_num
+    rw [show -(l * 16) = -l * 16 by ring, div_le_iff₀ (by norm_num : (0 : ℝ) < 1 - 1 / 2)]
     linarith only [h]
   · norm_num
 
@@ -716,14 +729,18 @@ theorem variance_large_tail (m : ℕ) (l : ℝ) (hl : 1 ≤ l) :
         have hp : (2:ℕ)^4 ≤ 2^i := Nat.pow_le_pow_right (by decide) hi
         unfold D stride
         exact_mod_cast hp
-      rw [if_pos h,if_pos hi']
-      exact (term_upper m l (by linarith) i).trans
-        (mul_le_mul_of_nonneg_left (v_le_decay (l*D i)) (by positivity))
-    · rw [if_neg h]
+      simp only [h, hi', ↓reduceIte]
+      have hu := term_upper m l (by linarith) i
+      have hv := mul_le_mul_of_nonneg_left (v_le_decay (l * D i))
+        (show 0 ≤ 2 * (m : ℝ) * D i from mul_nonneg (by positivity) (D_pos i).le)
+      have hmul := hu.trans hv
+      rw [show -(l * D i) = -l * D i by ring] at hmul
+      nlinarith only [hmul]
+    · simp only [h, ↓reduceIte]
       split_ifs
-      · positivity
+      · exact mul_nonneg (by positivity) (mul_nonneg (D_pos i).le (by positivity))
       · simp
-  have hcut := mul_le_mul_of_nonneg_left (large_cut_sum l hl _) (show 0 ≤ 2*(m:ℝ) by positivity)
+  have hcut := mul_le_mul_of_nonneg_left (large_cut_sum l hl (Nat.log 2 m + 1)) (show 0 ≤ 2*(m:ℝ) by positivity)
   have hE : Real.exp (-(l*16))=Real.exp (-l)*Real.exp (-(15*l)) := by
     rw [← Real.exp_add]
     congr 1
@@ -732,8 +749,9 @@ theorem variance_large_tail (m : ℕ) (l : ℝ) (hl : 1 ≤ l) :
     have h := Real.exp_le_exp.mpr (show -(15*l) ≤ -15 by linarith)
     have h' := pow_le_pow_left₀ (Real.exp_pos (-1)).le exp_neg_one_upper 15
     rw [← exp_nat] at h'
-    norm_num at h'
-    exact h.trans h'
+    have h'' : Real.exp (-15) ≤ (3/8:ℝ)^15 := by
+      simpa [show ((15 : ℕ) : ℝ) * (-1) = -15 by norm_num] using h'
+    exact h.trans h''
   have hnum : 64*(3/8:ℝ)^15 ≤ 1/50 := by norm_num
   have hp := mul_le_mul_of_nonneg_left (show 64*Real.exp (-(15*l)) ≤ 1/50 by linarith only [he,hnum])
     (show 0 ≤ (m:ℝ)*Real.exp (-l) by positivity)
