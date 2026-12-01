@@ -20,9 +20,8 @@ theorem exp_neg_128_bound : Real.exp (-128) ≤ 1/(2:ℝ)^128 := by
     linarith only [Real.add_one_le_exp (1:ℝ)]
   have hp := pow_le_pow_left₀ (show (0:ℝ) ≤ 2 by norm_num) he 128
   rw [← Real.exp_nat_mul] at hp
-  norm_num at hp
   rw [Real.exp_neg, ← one_div]
-  exact one_div_le_one_div_of_le (by positivity) hp
+  exact one_div_le_one_div_of_le (by positivity) (by simpa using hp)
 
 /-- The quadratic curvature weight is absorbed into one exponential,
 uniformly over all N>=128. No incomplete Gamma integral is required. -/
@@ -36,16 +35,18 @@ theorem small_envelope (N t : ℝ) (hN : 128 ≤ N) (ht : 8 ≤ t) :
   have harg : t+(-3*N*t/20) ≤ -128-t := by nlinarith only [hp, ht]
   calc
     _ ≤ (8*Real.exp t)*Real.exp (-3*N*t/20) :=
-      mul_le_mul_of_nonneg_right (by linarith only [ht2]) (Real.exp_pos _).le
+      mul_le_mul_of_nonneg_right (by linarith only [ht2]) (Real.exp_pos (-3*N*t/20)).le
     _ = 8*Real.exp (t+(-3*N*t/20)) := by rw [Real.exp_add]; ring
     _ ≤ 8*Real.exp (-128-t) :=
       mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr harg) (by norm_num)
     _ = 8*Real.exp (-128)*Real.exp (-t) := by
       rw [sub_eq_add_neg, Real.exp_add]
       ring
-    _ ≤ _ := mul_le_mul_of_nonneg_right
-      (mul_le_mul_of_nonneg_left exp_neg_128_bound (by norm_num))
-      (Real.exp_pos _).le
+    _ ≤ _ := by
+      simpa only [one_div, one_mul, div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using
+        mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left exp_neg_128_bound (show 0 ≤ (8:ℝ) by norm_num))
+          (Real.exp_pos (-t)).le
 
 theorem exp_neg_integral (s : ℝ) :
     (∫ t in (8:ℝ)..s, Real.exp (-t)) = Real.exp (-8)-Real.exp (-s) := by
@@ -58,11 +59,11 @@ theorem low_integral_lower (F : ℝ → ℝ) (hF : Continuous F)
     (N s : ℝ) (hN : 128 ≤ N) (hs : 8 ≤ s)
     (hlo : ∀ t ∈ Set.Icc (8:ℝ) s, -(4*t^2*Real.exp (-3*N*t/20)) ≤ F t) :
     -(1:ℝ)/10^11 ≤ ∫ t in (8:ℝ)..s, F t := by
-  have hc : Continuous (fun t : ℝ => -(8/(2:ℝ)^128)*Real.exp (-t)) := by fun_prop
+  have hc : Continuous (fun t : ℝ => -((8/(2:ℝ)^128)*Real.exp (-t))) := by fun_prop
   have hmono := intervalIntegral.integral_mono_on hs
-    (hc.intervalIntegrable (8:ℝ) s) (hF.intervalIntegrable (8:ℝ) s)
+    (hc.intervalIntegrable (μ := volume) (8:ℝ) s) (hF.intervalIntegrable (μ := volume) (8:ℝ) s)
     (fun t ht => (neg_le_neg (small_envelope N t hN ht.1)).trans (hlo t ht))
-  rw [intervalIntegral.integral_const_mul] at hmono
+  rw [intervalIntegral.integral_neg, intervalIntegral.integral_const_mul] at hmono
   have he8 : Real.exp (-8) ≤ 1 := by
     rw [← Real.exp_zero]
     exact Real.exp_le_exp.mpr (by norm_num)
@@ -72,6 +73,7 @@ theorem low_integral_lower (F : ℝ → ℝ) (hF : Continuous F)
   have hpay := mul_le_mul_of_nonpos_left hb
     (show -(8/(2:ℝ)^128) ≤ 0 by norm_num)
   have hnum : -(1:ℝ)/10^11 ≤ -(8/(2:ℝ)^128)*1 := by norm_num
+  rw [← neg_mul] at hmono
   exact hnum.trans (hpay.trans hmono)
 
 /-- The actual high-arc estimate pays an entire beta interval of
@@ -150,7 +152,8 @@ theorem phase_tail_lower (f : ℝ → ℝ) (hf : Continuous f)
       obtain ⟨h0,h1⟩ := curveWeight_bounds lam t hl
       have hp := weighted_lower (f t) (curveWeight lam t)
         (4*Real.exp (-3*N*t/20)) (t^2) (h t ht) h0 h1 (by positivity)
-      nlinarith only [hp]
+      change -(4*t^2*Real.exp (-3*N*t/20)) ≤ curveWeight lam t * f t
+      simpa only [mul_assoc, mul_left_comm, mul_comm] using hp
   · intro t ht
     obtain ⟨h0,h1⟩ := curveWeight_bounds lam t hl
     have ht0 : 0 ≤ t := by linarith only [ht.1,hs]
@@ -158,7 +161,8 @@ theorem phase_tail_lower (f : ℝ → ℝ) (hf : Continuous f)
     have hw' := h1.trans (pow_le_pow_left₀ ht0 htm 2)
     have hp := weighted_lower (f t) (curveWeight lam t)
       (2*Real.exp (-m/30)) (m^2) (hhi t ht) h0 hw' (by positivity)
-    nlinarith only [hp]
+    change -(2*m^2*Real.exp (-m/30)) ≤ curveWeight lam t * f t
+    simpa only [mul_assoc, mul_left_comm, mul_comm] using hp
 
 end
 
