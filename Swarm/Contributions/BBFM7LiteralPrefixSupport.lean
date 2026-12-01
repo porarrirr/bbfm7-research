@@ -43,7 +43,7 @@ def box : ℕ → (ℕ → ℕ) → Finset (ℕ → ℕ)
 
 theorem mem_box_iff (d : ℕ) (K l : ℕ → ℕ) :
     l ∈ box d K ↔
-      (∀ i<d, l i<K i) ∧ (∀ i, d≤i → l i=0) := by
+      (∀ i<d, l i<K i) ∧ (∀ i, d ≤ i → l i = 0) := by
   induction d generalizing K l with
   | zero =>
     constructor
@@ -59,7 +59,8 @@ theorem mem_box_iff (d : ℕ) (K l : ℕ → ℕ) :
     rw [box, mem_biUnion]
     constructor
     · rintro ⟨j,hj,ht⟩
-      obtain ⟨tail,ht,rfl⟩ := mem_image.mp ht
+      obtain ⟨tail,ht,heq⟩ := mem_image.mp ht
+      rw [← heq]
       have hh := (ih (fun i => K (i+1)) tail).1 ht
       constructor
       · intro i hi
@@ -91,10 +92,18 @@ def LagOK (d m a : ℕ) (l : ℕ → ℕ) : Prop :=
   (∀ i<d, l i≤m/2^i) ∧
   (∀ i, i+1<d → l i≤2*l (i+1)+(m/2^i)%2) ∧
   (0<d → m-a≤l 0) ∧
-  (∀ i, d≤i → l i=0)
+  (∀ i, d ≤ i → l i = 0)
 
 lemma dyadic_div (m i : ℕ) : m/2^(i+1)=(m/2)/2^i := by
   rw [pow_succ', Nat.div_div_eq_div_mul]
+
+lemma half_sub_le (m j r : ℕ) (hj : j ≤ m) (h : m-j ≤ 2*r + m%2) :
+    m/2 - j/2 ≤ r := by
+  omega
+
+lemma sub_le_of_half_sub_le (m j r : ℕ) (hj : j ≤ m) (h : m/2 - j/2 ≤ r) :
+    m-j ≤ 2*r + m%2 := by
+  omega
 
 /-- The recursive source enumeration is exactly the capacity-and-carry
 polytope, with no additional constraints hidden in the recursion. -/
@@ -115,7 +124,8 @@ theorem lagSet_spec (d m a : ℕ) (ha : a≤m) (l : ℕ → ℕ) :
     rw [lagSet,mem_biUnion]
     constructor
     · rintro ⟨j,hj,ht⟩
-      obtain ⟨tail,ht,rfl⟩ := mem_image.mp ht
+      obtain ⟨tail,ht,heq⟩ := mem_image.mp ht
+      rw [← heq]
       have hj' : j≤a := by have := mem_range.mp hj; omega
       have hs := (ih (m/2) (j/2) (by omega) tail).1 ht
       refine ⟨?_,?_,?_,?_⟩
@@ -131,7 +141,7 @@ theorem lagSet_spec (d m a : ℕ) (ha : a≤m) (l : ℕ → ℕ) :
         | zero =>
           have h := hs.2.2.1 (by omega : 0<d)
           simp only [consLag,pow_zero,Nat.div_one]
-          omega
+          exact sub_le_of_half_sub_le m j (tail 0) (by omega) h
         | succ i =>
           simpa only [consLag,dyadic_div] using hs.2.1 i (by omega)
       · intro _
@@ -160,8 +170,10 @@ theorem lagSet_spec (d m a : ℕ) (ha : a≤m) (l : ℕ → ℕ) :
         · intro hd
           have h := hl.2.1 0 (by omega)
           simp only [pow_zero,Nat.div_one] at h
-          dsimp [j]
-          omega
+          have hjM : j ≤ m := by dsimp [j]; omega
+          have hrewrite : m-j = l 0 := by dsimp [j]; omega
+          rw [← hrewrite] at h
+          exact half_sub_le m j (l 1) hjM h
         · intro i hi
           exact hl.2.2.2 (i+1) (by omega)
       · funext i
@@ -191,6 +203,7 @@ theorem prefixPay_sum (r : ℕ → ℝ) (t d m a w : ℕ) (ha : a≤m)
       intro i hi j hj he
       have hi' := mem_range.mp hi
       have hj' := mem_range.mp hj
+      change m-i=m-j at he
       omega
     rw [sum_cons_union _ _ _ _ htag]
     apply sum_congr rfl

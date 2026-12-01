@@ -130,4 +130,4 @@ print(N,paths,checks)
 
 ## Verification status
 
-The local runtime lacks Lean, Lake, elan and gh; direct git access failed DNS. The mandatory local AGENTS verifier and kernel/axiom audit could not be run. Board claim recorded through the GitHub API using the board CLI's exact comment schema. All four Lean modules remain uncompiled candidates. The stacked parent is itself pending verification. Keep #446 and #1 open. Next: exact-head Research verification after dependency fixes, directed residue interval certificate soundness, signed Fourier curvature and terminal assembly.
+Repaired in commit `0510d99`: `lake build Swarm` completes and `python3 scripts/check_research.py` passes locally. The principal transport endpoints report only the standard `propext`, `Classical.choice`, and `Quot.sound` axioms. The PR is retargeted to `main` because the original stacked parent contained the broken inherited modules that had to be repaired. Unverified numerical replay cell claims were removed rather than retained as proof attempts; the finite class-bound hypothesis remains explicit, so this is not a terminal LC proof.
