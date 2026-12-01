@@ -106,12 +106,4 @@ kernel-checked lemma.
 
 ## Verification and next work
 
-The environment has neither lean, lake nor gh; git remote access failed at
-DNS resolution. Board operations and commits use the GitHub connector
-instead. The mandated local command
-`python3 scripts/check_research.py --base origin/main` could not be run.
-The module contains no sorry/admit, new axioms, or external proof oracle,
-but its elaboration and axiom audit must still be confirmed by CI.
-Submit as draft, keep issue #228 open until verification. Even a successful
-coverage check would not establish the analytic curvature claims, central
-certificate verification, finite bridge equality, or the terminal theorem.
+Kernel verification now passes locally: `python3 scripts/check_research.py --base origin/main` completed successfully (3243 jobs; `leanchecker` replayed every contribution and the audit reported no added axioms). The module contains no sorry/admit, new axioms, or external proof oracle. Keep issue #228 open until integration review because this coverage theorem does not establish the analytic curvature claims, central certificate verification, finite bridge equality, or the terminal theorem.

@@ -36,8 +36,10 @@ def smallShift (m : ℕ) (l : ℝ) : ℝ := meanL m l - 5/l
 private lemma p_diff (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) :
     p y - p x = (y-x)/((1+x)*(1+y)) := by
   unfold p
-  have hx' : 1+x ≠ 0 := by positivity
-  have hy' : 1+y ≠ 0 := by positivity
+  have hxp : 0 < 1+x := by nlinarith
+  have hyp : 0 < 1+y := by nlinarith
+  have hx' : 1+x ≠ 0 := ne_of_gt hxp
+  have hy' : 1+y ≠ 0 := ne_of_gt hyp
   field_simp [hx',hy']
   ring
 
@@ -45,7 +47,9 @@ private lemma p_mono {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
     p x ≤ p y := by
   apply sub_nonneg.mp
   rw [p_diff x y hx (hx.trans hxy)]
-  exact div_nonneg (sub_nonneg.mpr hxy) (by positivity)
+  have hxp : 0 < 1+x := by nlinarith
+  have hyp : 0 < 1+y := by nlinarith
+  exact div_nonneg (sub_nonneg.mpr hxy) (mul_nonneg hxp.le hyp.le)
 
 private lemma term_mono (m i : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
     term m i x ≤ term m i y := by
@@ -250,7 +254,9 @@ private lemma continuousOn_mean (m : ℕ) (a b : ℝ) (ha : 0 ≤ a) :
   apply hf.continuousOn.div (continuous_const.add hf).continuousOn
   intro z hz
   have hz0 := ha.trans hz.1
-  exact ne_of_gt (by positivity)
+  have hp : 0 < 1+z^(2^i : ℕ) := by
+    nlinarith [pow_nonneg hz0 (2^i : ℕ)]
+  exact ne_of_gt hp
 
 private lemma continuous_meanL (m : ℕ) : Continuous (meanL m) := by
   unfold meanL mean term p
@@ -382,6 +388,7 @@ private lemma moderate_cover (m : ℕ) (hm : 8192 ≤ m) (hm' : m ≤ 1048576) :
     (large_cover m hm).1
   · unfold moderateShift largeShift
     norm_num
+    linarith
   · intro t ht
     exact @Admissible.moderate m t hm' ht.1 ht.2
 
