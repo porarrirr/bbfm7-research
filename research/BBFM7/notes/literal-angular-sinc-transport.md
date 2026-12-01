@@ -29,6 +29,12 @@ Let z=exp(-lambda), lambda>0, w_i=2^i, t_i=lambda*w_i, M_i=floor(m/w_i), L_i the
    R(s,L)*(U+T^2/2+beta*(lambda*meanLoss(L)-4)_+*T).
    The adverse sine term and the recovered reserve remain multiplied INSIDE the same jointExpect. The verified actual_source_signed_lower transports this directly to the literal numB(2m) phase, not an arbitrary Fourier transform.
 
+## 6. Outward table and middle-arc connection
+
+The new `normalized_floor_payment` derives the scalar table's floor payment from the literal quotient identity, with no assumption on an upper m or N:
+    N*t_lower*(1-t_upper/N0) <= lambda^2*M_i*w_i^2
+for N>=N0>0 and 0<=t_lower<=lambda*w_i<=t_upper<=N0. Indeed N*(1-t_upper/N0)<=N-t_i, so multiplication by the nonnegative t_i and t_lower proves the comparison, using M_i*w_i>=m-w_i. At omitted levels choose zero. The `scalar_table_transport` then shows that the outward deterministic D and c_i in #415's normalized table are sufficient using lambda^2 V<=N*v_u; it accounts explicitly for k*9/32 omission cost and does not reverse an inequality by dividing a negative lower bound. Requires nonnegative D and c_i as in the checker. `angular_box_coeff` connects the outward upper t and lower v to both original and merged sinc coefficients. `source_abs_recovered` transports the recovered envelope to the absolute literal polynomial phase for any nonnegative frequency in the chosen angular slab (zero omissions). This is the actual mid-frequency transport with the same reserve; no assumption that the middle arc phase has positive sign.
+
 ## Lean contribution and exact evidence boundary
 
 New module Swarm/Contributions/BBFM7LiteralAngularSinc.lean. Main candidates: sin_ge_sinc7, sinc7_antitone, cosine_sinc_box, logistic_variance_scaled, actual_retained_full_angular, angular_group_sinc, actual_group_reserve, joint_group_reserve, actual_normalized_reserve, actual_signed_recovered_error, source_signed_recovered_lower. They specify the actual path law and actual polynomial; their remaining hypotheses are scalar outward group/moment inequalities rather than pathwise damping or curvature hypotheses. This is a new transport step, not a claimed kernel replay of #415 or a new numerical cutoff.
