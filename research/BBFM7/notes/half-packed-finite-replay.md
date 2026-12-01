@@ -50,9 +50,10 @@ triple range check with only two boundary digits overlapping.
 The exact center is already covered by protected unimodality,
 and the right half and zero tail follow from source symmetry.
 finite_through2047 is conditional ONLY on the literal Boolean
-certificate 2047 8192 12 = true. A separate closed candidate
-acceptance128 uses ordinary decide +kernel and would give
-source_through257 if Research CI accepts it.
+certificate 2047 8192 12 = true. The smaller certificate 128 512 9 is
+now kept as an explicit hypothesis of the soundness transport theorem:
+ordinary kernel replay exceeded the compiler memory budget, so no closed
+acceptance certificate is asserted in this module.
 
 ## External reproducible exact arithmetic
 
