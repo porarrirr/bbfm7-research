@@ -1,0 +1,9 @@
+# Repair of the single-geometric actual moment route
+
+Refs #1, #446, #454, #510, #500, #498. Claim 7312895223.
+
+Pinned base #410 ca819f5a3262ffa4bc08efcde35753ee5bc8b6c6 (Research runs 46608039804 and 46587606637 success). Main at 076a1cd75734ec8b7b2f9411fd373035d2ce6d27. #510 e973bcda93148f2fdf5df00cc94840c7969cc2bb Research run 46638653776 job 142611730097 failed six locations in SingleGeometricMoments, at lines 45,193,205,277,292,413. The first unfolds capMean before unfolding capVar, leaving a new capMean atom; unfold capVar first. The next two use explicit cast-zero simplification and ring rather than norm_num on the equality. The last three use explicit linarith addition inequalities to avoid the changed add_le_add_left argument ordering. No change to the mathematical recurrence or assumptions.
+
+New SingleGeometricTransport uses the same finite comparison cap and exact moment recurrence, with elementary min bounds in finite bands and cap-independent bounds in the last unbounded band (choose U=m). A mean/variance budget is derived by induction; actual_geom_positive_sq_budget and actual_geom_positive_first_budget remove the separately supplied comparison mean and variance inequalities. The deterministic upper ratios, weights and outward square-root guard remain. No actual lag independence or extra probability assumptions.
+
+The original #510 scalar results are evidence, not verified Lean facts. This PR does not yet provide the directed rational-to-real transport, signed polar integral, or moderateShift seam. Local Lean/Lake/elan/gh unavailable and direct git DNS failed. The mandatory local verifier cannot run. Source changes are additive relative to #410 and main (MultiBitLaw copied byte-identically); candidate proof scripts require exact-head Research CI. Do not merge or close any issue based only on this attempt. The scalar replay is separate so it cannot block testing of these moment repairs.
