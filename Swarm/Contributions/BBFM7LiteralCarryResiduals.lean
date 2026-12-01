@@ -229,6 +229,192 @@ theorem finite_row_cap (D m i : ℕ) (lam : ℝ) (hl : 0<lam)
     _=((r.ac*U/r.tl:ℚ):ℝ) := by push_cast; ring
     _≤_ := by exact_mod_cast le_up (r.ac*U/r.tl)
 
+
+private lemma filter_range_ge (n k : ℕ) :
+    (List.range n).filter (fun i => decide (k≤i)) =
+      (List.range (n-k)).map (fun i => k+i) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ,List.filter_append,ih]
+    by_cases hk : k≤n
+    · have hsub : n+1-k=n-k+1 := by omega
+      have he : k+(n-k)=n := by omega
+      simp [hk,hsub,List.range_succ,List.map_append,he]
+    · have hsub : n+1-k=0 := by omega
+      have hsub' : n-k=0 := by omega
+      simp [hk,hsub,hsub']
+
+private lemma filter_coarse_rows (a b : ℚ) (cut : ℕ) (xs : List ℕ) :
+    ((xs.map (row a b)).filter (fun r => decide (r.j>cut+12))) =
+      (xs.filter (fun i => decide (cut+13≤i))).map (row a b) := by
+  induction xs with
+  | nil => simp
+  | cons i xs ih =>
+    by_cases hi : cut+13≤i
+    · have hi' : i>cut+12 := by omega
+      simp [row_index,hi,hi',ih]
+    · have hi' : ¬ i>cut+12 := by omega
+      simp [row_index,hi,hi',ih]
+
+lemma remainder_rows (a b : ℚ) (cut : ℕ) :
+    remainder (rows a b 19) cut =
+      (List.range (19-(cut+13))).map (fun j => row a b (cut+13+j)) := by
+  unfold remainder rows
+  rw [filter_coarse_rows,filter_range_ge,List.map_map] <;> rfl
+
+private lemma list_sum_range (g : ℕ → ℝ) (n : ℕ) :
+    ((List.range n).map g).sum=∑ i ∈ range n,g i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ,List.map_append,List.sum_append,ih,Finset.sum_range_succ]
+    simp
+
+private lemma cast_sumQ_range (g : ℕ → ℚ) (n : ℕ) :
+    (sumQ ((List.range n).map g):ℝ)=∑ i ∈ range n,(g i:ℝ) := by
+  rw [UnboundedCoarseTable.sumQ_eq_sum]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ,List.map_append,List.sum_append,Rat.cast_add,ih,
+      Finset.sum_range_succ]
+    simp
+
+lemma coarseResidual_split (D s d h : ℕ) (lam z : ℝ)
+    (hD : s+d+h≤D) (l : ℕ → ℕ) :
+    coarseResidual D s d lam z l =
+      (∑ j ∈ range h,lossCoeff lam z (s+d+j)*(l (s+d+j):ℝ))+
+      (∑ j ∈ range (D-(s+d+h)),lossCoeff lam z (s+d+h+j)*(l (s+d+h+j):ℝ)) := by
+  unfold coarseResidual
+  have he : D-(s+d)=h+(D-(s+d+h)) := by omega
+  rw [he,ExactWindowCarry.split_sum]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [show s+d+(h+j)=s+d+h+j by omega]
+
+/-- Exact finite-band coarse remainder, including all physical rows
+beyond the last table row. This removes the hcoarse premise from
+actual_hdom_some. -/
+theorem actual_coarseResidual_finite (D m s d : ℕ) (lam : ℝ) (hl : 0<lam)
+    (a b U : ℚ) (cut : ℕ) (hc : cut≤4)
+    (hN : (m:ℝ)*lam≤(U:ℝ)) (hU : U≤400)
+    (hD : s+d+(19-(cut+13))≤D)
+    (htail : 64≤lam*(2:ℝ)^(s+d+(19-(cut+13))))
+    (hrow : ∀ j<19-(cut+13),
+      lossCoeff lam (Real.exp (-lam)) (s+d+j)≤weights a b (cut+13+j))
+    (htl : ∀ j<19-(cut+13),
+      0<(row a b (cut+13+j)).tl ∧
+      ((row a b (cut+13+j)).tl:ℝ)≤lam*(2:ℝ)^(s+d+j))
+    (l : ℕ → ℕ) (hcap : CapOK D m l) :
+    coarseResidual D s d lam (Real.exp (-lam)) l ≤
+      (1/10^8:ℝ)+(sumQ ((remainder (rows a b 19) cut).map
+        (fun r => up (r.ac*U/r.tl))):ℝ) := by
+  let h := 19-(cut+13)
+  let i0 := s+d+h
+  have hU' : (U:ℝ)≤400 := by exact_mod_cast hU
+  have hh := finite_high_suffix_payment D m i0 (D-i0) lam hl
+    (hN.trans hU') (by dsimp [i0,h] at *; omega) htail l hcap
+  have hmid : (∑ j ∈ range h,lossCoeff lam (Real.exp (-lam)) (s+d+j)*
+      (l (s+d+j):ℝ))≤
+      ∑ j ∈ range h,((up ((row a b (cut+13+j)).ac*U/
+        (row a b (cut+13+j)).tl)):ℝ) := by
+    apply Finset.sum_le_sum
+    intro j hj
+    have hj' : j<19-(cut+13) := mem_range.mp hj
+    exact finite_row_cap D m (s+d+j) lam hl (by dsimp [h] at *; omega)
+      U hN (row a b (cut+13+j)) (htl j hj').1 (htl j hj').2
+      (hrow j hj') (by exact_mod_cast weights_nonneg a b (cut+13+j)) l hcap
+  rw [coarseResidual_split D s d h lam (Real.exp (-lam)) hD l,
+    remainder_rows,List.map_map,cast_sumQ_range]
+  change _≤(1/10^8:ℝ)+∑ j ∈ range h,
+    ((up ((row a b (cut+13+j)).ac*U/(row a b (cut+13+j)).tl)):ℝ)
+  change (∑ j ∈ range (D-i0),lossCoeff lam (Real.exp (-lam)) (i0+j)*
+    (l (i0+j):ℝ))≤1/10^8 at hh
+  linarith only [hmid,hh]
+
+/-- The hdom field of the finite branch, now derived entirely from
+actual integer carry, literal coefficient enclosures and capacity.
+Neither the fine nor coarse probability moments enter this inequality. -/
+theorem actual_hdom_some_concrete (D m s p d : ℕ) (lam : ℝ) (hl : 0<lam)
+    (a b U : ℚ) (cut : ℕ) (hc : cut≤4)
+    (hsp : s=0 ∨ p=0) (hlen : p+d=cut+13)
+    (hN : (m:ℝ)*lam≤(U:ℝ)) (hU : U≤400)
+    (hD : s+d+(19-(cut+13))≤D)
+    (htail : 64≤lam*(2:ℝ)^(s+d+(19-(cut+13))))
+    (hrow : ∀ i<d,lossCoeff lam (Real.exp (-lam)) (s+i)≤weights a b (p+i))
+    (hcoarseRow : ∀ j<19-(cut+13),
+      lossCoeff lam (Real.exp (-lam)) (s+d+j)≤weights a b (cut+13+j))
+    (htl : ∀ j<19-(cut+13),
+      0<(row a b (cut+13+j)).tl ∧
+      ((row a b (cut+13+j)).tl:ℝ)≤lam*(2:ℝ)^(s+d+j))
+    (l : ℕ → ℕ) (hcap : CapOK D m l) :
+    scaledLoss D lam (Real.exp (-lam)) l ≤
+      score (p+d) (C (terms (rows a b 19) cut U))
+        (initial (rows a b 19) cut U:ℝ) (windowExcess m s p d l)+
+      fineResidual s (p+d) (weights a b) lam (Real.exp (-lam)) l :=
+  actual_hdom_some D m s p d lam (Real.exp (-lam)) a b U cut hc hsp hlen
+    (by omega) hrow l
+    (actual_coarseResidual_finite D m s d lam hl a b U cut hc
+      hN hU hD htail hcoarseRow htl l hcap)
+
+/-- Transport the *same* coarse residual from the carry decomposition to
+both actual normalized payments already derived in #431. -/
+theorem actual_coarseResidual_none (D m s d : ℕ) (lam : ℝ) (hl : 0<lam)
+    (hm : 0<m) (a b N : ℚ) (cut : ℕ) (first : Bool)
+    (hrt : 0<(sqrtDown N:ℝ)) (hroot : (sqrtDown N:ℝ)≤Real.sqrt ((m:ℝ)*lam))
+    (hD : s+d+(19-(cut+13))≤D)
+    (htail : 64≤lam*(2:ℝ)^(s+d+(19-(cut+13))))
+    (hrow : ∀ j<19-(cut+13),
+      let r := row a b (cut+13+j)
+      let i := s+d+j
+      0<r.tl ∧ (r.tl:ℝ)≤lam*(2:ℝ)^i ∧ lam*(2:ℝ)^i≤(r.tu:ℝ) ∧
+      (r.pl:ℝ)≤SmallTilt.prob (levelTilt i (Real.exp (-lam))) ∧
+      lossCoeff lam (Real.exp (-lam)) i≤(r.ac:ℝ)) :
+    lossMoment D m (Real.exp (-lam)) first (coarseResidual D s d lam (Real.exp (-lam)))/
+      Real.sqrt ((m:ℝ)*lam)≤(highPay (rows a b 19) N cut first:ℝ) := by
+  let h := 19-(cut+13)
+  let i0 := s+d+h
+  let idx : Row → ℕ := fun r => s+d+(r.j-(cut+13))
+  have hr : ∀ r∈remainder (rows a b 19) cut,
+      idx r<D ∧ 0<r.tl ∧ (r.tl:ℝ)≤lam*(2:ℝ)^(idx r) ∧
+      lam*(2:ℝ)^(idx r)≤(r.tu:ℝ) ∧
+      (r.pl:ℝ)≤SmallTilt.prob (levelTilt (idx r) (Real.exp (-lam))) ∧
+      lossCoeff lam (Real.exp (-lam)) (idx r)≤(r.ac:ℝ) := by
+    intro r hr'
+    rw [remainder_rows] at hr'
+    rcases List.mem_map.mp hr' with ⟨j,hj,rfl⟩
+    have hj' : j<h := by simpa [h] using hj
+    have he : idx (row a b (cut+13+j))=s+d+j := by
+      dsimp [idx]
+      rw [row_index]
+      omega
+    rw [he]
+    exact ⟨by dsimp [h] at *; omega,hrow j hj'⟩
+  have hpay := actual_highPay_budget D m i0 (D-i0) cut lam hl hm
+    (rows a b 19) idx N first hrt hroot (by dsimp [i0,h] at *; omega)
+    htail hr
+  have hf : (fun l : ℕ → ℕ =>
+      ((remainder (rows a b 19) cut).map (fun r =>
+        lossCoeff lam (Real.exp (-lam)) (idx r)*(l (idx r):ℝ))).sum+
+      ∑ j ∈ range (D-i0),lossCoeff lam (Real.exp (-lam)) (i0+j)*(l (i0+j):ℝ)) =
+      coarseResidual D s d lam (Real.exp (-lam)) := by
+    funext l
+    rw [remainder_rows,List.map_map,list_sum_range,
+      coarseResidual_split D s d h lam (Real.exp (-lam)) hD l]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro j _
+    simp only [Function.comp_apply,idx,row_index]
+    rw [show cut+13+j-(cut+13)=j by omega]
+  rw [hf] at hpay
+  exact hpay
+
+#print axioms actual_coarseResidual_finite
+#print axioms actual_hdom_some_concrete
+#print axioms actual_coarseResidual_none
+
 #print axioms lossCoeff_fine
 #print axioms actual_fineResidual_payment
 #print axioms finite_high_suffix_payment
