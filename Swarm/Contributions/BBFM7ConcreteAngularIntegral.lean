@@ -17,7 +17,8 @@ open DirectedScalarReplay LiteralRowTransport
 open SlabQuadrature SlabSourceBounds SignedSlabPayments SignedGaussianClosure
 open ConcreteAngularTable ConcreteAngularWitness
 open DirectedQuadratureSoundness DirectedCoverageCross
-open OuterFourierDamping OuterUnconditionalCurvature
+open OuterFourierDamping OuterUnconditionalCurvature ReferenceVariance
+open ActualGaussianIntegral ExactShiftedGaussian ActualSignedArc128
 open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointFourier.CenteredBits
 
@@ -39,16 +40,16 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
   let v := (b^(r+1)-a^(r+1))/(r+1:ℚ)
   let v2 := (b^(r+3)-a^(r+3))/(r+3:ℚ)
   let w := (v2-a*a*v)/(b*b-a*a)
-  have hv : (v:ℝ)=mass r (a:ℝ) (b:ℝ) := by
-    unfold mass v
+  have hv : (v:ℝ)=SlabQuadrature.mass r (a:ℝ) (b:ℝ) := by
+    unfold SlabQuadrature.mass v
     push_cast
     rfl
-  have hv2 : (v2:ℝ)=mass (r+2) (a:ℝ) (b:ℝ) := by
+  have hv2 : (v2:ℝ)=SlabQuadrature.mass (r+2) (a:ℝ) (b:ℝ) := by
     unfold mass v2
     push_cast
     rfl
-  have hw : (w:ℝ)=secantMass r (a:ℝ) (b:ℝ) := by
-    unfold w secantMass
+  have hw : (w:ℝ)=SlabQuadrature.secantMass r (a:ℝ) (b:ℝ) := by
+    unfold w SlabQuadrature.secantMass
     push_cast
     rw [hv,hv2]
     ring
