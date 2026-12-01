@@ -467,6 +467,148 @@ theorem actual_unbounded_dominator_of_geometry (D m s p d : ℕ)
   exact actual_unbounded_dominator_of_rows D m s p d lam z n hl.le hz hz1
     a b N cut hc hsp hlen (by omega) hrt hroot hr hK hR hrow hF hH' hH1'
 
+
+private lemma up_le_grid (x : ℚ) : up x≤x+1/(grid:ℚ) := by
+  unfold up down
+  have hg : (0:ℚ)<grid := by norm_num [grid]
+  have hf := Int.lt_floor_add_one (-x*(grid:ℚ))
+  have hn : -((⌊-x*(grid:ℚ)⌋:ℤ):ℚ)≤x*(grid:ℚ)+1 := by
+    linarith only [hf]
+  calc
+    _= -((⌊-x*(grid:ℚ)⌋:ℤ):ℚ)/(grid:ℚ) := by ring
+    _≤(x*(grid:ℚ)+1)/(grid:ℚ) := div_le_div_of_nonneg_right hn hg.le
+    _=_ := by field_simp [ne_of_gt hg]
+
+lemma row_weight_cap (a b : ℚ) (hb0 : 0≤b) (hb : b≤1) (j : ℕ) :
+    weights a b j≤(((2:ℝ)^j)/4096)^2/2+1/(grid:ℝ) := by
+  let w : ℚ := (2:ℚ)^j/4096
+  let tu : ℚ := b*w
+  have hw : 0≤w := by dsimp [w]; positivity
+  have ht : 0≤tu := mul_nonneg hb0 hw
+  have ht' : tu≤w := by simpa [tu] using mul_le_mul_of_nonneg_right hb hw
+  have hcap : (row a b j).ac≤tu^2/2+1/(grid:ℚ) := by
+    unfold row
+    dsimp only
+    apply max_le
+    · positivity
+    · apply (up_le_grid _).trans
+      apply add_le_add_right
+      change 2*tu*min _ (tu/4)≤tu^2/2
+      calc
+        _≤2*tu*(tu/4) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
+        _=_ := by ring
+  have hsq := pow_le_pow_left₀ ht ht' 2
+  have hh : (row a b j).ac≤w^2/2+1/(grid:ℚ) := by
+    linarith only [hcap,hsq]
+  unfold weights
+  exact_mod_cast hh
+
+private lemma pow2_sum (n : ℕ) :
+    (∑ j ∈ range n,(2:ℝ)^j)=(2:ℝ)^n-1 := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [Finset.sum_range_succ,ih,pow_succ]; ring
+
+private lemma inv2_sum (n : ℕ) :
+    (∑ j ∈ range n,1/(2:ℝ)^(j+1))=1-1/(2:ℝ)^n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ,ih,pow_succ]
+    field_simp
+    ring
+
+/-- Uniform analytic proof of the finite 1/40 residual allowance.
+No cell enumeration is necessary for this part. -/
+theorem finite_finePay_cap (a b : ℚ) (hb0 : 0≤b) (hb : b≤1)
+    (cut : ℕ) (hc : cut≤4) :
+    (finePay (rows a b 19) cut:ℝ)≤1/40 := by
+  let n := cut+13
+  have hsum : adjoint n (weights a b) 0/2≤1/512+1/(grid:ℝ) := by
+    unfold adjoint
+    simp only [zero_le,if_true,Nat.sub_zero]
+    rw [Finset.sum_div]
+    calc
+      _≤∑ j ∈ range n,((2:ℝ)^j/(4*4096^2)+1/((grid:ℝ)*(2:ℝ)^(j+1))) := by
+        apply Finset.sum_le_sum
+        intro j _
+        have h := row_weight_cap a b hb0 hb j
+        have h1 := div_le_div_of_nonneg_right
+          (div_le_div_of_nonneg_right h (show 0≤(2:ℝ)^j by positivity))
+          (by norm_num : (0:ℝ)≤2)
+        calc
+          _≤((((2:ℝ)^j)/4096)^2/2+1/(grid:ℝ))/(2:ℝ)^j/2 := h1
+          _=_ := by rw [pow_succ]; field_simp; ring
+      _=(∑ j ∈ range n,(2:ℝ)^j)/(4*4096^2)+
+        (∑ j ∈ range n,1/(2:ℝ)^(j+1))/(grid:ℝ) := by
+        rw [Finset.sum_add_distrib,Finset.sum_div,Finset.sum_div]
+        congr 1
+        apply Finset.sum_congr rfl
+        intro j _
+        ring
+      _=((2:ℝ)^n-1)/(4*4096^2)+(1-1/(2:ℝ)^n)/(grid:ℝ) := by
+        rw [pow2_sum,inv2_sum]
+      _≤_ := by
+        have hp : (2:ℝ)^n≤(2:ℝ)^17 :=
+          pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (by dsimp [n]; omega)
+        have hi : 0≤1/(2:ℝ)^n := by positivity
+        norm_num [grid] at hp ⊢
+        linarith only [hp,hi]
+  have hceq := predecessor_coeff a b cut hc
+  unfold finePay
+  push_cast
+  rw [← hceq]
+  change 4/(3*4096^2)+8*(adjoint n (weights a b) 0/2)≤1/40
+  norm_num [grid] at hsum ⊢
+  linarith only [hsum]
+
+/-- Literal finite-band endpoint with both source hypotheses hdom and
+hres discharged. The only remaining inputs are deterministic scalar
+row enclosures, geometric coverage and the comparator's ratio guards. -/
+theorem actual_finite_dominator_of_geometry (D m s p d : ℕ)
+    (lam : ℝ) (hl : 0<lam) (a b N U : ℚ) (cut : ℕ) (hc : cut≤4)
+    (hb0 : 0≤b) (hb : b≤1) (hU0 : 0≤U)
+    (hsp : s=0 ∨ p=0) (hlen : p+d=cut+13)
+    (hN : (m:ℝ)*lam≤(U:ℝ)) (hU : U≤400)
+    (hD : s+d+(19-(cut+13))≤D)
+    (hfine : s=0 ∨ lam*(2:ℝ)^s≤1/4096)
+    (htail : 64≤lam*(2:ℝ)^(s+d+(19-(cut+13))))
+    (ht : ∀ r∈rows a b 19,0<r.tl)
+    (hr : ∀ r∈selected (rows a b 19) cut,0≤r.rho ∧ r.rho<1)
+    (hK : ∀ i<d,levelRow (s+i) m≤K (terms (rows a b 19) cut U) (p+i))
+    (hR : ∀ i<d,rho (levelTilt (s+i) (Real.exp (-lam)))≤
+      R (terms (rows a b 19) cut U) (p+i))
+    (hrow : ∀ i<d,lossCoeff lam (Real.exp (-lam)) (s+i)≤weights a b (p+i))
+    (hcoarse : ∀ j<19-(cut+13),
+      lossCoeff lam (Real.exp (-lam)) (s+d+j)≤weights a b (cut+13+j))
+    (htl : ∀ j<19-(cut+13),
+      0<(row a b (cut+13+j)).tl ∧
+      ((row a b (cut+13+j)).tl:ℝ)≤lam*(2:ℝ)^(s+d+j)) :
+    let q := dominator (rows a b 19) N cut 4 (some U)
+    actualNorm D m (Real.exp (-lam)) (fun l => lam*meanLoss D (Real.exp (-lam)) l-4)≤(q.1:ℝ) ∧
+    jointExpect D m m 0 (Real.exp (-lam)) (fun l => max 0 (lam*meanLoss D (Real.exp (-lam)) l-4))≤(q.2.1:ℝ) ∧
+    actualNorm D m (Real.exp (-lam)) (fun l => max 0 (lam*meanLoss D (Real.exp (-lam)) l-4))≤(q.2.2:ℝ) := by
+  let z := Real.exp (-lam)
+  have hz : 0<z := Real.exp_pos _
+  have hz1 : z≤1 := Real.exp_le_one_iff.mpr (by linarith)
+  have ha : ∀ r∈rows a b 19,0≤r.ac := by
+    intro r hr'
+    rcases List.mem_map.mp hr' with ⟨j,hj,rfl⟩
+    exact_mod_cast weights_nonneg a b j
+  have hF := (actual_fineResidual_payment D m s lam hl a b cut hc (by omega) hfine).trans
+    (finite_finePay_cap a b hb0 hb cut hc)
+  rw [← hlen] at hF
+  exact actual_finite_dominator_budget D m s p d lam z hl.le hz hz1 (by omega)
+    (rows a b 19) N U cut hU0 ha ht hr
+    (hlen.trans (terms_length a b U cut hc).symm) hK hR
+    (fineResidual s (p+d) (weights a b) lam z)
+    (fineResidual_nonneg s (p+d) (weights a b) lam z hl.le hz hz1 (weights_nonneg a b))
+    (fun l hcap => actual_hdom_some_concrete D m s p d lam hl a b U cut hc
+      hsp hlen hN hU hD htail hrow hcoarse htl l hcap) hF
+
+#print axioms finite_finePay_cap
+#print axioms actual_finite_dominator_of_geometry
+
 #print axioms actual_unbounded_dominator_of_geometry
 
 #print axioms actual_coarseResidual_finite
