@@ -18,7 +18,7 @@ lemma upAt_le_add_inv (s : ℕ) (hs : 0<s) (x : ℚ) :
   apply (div_le_iff₀ hsp).2
   calc
     _ ≤ x*(s:ℚ)+1 := by linarith only [h]
-    _ = _ := by field_simp <;> ring
+    _ = _ := by field_simp
 
 lemma up_le_add_inv (x : ℚ) : up x ≤ x+1/(grid:ℚ) :=
   upAt_le_add_inv grid (by decide) x
@@ -33,7 +33,7 @@ lemma bern_mono {x y : ℝ} (hx : 0≤x) (hxy : x≤y) :
 
 lemma bern_half {x : ℝ} (hx : 0≤x) (h1 : x≤1) : bern x≤1/2 := by
   unfold bern
-  apply (div_le_iff₀ (by linarith : 0<1+x) (by norm_num : (0:ℝ)<2)).2
+  apply (div_le_iff₀ (by linarith : 0<1+x)).2
   linarith
 
 lemma bern_diff {x : ℝ} (hx : 0≤x) :
@@ -41,7 +41,7 @@ lemma bern_diff {x : ℝ} (hx : 0≤x) :
   have h1 : 1+x≠0 := ne_of_gt (by linarith)
   have h2 : 1+x*x≠0 := ne_of_gt (by positivity)
   unfold bern
-  field_simp [h1,h2] <;> ring
+  field_simp [h1,h2]; ring
 
 lemma bern_var_mono {p q : ℝ} (hpq : p≤q) (hq : q≤1/2) :
     p*(1-p)≤q*(1-q) := by
@@ -93,10 +93,14 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
       _ ≤ 1*zu := mul_le_mul_of_nonneg_right hpow hu0
       _ ≤ _ := by simpa using hu
   have hx1 : (x:ℝ)≤1 := by
-    have hy' : (y:ℝ)≤8/9 := by exact_mod_cast hy1
+    have hyc := (Rat.cast_le (K:=ℝ)).mpr hy1
+    push_cast at hyc
+    have hy' : (y:ℝ)≤8/9 := hyc
     linarith only [hxt,hty,hy']
   have ht1 : t≤1 := by
-    have hy' : (y:ℝ)≤8/9 := by exact_mod_cast hy1
+    have hyc := (Rat.cast_le (K:=ℝ)).mpr hy1
+    push_cast at hyc
+    have hy' : (y:ℝ)≤8/9 := hyc
     linarith only [hty,hy']
   have hpl0 : 0≤pl := down_nonneg grid (by decide) _ (by positivity)
   have hpl : (pl:ℝ)≤bern t := by
@@ -121,7 +125,9 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
     have hconst : (8:ℚ)/17+1/(grid:ℚ)≤1/2 := by norm_num [grid]
     linarith only [hp,hround',hconst]
   have hpl1 : pl≤1/2 := by
-    exact_mod_cast hpl.trans (hph.trans (show (ph:ℝ)≤1/2 by exact_mod_cast hph1))
+    have hpc := (Rat.cast_le (K:=ℝ)).mpr hph1
+    have hr : (pl:ℝ)≤((1/2:ℚ):ℝ) := hpl.trans (hph.trans hpc)
+    exact (Rat.cast_le (K:=ℝ)).mp hr
   have hvl : (vl:ℝ)≤bern t*(1-bern t) := by
     have hp : (vl:ℝ)≤(pl:ℝ)*(1-(pl:ℝ)) := by
       exact_mod_cast downAt_le grid (by decide) (pl*(1-pl))
@@ -129,7 +135,10 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
   have hvh : bern t*(1-bern t)≤(vh:ℝ) := by
     have hp : (ph:ℝ)*(1-(ph:ℝ))≤(vh:ℝ) := by
       exact_mod_cast le_upAt grid (by decide) (ph*(1-ph))
-    exact (bern_var_mono hph (by exact_mod_cast hph1)).trans hp
+    exact (bern_var_mono hph (by
+      have hpc := (Rat.cast_le (K:=ℝ)).mpr hph1
+      push_cast at hpc
+      exact hpc)).trans hp
   have hvh1 : vh≤1/2 := by
     have hsq : ph*(1-ph)≤1/4 := by nlinarith only [sq_nonneg (ph-1/2)]
     have hround : vh≤ph*(1-ph)+1/(grid:ℚ) := up_le_add_inv _
@@ -138,11 +147,10 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
   have hr : TerminalResidueMixture.actualRatio z i =
       1-2*bern t*(1-bern t) := by
     unfold TerminalResidueMixture.actualRatio LiteralDyadicPaths.tiltRatio
-    change (1+z^(2*(2^i)))/(1+z^(2^i))^2 = _
     rw [Nat.mul_comm 2 (2^i),pow_mul]
     change (1+t^2)/(1+t)^2=_
     unfold bern
-    field_simp [show 1+t≠0 by positivity] <;> ring
+    field_simp [show 1+t≠0 by positivity]; ring
   have hratio : Encl (rawRow zl zu i).ratio (TerminalResidueMixture.actualRatio z i) := by
     change Encl ⟨down (1-2*vh),up (1-2*vl)⟩ _
     rw [hr]
@@ -180,15 +188,15 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
         mul_le_mul_of_nonneg_right hn (by positivity)
       _ ≤ _ := mul_le_mul_of_nonneg_left hden (by positivity)
   have hmin : bern t-bern (t*t)≤
-      ((min (ph-ql) (y*(1-x)/((1+x)*(1+x*x))):ℚ):ℝ) := by
-    push_cast
-    exact le_min hd1 hd2
+      min ((ph:ℝ)-(ql:ℝ))
+        ((y:ℝ)*(1-(x:ℝ))/((1+(x:ℝ))*(1+(x:ℝ)*(x:ℝ)))) :=
+    le_min hd1 hd2
   have hac : 2*(n:ℝ)*(bern t-bern (t*t))≤(ac:ℝ) := by
     have h1 := mul_le_mul_of_nonneg_left hmin (show 0≤2*(n:ℝ) by positivity)
     have h2 : ((2*(n:ℚ)*min (ph-ql) (y*(1-x)/((1+x)*(1+x*x))):ℚ):ℝ)≤
         (ac:ℝ) := by
-      exact_mod_cast le_upAt grid (by decide) (2*(n:ℚ)*min (ph-ql)
-        (y*(1-x)/((1+x)*(1+x*x))))
+      exact (Rat.cast_le (K:=ℝ)).mpr (le_upAt grid (by decide)
+        (2*(n:ℚ)*min (ph-ql) (y*(1-x)/((1+x)*(1+x*x)))))
     push_cast at h2
     exact h1.trans h2
   have h0 : 0≤2*(n:ℝ)*(bern t-bern (t*t)) :=
