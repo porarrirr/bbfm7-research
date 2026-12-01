@@ -40,11 +40,10 @@ theorem bit_gaussian_error (z t : ℝ) (hz : 0 ≤ z) :
   let p := probability z
   have hp := (probability_bounds z hz).1
   have hp1 := (probability_bounds z hz).2
-  have hv := unitV_nonneg z hz
   have h1 := bernoulli_real_fourth p t hp hp1
   have h2 := bernoulli_imag_cubic p t hp hp1
   have h3 : variance p*(1-2*variance p)*|t|^3/6 ≤ variance p*|t|^3/6 := by
-    have hh := mul_nonneg (show 0 ≤ variance p*variance p by positivity)
+    have hh := mul_nonneg (show 0 ≤ variance p*variance p by nlinarith [sq_nonneg (variance p)])
       (show 0 ≤ |t|^3 by positivity)
     nlinarith only [hh]
   calc
@@ -257,7 +256,7 @@ theorem actual_source_single_gaussian (d m k : ℕ) (z t : ℝ)
       (fun l => (-G/2)*(shiftPhase (d+1) m k z t l)^2+0*(0:ℝ)+(G-P)) := by
     funext l
     ring
-  rw [hlin,joint_linear] at h
+  rw [hlin,joint_linear (d+1) m m 0 le_rfl z hz] at h
   have hsrc := actual_source_single_reference d m k z t hd hz hzu
   dsimp [G,P] at *
   linarith only [h,hsrc]
