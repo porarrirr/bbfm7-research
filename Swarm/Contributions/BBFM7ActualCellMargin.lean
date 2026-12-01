@@ -205,7 +205,13 @@ theorem hlow_margin_small_tilt (m k : ℕ) (lam : ℝ) (hl : 0<lam)
     ∫ t in (0:ℝ)..(9*lam/32),2*(1-Real.cos t)*
       mixGaussian (Nat.log 2 m+1) m (Real.exp (-lam)) t k := by
   have h := actual_small_tilt_gap m k lam hl hl8 hn hk
-  have hV := LiteralHighTail128.variance_pos m lam hl hl8 hn
+  have hm : 0 < (m:ℝ) := by
+    by_contra! hm
+    have hh := mul_nonpos_of_nonpos_of_nonneg hm hl.le
+    linarith only [hh,hn]
+  have hV : 0 < V m lam :=
+    lt_of_lt_of_le (by positivity : 0 < (23/20:ℝ)*(m:ℝ)/lam)
+      (OuterReferenceMoments.variance_small_lower_eighth m lam hl hl8 hn)
   unfold actualGap at h
   have hp := pos_of_mul_pos_right ((by norm_num : (0:ℝ)<9/500).trans h)
     (Real.rpow_nonneg hV.le _)
