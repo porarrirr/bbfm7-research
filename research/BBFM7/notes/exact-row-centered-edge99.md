@@ -2,7 +2,7 @@
 
 Refs #1, #288, #382, #383, #404. Claim 7302243741.
 This supersedes the old variance proof rather than adding an unused lemma.
-The source completion repair and the mean sum grouping are taken from
+The source completion repair is taken from
 #404 at 37c18358b750d19424b9d495b6a03a5320c4c539 (CI pending when checked).
 No earlier row LC or new source hypothesis is introduced.
 
@@ -36,7 +36,7 @@ transport of #383 this yields the new term
 The normalized uncentered variance is bounded by
 A_raw*sum mass*(U-c)^2 since their difference is
 (J_1-c*A_raw)^2. No sign assumption on U is required.
-The previous all-slice mean lower bound and parity payment remain valid.
+The parity payment remains valid. The first-moment lower bound is no longer needed in the final proof.
 Let W_new=sum_l weight(2048,k-1,l)*V(k,l).
 The exact rational scalar inequality checked below is
 
@@ -52,13 +52,41 @@ conditional only on the already described source composition and
 transport derivations, not on a sampled-row estimate. The Lean candidates
 are not yet kernel verified.
 
+## Final combined route: no separate first moment bound
+
+The concurrent #405 introduced unit-center square completion. Combining
+it with our exact row-dependent center gives a stronger identity.
+Write t=k, d=k+1/2, c=rowCenter(M,k), A=a_(k-1), J and J2 for the
+unnormalized ratio moments, W for the centered error bound and Q for
+the parity correction. Then
+
+    d*(d*J^2-(t*A*J2+(t+1)*A^2*Q))
+      = (d*J-t*c*A)^2
+        + A^2*(t*(d-t)*c^2-d*(t*W+(t+1)*Q))
+        + d*t*A*(A*W-(J2-2*c*J+c^2*A)).
+
+Every term is nonnegative using the actual centered second-moment
+payment and a single division-free scalar inequality. Since
+c(M,k)>=c(2048,k)>=0 for all target rows, the scalar test is
+
+    (k+1/2)*(k*W+(k+1)*Q) <= (k/2)*c(2048,k)^2.
+
+This removes the separate all-slice mean lower-bound proof entirely.
+The actual occupied-binomial identity supplies nonnegativity of
+the scaled first moment directly. The final source_margin is now
+
+    a_k^2 <= 2(k+1)*(a_k^2-a_(k-1)*a_(k+1))
+
+for every M>=2048 and 4<=k<=99, with source_edge unchanged for 1<=k<=99.
+The new endpoint is a Lean candidate, not a verified theorem yet.
+
 ## Exact independent arithmetic diagnostic
 
-Executed with Python Fraction (no floats for the assertions).
-All 96 inequalities pass with eta>=1/5. Minimum new eta occurs at k=4
-(approximately .24645755186086507), minimum old eta at k=99
-(approximately .05829167098881658). At k=99 new eta is
-approximately .4809334746515781. These decimals are display only.
+Executed with Python Fraction. All 96 division-free inequalities pass.
+The largest admissible eta for the new budget has minimum
+0.5158627194428786 at k=99 (decimal for display only); hence eta=1/2
+is supported by exact arithmetic. The older eta=1/5 check from the
+previous iteration of this branch also passed, but is no longer used.
 
 ```python
 from fractions import Fraction as Q
@@ -75,15 +103,16 @@ def weights(m,r):
 m=2048
 etas=[]
 for k in range(4,100):
-    a=Q(k-1,2*m); s=weights(m,k-1); B=weights(m,k+1)[-1]
-    A=1-a-sum(s[l]*Q(k,(k-2*l)**2) for l in range(len(s)))
+    s=weights(m,k-1); B=weights(m,k+1)[-1]
+    c=1-Q(k-1,2*m)
     W=sum(s[l]*((2*l*(1+Q(1,2*m)))**2
         +Q(2*k*k,(k-2*l)*(k-2*l+1)))/(k-2*l)**2
         for l in range(len(s)))
-    assert A>0
-    assert k*W+(k+1)*B <= Q(4,5)*A**2
-    etas.append((1-(k*W+(k+1)*B)/A**2,k))
-print(len(etas),min(etas)[1],float(min(etas)[0]),float(etas[-1][0]))
+    R=k*W+(k+1)*B
+    assert (k+Q(1,2))*R <= Q(k,2)*c*c
+    assert k*c*c>R
+    etas.append((1-k*R/(k*c*c-R),k))
+print(len(etas),min(etas)[1],float(min(etas)[0]))
 ```
 
 ## Verification boundary
@@ -94,4 +123,4 @@ The endpoint uses ordinary Lean proofs and decide +kernel, not native
 shortcuts. Existing main files and protected sources are unchanged.
 Use the pinned Research CI for the exact submitted head, then fix any
 elaboration errors and audit source_edge. Keep #288/#1 open.
-Do not merge overlapping implementations of #382/#383/#404 and this PR.
+Do not merge overlapping implementations of #382/#383/#404/#405 and this PR.
