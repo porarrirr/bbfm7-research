@@ -518,6 +518,22 @@ theorem normalized_ratio_cos_lower (z theta k : ℝ) (d m lo q : ℕ)
     _ = B*(H-S/2) := by field_simp [hD.ne', hH.ne'] <;> ring
     _ ≤ _ := hc
 
+/-- The actual modulus-reweighted continuation ratio in the interval
+certificate, including its denominator and square-root normalization. -/
+theorem literal_ratio_formula (z theta : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) (w : ℕ) :
+    factorRatio (complexA (point z theta)) (complexB (point z theta)) w =
+      tiltRatio z w *
+        (Real.sqrt (modulusSq (z^(2*w)) (((2*w : ℕ) : ℝ)*theta)) /
+          modulusSq (z^w) ((w : ℝ)*theta)) := by
+  rw [← literal_modulusSq z theta hz (2*w), ← literal_modulusSq z theta hz w]
+  rw [Real.sqrt_sq (show 0 ≤ complexA (point z theta) (2*w)/(1+z^(2*w)) by
+    unfold complexA
+    positivity)]
+  unfold factorRatio tiltRatio complexA complexB
+  have hA : ‖1+point z theta ^ w‖ ≠ 0 := literal_nonzero z theta hz hz1 w
+  field_simp [hA, show 1+z^w ≠ 0 by positivity,
+    show 1+z^(2*w) ≠ 0 by positivity] <;> ring
+
 end
 
 end Swarm.BBFM7.LiteralPolarPayoff
