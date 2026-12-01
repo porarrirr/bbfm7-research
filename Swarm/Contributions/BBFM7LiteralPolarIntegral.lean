@@ -54,7 +54,9 @@ private lemma finite_le_whole (d s : ℝ) (hd : 0 < d) (hs : 0 ≤ s)
   · apply ae_of_all
     intro x
     unfold integrand
-    exact mul_nonneg (he.pow_nonneg x) (Real.exp_pos _).le
+    obtain ⟨k,hk⟩ := he
+    rw [hk,pow_add]
+    exact mul_nonneg (mul_self_nonneg _) (Real.exp_pos _).le
   · exact Filter.Eventually.of_forall (fun x hx => hx.1)
 
 private lemma whole_split (d s : ℝ) (hd : 0 < d) (hs : 0 ≤ s) (n : ℕ) :
@@ -120,7 +122,7 @@ private lemma low_pointwise (V q c2 c4 c6 d theta P : ℝ)
     linarith only [Real.one_sub_sq_div_two_le_cos (x := theta)]
   have hWlo : theta^2-theta^4/12 ≤ W := by
     dsimp [W]
-    have h := RetainedFourier.GoodPath.cos_fourth_upper theta
+    have h := RetainedFourier.cos_fourth_upper theta
     linarith only [h]
   have hF : 0 ≤ F := by dsimp [F]; positivity
   have hsq : s^2=V*theta^2 := by dsimp [s]; rw [mul_pow,Real.sq_sqrt hV.le]
@@ -247,19 +249,22 @@ theorem low_arc_payment (m k : ℕ) (z V q c2 c4 c6 d s0 : ℝ)
   let f : ℝ → ℝ := lowLower V q c2 c4 c6 d
   let a : ℝ := 1/4
   have hf : Continuous f := by dsimp [f,lowLower]; fun_prop
-  have hcurve := (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
-    (ExactFourier.phase_continuous (numB (2*m)) z k)
+  have hcurve : Continuous (fun theta : ℝ =>
+      2*(1-Real.cos theta)*ExactFourier.phase (numB (2*m)) z k theta) :=
+    (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
+      (ExactFourier.phase_continuous (numB (2*m)) z k)
+  have hleft : Continuous (fun theta : ℝ => theta^2*f (Real.sqrt V*theta)) := by
+    fun_prop
   have hlow := intervalIntegral.integral_mono_on
     (show 0 ≤ a by norm_num [a])
-    (Continuous.intervalIntegrable (by fun_prop : Continuous (fun theta : ℝ =>
-      theta^2*f (Real.sqrt V*theta))) _ _)
+    (hleft.intervalIntegrable _ _)
     (hcurve.intervalIntegrable _ _)
     (fun theta ht => low_pointwise V q c2 c4 c6 d theta _ hV hq hc2 hc4 hc6
       (hphase theta ht))
   have hn := mul_le_mul_of_nonneg_left hlow (by positivity : 0 ≤ V*Real.sqrt V)
   rw [scale_quad V 0 a hV f,mul_zero] at hn
   exact (low_normalized_integral V q c2 c4 c6 d (Real.sqrt V*a) s0
-    hV hq hc2 hc4 hc6 hd hs0 (by simpa [a,div_eq_mul_inv] using hs0a)).trans hn
+    hV hq hc2 hc4 hc6 hd hs0 (by dsimp [a]; linarith only [hs0a])).trans hn
 
 /-- Analytic terminal transport for the large-tilt cells. The scalar
 guard contains no Fourier integral, and the low comparison is pointwise
