@@ -29,7 +29,7 @@ theorem square_payment (t c A J J2 W Q : ℚ)
     exact add_nonneg
       (add_nonneg (sq_nonneg _) (mul_nonneg (sq_nonneg _) (sub_nonneg.mpr hbudget)))
       (mul_nonneg (mul_nonneg (mul_nonneg hc.le ht) hA) (sub_nonneg.mpr hE))
-  apply (mul_le_mul_iff_left₀ hc).mp
+  apply (mul_le_mul_iff_right₀ hc).mp
   exact sub_nonneg.mp (by simpa only [mul_sub] using hp)
 
 def SquareBudget (k : ℕ) : Prop :=
@@ -41,8 +41,8 @@ instance (k : ℕ) : Decidable (SquareBudget k) := by
   unfold SquareBudget
   infer_instance
 
-/-- Exact closed checks of all 96 indices, without any mean-lower premise. -/
 set_option maxHeartbeats 0 in
+/-- Exact closed checks of all 96 indices, without any mean-lower premise. -/
 theorem fixed_square_budget (k : ℕ) (hk : 4 ≤ k) (hk' : k ≤ 99) :
     SquareBudget k := by
   interval_cases k <;> decide +kernel
