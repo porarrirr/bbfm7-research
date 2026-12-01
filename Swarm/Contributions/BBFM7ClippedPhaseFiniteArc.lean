@@ -33,7 +33,7 @@ theorem rotated_product_error_clipped (l : List Factor)
   have hs := mul_le_mul_of_nonneg_right (abs_sin_clipped phase)
     (mul_nonneg hr hi)
   exact (rotated_product_error l h phase).trans
-    (add_le_add_left hs _)
+    (add_le_add_right hs _)
 
 /-- Finite normalized expectations of the phase sine use the smaller
 of the unit bound and the actual L2 phase bound. -/
@@ -110,7 +110,7 @@ theorem weighted_rotated_product_error {ι : Type*} (s : Finset ι)
       (mul_le_mul h1 ht hi0 hD) (abs_nonneg (Real.sin (phase i)))
     refine (rotated_product_error (ls i) hvalid (phase i)).trans ?_
     calc
-      _ ≤ D*U+D*(T^2/2)+|Real.sin (phase i)|*(D*T) :=
+      _ ≤ D*U+D*(T^2/2)+|Real.sin (phase i)| * (D*T) :=
         add_le_add (add_le_add hb1 hb2) hb3
       _ = _ := by ring
   have hs : (∑ i ∈ s, w i * |rotatedGap (ls i) (phase i)|) ≤
@@ -127,7 +127,7 @@ theorem weighted_rotated_product_error {ι : Type*} (s : Finset ι)
         rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hn]
         ring
   rw [heq] at hs
-  exact hs.trans (mul_le_mul_of_nonneg_left (add_le_add_left
+  exact hs.trans (mul_le_mul_of_nonneg_left (add_le_add_right
     (mul_le_mul_of_nonneg_left (weighted_sine_clipped s w phase hw hn A hA hsq) hT) _) hD)
 
 end
@@ -171,7 +171,10 @@ theorem finite_tail_difference (d a b : ℝ) (n : ℕ) (hd : 0 < d)
     exact intervalIntegral.integral_add_adjacent_intervals
       (hc.intervalIntegrable a b) (hc.intervalIntegrable b c)
   have h1 := arc_tail_limit d a n hd ha
-  have h2 := tendsto_const_nhds.add (arc_tail_limit d b n hd (ha.trans hab))
+  have h2 : Tendsto
+      (fun c : ℝ => finiteMoment d a b n + finiteMoment d b c n)
+      atTop (nhds (finiteMoment d a b n + tailMoment d b n)) :=
+    tendsto_const_nhds.add (arc_tail_limit d b n hd (ha.trans hab))
   rw [heq] at h1
   have h := tendsto_nhds_unique h1 h2
   linarith only [h]
