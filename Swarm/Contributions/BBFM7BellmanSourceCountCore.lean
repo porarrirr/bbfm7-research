@@ -140,6 +140,7 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
     S^2+score (xs++ys) S ≤
       (1+C)^2+score xs 1+T^2/10^9 := by
   have hmono : List.Forall₂ rowLE xs xs := by
+    clear hx hU
     induction xs with
     | nil => exact .nil
     | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih
@@ -155,7 +156,6 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
   have htail := mul_le_mul htU (show sumV ys+2*sumU ys ≤ 3*(T/10^12) by
     linarith only [htU,htV]) (by linarith only [hu0,hv0]) (show 0 ≤ T/10^12 by linarith only [hT])
   have hsplit := score_append_bound xs ys S hx hy
-<<<<<<< HEAD
   nlinarith only [hs,hs2,ht,hcross,htail,hsplit,sq_nonneg T]
 
 end
