@@ -137,9 +137,7 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
         field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]
         <;> ring
       _ = _ := by rw [hnum,hd]
-  convert hh using 1
-  · rfl
-  · simpa using he.symm
+  convert hh using 1 <;> first | rfl | simpa using he.symm
 
 /-- Integrate the derivative on [0,t] by monotonicity. This bound holds
 at every t>=0, including high-stride bits outside the low-angle arc. -/
@@ -250,9 +248,13 @@ theorem amplitude_lower (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
   apply square_order _ _ (Real.exp_pos _).le (amplitude_nonneg _ _)
   rw [pow_two,←Real.exp_add,amplitude_sq]
   change _ ≤ 1-x
-  convert hExp using 1
-  dsimp [y,amplitudeCost]
-  ring_nf
+  have he' : -(variance p*t^2/2+amplitudeCost p t)+
+      -(variance p*t^2/2+amplitudeCost p t) =
+      -(y+y^2/denominator p t) := by
+    dsimp [y,amplitudeCost]
+    ring
+  rw [he']
+  exact hExp
 
 lemma probability_quarter (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1/3) :
     0 ≤ probability z ∧ probability z ≤ 1/4 := by
@@ -287,9 +289,10 @@ lemma merge_variance (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1/3) :
   have hh := mul_le_mul_of_nonneg_left h hz
   rw [variance_probability z hz,variance_probability (z^2) (sq_nonneg z)]
   apply (le_div_iff₀ (show 0 < (1+z)^2 by positivity)).2
-  rw [← mul_div_assoc, div_mul_eq_mul_div]
-  apply (div_le_iff₀ (show 0 < (1+z^2)^2 by positivity)).2
-  nlinarith only [hh]
+  calc
+    _ = (2*z^2*(1+z)^2)/(1+z^2)^2 := by ring
+    _ ≤ _ := (div_le_iff₀ (show 0 < (1+z^2)^2 by positivity)).2
+      (by nlinarith only [hh])
 
 lemma merge_variance_square (z : ℝ) (hz : 0 ≤ z) :
     variance (probability z)^2 ≤ variance (probability (z^2)) := by
