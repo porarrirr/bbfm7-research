@@ -273,7 +273,7 @@ lemma K4_nonneg (t : ℝ) (ht : 0≤t) : 0≤K4 t := by
   exact mul_nonneg (pow_nonneg ht _) ((mul_nonneg (by norm_num) (c4_nonneg' t)).trans (le_max_left _ _))
 lemma KV_nonneg (t : ℝ) (ht : 0≤t) : 0≤KV t := by
   unfold KV
-  positivity
+  exact mul_nonneg (by positivity) (v_nonneg t ht)
 lemma K3_fine (t : ℝ) (ht : 0 ≤ t) : K3 t ≤ 2*t^2 := by
   have h1 := (c3_le_v t ht).trans (v_le_quarter t)
   have h2 := (c3_le_v (2*t) (by positivity)).trans (v_le_quarter (2*t))
@@ -428,7 +428,6 @@ theorem literal_moment_transport (q d m : ℕ) (cost : ℝ → ℝ)
   have ht : 0 < t := by dsimp [t]; positivity
   have hLM : L ≤ M := by dsimp [L,M]; exact_mod_cast hL
   have hL0 : 0 ≤ L := by dsimp [L]; positivity
-  have hM0 : 0 ≤ M := by dsimp [M]; positivity
   obtain ⟨hp,hp2⟩ := tilt_probability i lam
   rw [hp,hp2]
   simp only [abs_of_nonneg (show (0:ℝ)≤2^i by positivity),
@@ -437,9 +436,7 @@ theorem literal_moment_transport (q d m : ℕ) (cost : ℝ → ℝ)
   let A := 2*cost (p t)
   let B := (2:ℝ)^(q+1)*cost (p (2*t))
   have hA : 0 ≤ A := mul_nonneg (by norm_num) (hc t ht.le)
-  have hB : 0 ≤ B := mul_nonneg (by positivity) (hc (2*t) (by positivity))
   have hm1 : (M-L)*A+L*B ≤ M*max A B := by
-    have h1 := mul_le_mul_of_nonneg_left (min_le_max (a:=A) (b:=B)) (show 0≤M-L by linarith)
     have h2 := mul_le_mul_of_nonneg_left (le_max_left A B) (sub_nonneg.mpr hLM)
     have h3 := mul_le_mul_of_nonneg_left (le_max_right A B) hL0
     nlinarith only [h2,h3]
