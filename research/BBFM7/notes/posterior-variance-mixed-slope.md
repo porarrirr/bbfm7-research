@@ -519,3 +519,11 @@ short-mask adjacent-pair theorem, the same distinction is needed:
 neither the generic counterexample here nor #120 refutes the
 registered proposition, and the verified/candidate pairwise estimates
 cannot simply be summed to close #105's actual full prefix.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
