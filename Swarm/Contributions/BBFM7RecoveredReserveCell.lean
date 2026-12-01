@@ -25,7 +25,6 @@ lemma ratio_lower (l z Z : ℝ) (w : ℕ) (hw : 0 < w)
     (hl : 0 ≤ l) (hlz : l ≤ z) (hzZ : z ≤ Z) :
     z*lowRatio l Z w ≤ v (z^w) := by
   have hz := hl.trans hlz
-  have hZ := hz.trans hzZ
   have hn := pow_le_pow_left₀ hl hlz (w-1)
   have hd := pow_le_pow_left₀ hz hzZ w
   have hd' := pow_le_pow_left₀ (show 0 ≤ 1+z^w by positivity)
@@ -34,12 +33,13 @@ lemma ratio_lower (l z Z : ℝ) (w : ℕ) (hw : 0 < w)
   have he : z*z^(w-1)=z^w := by
     conv_rhs => rw [show w=w-1+1 by omega,pow_succ]
     ring
-  rw [v_eq _ (pow_nonneg hz _),← he]
-  unfold lowRatio
   have hquot := (div_le_div_of_nonneg_right hn (show 0 ≤ (1+Z^w)^2 by positivity)).trans
     (div_le_div_of_nonneg_left (pow_nonneg hz _) hpos hd')
-  rw [mul_div_assoc]
-  exact mul_le_mul_of_nonneg_left hquot hz
+  calc
+    z*lowRatio l Z w ≤ z*(z^(w-1)/(1+z^w)^2) :=
+      mul_le_mul_of_nonneg_left hquot hz
+    _ = v (z^w) := by
+      rw [v_eq _ (pow_nonneg hz _),← mul_div_assoc,he]
 
 lemma floor2048 (m w : ℕ) (hm : 2048 ≤ m) (hw : 0 < w) :
     (m:ℝ)*(1-(w:ℝ)/2048) ≤ ((m/w:ℕ):ℝ)*(w:ℝ) := by
@@ -77,8 +77,6 @@ lemma first_three_reserve (d m : ℕ) (z theta : ℝ) (hz : 0 ≤ z) :
       ((m/2:ℕ):ℝ)*cost (z^4) (4*theta)+
       ((m/4:ℕ):ℝ)*cost (z^8) (8*theta) ≤
       reserve (d+2) m z theta := by
-  have htail := mergedReserve_nn d (m/2/2/2) (((z^2)^2)^2)
-    (2*(2*(2*theta))) (by positivity)
   unfold reserve
   rw [show d+2=(d+1)+1 by omega,mergedReserve,mergedReserve]
   rw [show (z^2)^2=z^4 by ring,show (z^4)^2=z^8 by ring,
@@ -108,11 +106,11 @@ theorem continuous_recovered_reserve (d m : ℕ) (l z Z theta : ℝ)
   have f2 := floor2048 m 2 hm (by decide)
   have f4 := floor2048 m 4 hm (by decide)
   have hr0 := mul_le_mul_of_nonneg_right h0
-    (show 0 ≤ (theta^2/2)*(1-(1/4:ℝ)^2/12) by positivity)
+    (mul_nonneg (by positivity) (by norm_num))
   have hr4 := mul_le_mul_of_nonneg_right h4
-    (show 0 ≤ ((4*theta)^2/2)*(1-1^2/12:ℝ) by positivity)
+    (mul_nonneg (by positivity) (by norm_num))
   have hr8 := mul_le_mul_of_nonneg_right h8
-    (show 0 ≤ ((8*theta)^2/2)*(1-2^2/12:ℝ) by positivity)
+    (mul_nonneg (by positivity) (by norm_num))
   have hA0 := mul_le_mul_of_nonneg_left (hr0.trans c0)
     (show 0 ≤ 2*(m:ℝ) by positivity)
   have hA4 := mul_le_mul_of_nonneg_left (hr4.trans c4)
@@ -122,9 +120,13 @@ theorem continuous_recovered_reserve (d m : ℕ) (l z Z theta : ℝ)
   have hn4 := lowRatio_nn l Z 4 hl
   have hn8 := lowRatio_nn l Z 8 hl
   have hB4 := mul_le_mul_of_nonneg_right f2
-    (show 0 ≤ 4*z*lowRatio l Z 4*(1-1/12:ℝ)*theta^2 by positivity)
+    (show 0 ≤ 4*z*lowRatio l Z 4*(1-1/12:ℝ)*theta^2 from
+      mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hz) hn4)
+        (by norm_num)) (sq_nonneg _))
   have hB8 := mul_le_mul_of_nonneg_right f4
-    (show 0 ≤ 8*z*lowRatio l Z 8*(1-4/12:ℝ)*theta^2 by positivity)
+    (show 0 ≤ 8*z*lowRatio l Z 8*(1-4/12:ℝ)*theta^2 from
+      mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hz) hn8)
+        (by norm_num)) (sq_nonneg _))
   have hsum := first_three_reserve d m z theta hz
   unfold g
   nlinarith only [hA0,hA4,hA8,hB4,hB8,hsum]
