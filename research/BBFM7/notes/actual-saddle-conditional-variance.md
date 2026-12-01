@@ -478,3 +478,11 @@ Keep root #1 open. The essential next steps are the remaining
 moderate-tilt shoulder and feasible finite-row closure, followed
 by full analytic formalization; a green scalar CI alone is not a
 proof of the original proposition.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
