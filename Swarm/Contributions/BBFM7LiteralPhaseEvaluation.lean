@@ -339,7 +339,7 @@ theorem pay_one (t : ℂ) (d m a w : ℕ) (h : ℝ) :
     apply sum_congr rfl
     intro j hj
     rw [ih]
-    rfl
+    all_goals rfl
 
 theorem corePay_one (t : ℂ) (d m : ℕ) (h : ℝ) :
     corePay t (fun _ => 1) d m h =
@@ -349,7 +349,7 @@ theorem corePay_one (t : ℂ) (d m : ℕ) (h : ℝ) :
   apply sum_congr rfl
   intro j hj
   rw [pay_one]
-  rfl
+  all_goals rfl
 
 /-- Literal normalization by the #180 modulus ratio completion mass.
 The deleted two root factors appear on the left, not in the path law. -/
@@ -370,10 +370,14 @@ theorem core_modulus_mass (t : ℂ) (hA : ∀ w, complexA t w ≠ 0)
   have he : complexA t 1^2*(complexA t 1^(2*j)*complexB t 1^(m-(j+1))) =
       complexA t 1^(2*m)*(factorRatio (complexA t) (complexB t) 1)^(m-(j+1)) := by
     unfold factorRatio
-    rw [show 2*m=2+2*j+2*(m-(j+1)) by omega, pow_add, pow_add, div_pow, pow_mul]
-    have hn : (complexA t 1)^2^(m-(j+1)) ≠ 0 :=
+    rw [show 2*m=2+2*j+2*(m-(j+1)) by omega,
+      pow_add (complexA t 1) (2+2*j) (2*(m-(j+1))),
+      pow_add (complexA t 1) 2 (2*j), div_pow,
+      pow_mul (complexA t 1) 2 (m-(j+1))]
+    have hn : ((complexA t 1)^2)^(m-(j+1)) ≠ 0 :=
       pow_ne_zero _ (pow_ne_zero _ (hA 1))
     field_simp [hn]
+    all_goals ring
   rw [← he]
   ring
 
