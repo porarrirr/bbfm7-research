@@ -113,7 +113,10 @@ theorem retained_weight_payment (l : List (ℝ × ℝ)) (theta c B : ℝ)
         _ ≤ Real.exp (-c*v a)*Real.exp (-c*((l.map v).sum-(j:ℝ)*B)) :=
           mul_le_mul ha.2 (ih ht hb j) (retained_nonneg fs hvalid j)
             (Real.exp_nonneg _)
-        _ = _ := by rw [← Real.exp_add]; congr 1 <;> ring
+        _ = _ := by
+          rw [← Real.exp_add]
+          congr 1
+          ring
     cases k with
     | zero =>
       simpa [retained,fs] using hstep 0
@@ -142,7 +145,10 @@ theorem retained_low_variance (l : List (ℝ × ℝ)) (L theta : ℝ)
       by simpa only [neg_mul] using factor_low_damping L theta hL ht a (hp a ha).1 (hp a ha).2⟩) k
   calc
     _ ≤ Real.exp (-((9/20)*theta^2)*((l.map (lowWeight L)).sum-(k:ℝ)*(16*L^2))) := hh
-    _ = _ := by unfold lowVariance; congr 1 <;> ring
+    _ = _ := by
+      unfold lowVariance
+      congr 1
+      ring
 
 /-! The following list describes literal bit counts, not merely a
 postulated variance bound on an arbitrary list. A level has 2(m-lag)
@@ -236,7 +242,6 @@ theorem layer_reserve (L : ℝ) (a : Layer) (ha : LayerOK a) :
     (lowWeight_nonneg L (probability (a.tilt^2),2*a.stride) hpd.1 hpd.2)
   have hmerge : 2*(a.lag:ℝ)*lowWeight L (probability a.tilt,a.stride) ≤ layerLoss L a := by
     unfold lowWeight layerLoss
-    simp only [Prod.fst,Prod.snd]
     split_ifs with h
     · have hh := mul_le_mul_of_nonneg_left (variance_le_prob (probability a.tilt))
         (show 0 ≤ 2*(a.lag:ℝ)*a.stride^2 by positivity)
@@ -247,7 +252,6 @@ theorem layer_reserve (L : ℝ) (a : Layer) (ha : LayerOK a) :
     · simp [hq]
     · have hlow : lowWeight L (probability a.tilt,a.stride) ≤ 1/4 := by
         unfold lowWeight
-        simp only [Prod.fst,Prod.snd]
         rw [hunit hq]
         split_ifs
         · simpa using variance_quarter' (probability a.tilt)
