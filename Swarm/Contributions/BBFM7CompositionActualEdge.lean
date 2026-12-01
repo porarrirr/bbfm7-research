@@ -39,7 +39,7 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
       (show 0 ≤ J+m*A from add_nonneg hJ (mul_nonneg hm hA))]
   have hvar : A*J2-J^2 ≤ A^2*W := by
     calc
-      _ ≤ A*error H M k := centered_payment (H M) M k
+      _ ≤ A*error (H M) M k := centered_payment (H M) M k
       _ ≤ A*(A*W) := mul_le_mul_of_nonneg_left
         (actual_joint_error M k hM hk hk') hA
       _ = _ := by ring
