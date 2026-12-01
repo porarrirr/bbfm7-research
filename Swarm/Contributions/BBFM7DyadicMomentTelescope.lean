@@ -39,18 +39,18 @@ def P3 (t x : ℝ) : ℝ := (1+t)*x^3/3-x^4/4
 
 lemma neg_exp_deriv (x : ℝ) :
     HasDerivAt (fun y : ℝ => Real.exp (-y)) (-Real.exp (-x)) x := by
-  convert (Real.hasDerivAt_exp (-x)).comp x ((hasDerivAt_id x).neg) using 1 <;> ring
+  convert (Real.hasDerivAt_exp (-x)).comp x ((hasDerivAt_id x).neg) using 1 <;> first | rfl | (funext y; rfl) | ring
 
 lemma H2_deriv (x : ℝ) : HasDerivAt H2 (-x*Real.exp (-x)) x := by
   have h : HasDerivAt (fun y : ℝ => 1+y) 1 x := by
     convert (hasDerivAt_const x (1:ℝ)).add (hasDerivAt_id x) using 1 <;> norm_num
-  convert h.mul (neg_exp_deriv x) using 1 <;> unfold H2 <;> ring
+  convert h.mul (neg_exp_deriv x) using 1 <;> first | rfl | (funext y; unfold H2; ring) | (unfold H2; ring)
 
 lemma H3_deriv (x : ℝ) : HasDerivAt H3 (-x^2*Real.exp (-x)) x := by
   have h : HasDerivAt (fun y : ℝ => 2+2*y+y^2) (2+2*x) x := by
     convert ((hasDerivAt_const x (2:ℝ)).add ((hasDerivAt_id x).const_mul 2)).add
       ((hasDerivAt_id x).pow 2) using 1 <;> ring
-  convert h.mul (neg_exp_deriv x) using 1 <;> unfold H3 <;> ring
+  convert h.mul (neg_exp_deriv x) using 1 <;> first | rfl | (funext y; unfold H3; ring) | (unfold H3; ring)
 
 lemma P2_deriv (t x : ℝ) : HasDerivAt (P2 t) (x*(1+t-x)) x := by
   convert (((hasDerivAt_id x).pow 2).const_mul ((1+t)/2)).sub
@@ -238,7 +238,7 @@ lemma f_step (a : ℕ) (z : ℝ) (i : ℕ) :
   rw [w_succ,Z_succ,mul_pow]
   ring
 
-lemma geom_tail (g : ℕ → ℝ) (c : ℝ) (hc : 0 ≤ c) (hc1 : c < 1)
+lemma geom_tail (g : ℕ → ℝ) (c : ℝ)
     (h0 : ∀ i, 0 ≤ g i) (hs : ∀ i, g (i+1) ≤ c*g i) (d : ℕ) :
     (1-c)*(∑ i ∈ range d, g i) ≤ g 0 := by
   have h (n : ℕ) : (1-c)*(∑ i ∈ range n, g i) ≤ g 0-g n := by
@@ -271,7 +271,7 @@ theorem large_two (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 3/8) (d : ℕ) :
     apply mul_le_mul_of_nonneg_right _ (f_nn 2 z hz _)
     norm_num
     linarith only [h,hp]
-  have ht := geom_tail (fun i => f 2 z (i+2)) (1/9) (by norm_num) (by norm_num)
+  have ht := geom_tail (fun i => f 2 z (i+2)) (1/9)
     (fun i => f_nn 2 z hz _) hstep d
   have hsum : (∑ i ∈ range d, f 2 z (i+2)) ≤ 18*z^4 := by
     change (1-(1/9:ℝ))*(∑ i ∈ range d, f 2 z (i+2)) ≤ f 2 z 2 at ht
@@ -301,7 +301,7 @@ theorem large_three (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 3/8) (d : ℕ) :
     apply mul_le_mul_of_nonneg_right _ (f_nn 3 z hz _)
     norm_num
     linarith only [h,hp]
-  have ht := geom_tail (fun i => f 3 z (i+2)) (1/5) (by norm_num) (by norm_num)
+  have ht := geom_tail (fun i => f 3 z (i+2)) (1/5)
     (fun i => f_nn 3 z hz _) hstep d
   have hsum : (∑ i ∈ range d, f 3 z (i+2)) ≤ 80*z^4 := by
     change (1-(1/5:ℝ))*(∑ i ∈ range d, f 3 z (i+2)) ≤ f 3 z 2 at ht
@@ -339,6 +339,31 @@ Bernoulli factors, with the optional deletion of root unit factors. -/
 def pathMoment (m d q r : ℕ) (z : ℝ) (lag : ℕ → ℕ) : ℝ :=
   ∑ i ∈ range d, ((singles m q i (lag i):ℝ)*prob (Z z i)*w i^r +
     (lag i:ℝ)*prob (Z z (i+1))*w (i+1)^r)
+
+/-- Sum of a repeated actual Bernoulli moment, with its exact integer
+multiplicity, not a bound in terms of a supplied moment. -/
+lemma replicate_moment (n r : ℕ) (p u : ℝ) :
+    ((List.replicate n (p,u)).map (fun b : ℝ × ℝ => b.1*b.2^r)).sum =
+      (n:ℝ)*p*u^r := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [List.replicate_succ,List.map_cons,List.sum_cons,ih,Nat.cast_succ]
+    ring
+
+/-- Direct identity for the same original/merged bit list as the
+retained Fourier construction, with root deletions at i=0. -/
+theorem literal_list_moment (m d q r : ℕ) (z : ℝ) (lag : ℕ → ℕ) :
+    (((List.range d).flatMap (fun i =>
+      List.replicate (singles m q i (lag i)) (prob (Z z i),w i) ++
+      List.replicate (lag i) (prob (Z z (i+1)),w (i+1)))).map
+        (fun b : ℝ × ℝ => b.1*b.2^r)).sum =
+      pathMoment m d q r z lag := by
+  induction d with
+  | zero => simp [pathMoment]
+  | succ d ih =>
+    rw [List.range_succ,List.flatMap_append,List.map_append,List.sum_append,ih]
+    simp [pathMoment,sum_range_succ,List.map_append,List.sum_append,replicate_moment]
 
 lemma cap_payment (m i : ℕ) : ((m/W i:ℕ):ℝ)*w i ≤ (m:ℝ) := by
   have h := Nat.div_mul_le_self m (W i)
