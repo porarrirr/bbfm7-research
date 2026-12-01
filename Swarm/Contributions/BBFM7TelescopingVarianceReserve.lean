@@ -204,7 +204,8 @@ lemma cap_bounds (m i : ℕ) :
     simp [cap,n,Nat.cast_pow]
   have hnR : (n:ℝ) = (2:ℝ)^i := by simp [n,Nat.cast_pow]
   rw [hcap,← hnR]
-  exact ⟨by positivity, by linarith [Nat.cast_nonneg (m%n)], by linarith⟩
+  have hmodnonneg : 0 ≤ ((m%n:ℕ):ℝ) := Nat.cast_nonneg _
+  exact ⟨by positivity, by linarith, by linarith⟩
 
 lemma sum_drop (g : ℕ → ℝ) (d : ℕ) :
     (∑ i ∈ range d, (g i-g (i+1))) = g 0-g d := by
@@ -232,7 +233,7 @@ theorem loss_le_peak (d m p : ℕ) (z : ℝ) (hz : 0 ≤ z)
     · rw [min_eq_left (hbefore i hi)]
       simp [G,hi.le,show i+1 ≤ p by omega]
     · subst i
-      simp only [G,le_refl,if_true,show ¬ p+1 ≤ p by omega,if_false]
+      simp only [G,le_refl,ite_true,show ¬ p+1 ≤ p by omega,ite_false]
       rcases le_total (F z p) (F z (p+1)) with h | h
       · rw [min_eq_left h]
         change F z p-F z p ≤ max (F z p) (F z (p+1))-F z (p+1)
@@ -376,10 +377,11 @@ theorem actual_reserve (d m : ℕ) (l : ℝ) (hd : m < 2^d)
   have hprpow : (2:ℝ)^p = (2:ℝ)^r*8 := by
     rw [← hpr,pow_add]
     norm_num
-  have hrlo : 1/8 ≤ l*(2:ℝ)^r := by nlinarith only [hp,hprpow,
-    congrArg (fun x : ℝ => l*x) hprpow]
-  have hrhi : l*(2:ℝ)^r ≤ 1/4 := by nlinarith only [hp2,
-    congrArg (fun x : ℝ => l*x) hprpow]
+  have hprmul : l*(2:ℝ)^p = 8*(l*(2:ℝ)^r) := by
+    rw [hprpow]
+    ring
+  have hrlo : 1/8 ≤ l*(2:ℝ)^r := by nlinarith only [hp,hprmul]
+  have hrhi : l*(2:ℝ)^r ≤ 1/4 := by nlinarith only [hp2,hprmul]
   have hr6 : r+6 ≤ d := by
     by_contra! h
     have hpow' := pow_le_pow_right₀ (by norm_num : (1:ℝ) ≤ 2) (show d ≤ r+5 by omega)
