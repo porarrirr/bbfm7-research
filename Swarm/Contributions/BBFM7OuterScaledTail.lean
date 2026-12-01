@@ -50,15 +50,17 @@ theorem phase_high (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
   rw [← Real.exp_nat_mul] at hp
   have hp' : (1-unitVariance z*(9/10:ℝ))^m ≤
       Real.exp (-(9/10:ℝ)*(m:ℝ)*unitVariance z) := by
-    convert hp using 1 <;> congr 1 <;> ring
+    convert hp using 1
+    congr 1
+    ring
   have hmass_eq : ExactFourier.mass (numB (2*m)) z = evalR z (numB (2*m)) := by
     unfold ExactFourier.mass evalR
     rfl
   have hmass : 0 < ExactFourier.mass (numB (2*m)) z := by
     have hP : prefixNumerator m m = numB (2*m) := by
       rw [prefixNumerator,tailFactor_self,one_mul]
-    rw [source_mass_eq,← hP]
-    exact mass_prefix_positive m m le_rfl z hz.le
+    rw [Swarm.BBFM7.SourcePathKernel.JointFourier.source_mass_eq,← hP]
+    exact Swarm.BBFM7.SourcePathKernel.mass_prefix_positive m m le_rfl z hz.le
   have hR : 0 < evalR z (numB (2*m)) := by rw [← hmass_eq]; exact hmass
   have hscalar : (1+2*(9/10:ℝ))*(1-unitVariance z*(9/10))^m ≤
       3*Real.exp (-(9/10:ℝ)*(m:ℝ)*unitVariance z) := by
@@ -137,7 +139,7 @@ private lemma square_decay (x n c : ℝ) (hn : 0 < n) (hx : n ≤ x)
   have hd : 0 ≤ x-n := sub_nonneg.mpr hx
   have h := Real.add_one_le_exp ((x-n)/n)
   have he : x/n ≤ Real.exp ((x-n)/n) := by
-    have heq : (x-n)/n+1=x/n := by field_simp
+    have heq : (x-n)/n+1=x/n := by field_simp [hn.ne']; ring
     linarith only [h,heq]
   have hs := pow_le_pow_left₀ (div_nonneg (hn.le.trans hx) hn.le) he 2
   rw [← Real.exp_nat_mul] at hs
@@ -149,7 +151,7 @@ private lemma square_decay (x n c : ℝ) (hn : 0 < n) (hx : n ≤ x)
   rw [← Real.exp_add,show c*(x-n)+ -c*x = -c*n by ring] at hm
   have hm' := mul_le_mul_of_nonneg_left hm (sq_nonneg n)
   calc
-    x^2*Real.exp (-c*x) = n^2*((x/n)^2*Real.exp (-c*x)) := by field_simp; ring
+    x^2*Real.exp (-c*x) = n^2*((x/n)^2*Real.exp (-c*x)) := by field_simp
     _ ≤ _ := by linarith only [hm']
 
 private lemma tail_budget (m k : ℕ) (z W A E : ℝ)
@@ -169,7 +171,7 @@ private lemma tail_budget (m k : ℕ) (z W A E : ℝ)
     exact mul_le_mul (by linarith [Real.neg_one_le_cos theta]) (hp theta ht)
       (abs_nonneg _) (by norm_num)
   have hj := intervalIntegral.integral_mono_on hab (hi.intervalIntegrable _ _)
-    (continuous_const.intervalIntegrable _ _) hbound
+    ((continuous_const : Continuous fun _ : ℝ => 4*E).intervalIntegrable (μ:=MeasureTheory.volume) 1 Real.pi) hbound
   rw [intervalIntegral.integral_const,smul_eq_mul] at hj
   have hj' : (∫ theta in (1:ℝ)..Real.pi,
       2*(1-Real.cos theta)*|ExactFourier.phase (numB (2*m)) z k theta|) ≤ 16*E := by
@@ -187,7 +189,9 @@ private lemma exp_neg_nat_bound (n : ℕ) :
     Real.exp (-(n:ℝ)) ≤ (3/8:ℝ)^n := by
   have h := pow_le_pow_left₀ (Real.exp_pos (-1)).le exp_neg_one_upper n
   rw [← Real.exp_nat_mul] at h
-  convert h using 1 <;> ring
+  convert h using 1
+  congr 1
+  ring
 
 /-- The entire high arc is paid uniformly, even at N=49. -/
 theorem large_scaled_tail (m k : ℕ) (l : ℝ) (hz : Real.exp (-l) ≤ 1/3)
@@ -199,9 +203,10 @@ theorem large_scaled_tail (m k : ℕ) (l : ℝ) (hz : Real.exp (-l) ≤ 1/3)
   have hl := large_lam l hz
   have hN' : 49 ≤ N := hN
   have h := tail_budget m k z (V m l) (5*N) (3*Real.exp (-N/2))
-    (V_nonneg m l (by linarith)) (variance_large_upper m l hl)
+    (V_nonneg m l (by linarith)) (by simpa [N,z,mul_assoc] using variance_large_upper m l hl)
     (by linarith) (by positivity)
-    (fun theta ht => large_phase m k z theta (Real.exp_pos _) hz ht.1 ht.2)
+    (fun theta ht => by
+      simpa [N] using large_phase m k z theta (Real.exp_pos _) hz ht.1 ht.2)
   have hd := square_decay N 49 (1/2) (by norm_num) hN' (by norm_num)
   have he : Real.exp (-(1/2:ℝ)*49) ≤ (3/8:ℝ)^24 :=
     (Real.exp_le_exp.mpr (by norm_num : -(1/2:ℝ)*49 ≤ -(24:ℝ))).trans (exp_neg_nat_bound 24)
