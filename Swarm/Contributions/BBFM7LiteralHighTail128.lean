@@ -520,7 +520,7 @@ theorem normalized_scale_upper (m : ℕ) (lam theta : ℝ)
       Real.sqrt (2*(m:ℝ)^2) := by
     rw [← Real.sqrt_mul (by positivity : 0 ≤ (m:ℝ)*lam)]
     congr 1
-    field_simp [hl.ne'] <;> ring
+    field_simp [hl.ne']
   rw [he] at h
   have h2 : Real.sqrt (2*(m:ℝ)^2) ≤ (3/2)*(m:ℝ) := by
     calc
@@ -557,7 +557,7 @@ theorem normalized_high_tail (m k : ℕ) (lam theta : ℝ)
   apply (literal_high_phase m k lam theta hl hl8 hm ht_lo ht_hi).trans
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
   apply Real.exp_le_exp.mpr
-  linarith only [h,hm4,Nat.cast_nonneg m]
+  linarith only [h,hm4,(Nat.cast_nonneg m : (0:ℝ) ≤ (m:ℝ))]
 
 /-- Finite-interval antiderivative suffices for the checker tail.
 Dropping the nonnegative upper-endpoint payment avoids an improper
@@ -577,7 +577,10 @@ theorem exponential_tail2_interval (c a b : ℝ) (hc : 0 < c)
     have h3 := (((hasDerivAt_pow 2 s).div_const c).add
       (((hasDerivAt_id s).const_mul 2).div_const (c^2))).add
       (hasDerivAt_const s (2/c^3:ℝ))
-    exact ((h2.mul h3).neg).congr_deriv (by field_simp [hc.ne'] <;> ring)
+    exact ((h2.mul h3).neg).congr_deriv (by
+      simp only [Function.comp_apply,Pi.add_apply,id_eq]
+      rw [show -c*s= -(c*s) by ring]
+      field_simp [hc.ne'] <;> ring)
   have hi : IntervalIntegrable (fun s : ℝ => s^2*Real.exp (-c*s)) volume a b :=
     Continuous.intervalIntegrable (by fun_prop) _ _
   have he := intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -644,8 +647,9 @@ private theorem normalized_arc_payment (m k : ℕ) (lam a l u c L : ℝ)
   rw [intervalIntegral.integral_const_mul] at hmain
   have hnn : 0 ≤ ∫ s in a..l,g s :=
     intervalIntegral.integral_nonneg hal (fun s _ => by dsimp [g]; positivity)
-  have hadj := intervalIntegral.integral_add_adjacent_intervals
-    (hg.intervalIntegrable a l) (hg.intervalIntegrable l u)
+  have hadj : (∫ s in a..l,g s)+(∫ s in l..u,g s)=∫ s in a..u,g s :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hg.intervalIntegrable a l) (hg.intervalIntegrable l u)
   have htail : (∫ s in a..u,g s) ≤ exponentialTail2 c a :=
     exponential_tail2_interval c a u hc ha (hal.trans hlu)
   have hpay : (∫ s in l..u,g s) ≤ exponentialTail2 c a := by
@@ -748,6 +752,7 @@ theorem normalized_tail_substitution (m k : ℕ) (lam a b : ℝ)
     change R*theta/R=theta
     field_simp [hr.ne']
   unfold normalizedTailIntegrand
+  dsimp only
   rw [he]
   ring
 
@@ -768,8 +773,10 @@ theorem literal_high_integral_payment (m k : ℕ) (lam A C : ℝ)
     dsimp [f]
     exact (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
       (ExactFourier.phase_continuous (numB (2*m)) (Real.exp (-lam)) k).abs
-  have hs := intervalIntegral.integral_add_adjacent_intervals
-    (hf.intervalIntegrable (2*lam) 1) (hf.intervalIntegrable 1 Real.pi)
+  have hs : (∫ theta in (2*lam)..1,f theta)+(∫ theta in (1:ℝ)..Real.pi,f theta)=
+      ∫ theta in (2*lam)..Real.pi,f theta :=
+    intervalIntegral.integral_add_adjacent_intervals
+      (hf.intervalIntegrable (2*lam) 1) (hf.intervalIntegrable 1 Real.pi)
   change (V m lam)^((3:ℝ)/2)*(∫ theta in (2*lam)..Real.pi,f theta) ≤ _
   rw [← hs,mul_add]
   dsimp [f]
