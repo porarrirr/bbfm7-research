@@ -53,7 +53,7 @@ private lemma finite_le_whole (d s : ℝ) (hd : 0 < d) (hs : 0 ≤ s)
   apply setIntegral_mono_set (gauss_moment_integrable hd n)
   · apply ae_of_all
     intro x
-    unfold integrand
+    change 0≤x^n*Real.exp (-d*x^2)
     obtain ⟨k,hk⟩ := he
     rw [hk,pow_add]
     exact mul_nonneg (mul_self_nonneg _) (Real.exp_pos _).le
@@ -61,7 +61,7 @@ private lemma finite_le_whole (d s : ℝ) (hd : 0 < d) (hs : 0 ≤ s)
 
 private lemma whole_split (d s : ℝ) (hd : 0 < d) (hs : 0 ≤ s) (n : ℕ) :
     finiteMoment d 0 s n+tailMoment d s n=tailMoment d 0 n := by
-  unfold finiteMoment tailMoment
+  unfold finiteMoment tailMoment integrand
   rw [intervalIntegral.integral_of_le hs]
   have hdis : Disjoint (Ioc (0:ℝ) s) (Ioi s) := by
     rw [Set.disjoint_left]
@@ -92,8 +92,10 @@ private lemma tail_antitone (d s t : ℝ) (hd : 0 < d) (hs : 0 ≤ s)
     (Filter.Eventually.of_forall (fun _ hx => lt_of_le_of_lt hst hx))
 
 private lemma main_ge : (5/4:ℝ) ≤ tailMoment (1/2) 0 2 := by
-  rw [show (2:ℕ)=2*1 by decide,closedEven_eq _ (by norm_num),closedEven,closedEven]
-  norm_num
+  have h : tailMoment (1/2) 0 2=closedEven (1/2) 1 :=
+    closedEven_eq _ (by norm_num) 1
+  rw [h]
+  norm_num [closedEven]
   have hp : 0 ≤ Real.pi/(1/2:ℝ) := by positivity
   have hs := Real.sq_sqrt hp
   have hn := Real.sqrt_nonneg (Real.pi/(1/2:ℝ))
@@ -130,8 +132,10 @@ private lemma low_pointwise (V q c2 c4 c6 d theta P : ℝ)
     have h := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (-q*s^4))
       (Real.exp_pos (-s^2/2)).le
     dsimp [E]
-    rw [← Real.exp_add] at h
-    convert h using 1 <;> ring_nf
+    calc
+      _ = Real.exp (-s^2/2)*(-q*s^4+1) := by ring
+      _ ≤ Real.exp (-s^2/2)*Real.exp (-q*s^4) := h
+      _ = _ := by rw [← Real.exp_add,show -s^2/2+ -q*s^4= -s^2/2-q*s^4 by ring]
   have hWq := mul_le_mul_of_nonneg_right hWup
     (mul_nonneg hq (show 0 ≤ s^4 by positivity))
   have hpoly : theta^2-theta^4/12-q*s^4*theta^2 ≤ W*(1-q*s^4) := by
@@ -149,7 +153,7 @@ private lemma low_pointwise (V q c2 c4 c6 d theta P : ℝ)
       E*(theta^2-theta^4/12-q*s^4*theta^2)-theta^2*F := by
     unfold lowLower
     rw [hsq]
-    have h : V*theta^2/(12*V)=theta^2/12 := by field_simp [hV.ne']; ring
+    have h : V*theta^2/(12*V)=theta^2/12 := by field_simp [hV.ne']
     rw [h]
     dsimp [E,F]
     rw [hsq]
@@ -248,19 +252,24 @@ theorem low_arc_payment (m k : ℕ) (z V q c2 c4 c6 d s0 : ℝ)
         2*(1-Real.cos theta)*ExactFourier.phase (numB (2*m)) z k theta) := by
   let f : ℝ → ℝ := lowLower V q c2 c4 c6 d
   let a : ℝ := 1/4
-  have hf : Continuous f := by dsimp [f,lowLower]; fun_prop
+  have hf : Continuous f := by
+    change Continuous (fun x : ℝ => lowLower V q c2 c4 c6 d x)
+    unfold lowLower
+    fun_prop
   have hcurve : Continuous (fun theta : ℝ =>
       2*(1-Real.cos theta)*ExactFourier.phase (numB (2*m)) z k theta) :=
     (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
       (ExactFourier.phase_continuous (numB (2*m)) z k)
   have hleft : Continuous (fun theta : ℝ => theta^2*f (Real.sqrt V*theta)) := by
     fun_prop
-  have hlow := intervalIntegral.integral_mono_on
-    (show 0 ≤ a by norm_num [a])
-    (hleft.intervalIntegrable _ _)
-    (hcurve.intervalIntegrable _ _)
-    (fun theta ht => low_pointwise V q c2 c4 c6 d theta _ hV hq hc2 hc4 hc6
-      (hphase theta ht))
+  have hlow : (∫ theta in (0:ℝ)..a, theta^2*f (Real.sqrt V*theta)) ≤
+      ∫ theta in (0:ℝ)..a, 2*(1-Real.cos theta)*ExactFourier.phase (numB (2*m)) z k theta := by
+    exact intervalIntegral.integral_mono_on
+      (show 0 ≤ a by norm_num [a])
+      (hleft.intervalIntegrable _ _)
+      (hcurve.intervalIntegrable _ _)
+      (fun theta ht => low_pointwise V q c2 c4 c6 d theta _ hV hq hc2 hc4 hc6
+        (hphase theta ht))
   have hn := mul_le_mul_of_nonneg_left hlow (by positivity : 0 ≤ V*Real.sqrt V)
   rw [scale_quad V 0 a hV f,mul_zero] at hn
   exact (low_normalized_integral V q c2 c4 c6 d (Real.sqrt V*a) s0
@@ -296,10 +305,12 @@ theorem source_lc_of_polar_scalar (m k : ℕ) (z V q c2 c4 c6 d dh s0 : ℝ)
     have h := mul_le_mul_of_nonneg_left (neg_abs_le (ExactFourier.phase (numB (2*m)) z k theta))
       (show 0 ≤ 2*(1-Real.cos theta) by linarith only [Real.cos_le_one theta])
     linarith only [h]
-  have hi := intervalIntegral.integral_mono_on
-    (show (1/4:ℝ) ≤ Real.pi by linarith only [Real.pi_gt_three])
-    ((absCurve_continuous m k z).neg.intervalIntegrable _ _)
-    (hf.intervalIntegrable _ _) hpt
+  have hi : (∫ theta in (1/4:ℝ)..Real.pi, -absCurve m k z theta) ≤
+      ∫ theta in (1/4:ℝ)..Real.pi, f theta := by
+    exact intervalIntegral.integral_mono_on
+      (show (1/4:ℝ) ≤ Real.pi by linarith only [Real.pi_gt_three])
+      ((absCurve_continuous m k z).neg.intervalIntegrable _ _)
+      (hf.intervalIntegrable _ _) hpt
   rw [intervalIntegral.integral_neg] at hi
   have hi' := mul_le_mul_of_nonneg_left hi (by positivity : 0 ≤ V*Real.sqrt V)
   have htotal : 0 ≤ V*Real.sqrt V*(∫ theta in (0:ℝ)..Real.pi, f theta) := by
