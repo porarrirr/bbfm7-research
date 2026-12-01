@@ -23,8 +23,8 @@ lemma denominator_mono (p t T : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
     (ht : 0 ≤ t) (hT : t ≤ T) :
     denominator p T ≤ denominator p t := by
   have hs : t^2≤T^2 := by nlinarith only [mul_nonneg (sub_nonneg.mpr hT) (show 0≤T+t by linarith)]
-  have hh := mul_le_mul_of_nonneg_left (min_le_min le_rfl hs)
-    (variance_cap p hp hp1).1
+  have hh := mul_le_mul_of_nonneg_left
+    (min_le_min (le_refl (4:ℝ)) hs) (variance_cap p hp hp1).1
   unfold denominator
   linarith
 
@@ -176,7 +176,7 @@ lemma root_weight_mass_eq (d m : ℕ) (z : ℝ) (_hz : 0≤z) :
   have he : (fun l => jointExpect d (m/2) ((m-l)/2) 0 (z^2)
       (fun tail => rootQ z^(consLag l tail 0))) = (fun l => rootQ z^l) := by
     funext l
-    exact joint_const d (m/2) ((m-l)/2) 0 (by omega) (z^2) (sq_nonneg z) _
+    exact joint_const d (m/2) ((m-l)/2) 0 (by omega) (z^2) (sq_nonneg z) (rootQ z^l)
   rw [he]
 
 /-- The actual root-only angular normalizer is <=32/31 on the entire
@@ -194,13 +194,16 @@ theorem actual_root_mass_le (d m : ℕ) (z : ℝ) (hz : 0<z) (hz1 : z≤1/3) :
     exact mul_pos h (sub_pos.mpr hq)
   have hd : 0<1-v/16 := by dsimp [v]; linarith only [hv.2]
   have hr : rho z=1-2*v := by
-    simpa [v,variance,prob,probability] using rho_prob z hz
+    rw [rho_prob z hz]
+    dsimp [v,variance,prob,probability]
+    ring
   have hq : 1≤q := rootQ_ge_one z hz.le hz1
   have hcoef : 1-rho z*q=(31/16)*v/(1-v/16) := by
+    have hd16 : (16-v)≠0 := by nlinarith only [hd]
     rw [hr]
     change 1-(1-2*v)*(1/(1-v/16))=_
-    field_simp [hd.ne']
-    <;> ring
+    field_simp [hd.ne',hd16]
+    ring
   have hcpos : 0<1-rho z*q := by rw [hcoef]; positivity
   have hmgf := actual_excess_mgf m m 0 le_rfl z q hz hq
   have hnorm := normalizer_pos m m 0 le_rfl z hz.le
@@ -218,7 +221,7 @@ theorem actual_root_mass_le (d m : ℕ) (z : ℝ) (hz : 0<z) (hz1 : z≤1/3) :
   calc
     _ = (32/31)*(1-v/16) := by
       field_simp [hd.ne',hvpos.ne']
-      <;> ring
+      ring
     _ ≤ _ := by dsimp [v]; linarith only [hv.1]
 
 lemma phasePayment_mono (delta A B : ℝ) (hA : 0≤A) (hAB : A≤B) :
@@ -292,7 +295,15 @@ theorem literal_weighted_polar_lower (d m : ℕ) (z theta : ℝ) (k : ℕ)
   have hsum : E U=Real.exp (-R)*
       (theta^2/2*E f+theta*T*E g+T^2/2*E W) := by
     dsimp [U,E]
-    rw [joint_scale,joint_add,joint_add,joint_scale,joint_scale,joint_scale]
+    rw [joint_scale (d+1) m m 0 le_rfl z hz.le (Real.exp (-R))
+      (fun l => theta^2/2*f l+theta*T*g l+T^2/2*W l),
+      joint_add (d+1) m m 0 le_rfl z hz.le
+        (fun l => theta^2/2*f l+theta*T*g l) (fun l => T^2/2*W l),
+      joint_add (d+1) m m 0 le_rfl z hz.le
+        (fun l => theta^2/2*f l) (fun l => theta*T*g l),
+      joint_scale (d+1) m m 0 le_rfl z hz.le (theta^2/2) f,
+      joint_scale (d+1) m m 0 le_rfl z hz.le (theta*T) g,
+      joint_scale (d+1) m m 0 le_rfl z hz.le (T^2/2) W]
   have h := actual_source_polar_lower d m z theta k hz.le hz1 ht hm
   change _-E P≤_ at h
   rw [hsum] at hpay

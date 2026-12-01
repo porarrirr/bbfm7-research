@@ -24,8 +24,11 @@ lemma two_prob (z : ℝ) (hz : 0 < z) :
 lemma root_den (z : ℝ) (_hz : 0 < z) :
     1-rho z*polarQ z=(31/32:ℝ)*(1-rho z)/(1-(1-rho z)/32) := by
   have hd : 0 < 1-(1-rho z)/32 := by linarith [rho_nonneg z]
+  have h31 : 31+rho z ≠ 0 := by linarith [rho_nonneg z]
+  have he : 1-(1-rho z)/32=(31+rho z)/32 := by ring
   unfold polarQ
-  field_simp [hd.ne']
+  rw [he]
+  field_simp [h31]
   ring
 
 lemma q_valid (w : ℕ) (z : ℝ) (hz : 0 < z) :
@@ -50,7 +53,6 @@ lemma root_mass_ratio (z : ℝ) (hz : 0 < z) :
   calc
     _ = (32/31:ℝ)*(1-(1-rho z)/32) := by
       field_simp [hd.ne',hpos.ne']
-      ring
     _ ≤ _ := by linarith only [hρ]
 
 lemma saturating_ratio (w : ℕ) (z : ℝ) (hz : 0 < z) :
@@ -63,9 +65,9 @@ lemma saturating_ratio (w : ℕ) (z : ℝ) (hz : 0 < z) :
         have h := mul_le_mul_of_nonneg_left (root_mass_ratio z hz) (show 0 ≤ 1+z by positivity)
         linarith only [h]
   · simp only [qAt,fac,ite_eq_right hw,mul_one,one_mul]
+    apply (div_le_iff₀ (sub_pos.mpr (rho_lt_one z hz))).2
     rw [two_prob z hz]
-    field_simp [sub_ne_zero.mpr (ne_of_gt (rho_lt_one z hz))]
-    ring
+    nlinarith only []
 
 lemma prob_le_z (z : ℝ) (hz : 0 ≤ z) : probability z ≤ z := by
   unfold probability
@@ -160,25 +162,24 @@ theorem sourceRow_le (d m M w : ℕ) (z : ℝ) (Z : ℚ)
     apply le_min
     · unfold capMean
       have h := mul_le_mul_of_nonneg_left (min_le_right (m:ℝ) (R/(1-R)))
-        (mul_nonneg (Nat.cast_nonneg _) hA)
+        (mul_nonneg (Nat.cast_nonneg (α:=ℝ) w) hA)
       have hh := mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg (α:=ℝ) w)
       nlinarith only [h,hh]
     · unfold capMean
-      exact (mul_le_mul_of_nonneg_left (min_le_left _ _) (mul_nonneg (Nat.cast_nonneg _) hA)).trans hcap
+      exact (mul_le_mul_of_nonneg_left (min_le_left _ _) (mul_nonneg (Nat.cast_nonneg (α:=ℝ) w) hA)).trans hcap
   have hm2 : (w:ℝ)*A*capRelative m R ≤ min (2*(w:ℝ)*fac w*(1+(Z:ℝ)^w))
       (((M:ℝ)*z)*(2*(Z:ℝ)^(w-1))) := by
     apply le_min
     · unfold capRelative
       have h := mul_le_mul_of_nonneg_left (min_le_right (m:ℝ) ((1+R)/(1-R)))
-        (mul_nonneg (Nat.cast_nonneg _) hA)
+        (mul_nonneg (Nat.cast_nonneg (α:=ℝ) w) hA)
       have hh := mul_le_mul_of_nonneg_left h2 (Nat.cast_nonneg (α:=ℝ) w)
       nlinarith only [h,hh]
     · unfold capRelative
-      exact (mul_le_mul_of_nonneg_left (min_le_left _ _) (mul_nonneg (Nat.cast_nonneg _) hA)).trans hcap
+      exact (mul_le_mul_of_nonneg_left (min_le_left _ _) (mul_nonneg (Nat.cast_nonneg (α:=ℝ) w) hA)).trans hcap
   have hb := mul_le_mul_of_nonneg_left hBx (Nat.cast_nonneg (α:=ℝ) w)
-  have hfac : ((if w=1 then (32/31:ℚ) else 1):ℝ)=fac w := by
-    unfold fac
-    split <;> norm_num
+  have hfac : (((if w=1 then (32/31:ℚ) else 1):ℚ):ℝ)=fac w := by
+    by_cases hw' : w=1 <;> norm_num [fac,hw']
   unfold rowLE sourceRow realRow capRow
   push_cast
   rw [hfac]
@@ -207,7 +208,7 @@ lemma literal_good (d m w : ℕ) (z : ℝ) (hz : 0<z) (hz1 : z≤1) :
 
 lemma tilt_next (z : ℝ) (w : ℕ) : z^(2*w)=(z^w)^2 := by
   rw [mul_comm 2 w,pow_mul]
-lemma q_child (w : ℕ) (z : ℝ) (hw : 1≤w) : qAt (2*w) z=1 := by
+lemma q_child (w : ℕ) (z : ℝ) (_hw : 1≤w) : qAt (2*w) z=1 := by
   simp [qAt,show 2*w≠1 by omega]
 
 lemma literal_sumU (d m w : ℕ) (z : ℝ) (hw : 2≤w) :
@@ -240,7 +241,8 @@ theorem literal_score (d m w : ℕ) (z S : ℝ) (hw : 1≤w) :
     have h := ih (m/2) (2*w) (S/2) (by omega)
     rw [tilt_next,q_child w _ hw] at h
     have he : ((2*w:ℕ):ℝ)*(S/2)=(w:ℝ)*S := by push_cast; ring
-    rw [he,h]
+    rw [he] at h
+    rw [h]
     push_cast
     have hh : (w:ℝ)*stepV d m (z^w) (qAt w (z^w))+
         2*(2*(w:ℝ)*meanCap d (m/2) ((z^w)^2))-2*((w:ℝ)*S) =
@@ -285,9 +287,11 @@ theorem literal_split (k d m w : ℕ) (z : ℝ) :
   induction k generalizing m w with
   | zero => simp [prefixRows]
   | succ k ih =>
-    simp only [Nat.add_succ,literalRows,prefixRows,List.cons_append,ih]
-    rw [Nat.div_div_eq_div_mul,pow_succ]
-    simp only [Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm]
+    change sourceRow (d+k) m w (z^w)::literalRows (d+k) (m/2) z (2*w) =
+      sourceRow (d+k) m w (z^w)::
+        (prefixRows k d (m/2) z (2*w)++literalRows d (m/2^(k+1)) z (2^(k+1)*w))
+    rw [ih (m/2) (2*w),Nat.div_div_eq_div_mul,pow_succ]
+    simp only [Nat.mul_assoc,Nat.mul_comm]
 
 theorem prefix_dom (k d m M w : ℕ) (z : ℝ) (Z : ℚ)
     (hw : 1≤w) (hm : m*w≤M) (hz : 0<z) (hZ : z≤(Z:ℝ)) (hZ1 : (Z:ℝ)≤1/3) :
@@ -314,6 +318,14 @@ lemma prefix_good (k d m w : ℕ) (z : ℝ) (hz : 0<z) (hz1 : z≤1) :
     · subst r
       exact sourceRow_good (d+k) m w (z^w) (pow_pos hz _) (pow_le_one₀ hz.le hz1)
     · exact ih (m/2) (2*w) r ht
+
+private lemma pow_antitone_unit (a : ℝ) (ha : 0≤a) (ha1 : a≤1)
+    {i j : ℕ} (hij : i≤j) : a^j≤a^i := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hij
+  rw [pow_add]
+  calc
+    a^i*a^k ≤ a^i*1 := mul_le_mul_of_nonneg_left (pow_le_one₀ ha ha1) (pow_nonneg ha _)
+    _ = a^i := mul_one _
 
 def tailPay (w : ℕ) : ℝ := (w:ℝ)*(1/3:ℝ)^(w/2)
 lemma min_sq_le (x y : ℝ) (hx : 0≤x) (hy : 0≤y) : (min x y)^2≤x*y := by
@@ -345,7 +357,7 @@ theorem tail_row (w : ℕ) (T : ℝ) (hw : 64≤w) (he : w%2=0) (hT : 7≤T) :
     linarith only [h]
   have hpow2 : R^(2*w)≤P := by
     dsimp [P]
-    exact pow_le_pow_right_of_le_one hR0 hR1 (by omega)
+    exact pow_antitone_unit R hR0 hR1 (by omega)
   have hwR : (64:ℝ)≤w := by exact_mod_cast hw
   have hS : (w:ℝ)*(1+R^w)≤2*(w:ℝ) := by
     nlinarith only [mul_le_mul_of_nonneg_left (pow_le_one₀ hR0 hR1 (n:=w)) (Nat.cast_nonneg (α:=ℝ) w)]
@@ -375,23 +387,33 @@ theorem tail_row (w : ℕ) (T : ℝ) (hw : 64≤w) (he : w%2=0) (hT : 7≤T) :
     (sq_le_sq₀ (le_min (by positivity) hB) (by positivity)).mp
       ((min_sq_le (2*A) B (by positivity) hB).trans hp2)
   have hb : 2*(w:ℝ)*R^(2*w)≤2*tailPay w := by
-    exact mul_le_mul_of_nonneg_left hpow2 (by positivity)
+    change 2*(w:ℝ)*R^(2*w)≤2*((w:ℝ)*P)
+    simpa only [mul_assoc] using
+      mul_le_mul_of_nonneg_left hpow2 (show 0≤2*(w:ℝ) by positivity)
+  have hpay : 0≤tailPay w := by unfold tailPay; positivity
   have hh : 2*tailPay w≤tailPay w*T := by
-    have h := mul_le_mul_of_nonneg_left (show (2:ℝ)≤T by linarith) (show 0≤tailPay w by positivity)
+    have h := mul_le_mul_of_nonneg_left (show (2:ℝ)≤T by linarith) hpay
     linarith only [h]
+  have hu' : min A B≤2*tailPay w*T := by
+    change _ ≤ 2*((w:ℝ)*P)*T
+    linarith only [hu]
+  have hv' : min (2*A) B≤3*tailPay w*T := by
+    change _ ≤ 3*((w:ℝ)*P)*T
+    linarith only [hv]
   simp only [realRow,capRow,ite_eq_right (show w≠1 by omega)]
   push_cast
+  simp only [mul_one]
   change min A B+2*(w:ℝ)*R^(2*w)≤_ ∧
-    min (2*A) B+2*(2*(w:ℝ)*R^(2*w))≤_ ∧ _
-  exact ⟨by dsimp [tailPay,P,R] at hu hh hb ⊢; linarith only [hu,hh,hb],
-    by dsimp [tailPay,P,R] at hv hh hb ⊢; linarith only [hv,hh,hb],hb⟩
+    min (2*(w:ℝ)*(1+R^w)) B+2*(2*(w:ℝ)*R^(2*w))≤_ ∧ _
+  rw [show 2*(w:ℝ)*(1+R^w)=2*A by dsimp [A]; ring]
+  exact ⟨by linarith only [hu',hh,hb],by linarith only [hv',hh,hb],hb⟩
 
 lemma tailPay_contract (w : ℕ) (hw : 64≤w) (he : w%2=0) :
     tailPay (2*w)≤tailPay w/2 := by
   let P : ℝ := (1/3:ℝ)^(w/2)
   have hp : 0≤P := by positivity
   have hp4 : P≤1/4 := by
-    have h : P≤(1/3:ℝ)^2 := pow_le_pow_right_of_le_one (by norm_num) (by norm_num) (by omega)
+    have h : P≤(1/3:ℝ)^2 := pow_antitone_unit (1/3:ℝ) (by norm_num) (by norm_num) (by omega)
     norm_num at h
     linarith
   have hpow : (1/3:ℝ)^w=P^2 := by
@@ -412,7 +434,10 @@ theorem tail_sums (d m M w : ℕ) (z T : ℝ)
   induction d generalizing m w with
   | zero =>
     simp only [literalRows,sumU,sumV,sumB]
-    exact ⟨by positivity,by positivity,by positivity⟩
+    have hpay : 0≤tailPay w := by unfold tailPay; positivity
+    have hT0 : 0≤T := by linarith
+    exact ⟨mul_nonneg (mul_nonneg (by norm_num) hpay) hT0,
+      mul_nonneg (mul_nonneg (by norm_num) hpay) hT0,mul_nonneg (by norm_num) hpay⟩
   | succ d ih =>
     have hcap : (m/2)*(2*w)≤M := by
       calc
@@ -447,7 +472,11 @@ lemma sumB_cast (rs : List QRow) (N : ℝ) :
     sumB (rs.map (fun r => realRow r N))=(((rs.map QRow.b).sum:ℚ):ℝ) := by
   induction rs with
   | nil => simp [sumB]
-  | cons r rs ih => simp only [List.map_cons,List.sum_cons,sumB,realRow,Rat.cast_add,ih]
+  | cons r rs ih =>
+    simp only [List.map_cons,List.sum_cons,sumB,Rat.cast_add]
+    change (r.b:ℝ)+sumB (rs.map (fun r => realRow r N)) =
+      (r.b:ℝ)+(((rs.map QRow.b).sum:ℚ):ℝ)
+    rw [ih]
 
 lemma capU_le (Z : ℚ) (w : ℕ) (N : ℝ) (hw : 1≤w)
     (hZ : 0≤(Z:ℝ)) (hZ1 : (Z:ℝ)≤1/3) :
@@ -455,19 +484,20 @@ lemma capU_le (Z : ℚ) (w : ℕ) (N : ℝ) (hw : 1≤w)
   have hpow : (Z:ℝ)^w≤1 := pow_le_one₀ hZ (by linarith)
   have hpow2 : (Z:ℝ)^(2*w)≤1/9 := by
     calc
-      _ ≤ (Z:ℝ)^2 := pow_le_pow_right_of_le_one hZ (by linarith) (by omega)
+      _ ≤ (Z:ℝ)^2 := pow_antitone_unit (Z:ℝ) hZ (by linarith) (by omega)
       _ ≤ (1/3:ℝ)^2 := pow_le_pow_left₀ hZ hZ1 _
       _ = _ := by norm_num
-  have hf : ((if w=1 then (32/31:ℚ) else 1):ℝ)≤32/31 := by split <;> norm_num
-  have hf0 : 0≤((if w=1 then (32/31:ℚ) else 1):ℝ) := by split <;> norm_num
+  let f : ℝ := (((if w=1 then (32/31:ℚ) else 1):ℚ):ℝ)
+  have hf : f≤32/31 := by by_cases h : w=1 <;> norm_num [f,h]
   simp only [realRow,capRow]
   push_cast
-  have h := min_le_left ((w:ℝ)*((if w=1 then (32/31:ℚ) else 1):ℝ)*(1+(Z:ℝ)^w))
-    (N*(2*(Z:ℝ)^(w-1)))
+  change min ((w:ℝ)*f*(1+(Z:ℝ)^w)) (N*(2*(Z:ℝ)^(w-1)))+
+    2*(w:ℝ)*(Z:ℝ)^(2*w)≤3*(w:ℝ)
+  have h := min_le_left ((w:ℝ)*f*(1+(Z:ℝ)^w)) (N*(2*(Z:ℝ)^(w-1)))
   have hh := mul_le_mul hf (show 1+(Z:ℝ)^w≤2 by linarith) (by positivity) (by norm_num : (0:ℝ)≤32/31)
   have hhh := mul_le_mul_of_nonneg_left hh (Nat.cast_nonneg (α:=ℝ) w)
   have h4 := mul_le_mul_of_nonneg_left hpow2 (show 0≤2*(w:ℝ) by positivity)
-  nlinarith only [h,hhh,h4]
+  nlinarith only [h,hhh,h4,Nat.cast_nonneg (α:=ℝ) w]
 lemma sixU (Z : ℚ) (N : ℝ) (hZ : 0≤(Z:ℝ)) (hZ1 : (Z:ℝ)≤1/3) :
     sumU ((rows Z).map (fun r => realRow r N))≤189 := by
   have h1 := capU_le Z 1 N (by decide) hZ hZ1

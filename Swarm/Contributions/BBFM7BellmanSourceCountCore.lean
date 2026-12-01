@@ -41,7 +41,7 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
       _ = _ := by ring
   calc
     S^2+score (xs++ys) S ≤ S^2+(score xs S+2*sumU xs*sumU ys+score ys S) :=
-      add_le_add_left hsplit _
+      add_le_add_right hsplit (S^2)
     _ ≤ (1+C)^2+(score xs 1+2*((40*T)*(T/10^12))+(T/10^12)*(3*(T/10^12))) :=
       add_le_add hs2 (add_le_add (add_le_add hs hc2) (ht.trans htail))
     _ ≤ _ := by linarith only [hsmall]
