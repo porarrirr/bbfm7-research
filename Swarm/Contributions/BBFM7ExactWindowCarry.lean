@@ -27,12 +27,15 @@ lemma adjoint_nonneg (n : ℕ) (a : ℕ → ℝ) (ha : ∀ j, 0 ≤ a j) (i : �
   unfold adjoint
   apply Finset.sum_nonneg
   intro j hj
-  split <;> positivity
+  split
+  · exact div_nonneg (ha j) (by positivity)
+  · exact le_rfl
 
 lemma adjoint_end (n : ℕ) (a : ℕ → ℝ) : adjoint n a n = 0 := by
   unfold adjoint
   apply Finset.sum_eq_zero
   intro j hj
+  have h := mem_range.mp hj
   simp [show ¬ n ≤ j by omega]
 
 lemma adjoint_step (n i : ℕ) (a : ℕ → ℝ) (hi : i < n) :
@@ -179,7 +182,7 @@ theorem actual_window_step (m s p d : ℕ) (l : ℕ → ℕ)
   have hn := state_nonneg s p l j
   by_cases hp : j<p
   · simp only [state,if_pos hp]
-    positivity
+    linarith only [hn, Nat.cast_nonneg (α := ℝ) (windowExcess m s p d l j)]
   · have hp' : p≤j := by omega
     rw [window_present m s p d l j hp' hj]
     simp only [state,if_neg hp]
