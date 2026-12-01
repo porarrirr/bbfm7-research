@@ -151,3 +151,11 @@ these actual moment results, connect the weighted residual variance
 and binomial curvature payment of #172 to the signed envelope #196.
 No protected files, new axioms, proof placeholders, native shortcuts
 or target changes.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3247 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
