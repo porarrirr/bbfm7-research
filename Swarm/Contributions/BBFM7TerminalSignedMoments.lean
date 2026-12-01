@@ -27,7 +27,7 @@ def positivePay (S x : ℝ) : ℝ := max 0 (x-S)
 
 theorem squarePay_mono (S : ℝ) (hS : 0≤S) : Monotone (squarePay S) := by
   intro x y hxy
-  exact adverseSquare_mono S hS (le_max_left _ _) (le_max_left _ _)
+  exact adverseSquare_mono S hS (le_max_left 0 x) (le_max_left 0 y)
     (max_le_max le_rfl hxy)
 
 theorem positivePay_mono (S : ℝ) : Monotone (positivePay S) := by
@@ -81,7 +81,7 @@ theorem raw_square_moments {α : Type*} (s : Finset α) (c : α → ℕ)
     (n K L : ℕ) (hc : ∀ a ∈ s, c a≤n) (hK : L≤K)
     (w x : α → ℝ) (hw : ∀ a ∈ s, 0≤w a)
     (rs : List (ℝ×ℝ)) (hr : Good rs) (G : ℕ → ℝ)
-    (hG : Antitone G) (hG0 : ∀ i, 0≤G i) (hz : ∀ i, L≤i → G i=0)
+    (hG : Antitone G) (hG0 : ∀ i, 0≤G i) (hz : ∀ i, L ≤ i → G i = 0)
     (S A : ℝ) (hS : 0≤S) (center : ℕ → ℝ)
     (hcenter : ∀ j≤n, 0≤center j ∧ center j≤S)
     (hmom : ∀ j≤n,
@@ -105,7 +105,7 @@ theorem raw_positive_moments {α : Type*} (s : Finset α) (c : α → ℕ)
     (n K L : ℕ) (hc : ∀ a ∈ s, c a≤n) (hK : L≤K)
     (w x : α → ℝ) (hw : ∀ a ∈ s, 0≤w a)
     (rs : List (ℝ×ℝ)) (hr : Good rs) (G : ℕ → ℝ)
-    (hG : Antitone G) (hG0 : ∀ i, 0≤G i) (hz : ∀ i, L≤i → G i=0)
+    (hG : Antitone G) (hG0 : ∀ i, 0≤G i) (hz : ∀ i, L ≤ i → G i = 0)
     (S A : ℝ) (u t : ℕ → ℝ)
     (hu : ∀ j≤n, u j≤S) (ht : ∀ j≤n, 0<t j)
     (hmom : ∀ j≤n,

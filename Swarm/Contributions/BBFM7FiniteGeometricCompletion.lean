@@ -102,13 +102,13 @@ theorem score_monotone (p b : ℝ) (hp : 0 ≤ p) (ht : p < 1)
     intro x y hxy
     exact add_le_add
       (mul_le_mul_of_nonneg_left (hf hxy) (sub_nonneg.mpr (prob_le_one p hp)))
-      (mul_le_mul_of_nonneg_left (hf (add_le_add_right hxy _)) (prob_nonneg p hp))
+      (mul_le_mul_of_nonneg_left (hf (add_le_add_left hxy _)) (prob_nonneg p hp))
   | succ n ih =>
     intro x y hxy
     exact add_le_add (mul_le_mul_of_nonneg_left (hf hxy) (by linarith))
-      (mul_le_mul_of_nonneg_left (ih (add_le_add_right hxy _)) hp)
+      (mul_le_mul_of_nonneg_left (ih (add_le_add_left hxy _)) hp)
 
-theorem count_le_base (p : ℝ) (hp : 0 ≤ p) (ht : p < 1)
+theorem count_le_base (p : ℝ) (hp : 0 ≤ p) (_ht : p < 1)
     (n : ℕ) (g : ℕ → ℝ) (hg : Antitone g) (c : ℕ) :
     oneCount p n g c ≤ g c := by
   induction n generalizing c with
@@ -117,7 +117,7 @@ theorem count_le_base (p : ℝ) (hp : 0 ≤ p) (ht : p < 1)
     have h := (ih (c+1)).trans (hg (Nat.le_succ c))
     calc
       oneCount p (n+1) g c ≤ (1-p)*g c+p*g c :=
-        add_le_add_left (mul_le_mul_of_nonneg_left h hp) _
+        add_le_add_right (mul_le_mul_of_nonneg_left h hp) ((1-p)*g c)
       _ = g c := by ring
 
 theorem score_ge_base (p b : ℝ) (hp : 0 ≤ p) (ht : p < 1)
@@ -130,13 +130,13 @@ theorem score_ge_base (p b : ℝ) (hp : 0 ≤ p) (ht : p < 1)
     calc
       f x = (1-prob p)*f x+prob p*f x := by ring
       _ ≤ oneScore p b 0 f x :=
-        add_le_add_left (mul_le_mul_of_nonneg_left (hf hx) (prob_nonneg p hp)) _
+        add_le_add_right (mul_le_mul_of_nonneg_left (hf hx) (prob_nonneg p hp)) ((1-prob p)*f x)
   | succ n ih =>
     have h := (hf (le_add_of_nonneg_right hb)).trans (ih (x+b))
     calc
       f x = (1-p)*f x+p*f x := by ring
       _ ≤ oneScore p b (n+1) f x :=
-        add_le_add_left (mul_le_mul_of_nonneg_left h hp) _
+        add_le_add_right (mul_le_mul_of_nonneg_left h hp) ((1-p)*f x)
 
 lemma two_point (p a b c d : ℝ) (hp : 0 ≤ p) (ht : p < 1)
     (hg : c ≤ a) (hf : b ≤ d) :
@@ -166,7 +166,7 @@ theorem one_assoc (p b : ℝ) (hp : 0 ≤ p) (ht : p < 1) (hb : 0 ≤ b)
     rw [one, oneCount, oneScore]
     calc
       _ ≤ (1-p)*(g c*f x)+p*(oneCount p n g (c+1)*oneScore p b n f (x+b)) :=
-        add_le_add_left (mul_le_mul_of_nonneg_left (ih (c+1) (x+b)) hp) _
+        add_le_add_right (mul_le_mul_of_nonneg_left (ih (c+1) (x+b)) hp) ((1-p)*(g c*f x))
       _ ≤ _ := two_point p _ _ _ _ hp ht hc hx
 
 /-- The exact moment identity holds at every finite cutoff, even zero.
