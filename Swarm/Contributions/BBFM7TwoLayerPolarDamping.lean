@@ -7,7 +7,8 @@ original q used in the Bellman moment ledger, not a new tilted law. -/
 
 namespace Swarm.BBFM7.TwoLayerPolarDamping
 
-open SourcePathKernel.JointMoments
+open SourcePathKernel SourcePathKernel.JointMoments
+open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointFourier
 open SourcePathKernel.JointFourier.CenteredBits
 open RetainedFourier RetainedFourier.GoodPath
@@ -242,7 +243,27 @@ theorem literal_two_layer_oldQ (d m : ℕ) (z t : ℝ) (lag : ℕ → ℕ)
       Real.exp_add _ _
     _ ≤ _ := mul_le_mul_of_nonneg_left hq (Real.exp_pos _).le
 
+/-- The pointwise two-layer bound pays the literal joint weighted
+error, without replacing the joint law by independent lag variables. -/
+theorem actual_weighted_two_layer (d m : ℕ) (z t : ℝ)
+    (hz : 0 ≤ z) (hz' : z ≤ 1/3) (ht : 0 ≤ t) (ha : t ≤ 1/4)
+    (f : (ℕ → ℕ) → ℝ) (hf : ∀ lag, CapOK (d+2) m lag → 0 ≤ f lag) :
+    jointExpect (d+2) m m 0 z (fun lag =>
+      ‖charProduct (d+2) m z (centeredPoint z t) lag‖*f lag) ≤
+      Real.exp (-reserveCoeff m z*t^2)*
+        jointExpect (d+2) m m 0 z (fun lag => oldQ z^(lag 0)*f lag) := by
+  have h := joint_mono_cap (d+2) m m 0 le_rfl z hz
+    (fun lag => ‖charProduct (d+2) m z (centeredPoint z t) lag‖*f lag)
+    (fun lag => Real.exp (-reserveCoeff m z*t^2)*(oldQ z^(lag 0)*f lag))
+    (fun lag hcap => by
+      have hh := literal_two_layer_oldQ d m z t lag hz hz' hcap ht ha
+      simpa only [mul_assoc] using mul_le_mul_of_nonneg_right hh (hf lag hcap))
+  rw [joint_scale (d+2) m m 0 le_rfl z hz] at h
+  exact h
+
 end
 end Swarm.BBFM7.TwoLayerPolarDamping
 
 #print axioms Swarm.BBFM7.TwoLayerPolarDamping.literal_two_layer_oldQ
+
+#print axioms Swarm.BBFM7.TwoLayerPolarDamping.actual_weighted_two_layer
