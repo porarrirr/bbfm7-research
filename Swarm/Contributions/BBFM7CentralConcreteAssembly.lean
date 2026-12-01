@@ -1,6 +1,7 @@
 import Swarm.Contributions.BBFM7CentralSourceEnvelope
 import Swarm.Contributions.BBFM7CentralWitnessData
 import Swarm.Contributions.BBFM7CentralContiguousCover
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 The actual accepted witness format is converted to the input of #345.
@@ -109,8 +110,7 @@ lemma mean_cast (M : ℕ) (y : ℚ) :
     ((meanQ M y : ℚ) : ℝ) = CentralIntervalChain.fineMean M 9 (y : ℝ) := by
   unfold meanQ CentralIntervalChain.fineMean CentralIntervalChain.fineTerm
     CentralIntervalChain.probability
-  push_cast
-  rfl
+  push_cast <;> rfl
 
 lemma xi_at_row (M : ℕ) (w : Witness) :
     xiR M w M = (w.modeAt 32 : ℝ) := by simp [xiR]
@@ -263,7 +263,10 @@ theorem actual_band_of_replay (s m q : ℕ) (xs : List Witness)
   have hsource : ∀ i : Fin xs.length, WitnessReplay M (atWitness xs i.val) :=
     of_decide_eq_true hc
   let w (j : ℕ) := atWitness xs (min j n)
-  have hwindex (j : ℕ) : min j n < xs.length := by dsimp [n]; omega
+  have hwindex (j : ℕ) : min j n < xs.length := by
+    have hmin := min_le_right j n
+    dsimp [n] at hmin
+    omega
   have wg (j : ℕ) : Geometry M (w j) := hlocal ⟨min j n, hwindex j⟩
   have wr (j : ℕ) : WitnessReplay M (w j) := hsource ⟨min j n, hwindex j⟩
   have h32 : 32 ≤ M := by dsimp [M]; omega
@@ -298,7 +301,7 @@ theorem actual_band_of_replay (s m q : ℕ) (xs : List Witness)
     calc
       m < (M+1)*2^s := hlt
       _ ≤ 512*2^s := Nat.mul_le_mul_right _ (by dsimp [M]; omega)
-      _ = 2^(s+9) := by rw [pow_add]; norm_num; ring
+      _ = 2^(s+9) := by rw [pow_add]; norm_num <;> ring
   have hrootlast : z n ≤ Real.exp (-(128:ℝ)/(m:ℝ)) := by
     apply CentralContiguousCover.final_root_bound m M (2^s) hM (by positivity) hMW
     rw [hpow]
