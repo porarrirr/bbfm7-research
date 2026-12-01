@@ -87,7 +87,7 @@ theorem sin_ge_sinc7 (x : ℝ) (hx : 0 ≤ x) :
   nlinarith only [h0]
 
 theorem sinc7_nonneg (x : ℝ) (hx : 0 ≤ x) (h2 : x ≤ 2) : 0 ≤ sinc7 x := by
-  have hx2 : x^2 ≤ (4:ℝ) := by nlinarith only [mul_nonneg hx (sub_nonneg.mpr h2), sq_nonneg (x-2)]
+  have hx2 : x^2 ≤ (4:ℝ) := by simpa using pow_le_pow_left₀ hx h2 2
   have hh := mul_nonneg (show 0 ≤ x^4 by positivity) (show 0 ≤ 42-x^2 by linarith)
   unfold sinc7
   nlinarith only [hx2, hh]
@@ -96,7 +96,7 @@ theorem sinc7_antitone {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 2)
     sinc7 y ≤ sinc7 x := by
   have hy0 := hx.trans hxy
   have hx2 := pow_le_pow_left₀ hx hxy 2
-  have hy2 : y^2 ≤ (4:ℝ) := by nlinarith only [mul_nonneg hy0 (sub_nonneg.mpr hy), sq_nonneg (y-2)]
+  have hy2 : y^2 ≤ (4:ℝ) := by simpa using pow_le_pow_left₀ hy0 hy 2
   have hbr : 0 ≤ (1/6:ℝ)-(x^2+y^2)/120+(x^4+x^2*y^2+y^4)/5040 := by
     nlinarith only [hx2,hy2,show 0 ≤ x^4+x^2*y^2+y^4 by positivity]
   have h := mul_nonneg (sub_nonneg.mpr hx2) hbr
@@ -129,9 +129,12 @@ theorem logistic_variance_scaled (t : ℝ) (ht : 0 ≤ t) :
     linarith only [Real.add_one_le_exp (t/2-1)]
   have hsq := pow_le_pow_left₀ (show 0 ≤ t/2 by positivity) hlin 2
   have hprod := mul_le_mul_of_nonneg_right hsq (Real.exp_pos (2:ℝ)).le
-  rw [pow_two (Real.exp (t/2-1)), ← Real.exp_add, ← Real.exp_add] at hprod
-  have htprod : (t/2)^2*Real.exp 2 ≤ Real.exp t := by
-    convert hprod using 1 <;> ring
+  have hexp : Real.exp (t/2-1)^2 * Real.exp 2 = Real.exp t := by
+    rw [pow_two, ← Real.exp_add, ← Real.exp_add]
+    congr 1
+    ring
+  rw [hexp] at hprod
+  have htprod : (t/2)^2*Real.exp 2 ≤ Real.exp t := hprod
   have hlow := mul_le_mul_of_nonneg_left he2 (sq_nonneg (t/2))
   have htex : (16/9:ℝ)*t^2 ≤ Real.exp t := by
     nlinarith only [htprod,hlow]
@@ -234,7 +237,7 @@ theorem angular_group_sinc (lam B theta : ℝ) (i : ℕ)
       4*variance (probability ((levelTilt i z)^2))*(sinc7 (B*lam*w))^2 else 0) ≤
       angular theta (probability ((levelTilt i z)^2),2*w)
   by_cases hB : B*lam*w ≤ 2
-  · rw [if_pos hB, if_pos hB]
+  · simp only [if_pos hB]
     have h1 := cosine_sinc_box (w*theta/2) (B*lam*w/2)
       (by positivity) (by linarith only [hbw]) (by linarith only [hB])
     have h2 := cosine_sinc_box (w*theta) (B*lam*w) htheta hbw hB
@@ -244,7 +247,7 @@ theorem angular_group_sinc (lam B theta : ℝ) (i : ℕ)
     have h2' := mul_le_mul_of_nonneg_left h2 hv2
     unfold angular
     constructor <;> dsimp only <;> nlinarith only [h1',h2']
-  · rw [if_neg hB, if_neg hB]
+  · simp only [if_neg hB]
     simp only [mul_zero]
     exact ⟨mul_nonneg (by norm_num) (angular_nonneg _ _ hp.1 hp.2),
       angular_nonneg _ _ hq.1 hq.2⟩
@@ -263,7 +266,7 @@ private lemma group_recover (M L o g : ℝ) (hL : 0 ≤ L) (hLM : L ≤ M) :
     nlinarith only [mul_nonneg hL (sub_nonneg.mpr h)]
   · have h' : g ≤ o := le_of_not_ge h
     rw [min_eq_right h',max_eq_right (sub_nonneg.mpr h')]
-    ring_nf
+    nlinarith only []
 
 /-- Transport any outward lower group coefficients from the sinc box
 into the literal signed factor list, retaining all positive original
@@ -327,6 +330,232 @@ theorem joint_group_reserve (d m k : ℕ) (lam B theta : ℝ)
 #print axioms logistic_variance_scaled
 #print axioms actual_group_reserve
 #print axioms joint_group_reserve
+
+def lagFraction (m i : ℕ) (l : ℕ → ℕ) : ℝ :=
+  (l i:ℝ)/(levelRow i m:ℝ)
+
+lemma fraction_le_one (d m i : ℕ) (hi : i < d) (l : ℕ → ℕ)
+    (hcap : CapOK d m l) : lagFraction m i l ≤ 1 := by
+  have hL : l i ≤ levelRow i m := by rw [levelRow_div]; exact hcap i hi
+  by_cases hM : levelRow i m = 0
+  · simp [lagFraction,hM]
+  · have hp : 0 < (levelRow i m:ℝ) := by
+      exact_mod_cast Nat.pos_of_ne_zero hM
+    unfold lagFraction
+    exact (div_le_one hp).2 (by exact_mod_cast hL)
+
+lemma groupExtra_fraction (d m : ℕ) (o g : ℕ → ℝ) (l : ℕ → ℕ)
+    (hcap : CapOK d m l) :
+    groupExtra d m o g l = ∑ i ∈ range d,
+      ((levelRow i m:ℝ)*((2:ℝ)^i)^2/2*max 0 (o i-g i))*
+        (1-lagFraction m i l) := by
+  unfold groupExtra
+  apply Finset.sum_congr rfl
+  intro i hi
+  have hL : l i ≤ levelRow i m := by
+    rw [levelRow_div]; exact hcap i (Finset.mem_range.mp hi)
+  by_cases hM : levelRow i m = 0
+  · have hL0 : l i = 0 := by omega
+    simp [lagFraction,hM,hL0]
+  · have hp : (levelRow i m:ℝ) ≠ 0 := by exact_mod_cast hM
+    unfold lagFraction
+    field_simp [hp] <;> ring
+
+/-- The scalar comparisons in the fixed normalized-frequency table
+are sufficient: no pointwise or stochastic damping hypotheses remain.
+Zero-capacity levels cause no division problem, including when d is
+larger than the minimum exhausting depth. -/
+theorem actual_normalized_reserve (d m k : ℕ) (lam B theta V D : ℝ)
+    (o g c : ℕ → ℝ) (l : ℕ → ℕ) (hl : 0 < lam) (hV : 0 < V)
+    (ht : 0 ≤ theta) (hcut : theta ≤ B*lam) (hcap : CapOK (d+1) m l)
+    (ho : ∀ i < d+1, o i ≤ original lam B i)
+    (hg : ∀ i < d+1, g i ≤ merged lam B i)
+    (hD : D*V+(k:ℝ)*(9/32)/lam^2 ≤ groupBase (d+1) m o g)
+    (hc : ∀ i < d+1, c i*V ≤
+      (levelRow i m:ℝ)*((2:ℝ)^i)^2/2*max 0 (o i-g i)) :
+    retained k (signedFactors (actualBits (d+1) m (Real.exp (-lam)) l) theta) ≤
+      Real.exp (-(theta*Real.sqrt V)^2*
+        (D+∑ i ∈ range (d+1), c i*(1-lagFraction m i l))) := by
+  apply (actual_group_reserve d m k lam B theta o g l hl ht hcut hcap ho hg).trans
+  apply Real.exp_le_exp.mpr
+  have he : V*(∑ i ∈ range (d+1), c i*(1-lagFraction m i l)) ≤
+      groupExtra (d+1) m o g l := by
+    rw [groupExtra_fraction (d+1) m o g l hcap,Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro i hi
+    have hi' := Finset.mem_range.mp hi
+    have h1 := mul_le_mul_of_nonneg_right (hc i hi')
+      (sub_nonneg.mpr (fraction_le_one (d+1) m i hi' l hcap))
+    calc
+      V*(c i*(1-lagFraction m i l)) =
+          (c i*V)*(1-lagFraction m i l) := by ring
+      _ ≤ _ := h1
+  have hsum : V*(D+∑ i ∈ range (d+1), c i*(1-lagFraction m i l)) ≤
+      groupBase (d+1) m o g+groupExtra (d+1) m o g l-(k:ℝ)*(9/32)/lam^2 := by
+    linarith only [hD,he]
+  have hp := mul_le_mul_of_nonneg_left hsum (sq_nonneg theta)
+  rw [mul_pow,Real.sq_sqrt hV.le]
+  have hcorr : (k:ℝ)*(9/32)*(theta/lam)^2 =
+      theta^2*((k:ℝ)*(9/32)/lam^2) := by field_simp [hl.ne'] <;> ring
+  rw [hcorr]
+  nlinarith only [hp]
+
+/-- Exact signed Taylor weights, as used in the rational tables. -/
+def cubicWeight (a : ℝ × ℝ) : ℝ :=
+  variance a.1*|1-2*a.1|*|a.2|^3
+
+def fourthWeight (a : ℝ × ℝ) : ℝ :=
+  fourthCost (variance a.1)*a.2^4
+
+def maxMoment (d m : ℕ) (z : ℝ) (f : ℝ × ℝ → ℝ) : ℝ :=
+  ∑ i ∈ range d, (levelRow i m:ℝ)*
+    max (2*f (probability (levelTilt i z),(2:ℝ)^i))
+      (f (probability ((levelTilt i z)^2),2*(2:ℝ)^i))
+
+theorem actual_maxMoment (d m : ℕ) (z : ℝ) (l : ℕ → ℕ)
+    (hcap : CapOK d m l) (f : ℝ × ℝ → ℝ) :
+    bitSum f (actualBits d m z l) ≤ maxMoment d m z f := by
+  rw [actual_bitSum,maxMoment]
+  apply Finset.sum_le_sum
+  intro i hi
+  have hL : l i ≤ levelRow i m := by
+    rw [levelRow_div]; exact hcap i (Finset.mem_range.mp hi)
+  let A := f (probability (levelTilt i z),(2:ℝ)^i)
+  let B := f (probability ((levelTilt i z)^2),2*(2:ℝ)^i)
+  let M := (levelRow i m:ℝ)
+  let L := (l i:ℝ)
+  have hLM : L ≤ M := by dsimp [L,M]; exact_mod_cast hL
+  have hL0 : 0 ≤ L := by dsimp [L]; positivity
+  have h1 := mul_le_mul_of_nonneg_left (le_max_left (2*A) B) (sub_nonneg.mpr hLM)
+  have h2 := mul_le_mul_of_nonneg_left (le_max_right (2*A) B) hL0
+  push_cast [Nat.cast_sub hL]
+  change 2*(M-L)*A+L*B ≤ M*max (2*A) B
+  nlinarith only [h1,h2]
+
+theorem sumI_exact_weight (bs : List (ℝ × ℝ)) (theta : ℝ) (ht : 0 ≤ theta) :
+    sumI (signedFactors bs theta) = theta^3/6*bitSum cubicWeight bs := by
+  induction bs with
+  | nil => simp [signedFactors,sumI,bitSum]
+  | cons a bs ih =>
+    change variance a.1*|1-2*a.1|*|a.2*theta|^3/6+
+      sumI (signedFactors bs theta) =
+      theta^3/6*(cubicWeight a+bitSum cubicWeight bs)
+    rw [ih,abs_mul,abs_of_nonneg ht,mul_pow]
+    unfold cubicWeight
+    ring
+
+theorem sumE_exact_weight (bs : List (ℝ × ℝ)) (theta : ℝ) :
+    sumE (signedFactors bs theta) = theta^4/24*bitSum fourthWeight bs := by
+  induction bs with
+  | nil => simp [signedFactors,sumE,bitSum]
+  | cons a bs ih =>
+    change fourthCost (variance a.1)*(a.2*theta)^4/24+
+      sumE (signedFactors bs theta) =
+      theta^4/24*(fourthWeight a+bitSum fourthWeight bs)
+    rw [ih]
+    unfold fourthWeight
+    ring
+
+def recovered (d m : ℕ) (V D theta : ℝ) (c : ℕ → ℝ) (l : ℕ → ℕ) : ℝ :=
+  Real.exp (-(theta*Real.sqrt V)^2*
+    (D+∑ i ∈ range d, c i*(1-lagFraction m i l)))
+
+/-- This is the signed, not absolute-value, path error. The
+displacement and angular damping are still multiplied *inside* the
+same law. B3 and B4 are deterministic outward max-group sums. -/
+theorem actual_signed_recovered_error (d m : ℕ) (lam B theta V D B3 B4 : ℝ)
+    (o g c : ℕ → ℝ) (l : ℕ → ℕ) (hl : 0 < lam) (hV : 0 < V)
+    (ht : 0 ≤ theta) (hcut : theta ≤ B*lam) (hsmall : theta ≤ 9*lam/32)
+    (hcap : CapOK (d+1) m l)
+    (ho : ∀ i < d+1, o i ≤ original lam B i)
+    (hg : ∀ i < d+1, g i ≤ merged lam B i)
+    (hD : D*V+2*(9/32)/lam^2 ≤ groupBase (d+1) m o g)
+    (hc : ∀ i < d+1, c i*V ≤
+      (levelRow i m:ℝ)*((2:ℝ)^i)^2/2*max 0 (o i-g i))
+    (h3 : maxMoment (d+1) m (Real.exp (-lam)) cubicWeight ≤ B3)
+    (h4 : maxMoment (d+1) m (Real.exp (-lam)) fourthWeight ≤ B4) :
+    signedPathError (d+1) m lam theta l ≤
+      recovered (d+1) m V D theta c l *
+        (B4*theta^4/24+(B3*theta^3/6)^2/2+
+          (theta/lam)*max 0 (lam*meanLoss (d+1) (Real.exp (-lam)) l-4)*
+            (B3*theta^3/6)) := by
+  let z := Real.exp (-lam)
+  let bs := actualBits (d+1) m z l
+  let fs := signedFactors bs theta
+  let R := recovered (d+1) m V D theta c l
+  let T := B3*theta^3/6
+  let U := B4*theta^4/24
+  let X := (theta/lam)*max 0 (lam*meanLoss (d+1) z l-4)
+  have hv : ∀ f ∈ fs, Valid f := fun f hf =>
+    (actual_valid_signed d m lam theta l hl ht hsmall f hf).1
+  have hR2 : retained 2 fs ≤ R := by
+    exact actual_normalized_reserve d m 2 lam B theta V D o g c l hl hV ht hcut hcap ho hg
+      (by simpa using hD) hc
+  have hR1 := (retained_mono fs hv 1).trans hR2
+  have hR0 : 0 ≤ R := by unfold R recovered; positivity
+  have hraw := raw_nonneg fs hv
+  have hT : sumI fs ≤ T := by
+    change sumI (signedFactors bs theta) ≤ T
+    rw [sumI_exact_weight bs theta ht]
+    have h := (actual_maxMoment (d+1) m z l hcap cubicWeight).trans h3
+    have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ theta^3/6 by positivity)
+    dsimp [bs,T] at *
+    nlinarith only [hh]
+  have hU : sumE fs ≤ U := by
+    change sumE (signedFactors bs theta) ≤ U
+    rw [sumE_exact_weight]
+    have h := (actual_maxMoment (d+1) m z l hcap fourthWeight).trans h4
+    have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ theta^4/24 by positivity)
+    dsimp [bs,U] at *
+    nlinarith only [hh]
+  have hpair : pairI fs ≤ T^2/2 := by
+    have hh := OuterUnconditionalCurvature.pairI_le_half_sumI_sq fs hv
+    have hs := pow_le_pow_left₀ hraw.1 hT 2
+    linarith only [hh,hs]
+  have he := mul_le_mul hR1 hU hraw.2.1 hR0
+  have hp := mul_le_mul hR2 hpair hraw.2.2 hR0
+  have hi := mul_le_mul hR1 hT hraw.1 hR0
+  have hX : 0 ≤ X := by
+    dsimp [X]; exact mul_nonneg (div_nonneg ht hl.le) (le_max_left _ _)
+  have hx := mul_le_mul_of_nonneg_left hi hX
+  change retained 1 fs*sumE fs+retained 2 fs*pairI fs+
+    X*(retained 1 fs*sumI fs) ≤ R*(U+T^2/2+X*T)
+  nlinarith only [he,hp,hx]
+
+/-- Actual source low-frequency lower bound with the explicit
+recovered reserve. Only scalar table comparisons remain; there is
+no free signed-curve or per-path damping premise. -/
+theorem source_signed_recovered_lower (d m k : ℕ) (lam B theta V D B3 B4 : ℝ)
+    (o g c : ℕ → ℝ) (hd : m < 2^(d+1)) (hl : 0 < lam) (hV : 0 < V)
+    (ht : 0 ≤ theta) (hcut : theta ≤ B*lam) (hsmall : theta ≤ 9*lam/32)
+    (hk : (k:ℝ) = refMean (d+1) m (Real.exp (-lam))-4/lam)
+    (ho : ∀ i < d+1, o i ≤ original lam B i)
+    (hg : ∀ i < d+1, g i ≤ merged lam B i)
+    (hD : D*V+2*(9/32)/lam^2 ≤ groupBase (d+1) m o g)
+    (hc : ∀ i < d+1, c i*V ≤
+      (levelRow i m:ℝ)*((2:ℝ)^i)^2/2*max 0 (o i-g i))
+    (h3 : maxMoment (d+1) m (Real.exp (-lam)) cubicWeight ≤ B3)
+    (h4 : maxMoment (d+1) m (Real.exp (-lam)) fourthWeight ≤ B4) :
+    mixGaussian (d+1) m (Real.exp (-lam)) theta k -
+      jointExpect (d+1) m m 0 (Real.exp (-lam)) (fun l =>
+        recovered (d+1) m V D theta c l *
+          (B4*theta^4/24+(B3*theta^3/6)^2/2+
+            (theta/lam)*max 0 (lam*meanLoss (d+1) (Real.exp (-lam)) l-4)*
+              (B3*theta^3/6))) ≤
+      ExactFourier.phase (BBFM.numB (2*m)) (Real.exp (-lam)) k theta := by
+  have h := actual_source_signed_lower d m lam theta k hd hl ht hsmall hk
+  have hp := joint_mono_cap (d+1) m m 0 le_rfl (Real.exp (-lam)) (Real.exp_pos _).le
+    (signedPathError (d+1) m lam theta)
+    (fun l => recovered (d+1) m V D theta c l *
+      (B4*theta^4/24+(B3*theta^3/6)^2/2+
+        (theta/lam)*max 0 (lam*meanLoss (d+1) (Real.exp (-lam)) l-4)*
+          (B3*theta^3/6)))
+    (fun l hcap => actual_signed_recovered_error d m lam B theta V D B3 B4
+      o g c l hl hV ht hcut hsmall hcap ho hg hD hc h3 h4)
+  linarith only [h,hp]
+
+#print axioms actual_normalized_reserve
+#print axioms source_signed_recovered_lower
 
 end
 end Swarm.BBFM7.LiteralAngularSinc
