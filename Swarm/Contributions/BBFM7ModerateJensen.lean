@@ -15,6 +15,7 @@ open SourcePathKernel.JointFourier SourcePathKernel.JointFourier.CenteredBits
 open RetainedFourier RetainedFourier.GoodPath RetainedFourier.AllPathReserve
 open RetainedFourier.SourceTaylor
 open ReferenceVariance ActualGaussianIntegral OuterReferenceMoments OuterDependentMoments
+open ActualSignedArc128
 
 noncomputable section
 set_option maxHeartbeats 2000000
@@ -117,7 +118,7 @@ theorem moderate_retained (d m : ℕ) (z theta : ℝ) (hz : 1/3 ≤ z) (hz1 : z 
   have hcl1 : clipped theta (1/6) (probability z,1) =
       variance (probability z)*(1-Real.cos theta) := by
     unfold clipped angular
-    simp only [mul_one,one_mul]
+    simp only [one_mul]
     exact min_eq_left (angular_no_clip z theta ht0 (by linarith))
   have hcl2 : clipped theta (1/6) (probability (z^2),2) =
       variance (probability (z^2))*(1-Real.cos (2*theta)) := by
@@ -136,6 +137,8 @@ theorem moderate_retained (d m : ℕ) (z theta : ℝ) (hz : 1/3 ≤ z) (hz1 : z 
   have htail := layer_groups_nonneg d (m/2) (z^2) 2 theta (1/6) (sq_nonneg z) (by norm_num)
     (fun i => l (i+1))
   have hg : (m:ℝ)*theta^2/7 ≤ groupTotal theta (1/6) (layers (d+1) m z 1 l) := by
+    rw [layers]
+    rw [show (2*1:ℝ)=2 by norm_num]
     change _ ≤ (m:ℝ)*groupPay theta (1/6) ⟨m,l 0,0,z,1⟩ +
       groupTotal theta (1/6) (layers d (m/2) (z^2) 2 (fun i => l (i+1)))
     nlinarith only [mul_le_mul_of_nonneg_left hgrp (Nat.cast_nonneg m),htail]
@@ -147,11 +150,20 @@ theorem moderate_retained (d m : ℕ) (z theta : ℝ) (hz : 1/3 ≤ z) (hz1 : z 
     push_cast
     linarith only [hg]
   have hh := Real.exp_le_exp.mpr harg
-  rw [Real.exp_add] at hh
+  have hsplit : Real.exp (-(m:ℝ)*theta^2/7+1/3) =
+      Real.exp (-(m:ℝ)*theta^2/7)*Real.exp (1/3) := by
+    rw [Real.exp_add]
+  have hconst : Real.exp (-(m:ℝ)*theta^2/7)*Real.exp (1/3) ≤
+      (7/5:ℝ)*Real.exp (-(m:ℝ)*theta^2/7) := by
+    have hmulexp := mul_le_mul_of_nonneg_left he
+      (Real.exp_pos (-(m:ℝ)*theta^2/7)).le
+    rwa [mul_comm (Real.exp (-(m:ℝ)*theta^2/7)) (7/5:ℝ)] at hmulexp
+  have htarget : Real.exp (-(m:ℝ)*theta^2/7+1/3) ≤
+      (7/5:ℝ)*Real.exp (-(m:ℝ)*theta^2/7) := by
+    rw [hsplit]
+    exact hconst
   change retained 2 (factors (actualBits (d+1) m z l) theta) ≤ _
-  exact h.trans (hh.trans (by
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_right he (Real.exp_pos _).le))
+  exact h.trans (hh.trans htarget)
 
 lemma moderate_lambda (l : ℝ) (hz : 1/3 ≤ Real.exp (-l)) (hz' : Real.exp (-l) ≤ 8/9) :
     1/9 ≤ l ∧ l ≤ 2 := by
@@ -191,7 +203,14 @@ private lemma log_2m_bound (m : ℝ) (hm : 10^12 ≤ m) :
   rw [he,Real.log_mul (by norm_num) (mul_ne_zero hu.ne' hu.ne'),Real.log_mul hu.ne' hu.ne']
   have hlog := Real.log_le_sub_one_of_pos hu
   dsimp [u] at hlog hu1
-  linarith only [hbase,hlog,hu1]
+  dsimp [u,r]
+  dsimp [r] at hlog hu1
+  have h2log := add_le_add hlog hlog
+  have hsum := add_le_add hbase h2log
+  have harith : 30 + ((Real.sqrt m/1000000-1)+(Real.sqrt m/1000000-1)) ≤
+      (30/1000000:ℝ)*Real.sqrt m := by
+    nlinarith only [hu1]
+  exact hsum.trans harith
 
 lemma moderate_phase_L2 (d m k : ℕ) (l : ℝ) (hm : (10^12:ℝ) ≤ m)
     (hz : 1/3 ≤ Real.exp (-l)) (hz' : Real.exp (-l) ≤ 8/9)
@@ -214,16 +233,35 @@ lemma moderate_phase_L2 (d m k : ℕ) (l : ℝ) (hm : (10^12:ℝ) ≤ m)
     linarith only [h,hm]
   have hlog := Real.log_le_log (by positivity : 0 < (m:ℝ)*l)
     (mul_le_mul_of_nonneg_left hl2 hm0.le)
+  rw [(show (m:ℝ)*2=2*(m:ℝ) by ring)] at hlog
   have hlog2 := log_2m_bound (m:ℝ) hm
   have hloss := joint_meanLoss_L2_le (d+1) m l hl hN
   have he : (fun a => (l*meanLoss (d+1) z a)^2) =
       (fun a => l^2*(meanLoss (d+1) z a)^2) := by funext a; ring
-  change Real.sqrt (E (fun a => (l*meanLoss (d+1) z a)^2)) ≤ _ at hloss
+  change Real.sqrt (jointExpect (d+1) m m 0 z (fun a => (l*meanLoss (d+1) z a)^2)) ≤ _ at hloss
   rw [he,joint_scale (d+1) m m 0 le_rfl z hz0.le,Real.sqrt_mul (sq_nonneg l),Real.sqrt_sq hl.le] at hloss
-  have hL : Real.sqrt (E (fun a => (meanLoss (d+1) z a)^2)) ≤ L := by
-    have h1 := mul_le_mul_of_nonneg_right hl9 (Real.sqrt_nonneg (E (fun a => (meanLoss (d+1) z a)^2)))
+  have hL : Real.sqrt (jointExpect (d+1) m m 0 z (fun a => (meanLoss (d+1) z a)^2)) ≤ L := by
+    have h1 := mul_le_mul_of_nonneg_right hl9 (Real.sqrt_nonneg (jointExpect (d+1) m m 0 z (fun a => (meanLoss (d+1) z a)^2)))
+    have hchain1 : (1/9:ℝ)*Real.sqrt (jointExpect (d+1) m m 0 z (fun a => (meanLoss (d+1) z a)^2)) ≤
+        (11/2:ℝ)*Real.log ((m:ℝ)*l) := h1.trans hloss
+    have hlogmul := mul_le_mul_of_nonneg_left hlog (by norm_num : (0:ℝ) ≤ 11/2)
+    have hlog2mul := mul_le_mul_of_nonneg_left hlog2 (by norm_num : (0:ℝ) ≤ 11/2)
+    have hchain2 : (11/2:ℝ)*Real.log ((m:ℝ)*l) ≤
+        (11/2:ℝ)*((30/1000000:ℝ)*Real.sqrt (m:ℝ)) := hlogmul.trans hlog2mul
+    have hbound : (1/9:ℝ)*Real.sqrt (jointExpect (d+1) m m 0 z (fun a => (meanLoss (d+1) z a)^2)) ≤
+        (11/2:ℝ)*((30/1000000:ℝ)*Real.sqrt (m:ℝ)) := hchain1.trans hchain2
+    have hmul := mul_le_mul_of_nonneg_left hbound (by norm_num : (0:ℝ) ≤ 9)
+    have hleft : (9:ℝ)*((1/9:ℝ)*Real.sqrt (jointExpect (d+1) m m 0 z
+        (fun a => (meanLoss (d+1) z a)^2))) =
+        Real.sqrt (jointExpect (d+1) m m 0 z (fun a => (meanLoss (d+1) z a)^2)) := by ring
+    have hright : (9:ℝ)*((11/2:ℝ)*((30/1000000:ℝ)*Real.sqrt (m:ℝ))) =
+        (1485/1000000:ℝ)*Real.sqrt (m:ℝ) := by ring
+    rw [hleft,hright] at hmul
+    have hconst : (1485/1000000:ℝ)*Real.sqrt (m:ℝ) ≤
+        (1500/1000000:ℝ)*Real.sqrt (m:ℝ) := by
+      exact mul_le_mul_of_nonneg_right (by norm_num) (Real.sqrt_nonneg _)
     dsimp [L,r]
-    linarith only [hloss,h1,hlog,hlog2]
+    exact hmul.trans hconst
   have hrM : 1000000 ≤ r := by
     have h := Real.sqrt_le_sqrt hm
     rw [show (10^12:ℝ) = (1000000:ℝ)^2 by norm_num,Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 1000000)] at h
@@ -292,7 +330,13 @@ lemma moderate_gaussian_lower (m d k : ℕ) (l theta : ℝ)
   rw [he,joint_linear (d+1) m m 0 le_rfl z hz0.le] at h
   have hj := joint_exp_jensen (d+1) m z hz0.le f
   have hf : f = fun a => (-(theta^2/2))*Vj a := by funext a; dsimp [f]; ring
-  rw [hf,joint_scale (d+1) m m 0 le_rfl z hz0.le] at hj
+  have hfexp : (fun a => Real.exp (f a)) =
+      (fun a => Real.exp ((-(theta^2/2))*Vj a)) := by
+    funext a
+    congr 1
+    dsimp [f]
+    ring
+  rw [hf,joint_scale (d+1) m m 0 le_rfl z hz0.le,← hfexp] at hj
   have hE : Real.exp (-(19:ℝ)*(m:ℝ)*theta^2/2) ≤ Real.exp (-(theta^2/2)*E Vj) := by
     apply Real.exp_le_exp.mpr
     change E Vj ≤ 19*(m:ℝ) at hmeanV
@@ -300,8 +344,10 @@ lemma moderate_gaussian_lower (m d k : ℕ) (l theta : ℝ)
     linarith only [hmul]
   change _ ≤ mixGaussian (d+1) m z theta k
   change _ ≤ mixGaussian (d+1) m z theta k at h
-  change Real.exp (-(theta^2/2)*E Vj) ≤ E (fun a => Real.exp (f a)) at hj
-  change Real.exp (-(19:ℝ)*(m:ℝ)*theta^2/2) - C/2*E (fun a => (delta a)^2) ≤ _
+  change Real.exp (-(theta^2/2)*jointExpect (d+1) m m 0 z Vj) ≤
+    jointExpect (d+1) m m 0 z (fun a => Real.exp (f a)) at hj
+  change Real.exp (-(19:ℝ)*(m:ℝ)*theta^2/2) - C/2*jointExpect (d+1) m m 0 z (fun a => (delta a)^2) ≤ _
+  dsimp [E] at hE
   linarith only [h,hj,hE]
 
 lemma moderate_mean_variance (m : ℕ) (l : ℝ) (hm : (10^12:ℝ) ≤ m)
@@ -359,7 +405,7 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
     exact h
   have ht0 : 0 ≤ t := div_nonneg hs0 hr.le
   have ht1 : t ≤ 1/2 := (div_le_iff₀ hr).2 (by linarith only [hs1])
-  have hts : r*t=s := by dsimp [t]; field_simp; ring
+  have hts : r*t=s := by dsimp [t]; field_simp [hr.ne']
   have hmts : (m:ℝ)*t^2=s^2 := by
     rw [← hr2,← mul_pow,hts]
   have hz0 : 0 < z := Real.exp_pos _
@@ -370,7 +416,7 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
   have he : (fun a => ((bitsMean (actualBits (d+1) m z a)-(k:ℝ))*t)^2) =
       (fun a => t^2*(bitsMean (actualBits (d+1) m z a)-(k:ℝ))^2) := by funext a; ring
   have hL' : E (fun a => ((bitsMean (actualBits (d+1) m z a)-(k:ℝ))*t)^2) ≤ A^2 := by
-    change E _ ≤ _
+    change jointExpect (d+1) m m 0 z _ ≤ _
     rw [he,joint_scale (d+1) m m 0 le_rfl z hz0.le]
     have h := mul_le_mul_of_nonneg_left hL (sq_nonneg t)
     change t^2*E (fun a => (bitsMean (actualBits (d+1) m z a)-(k:ℝ))^2) ≤
@@ -408,7 +454,7 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
     sumE (factors (actualBits (d+1) m z a) t) ≤ U ∧
     sumI (factors (actualBits (d+1) m z a) t) ≤ T := by
     have hh := moderate_retained d m z t hz hz1 ht0 ht1 a ha
-    rw [show -(m:ℝ)*t^2/7=-(s^2)/7 by linarith only [hmts]] at hh
+    rw [(show -(m:ℝ)*t^2/7=-(s^2)/7 by linarith only [hmts])] at hh
     have hc := literal_costs m d 0 z t a hz0.le hz1
       (fun i hi => ha i (by omega)) (Nat.zero_le _)
     simp only [factors,actualBits_dyadic] at hh ⊢
@@ -419,8 +465,8 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
   have hg := moderate_gaussian_lower m d k l t hz hz' (moderate_mean_variance m l hm hz hz')
   change Real.exp (-(19:ℝ)*(m:ℝ)*t^2/2) - Real.exp (-(m:ℝ)*t^2/7)/2 *
       E (fun a => ((bitsMean (actualBits (d+1) m z a)-(k:ℝ))*t)^2) ≤ mixGaussian (d+1) m z t k at hg
-  rw [show -(19:ℝ)*(m:ℝ)*t^2/2=-(19/2:ℝ)*s^2 by linarith only [hmts],
-      show -(m:ℝ)*t^2/7=-(s^2)/7 by linarith only [hmts]] at hg
+  rw [(show -(19:ℝ)*(m:ℝ)*t^2/2=-(19/2:ℝ)*s^2 by linarith only [hmts]),
+      (show -(m:ℝ)*t^2/7=-(s^2)/7 by linarith only [hmts])] at hg
   have hpen := mul_le_mul_of_nonneg_left hL' (show 0 ≤ C/2 by dsimp [C]; positivity)
   have hscalar : A^2/2+(7/5:ℝ)*(U+T^2/2+A*T) ≤ errorPoly s := by
     dsimp [A,U,T,errorPoly]

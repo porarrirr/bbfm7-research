@@ -23,7 +23,10 @@ private lemma exp_one_upper : Real.exp 1 ≤ 11/4 := by
   linarith
 
 private lemma exp_baseline : (1/16:ℝ) ≤ Real.exp (-(19/8:ℝ)) := by
-  have hhalf : Real.exp (1/2:ℝ) ≤ 2 := exp_upper_recip (1/2) (by norm_num)
+  have hhalf : Real.exp (1/2:ℝ) ≤ 2 := by
+    have hhalf0 := exp_upper_recip (1/2:ℝ) (by norm_num)
+    norm_num at hhalf0
+    exact hhalf0
   have hsq := pow_le_pow_left₀ (Real.exp_pos 1).le exp_one_upper 2
   rw [← Real.exp_nat_mul] at hsq
   norm_num at hsq
@@ -50,13 +53,25 @@ private lemma moments_seventh :
   have hsq := Real.sqrt_le_sqrt hpi
   rw [Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 6)] at hsq
   have hh : (∫ s in Ioi (0:ℝ), s^0*Real.exp (-(1/7:ℝ)*s^2)) ≤ 3 := by linarith only [h0,hsq]
-  have he (s : ℝ) : -(1/7:ℝ)*s^2 = -s^2/7 := by ring
   norm_num at h2 h4 h6 h8 hh
-  simp_rw [he] at h2 h4 h6 h8 hh
-  have h4' : (∫ s in Ioi (0:ℝ), s^4*Real.exp (-s^2/7)) ≤ 120 := by linarith only [h2,h4,hh]
-  have h6' : (∫ s in Ioi (0:ℝ), s^6*Real.exp (-s^2/7)) ≤ 2100 := by linarith only [h2,h4,h6,hh]
-  have h8' : (∫ s in Ioi (0:ℝ), s^8*Real.exp (-s^2/7)) ≤ 52000 := by linarith only [h2,h4,h6,h8,hh]
-  exact ⟨h4',h6',h8'⟩
+  have h4o : (∫ s in Ioi (0:ℝ), s^4*Real.exp (-(1/7*s^2))) ≤ 120 := by
+    linarith only [h2,h4,hh]
+  have h6o : (∫ s in Ioi (0:ℝ), s^6*Real.exp (-(1/7*s^2))) ≤ 2100 := by
+    linarith only [h4o,h6]
+  have h8o : (∫ s in Ioi (0:ℝ), s^8*Real.exp (-(1/7*s^2))) ≤ 52000 := by
+    linarith only [h6o,h8]
+  have hconv (n : ℕ) :
+      (∫ s in Ioi (0:ℝ), s^n*Real.exp (-(1/7*s^2))) =
+        ∫ s in Ioi (0:ℝ), s^n*Real.exp (-s^2/7) := by
+    apply setIntegral_congr_fun measurableSet_Ioi
+    intro s _
+    change s^n*Real.exp (-(1/7*s^2)) = s^n*Real.exp (-s^2/7)
+    have harg : -(1/7*s^2) = -s^2/7 := by ring
+    rw [harg]
+  rw [hconv 4] at h4o
+  rw [hconv 6] at h6o
+  rw [hconv 8] at h8o
+  exact ⟨h4o,h6o,h8o⟩
 
 def positiveBase (s : ℝ) : ℝ := (9/10:ℝ)*s^2*Real.exp (-(19/2:ℝ)*s^2)
 def negativeBudget (s : ℝ) : ℝ := s^2*Real.exp (-s^2/7)*errorPoly s
@@ -74,7 +89,7 @@ private lemma positiveBase_integral (a : ℝ) (ha : 1/2 ≤ a) :
     unfold positiveBase
     nlinarith only [mul_le_mul_of_nonneg_right h (show 0 ≤ (9/10:ℝ)*s^2 by positivity)]
   have h := intervalIntegral.integral_mono_on (by norm_num : (0:ℝ) ≤ 1/2)
-    (Continuous.intervalIntegrable (by fun_prop) _ _) (positiveBase_cont.intervalIntegrable _ _) hpoint
+    (Continuous.intervalIntegrable (μ := volume) (by fun_prop) _ _) (positiveBase_cont.intervalIntegrable _ _) hpoint
   have hpow : (∫ s in (0:ℝ)..(1/2:ℝ), (9/160:ℝ)*s^2) = 3/1280 := by
     let F : ℝ → ℝ := fun s => (3/160:ℝ)*s^3
     have hd : ∀ s ∈ uIcc (0:ℝ) (1/2:ℝ), HasDerivAt F ((9/160:ℝ)*s^2) s := by
@@ -86,7 +101,7 @@ private lemma positiveBase_integral (a : ℝ) (ha : 1/2 ≤ a) :
   have hrest : 0 ≤ ∫ s in (1/2:ℝ)..a, positiveBase s :=
     intervalIntegral.integral_nonneg ha (fun s _ => by unfold positiveBase; positivity)
   have hsplit := intervalIntegral.integral_add_adjacent_intervals
-    (positiveBase_cont.intervalIntegrable 0 (1/2)) (positiveBase_cont.intervalIntegrable (1/2) a)
+    (positiveBase_cont.intervalIntegrable (μ := volume) 0 (1/2)) (positiveBase_cont.intervalIntegrable (μ := volume) (1/2) a)
   linarith only [h,hrest,hsplit]
 
 private lemma negativeBudget_integral (a : ℝ) (ha : 0 ≤ a) :
@@ -99,7 +114,11 @@ private lemma negativeBudget_integral (a : ℝ) (ha : 0 ≤ a) :
     dsimp [f]
     have h := gauss_moment_integrable (by norm_num : (0:ℝ) < 1/7) n
     refine h.congr_fun (fun s _ => ?_) measurableSet_Ioi
-    rw [show -(1/7:ℝ)*s^2 = -s^2/7 by ring]
+    change s^n*Real.exp (-(1/7:ℝ)*s^2) = s^n*Real.exp (-s^2/7)
+    have hexp : Real.exp (-(1/7:ℝ)*s^2) = Real.exp (-s^2/7) := by
+      congr 1
+      ring
+    rw [hexp]
   have he : negativeBudget = fun s => A*f 4 s+B*f 6 s+C*f 8 s := by
     funext s
     dsimp [negativeBudget,errorPoly,A,B,C,f]
@@ -113,9 +132,17 @@ private lemma negativeBudget_integral (a : ℝ) (ha : 0 ≤ a) :
     exact setIntegral_mono_set hi
       (ae_of_all _ (fun s => by unfold negativeBudget errorPoly; positivity))
       (Filter.Eventually.of_forall (fun s hs => hs.1))
+  have hadd3 : ∫ s in Ioi (0:ℝ), (A*f 4 s+B*f 6 s)+C*f 8 s =
+      (∫ s in Ioi (0:ℝ), A*f 4 s+B*f 6 s)+∫ s in Ioi (0:ℝ), C*f 8 s := by
+    simpa only [Pi.add_apply] using integral_add (h1.add h2) h3
+  have hadd2 : ∫ s in Ioi (0:ℝ), A*f 4 s+B*f 6 s =
+      (∫ s in Ioi (0:ℝ), A*f 4 s)+∫ s in Ioi (0:ℝ), B*f 6 s := by
+    simpa only [Pi.add_apply] using integral_add h1 h2
   have heval : (∫ s in Ioi (0:ℝ), negativeBudget s) =
       A*(∫ s in Ioi (0:ℝ), f 4 s)+B*(∫ s in Ioi (0:ℝ), f 6 s)+C*(∫ s in Ioi (0:ℝ), f 8 s) := by
-    rw [he,integral_add (h1.add h2) h3,integral_add h1 h2,integral_const_mul,integral_const_mul,integral_const_mul]
+    rw [he]
+    change ∫ s in Ioi (0:ℝ), (A*f 4 s+B*f 6 s)+C*f 8 s = _
+    rw [hadd3,hadd2,integral_const_mul,integral_const_mul,integral_const_mul]
   obtain ⟨h4,h6,h8⟩ := moments_seventh
   have h4' := mul_le_mul_of_nonneg_left h4 (show 0 ≤ A by norm_num [A])
   have h6' := mul_le_mul_of_nonneg_left h6 (show 0 ≤ B by norm_num [B])
@@ -125,7 +152,8 @@ private lemma negativeBudget_integral (a : ℝ) (ha : 0 ≤ a) :
   change C*(∫ s in Ioi (0:ℝ), f 8 s) ≤ _ at h8'
   rw [heval] at hext
   have hnum : A*120+B*2100+C*52000 ≤ 1/1000 := by norm_num [A,B,C]
-  linarith only [hext,h4',h6',h8',hnum]
+  have hsum := add_le_add (add_le_add h4' h6') h8'
+  exact hext.trans (hsum.trans hnum)
 
 def scaledCurve (m k : ℕ) (z s : ℝ) : ℝ :=
   (m:ℝ)*ExactFourier.curve (numB (2*m)) z k (s/Real.sqrt (m:ℝ))
@@ -154,7 +182,7 @@ theorem moderate_low_integral (m k : ℕ) (l : ℝ)
       positiveBase s-negativeBudget s ≤ scaledCurve m k z s := by
     let t := s/r
     have ht0 : 0 ≤ t := div_nonneg hs.1 hr.le
-    have ht1 : t ≤ 1/2 := (div_le_iff₀ hr).2 (by linarith only [hs.2])
+    have ht1 : t ≤ 1/2 := (div_le_iff₀ hr).2 (by dsimp [a] at hs; linarith only [hs.2])
     have ht : |t| ≤ 1 := by rw [abs_of_nonneg ht0]; linarith
     have hsq : (m:ℝ)*t^2=s^2 := by dsimp [t]; rw [← hr2,div_pow]; field_simp
     let W := (m:ℝ)*(2*(1-Real.cos t))
@@ -174,13 +202,15 @@ theorem moderate_low_integral (m k : ℕ) (l : ℝ)
     have h3 := mul_le_mul_of_nonneg_right hW1 (show 0 ≤ Real.exp (-s^2/7)*errorPoly s by unfold errorPoly; positivity)
     change _ ≤ (m:ℝ)*(2*(1-Real.cos t)*ExactFourier.phase (numB (2*m)) z k t)
     unfold positiveBase negativeBudget
-    change _ ≤ W*ExactFourier.phase (numB (2*m)) z k t
+    rw [(show (m:ℝ)*(2*(1-Real.cos t)*ExactFourier.phase (numB (2*m)) z k t) =
+      W*ExactFourier.phase (numB (2*m)) z k t by dsimp [W]; ring)]
     nlinarith only [h1,h2,h3]
   have hh := intervalIntegral.integral_mono_on ha0
-    ((positiveBase_cont.sub negativeBudget_cont).intervalIntegrable 0 a)
-    ((scaledCurve_cont m k z).intervalIntegrable 0 a) hp
-  rw [intervalIntegral.integral_sub (positiveBase_cont.intervalIntegrable 0 a)
-    (negativeBudget_cont.intervalIntegrable 0 a)] at hh
+    ((positiveBase_cont.sub negativeBudget_cont).intervalIntegrable (μ := volume) 0 a)
+    ((scaledCurve_cont m k z).intervalIntegrable (μ := volume) 0 a) hp
+  simp only [Pi.sub_apply] at hh
+  rw [intervalIntegral.integral_sub (positiveBase_cont.intervalIntegrable (μ := volume) 0 a)
+    (negativeBudget_cont.intervalIntegrable (μ := volume) 0 a)] at hh
   have hpos := positiveBase_integral a ha
   have hneg := negativeBudget_integral a ha0
   change _ ≤ ∫ s in (0:ℝ)..a, scaledCurve m k z s
@@ -261,7 +291,16 @@ private lemma high_volume (m : ℝ) (hm : 10^12 ≤ m) :
   have he : 16000*m^2 ≤ Real.exp (m/32) := hcoef.trans (hterm.trans hsum)
   have hh := mul_le_mul_of_nonneg_right he (Real.exp_pos (-m/32)).le
   rw [show -m/32=-(m/32) by ring,← Real.exp_add,add_neg_cancel,Real.exp_zero] at hh
-  linarith only [hh]
+  have hrw : Real.exp (-(m/32)) = Real.exp (-m/32) := by
+    congr 1
+    ring
+  rw [hrw] at hh
+  have hmul := mul_le_mul_of_nonneg_left hh (by norm_num : (0:ℝ) ≤ 1/1000)
+  have hleft : (1/1000:ℝ)*(16000*m^2*Real.exp (-m/32)) =
+      16*m^2*Real.exp (-m/32) := by ring
+  have hright : (1/1000:ℝ)*1 = 1/1000 := by ring
+  rw [hleft,hright] at hmul
+  exact hmul
 
 theorem moderate_high_integral (m k : ℕ) (z : ℝ)
     (hm : (10^12:ℝ) ≤ m) (hz : 1/3 ≤ z) (hz1 : z ≤ 1) :
@@ -278,26 +317,31 @@ theorem moderate_high_integral (m k : ℕ) (z : ℝ)
   have hp (s : ℝ) (hs : s ∈ Icc a b) :
       -(4*(m:ℝ)*Real.exp (-(m:ℝ)/32)) ≤ scaledCurve m k z s := by
     let t := s/r
-    have ht : 1/2 ≤ t := (le_div_iff₀ hr).2 (by linarith only [hs.1])
+    have ht : 1/2 ≤ t := (le_div_iff₀ hr).2 (by dsimp [a] at hs; linarith only [hs.1])
     have htp : t ≤ Real.pi := (div_le_iff₀ hr).2 (by simpa [b,mul_comm] using hs.2)
     have hh := moderate_high_phase m k z t hm hz hz1 ht htp
     let W := (m:ℝ)*(2*(1-Real.cos t))
     have hW0 : 0 ≤ W := mul_nonneg (Nat.cast_nonneg _) (mul_nonneg (by norm_num) (sub_nonneg.mpr (Real.cos_le_one _)))
     have hW1 : W ≤ 4*(m:ℝ) := by
       have h := mul_le_mul_of_nonneg_left (show 2*(1-Real.cos t) ≤ 4 by linarith [Real.neg_one_le_cos t]) (Nat.cast_nonneg m)
+      dsimp [W]
+      rw [mul_comm (4:ℝ) (m:ℝ)]
       exact h
     have h1 := mul_le_mul_of_nonneg_left (abs_le.mp hh).1 hW0
     have h2 := mul_le_mul_of_nonneg_right hW1 (Real.exp_pos (-(m:ℝ)/32)).le
     change _ ≤ (m:ℝ)*(2*(1-Real.cos t)*ExactFourier.phase (numB (2*m)) z k t)
-    change _ ≤ W*ExactFourier.phase (numB (2*m)) z k t
+    rw [(show (m:ℝ)*(2*(1-Real.cos t)*ExactFourier.phase (numB (2*m)) z k t) =
+      W*ExactFourier.phase (numB (2*m)) z k t by dsimp [W]; ring)]
     linarith only [h1,h2]
-  have hi := intervalIntegral.integral_mono_on hab (continuous_const.intervalIntegrable a b)
-    ((scaledCurve_cont m k z).intervalIntegrable a b) hp
+  have hi := intervalIntegral.integral_mono_on hab (continuous_const.intervalIntegrable (μ := volume) a b)
+    ((scaledCurve_cont m k z).intervalIntegrable (μ := volume) a b) hp
   rw [intervalIntegral.integral_const,smul_eq_mul] at hi
   have hlen : b-a ≤ 4*r := by
     dsimp [a,b]
     have h := mul_le_mul_of_nonneg_left Real.pi_lt_four.le hr.le
-    linarith only [h]
+    rw [mul_comm r 4] at h
+    have hrhalf : 0 ≤ r/2 := by positivity
+    linarith only [h,hrhalf]
   have hrm : r ≤ (m:ℝ) := by
     have h := Real.sqrt_le_sqrt (show (m:ℝ) ≤ (m:ℝ)^2 by
       nlinarith only [mul_nonneg (Nat.cast_nonneg m) (show 0 ≤ (m:ℝ)-1 by linarith)])
@@ -322,7 +366,7 @@ theorem moderate_full_integral (m k : ℕ) (l : ℝ)
   have h2 := moderate_high_integral m k z hm hz (by linarith only [hz'])
   have hi := scaledCurve_cont m k z
   have he := intervalIntegral.integral_add_adjacent_intervals
-    (hi.intervalIntegrable 0 (r/2)) (hi.intervalIntegrable (r/2) (r*Real.pi))
+    (hi.intervalIntegrable (μ := volume) 0 (r/2)) (hi.intervalIntegrable (μ := volume) (r/2) (r*Real.pi))
   change _ ≤ ∫ s in (0:ℝ)..(r*Real.pi), scaledCurve m k z s
   linarith only [h1,h2,he]
 
@@ -350,8 +394,7 @@ theorem moderate_lc_analytic (m k : ℕ) (l : ℝ)
       ∫ s in (0:ℝ)..(r*Real.pi), f (s/r) := by
     apply intervalIntegral.integral_congr
     intro s _
-    congr 1
-    ring
+    exact congrArg f (by ring)
   rw [he] at hcomp
   have hpos : 0 ≤ ∫ t in (0:ℝ)..Real.pi, f t := by
     rw [← hcomp]
