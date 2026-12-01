@@ -105,7 +105,7 @@ theorem rowStep_rep (D n q w pair m : ℕ) (sub : Table) (js : List Entry)
   have hem : em = homEven (m+1) n q := by
     dsimp [em]
     rw [hleft,hright,homogeneous_sum]
-  have hempos : 0 < em := hem ▸ homEven_pos (m+1) n q hq
+  have hempos : 0 < em := by rw [hem]; exact homEven_pos (m+1) n q hq
   let P := rowLaw m n q w*jumpLaw (m+1) n q w
   let Q := bernLaw n q w^(2*(m+1))*rowLaw ((m+1)/2) (n*n) (q*q) (2*w)
   have hP : P.eval 1 = 1 := by
@@ -130,13 +130,6 @@ theorem rowStep_rep (D n q w pair m : ℕ) (sub : Table) (js : List Entry)
     apply (div_le_iff₀ (by exact_mod_cast hempos)).2
     have h : right ≤ em := by dsimp [em]; omega
     simpa using (show (right:ℝ) ≤ (em:ℝ) by exact_mod_cast h)
-  have hnew := lower_mixture (D+1) (mulFloor K prev.lower j.lower)
-    (mulFloor K bin child.lower) (S*left/em) (S*right/em) P Q
-    ((left:ℝ)/(em:ℝ)) ((right:ℝ)/(em:ℝ))
-    hpl hqr hP.le hQ.le (by positivity) hel (by positivity) her
-    (floor_ratio_le left em hempos) (floor_ratio_le right em hempos)
-  rw [← mulFloor_eq, ← mulFloor_eq] at hnew
-  rw [hleft,hright,hem] at hnew
   have hpnew : Lower p (rowLaw (m+1) n q w) := by
     -- Keep the executable p definition fixed; only its semantic polynomial
     -- is rewritten by the exact homogeneous source identity.
