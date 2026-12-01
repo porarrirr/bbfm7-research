@@ -1,3 +1,21 @@
 # Concrete finite kernel replay attempt
 
-Stacked on #372 pinned ad56e2a68189fa548b288b9b2a114689859367d0. All 16 witness modules of #362 at 312d5ac0de473e29e0a004e8f0a65203c4387c68 were parsed in ascending row order; each tilt group contains precisely the ordered pairs (M,index) into its actual witness list. 256 rows, 6469 witnesses, 1270 nonempty groups, 213477 prefix comparisons. The generated 32 blocks contain one closed decide +kernel per group. The aggregate module independently checks exact schedule equality, then combines the block theorems into packedFull_true. No external computation is used as an assumption. This is an expensive, UNVERIFIED attempt until current-head Research CI and leanchecker pass. Local Lean/Lake/gh absent; Git DNS blocked. Keep separate from #372 so an expensive or unsuccessful kernel replay does not hide its logical interface progress. Even if packedFull_true passes, ReplaySound remains to be proved from the actual source recurrence and guarded digit semantics; do not claim the unconditional central theorem yet. If kernel reduction exhausts time/memory, use the smallest completed groups as a diagnostic and replace the evaluator (e.g. #373 reference-scaled mass elimination); do not add a native shortcut or trust external logs. No protected source edits.
+Stacked on #372. The initial generated all-row attempt covered 6469 witnesses,
+1270 nonempty tilt groups, and 213477 prefix comparisons in 32 modules. Local
+repair showed that the homogeneous-mass evaluator exceeds the per-file kernel
+memory limit even for large individual groups. Splitting the row-256 pilot into
+31 independent kernel decisions made each module compile, but the repository's
+single-process `leanchecker` recheck accumulated about 29 GiB before it had to
+be stopped on the 32 GiB worker. A further singleton-group experiment still
+exceeded about 28 GiB in the same whole-repository recheck and was stopped to
+avoid exhausting the worker.
+
+The merged module therefore keeps only the executable packed engine, exact
+finite pilot metadata, and the scheduling/soundness bridge. The verified kernel
+facts are that the singleton pilot task is exactly `(256,0)` and that the group
+label equals the actual witness numerator. No packed acceptance bit is asserted.
+
+This is diagnostic partial infrastructure only. It does not prove `packedFull`,
+`fullReplay`, `ReplaySound`, or even one `groupCheck` acceptance. The remaining
+rows require a memory-efficient validated evaluator or compositional kernel
+certificates. No protected source edits.
