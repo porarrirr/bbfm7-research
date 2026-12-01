@@ -164,8 +164,10 @@ theorem exp_high {t : ℝ} (ht : 64 ≤ t) : Real.exp (-t) ≤ tiny := by
   have hbase : (2:ℝ) ≤ Real.exp 1 := by
     linarith [Real.add_one_le_exp (1:ℝ)]
   have he : (2:ℝ)^64 ≤ Real.exp 64 := by
-    have h := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 2) hbase 64
-    simpa only [← exp_nat_eq, Nat.cast_ofNat] using h
+    calc
+      _ ≤ Real.exp 1 ^ 64 :=
+        pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 2) hbase 64
+      _ = Real.exp 64 := by simpa using (exp_nat_eq 64).symm
   calc
     Real.exp (-t) ≤ Real.exp (-64) := Real.exp_le_exp.mpr (by linarith)
     _ = 1/Real.exp 64 := by rw [Real.exp_neg, one_div]
@@ -193,7 +195,7 @@ private theorem scale_ge_four {T : ℝ} (hT : 64 ≤ T) {i : ℕ} (hi : 4 ≤ i)
   unfold scale
   rw [hp]
   have h := mul_le_mul_of_nonneg_left (pow_ge_one (i-4))
-    (show 0 ≤ T*16 by positivity)
+    (show 0 ≤ T*16 by linarith)
   nlinarith only [h, hT]
 
 /-- The three actual weighted omitted-level terms, with the true count n
@@ -319,5 +321,26 @@ theorem literal_capacity (u N : ℝ) (hu : 1/2 ≤ u) (hN : 0 ≤ N)
     linarith
   have hf := Nat.floor_le (div_nonneg hN ht.le : 0 ≤ N/scale (128*u) i)
   exact ((le_div_iff₀ ht).mp hf).trans hN1
+
+
+/-- Unconditional analytic budget for the literal omitted counts in the
+certificate. The lag constraint is just the source support, not a shape,
+stochastic, or numerical premise. -/
+theorem literal_omitted_high_budget (u N beta : ℝ) (d : ℕ) (l : ℕ → ℕ)
+    (hu : 1/2 ≤ u) (hN : 0 ≤ N) (hN1 : N ≤ 512)
+    (hb : 0 ≤ beta) (hb8 : beta ≤ 8)
+    (hl : ∀ i, l i ≤ ⌊N/scale (128*u) i⌋₊) :
+    let T := 128*u
+    let n := fun i => ⌊N/scale T i⌋₊
+    (∑ i ∈ Finset.range d, 2*(n i:ℝ)*
+      |deficit (Real.exp (-scale T i)) (scale T i*beta)|) ≤ 1/10^12 ∧
+    (∑ i ∈ Finset.range d, (l i:ℝ)*
+      |carry (Real.exp (-scale T i)) (scale T i*beta)|) ≤ 1/10^12 ∧
+    (∑ i ∈ Finset.range d,
+      |((n i:ℝ)-(l i:ℝ))*logOne (Real.exp (-scale T i)) (scale T i*beta)+
+       (l i:ℝ)*logTwo (Real.exp (-scale T i)) (scale T i*beta)|) ≤ 1/10^12 := by
+  exact omitted_high_budget (128*u) beta d
+    (fun i => ⌊N/scale (128*u) i⌋₊) l (by linarith) hb hb8
+    (literal_capacity u N hu hN hN1) hl
 
 end Swarm.BBFM7.OmittedHigh
