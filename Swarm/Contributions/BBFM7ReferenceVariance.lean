@@ -49,8 +49,10 @@ lemma v_formula (t : ℝ) : v t = Real.exp t/(1+Real.exp t)^2 := by
 lemma v_neg_formula (t : ℝ) :
     v t = Real.exp (-t)/(1+Real.exp (-t))^2 := by
   rw [v_formula,Real.exp_neg]
-  have hp := Real.exp_pos t
-  field_simp
+  have hp : Real.exp t ≠ 0 := Real.exp_ne_zero t
+  have h₁ : 1+Real.exp t ≠ 0 := by positivity
+  have h₂ : 1+(Real.exp t)⁻¹ ≠ 0 := by positivity
+  field_simp [hp,h₁,h₂]
   all_goals ring
 
 lemma v_le_decay (t : ℝ) : v t ≤ Real.exp (-t) := by
@@ -637,10 +639,13 @@ private lemma large_decay_sum (l : ℝ) (hl : 1 ≤ l) (d : ℕ) :
       rw [pow_two,← Real.exp_add]
       congr 1
       ring
-    norm_num at hs
+    have hs' : dyadSum (fun t => t*Real.exp (-l*t)) 2 d ≤ 4*Real.exp (-(l*2)) := by
+      convert hs using 1
+      norm_num
+      ring
     have hp := mul_le_mul_of_nonneg_right he (Real.exp_pos (-l)).le
-    rw [hE] at hs
-    nlinarith only [hs,hp]
+    rw [hE] at hs'
+    nlinarith only [hs',hp]
 
 theorem variance_large_upper (m : ℕ) (l : ℝ) (hl : 1 ≤ l) :
     V m l ≤ 5*(m:ℝ)*Real.exp (-l) := by
