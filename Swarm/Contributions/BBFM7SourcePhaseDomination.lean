@@ -37,9 +37,9 @@ private theorem event_step (r : ℝ) (hr : 0 ≤ r) (next : ℕ → ℝ)
     eventMass r next m lo a (e+1) ≤ eventMass r next m lo a e := by
   by_cases h : e+1 ≤ a ∧ lo ≤ a-(e+1)
   · have he : e ≤ a ∧ lo ≤ a-e := by omega
-    simp only [eventMass, if_pos h, if_pos he]
+    simp only [eventMass, ite_eq_left h, ite_eq_left he]
     exact layer_cut_mono r hr next hn m lo (by omega)
-  · rw [eventMass, if_neg h]
+  · rw [eventMass, ite_eq_right h]
     exact event_nonneg r hr next hn m lo a e
 
 private theorem event_le_mass (r : ℝ) (hr : 0 ≤ r) (next : ℕ → ℝ)
@@ -57,17 +57,18 @@ theorem event_mass_difference (r : ℝ) (next : ℕ → ℝ) (m lo a e : ℕ) :
       if e ≤ a ∧ lo ≤ a-e then r^(m-(a-e))*next ((a-e)/2) else 0 := by
   by_cases he : e ≤ a ∧ lo ≤ a-e
   · by_cases hnext : e+1 ≤ a ∧ lo ≤ a-(e+1)
-    · simp only [eventMass, if_pos he, if_pos hnext, layerMass]
+    · simp only [eventMass, ite_eq_left he, ite_eq_left hnext, layerMass]
       have hlen : a-e+1-lo = a-(e+1)+1-lo+1 := by omega
       rw [hlen, sum_range_succ,
         show lo+(a-(e+1)+1-lo)=a-e by omega]
       ring
     · have heq : a-e=lo := by omega
-      simp only [eventMass, if_pos he, if_neg hnext, sub_zero, heq, layerMass]
+      simp only [eventMass, ite_eq_right hnext, sub_zero, heq, layerMass]
       rw [show lo+1-lo=1 by omega, sum_range_one]
       simp
   · have hnext : ¬ (e+1 ≤ a ∧ lo ≤ a-(e+1)) := by omega
-    simp [eventMass, he, hnext]
+    rw [eventMass, ite_eq_right he, eventMass, ite_eq_right hnext, ite_eq_right he]
+    simp
 
 /-- For a zero-mass history the next distribution is irrelevant. Use
 the independent reference there; positive-mass histories use the literal
@@ -83,7 +84,7 @@ theorem normalized_weight (r R : ℝ) (next : ℕ → ℝ)
       normalizedTail r R next m lo a K (e+1) =
       (if e ≤ a ∧ lo ≤ a-e then r^(m-(a-e))*next ((a-e)/2) else 0) /
         layerMass r next m lo a := by
-  simp only [normalizedTail, if_pos hp]
+  simp only [normalizedTail, ite_eq_left hp]
   rw [← sub_div, event_mass_difference]
 
 theorem normalized_ok (r R : ℝ) (hr : 0 ≤ r) (hR : 0 ≤ R) (hR1 : R ≤ 1)
@@ -92,13 +93,22 @@ theorem normalized_ok (r R : ℝ) (hr : 0 ≤ r) (hR : 0 ≤ R) (hR1 : R ≤ 1)
     TailOK K (normalizedTail r R next m lo a K) := by
   by_cases hp : 0 < layerMass r next m lo a
   · constructor
-    · simp [normalizedTail, hp, eventMass, hlo, ne_of_gt hp]
-    · simp [normalizedTail, hp, eventMass,
-        show ¬ (K+1 ≤ a ∧ lo ≤ a-(K+1)) by omega]
+    · simp only [normalizedTail, ite_eq_left hp]
+      have h0 : 0 ≤ a ∧ lo ≤ a-0 := ⟨Nat.zero_le a, by simpa using hlo⟩
+      rw [eventMass, ite_eq_left h0]
+      exact div_self (ne_of_gt hp)
+    · simp only [normalizedTail, ite_eq_left hp]
+      have hstop : ¬ (K+1 ≤ a ∧ lo ≤ a-(K+1)) := by omega
+      rw [eventMass, ite_eq_right hstop]
+      simp
     · intro e
-      simp only [normalizedTail, if_pos hp]
+      simp only [normalizedTail, ite_eq_left hp]
       exact div_le_div_of_nonneg_right (event_step r hr next hn m lo a e) hp.le
-  · simpa only [normalizedTail, if_neg hp] using geo_ok K R hR hR1
+  · have hEq : normalizedTail r R next m lo a K = geoTail K R := by
+      funext e
+      simp only [normalizedTail, ite_eq_right hp]
+    rw [hEq]
+    exact geo_ok K R hR hR1
 
 theorem normalized_dominated (r R : ℝ) (hr : 0 ≤ r)
     (hchoice : r ≤ R ∨ R=1)
@@ -106,7 +116,7 @@ theorem normalized_dominated (r R : ℝ) (hr : 0 ≤ r)
     (m lo a K e : ℕ) (ha : a ≤ m) (he : e ≤ K) :
     normalizedTail r R next m lo a K e ≤ geoTail K R e := by
   by_cases hp : 0 < layerMass r next m lo a
-  · simp only [normalizedTail, if_pos hp, geoTail, if_pos he]
+  · simp only [normalizedTail, ite_eq_left hp, geoTail, ite_eq_left he]
     rcases hchoice with h | h
     · apply (div_le_iff₀ hp).mpr
       calc
@@ -116,7 +126,7 @@ theorem normalized_dominated (r R : ℝ) (hr : 0 ≤ r)
     · rw [h, one_pow]
       apply (div_le_iff₀ hp).mpr
       simpa only [one_mul] using event_le_mass r hr next hn m lo a e
-  · simp only [normalizedTail, if_neg hp, le_refl]
+  · simp only [normalizedTail, ite_eq_right hp, le_refl]
 
 /-- One actual dyadic stage, with a common deterministic upper cap and
 a nonnegative reference weight. A reference ratio 1 means the constant
@@ -219,8 +229,8 @@ theorem source_phase_payment (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
           apply independent_mono SourceStage.cap SourceStage.cost SourceStage.ratio
             SourceStage.ratio_nonneg SourceStage.ratio_le_one
             (phaseEnvelope h) (phaseEnvelope_mono h) ss
-          exact add_le_add_left (mul_le_mul_of_nonneg_left
-            (by exact_mod_cast hef) s.cost_nonneg) _
+          have hefR : (e : ℝ) ≤ f := by exact_mod_cast hef
+          exact add_le_add_right (mul_le_mul_of_nonneg_left hefR s.cost_nonneg) _
   exact (hd ss hchoice a x).trans (independent_envelope_bound _ _ _
     SourceStage.ratio_nonneg SourceStage.ratio_le_one SourceStage.cost_nonneg ss x h hx)
 
