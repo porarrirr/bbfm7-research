@@ -337,7 +337,9 @@ theorem actual_polar_real (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ
       rw [show (refMean d m z-meanLoss d z l-(k:ℝ))*theta+
         errorList (actualBits d m z l) theta =
         -(k:ℝ)*theta+((refMean d m z-meanLoss d z l)*theta+
-          errorList (actualBits d m z l) theta) by ring,cis_add]
+          errorList (actualBits d m z l) theta) by ring]
+      rw [cis_add (-(k:ℝ)*theta)
+        ((refMean d m z-meanLoss d z l)*theta+errorList (actualBits d m z l) theta)]
       ring]
   simp [pathAmp,actualBits,Complex.mul_re,cis_re]
 
@@ -375,7 +377,8 @@ theorem actual_source_polar_lower (d m : ℕ) (z theta : ℝ) (k : ℕ)
       have hp := phasePayment_nonneg
         ((refMean (d+1) m z-meanLoss (d+1) z l-(k:ℝ))*theta) _
           (by linarith only [he.1,he.2])
-      have ha := ampList_nonneg (actualBits (d+1) m z l) theta
+      have ha : 0 ≤ pathAmp (d+1) m z 1 theta l :=
+        ampList_nonneg (actualBits (d+1) m z l) theta
       have href := (referenceAmp_lower (d+1) m z theta hz hz1 ht).trans
         (reference_le_path (d+1) m z 1 theta l hz hz1 hl)
       have hu := pathAmp_recovered_upper d m z theta l hz hz1 hl
@@ -383,8 +386,6 @@ theorem actual_source_polar_lower (d m : ℕ) (z theta : ℝ) (k : ℕ)
       have hcos := mul_le_mul_of_nonneg_left hc ha
       change B-F l ≤ _
       dsimp [F,B,literalPayment]
-      change 0 ≤ pathAmp (d+1) m z 1 theta l at ha
-      change _ ≤ pathAmp (d+1) m z 1 theta l * _ at hcos
       nlinarith only [href,hneg,hcos])
   have he : jointExpect (d+1) m m 0 z (fun l => B-F l) =
       B-jointExpect (d+1) m m 0 z F := by
