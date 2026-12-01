@@ -57,28 +57,33 @@ lemma coarse_start_bound (t : ℝ) (ht : 64 ≤ t) (q : ℕ) (hq : q ≤ 3) :
   have h1 : t ≤ 64*Real.exp x := by
     have h := Real.add_one_le_exp x
     dsimp [x] at h
-    linarith only [h,ht]
+    nlinarith only [h,ht]
   have hh := pow_le_pow_left₀ (show 0 ≤ t by linarith) h1 q
   rw [mul_pow,← Real.exp_nat_mul] at hh
   have hprod := mul_le_mul_of_nonneg_right hh (Real.exp_pos (-t)).le
   rw [mul_assoc,← Real.exp_add] at hprod
   have hqR : (q:ℝ) ≤ 3 := by exact_mod_cast hq
   have hxq := mul_le_mul_of_nonneg_right hqR hx
-  have he : (q:ℝ)*x-t ≤ -64 := by dsimp [x] at hxq; linarith
+  have h3x : 3*x = t-64 := by dsimp [x]; ring
+  have he : (q:ℝ)*x-t ≤ -64 := by nlinarith only [hxq,h3x]
   exact hprod.trans (mul_le_mul_of_nonneg_left
     ((Real.exp_le_exp.mpr he).trans exp64_bound) (by positivity))
 
 lemma coarse_ratio (t : ℝ) (ht : 64 ≤ t) (q : ℕ) (hq : q ≤ 3) :
     (2*t)^q*Real.exp (-(2*t)) ≤ (1/2)*(t^q*Real.exp (-t)) := by
-  have h2 : (2:ℝ)^q ≤ 8 := by interval_cases q <;> norm_num
+  have h2 : (2:ℝ)^q ≤ 8 := by
+    calc (2:ℝ)^q ≤ (2:ℝ)^3 := pow_le_pow_right₀ (by norm_num) hq
+    _ = 8 := by norm_num
   have he : Real.exp (-t) ≤ 1/16 :=
     ((Real.exp_le_exp.mpr (by linarith : -t ≤ -64)).trans exp64_bound).trans (by norm_num)
   have hb : (2:ℝ)^q*Real.exp (-t) ≤ 1/2 := by
     have h := mul_le_mul h2 he (Real.exp_pos _).le (by norm_num : (0:ℝ)≤8)
     linarith only [h]
   rw [mul_pow,exp_double_neg]
-  have hp := mul_le_mul_of_nonneg_right hb
-    (mul_nonneg (pow_nonneg (by linarith : 0≤t) q) (Real.exp_pos _).le)
+  have hp : ((2:ℝ)^q*Real.exp (-t))*(t^q*Real.exp (-t)) ≤
+      (1/2)*(t^q*Real.exp (-t)) :=
+    mul_le_mul_of_nonneg_right hb
+      (mul_nonneg (pow_nonneg (by linarith : 0≤t) q) (Real.exp_pos _).le)
   nlinarith only [hp]
 
 lemma coarse_sum (t : ℝ) (ht : 64 ≤ t) (q d : ℕ) (hq : q ≤ 3) :
@@ -129,7 +134,7 @@ theorem pivot_exists (lam : ℝ) (hl : 0 < lam) (hl8 : lam ≤ 1/8) :
     nlinarith only [hh,h]
   let P : ℕ → Prop := fun n => (1/2:ℝ) < lam*(2:ℝ)^n
   have hex : ∃ n, P n := ⟨n,hbig⟩
-  letI : DecidablePred P := Classical.decPred P
+  let _ : DecidablePred P := Classical.decPred P
   let p := Nat.find hex
   have hp : P p := Nat.find_spec hex
   have hp3 : 3 ≤ p := by
@@ -292,7 +297,7 @@ lemma K4_fine (t : ℝ) (ht : 0 ≤ t) : K4 t ≤ 4*t^3 := by
 lemma K3_coarse (t : ℝ) (ht : 0 ≤ t) : K3 t ≤ 8*t^2*Real.exp (-t) := by
   have h1 := (c3_le_v t ht).trans (v_le_decay t)
   have h2 := (c3_le_v (2*t) (by positivity)).trans
-    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (by linarith)))
+    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (neg_le_neg (by linarith : t ≤ 2*t))))
   have hm : max (2*c3 t) (8*c3 (2*t)) ≤ 8*Real.exp (-t) :=
     max_le (by linarith only [h1,Real.exp_pos (-t)]) (by linarith only [h2])
   unfold K3
@@ -300,7 +305,7 @@ lemma K3_coarse (t : ℝ) (ht : 0 ≤ t) : K3 t ≤ 8*t^2*Real.exp (-t) := by
 lemma K4_coarse (t : ℝ) (ht : 0 ≤ t) : K4 t ≤ 16*t^3*Real.exp (-t) := by
   have h1 := (c4_le_v t ht).trans (v_le_decay t)
   have h2 := (c4_le_v (2*t) (by positivity)).trans
-    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (by linarith)))
+    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (neg_le_neg (by linarith : t ≤ 2*t))))
   have hm : max (2*c4 t) (16*c4 (2*t)) ≤ 16*Real.exp (-t) :=
     max_le (by linarith only [h1,Real.exp_pos (-t)]) (by linarith only [h2])
   unfold K4
@@ -400,8 +405,8 @@ lemma capacity_bounds (m i : ℕ) (lam : ℝ) (hl : 0 < lam) :
     nlinarith only [mul_le_mul_of_nonneg_left h1 hl.le]
 
 lemma tilt_probability (i : ℕ) (lam : ℝ) :
-    probability (levelTilt i (Real.exp (-lam))) = p (lam*(2:ℝ)^i) ∧
-    probability ((levelTilt i (Real.exp (-lam)))^2) = p (2*(lam*(2:ℝ)^i)) := by
+    RetainedFourier.GoodPath.probability (levelTilt i (Real.exp (-lam))) = p (lam*(2:ℝ)^i) ∧
+    RetainedFourier.GoodPath.probability ((levelTilt i (Real.exp (-lam)))^2) = p (2*(lam*(2:ℝ)^i)) := by
   rw [levelTilt_exp_neg,D_eq,probability_exp_neg,← exp_double_neg,probability_exp_neg]
   exact ⟨rfl,rfl⟩
 
