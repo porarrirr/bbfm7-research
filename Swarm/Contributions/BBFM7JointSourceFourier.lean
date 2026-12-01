@@ -20,7 +20,7 @@ lemma evalC_comp_square (t : ℂ) (P : ℤ[X]) :
     evalC t (P.comp (X^2)) = evalC (t^2) P := by
   change (P.comp (X^2)).eval₂ (Int.castRingHom ℂ) t =
     P.eval₂ (Int.castRingHom ℂ) (t^2)
-  rw [Polynomial.eval₂_comp', Polynomial.eval₂_pow', Polynomial.eval₂_X]
+  rw [Polynomial.eval₂_comp, Polynomial.eval₂_pow, Polynomial.eval₂_X]
 
 def localR (z : ℝ) (m j : ℕ) : ℝ :=
   (1+z)^(2*j)*(1+z^2)^(m-j)
@@ -77,7 +77,6 @@ lemma cancel_term (z : ℝ) (t c : ℂ) (m j : ℕ)
       c * (localC t m j * evalC (t^2) (prefixNumerator (m/2) (j/2))) := by
     unfold localRatio
     field_simp [hRC]
-    <;> ring
   have hr := congrArg Complex.re hC
   rw [Complex.re_ofReal_mul] at hr
   rw [mass_block m j hj, evalC_block t m j hj]
@@ -87,7 +86,6 @@ lemma cancel_term (z : ℝ) (t c : ℂ) (m j : ℕ)
         ((c * localRatio z t m j) *
           evalC (t^2) (prefixNumerator (m/2) (j/2))).re := by
       field_simp [hS.ne']
-      <;> ring
     _ = _ := hr
 
 /-- The complete original path law is exactly the normalized
@@ -132,7 +130,7 @@ theorem prefix_joint_eval (d m a : ℕ) (hm : m < 2^d) (ha : a ≤ m)
           simp only [charProduct, consLag, hlag, ← mul_assoc]
           exact hc
         rw [hstep]
-        simp only [excessWeight, Nat.sub_zero, if_pos hea]
+        simp only [excessWeight, Nat.sub_zero, ite_eq_left hea]
         exact cancel_term z t c m (a-e) hz hj
       _ = ∑ j ∈ range (a+1), (c * evalC t (sourceBlock m j)).re := by
         simpa only [Nat.add_sub_cancel] using

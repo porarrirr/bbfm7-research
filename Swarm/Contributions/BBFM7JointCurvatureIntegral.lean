@@ -33,7 +33,13 @@ theorem jointPhase_eq (d m : ℕ) (hm : m < 2^d) (z : ℝ) (hz : 0 ≤ z)
   rw [jointPhase, source_joint_eval d m hm z hz, ExactFourier.phase_eval,
     source_mass_eq]
   unfold centerFactor centeredPoint evalC
-  rw [mul_assoc, ← Complex.ofReal_inv, Complex.re_ofReal_mul]
+  have hre (x : ℂ) : x.re / mass z (numB (2*m)) =
+      ((((mass z (numB (2*m)) : ℝ) : ℂ)⁻¹) * x).re := by
+    rw [div_eq_mul_inv, ← Complex.ofReal_inv, Complex.re_ofReal_mul]
+    exact mul_comm _ _
+  rw [hre]
+  congr 1
+  rw [Polynomial.coe_eval₂RingHom]
   ring
 
 /-- Exact signed lattice second difference, including the first
@@ -60,8 +66,9 @@ theorem source_lc_of_joint_integral (d m : ℕ) (hm : m < 2^d)
   let P := numB (2*m)
   have hmass : 0 < ExactFourier.mass P z := by
     change 0 < ExactFourier.mass (numB (2*m)) z
-    rw [source_mass_eq, ← show prefixNumerator m m = numB (2*m) by
-      rw [prefixNumerator, tailFactor_self, one_mul]]
+    have hpref : prefixNumerator m m = numB (2*m) := by
+      rw [prefixNumerator, tailFactor_self, one_mul]
+    rw [source_mass_eq, ← hpref]
     exact mass_prefix_positive m m le_rfl z hz.le
   rw [joint_curvature_integral d m hm z hz.le k hk] at h
   have hD : 0 ≤ 2*ExactFourier.weight P z k -
