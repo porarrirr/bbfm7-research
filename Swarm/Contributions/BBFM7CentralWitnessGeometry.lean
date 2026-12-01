@@ -29,12 +29,12 @@ theorem padded_tail (w : ℤ → ℤ) (lo hi xi B R2 E : ℤ)
       rw [hz (lo-2) (Or.inl (by omega)),
         hz (lo-2-1) (Or.inl (by omega)),
         hz (lo-2+1) (Or.inl (by omega))]
-      ring
+      all_goals ring
     have hzj : delta w j = 0 := by
       unfold delta
       rw [hz j (Or.inl (by omega)), hz (j-1) (Or.inl (by omega)),
         hz (j+1) (Or.inl (by omega))]
-      ring
+      all_goals ring
     have hsq : (lo-2-xi)^2 ≤ (j-xi)^2 := by
       nlinarith [mul_nonneg (show 0 ≤ lo-2-j by omega)
         (show 0 ≤ 2*xi-lo+2-j by omega)]
@@ -51,12 +51,12 @@ theorem padded_tail (w : ℤ → ℤ) (lo hi xi B R2 E : ℤ)
         rw [hz (hi+2) (Or.inr (by omega)),
           hz (hi+2-1) (Or.inr (by omega)),
           hz (hi+2+1) (Or.inr (by omega))]
-        ring
+        all_goals ring
       have hzj : delta w j = 0 := by
         unfold delta
         rw [hz j (Or.inr (by omega)), hz (j-1) (Or.inr (by omega)),
           hz (j+1) (Or.inr (by omega))]
-        ring
+        all_goals ring
       have hsq : (hi+2-xi)^2 ≤ (j-xi)^2 := by
         nlinarith [mul_nonneg (show 0 ≤ j-hi-2 by omega)
           (show 0 ≤ j+hi+2-2*xi by omega)]
@@ -178,6 +178,8 @@ set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem row256_geometry : row256.all (geometry 256 4608) = true := by decide
 
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
 theorem row256_overlap :
     (row256.zip (row256.drop 1)).all (fun p => overlap 256 p.1 p.2) = true := by decide
 
