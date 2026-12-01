@@ -29,16 +29,17 @@ private theorem cont (d : ℝ) (n : ℕ) : Continuous (integrand d n) := by
 private theorem exp_deriv (d x : ℝ) :
     HasDerivAt (fun y : ℝ => Real.exp (-d * y ^ 2))
       ((-2 * d * x) * Real.exp (-d * x ^ 2)) x := by
-  convert ((hasDerivAt_pow 2 x).const_mul (-d)).exp using 1 <;>
-    norm_num <;> ring
+  convert ((hasDerivAt_pow 2 x).const_mul (-d)).exp using 1
+  ring
 
 private theorem primitive_deriv (d x : ℝ) (n : ℕ) :
     HasDerivAt (integrand d (n + 1))
       (((n : ℝ) + 1) * integrand d n x -
         (2 * d) * integrand d (n + 2) x) x := by
   unfold integrand
-  convert (hasDerivAt_pow (n + 1) x).mul (exp_deriv d x) using 1 <;>
-    simp [pow_succ] <;> ring
+  refine ((hasDerivAt_pow (n + 1) x).mul (exp_deriv d x)).congr_deriv ?_
+  simp only [Nat.cast_add, Nat.cast_one, Nat.add_sub_cancel]
+  ring
 
 /-- The exact finite first-moment identity, including the endpoint term. -/
 theorem finite_first_identity (d a b : ℝ) :
@@ -47,8 +48,9 @@ theorem finite_first_identity (d a b : ℝ) :
   have hd (x : ℝ) : HasDerivAt
       (fun y : ℝ => -Real.exp (-d * y ^ 2))
       (2 * d * integrand d 1 x) x := by
-    convert (exp_deriv d x).neg using 1 <;>
-      simp [integrand] <;> ring
+    refine (exp_deriv d x).neg.congr_deriv ?_
+    unfold integrand
+    ring
   have hc : Continuous (fun x : ℝ => 2 * d * integrand d 1 x) :=
     continuous_const.mul (cont d 1)
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -85,8 +87,9 @@ private theorem moment_integrable (d a : ℝ) (n : ℕ) (hd : 0 < d)
     have hn0 : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
     linarith
   have h : IntegrableOn (integrand d n) (Ioi (0 : ℝ)) := by
-    simpa only [integrand, Real.rpow_natCast] using
-      (integrableOn_rpow_mul_exp_neg_mul_sq hd hn)
+    convert integrableOn_rpow_mul_exp_neg_mul_sq hd hn using 1
+    ext x
+    simp [integrand, Real.rpow_natCast]
   exact h.mono_set (fun _ hx => lt_of_le_of_lt ha hx)
 
 private theorem moment_limit (d a : ℝ) (n : ℕ) (hd : 0 < d)
@@ -102,11 +105,12 @@ theorem finite_zero_bound (d a b : ℝ) (hd : 0 < d) (ha : 0 < a)
     finiteMoment d a b 0 ≤ Real.exp (-d * a ^ 2) / (2 * d * a) := by
   have hc : Continuous (fun x : ℝ => a * integrand d 0 x) :=
     continuous_const.mul (cont d 0)
-  have hm := intervalIntegral.integral_mono_on hab
-    (hc.intervalIntegrable a b) ((cont d 1).intervalIntegrable a b)
-    (fun x hx => by
-      simp only [integrand, pow_zero, one_mul, pow_one]
-      exact mul_le_mul_of_nonneg_right hx.1 (Real.exp_pos _).le)
+  have hm : (∫ x in a..b, a * integrand d 0 x) ≤ ∫ x in a..b, integrand d 1 x :=
+    intervalIntegral.integral_mono_on hab
+      (hc.intervalIntegrable a b) ((cont d 1).intervalIntegrable a b)
+      (fun x hx => by
+        simp only [integrand, pow_zero, one_mul, pow_one]
+        exact mul_le_mul_of_nonneg_right hx.1 (Real.exp_pos _).le)
   rw [intervalIntegral.integral_const_mul] at hm
   change a * finiteMoment d a b 0 ≤ finiteMoment d a b 1 at hm
   have hmul := mul_le_mul_of_nonneg_left hm (show 0 ≤ 2 * d by positivity)
@@ -148,9 +152,12 @@ theorem tail_two_bound (d a : ℝ) (hd : 0 < d) (ha : 0 < a) :
       (Real.exp (-d * a ^ 2) / (2 * d * a) +
         a * Real.exp (-d * a ^ 2)) / (2 * d) := by
     apply (le_div_iff₀ (show 0 < 2 * d by positivity)).2
+    rw [mul_comm]
+    rw [show -(d * a ^ 2) = -d * a ^ 2 by ring] at hr
     linarith only [hr, hz]
   convert h using 1
-  field_simp [hd.ne', ha.ne'] <;> ring
+  field_simp [hd.ne', ha.ne']
+  ring
 
 /-- Compatibility with the wider TG(d,a,2) budget in the low-row
 saddle certificate: the sharper Gaussian bound suffices without changing
@@ -161,7 +168,8 @@ theorem tail_two_tangent_budget (d a : ℝ) (hd : 0 < d) (ha : 0 < a) :
   have hpos : 0 ≤ 1 / (4 * d ^ 2 * a) := by positivity
   have hpos' : 0 ≤ 1 / (4 * d ^ 3 * a ^ 3) := by positivity
   have heq : 1 / (2 * d ^ 2 * a) = 2 * (1 / (4 * d ^ 2 * a)) := by
-    field_simp [hd.ne', ha.ne'] <;> ring
+    field_simp [hd.ne', ha.ne']
+    ring
   refine (tail_two_bound d a hd ha).trans ?_
   apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
   rw [heq]
