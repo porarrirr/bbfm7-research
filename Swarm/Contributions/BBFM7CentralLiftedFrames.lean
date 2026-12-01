@@ -102,7 +102,6 @@ theorem frameRec_eq (m : ℕ) (F : ℝ[X]) (w : ℕ) (z : ℝ) (hz : 0 ≤ z) :
     | zero => rw [frameRec, frameRow_zero]
     | succ j =>
       rw [frameRec, frameRow_step F w j z hz]
-      dsimp only
       rw [ih j (by omega) F w z hz,
         ih ((j+1)/2) (by omega) ((frameNext F w z)^2) (w*2) (z^2) (sq_nonneg z)]
 
@@ -149,7 +148,7 @@ lemma scaledRow_mass_nonneg (m : ℕ) (z : ℝ) (hz : 0 ≤ z) :
       rw [scaledMass_step j z hz]
       exact add_nonneg
         (mul_nonneg (alpha_nonneg z hz) (ih j (by omega) z hz))
-        (mul_nonneg (beta_nonneg (j+1) z hz)
+        (mul_nonneg (beta_nonneg (j+1) z)
           (ih ((j+1)/2) (by omega) (z^2) (sq_nonneg z)))
 
 /-- A simple dyadic upper mass cap; independent of the tilt and all
