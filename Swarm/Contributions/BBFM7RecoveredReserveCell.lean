@@ -72,7 +72,7 @@ def g (l Z : ℝ) : ℝ :=
     4*(1-2/2048:ℝ)*lowRatio l Z 4*(1-1/12) +
     8*(1-4/2048:ℝ)*lowRatio l Z 8*(1-4/12)
 
-lemma first_three_reserve (d m : ℕ) (z theta : ℝ) (hz : 0 ≤ z) :
+lemma first_three_reserve (d m : ℕ) (z theta : ℝ) (_hz : 0 ≤ z) :
     2*(m:ℝ)*cost z theta+
       ((m/2:ℕ):ℝ)*cost (z^4) (4*theta)+
       ((m/4:ℕ):ℝ)*cost (z^8) (8*theta) ≤
@@ -114,11 +114,14 @@ theorem continuous_recovered_reserve (d m : ℕ) (l z Z theta : ℝ)
   have hr8 := mul_le_mul_of_nonneg_right h8
     (show 0 ≤ ((8*theta)^2/2)*(1-2^2/12:ℝ) from
       mul_nonneg (by positivity) (by norm_num))
-  have hA0 := mul_le_mul_of_nonneg_left (hr0.trans c0)
+  rw [← mul_assoc] at hr0
+  rw [← mul_assoc] at hr4
+  rw [← mul_assoc] at hr8
+  have hA0 := mul_le_mul_of_nonneg_left ((hr0.trans (le_of_eq (by ring : v z*(theta^2/2*(1-(1/4:ℝ)^2/12)) = v z*(theta^2/2)*(1-(1/4:ℝ)^2/12)))).trans c0)
     (show 0 ≤ 2*(m:ℝ) by positivity)
-  have hA4 := mul_le_mul_of_nonneg_left (hr4.trans c4)
+  have hA4 := mul_le_mul_of_nonneg_left ((hr4.trans (le_of_eq (by ring : v (z^4)*((4*theta)^2/2*(1-1^2/12:ℝ)) = v (z^4)*((4*theta)^2/2)*(1-1^2/12:ℝ)))).trans c4)
     (show 0 ≤ ((m/2:ℕ):ℝ) by positivity)
-  have hA8 := mul_le_mul_of_nonneg_left (hr8.trans c8)
+  have hA8 := mul_le_mul_of_nonneg_left ((hr8.trans (le_of_eq (by ring : v (z^8)*((8*theta)^2/2*(1-2^2/12:ℝ)) = v (z^8)*((8*theta)^2/2)*(1-2^2/12:ℝ)))).trans c8)
     (show 0 ≤ ((m/4:ℕ):ℝ) by positivity)
   have hn4 := lowRatio_nn l Z 4 hl
   have hn8 := lowRatio_nn l Z 8 hl
