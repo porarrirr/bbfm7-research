@@ -165,7 +165,11 @@ theorem actual_excess_le_cap (m a K : ℕ) (ha : a ≤ m) (hK : a ≤ K)
     have hb := actual_excess_multiscale_tail 1 m a 0 h ha z hz
     have hW := (normalizer_pos m a 0 ha z hz.le).le
     have hh := mul_le_mul_of_nonneg_right (hRatio h) hW
-    exact (by simpa only [weighted, mul_one] using hb).trans hh
+    have hb' : weighted (fun i => excessWeight m a 0 z (i+h))
+        (fun _ => 1) (a-0+1) ≤ multiRatio 2 z h *
+          weighted (excessWeight m a 0 z) (fun _ => 1) (a-0+1) := by
+      simpa only [weighted, mul_one] using hb
+    exact hb'.trans hh
 
 /-- Survival envelope family, normalized and decreasing at each level. -/
 def TailOK (T : ℕ → ℕ → ℝ) : Prop :=
