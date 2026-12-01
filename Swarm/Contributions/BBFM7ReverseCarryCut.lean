@@ -51,6 +51,30 @@ theorem capacity_iff (m h : ℕ) (l : ℕ → ℕ)
     have hp := aux (h-i) (by omega)
     rwa [show h-(h-i)=i by omega] at hp
 
+theorem last_encoded (h : ℕ) (eps a g : ℕ → ℕ) (ha : DigitsOK h a) :
+    encode h eps a g h = accum eps a g h := by
+  have hr : radix h h = 1 := by simp [radix]
+  have h0 : a h = 0 := by
+    have h := ha h le_rfl
+    rw [hr] at h
+    omega
+  simp [encode, hr, h0]
+
+/-- In the new coordinates the complete source capacity is one
+simplex cutoff on the sum of ordinary and forced increments. -/
+theorem encoded_capacity_iff (m h : ℕ) (a g : ℕ → ℕ)
+    (ha : DigitsOK h a) :
+    let eps : ℕ → ℕ := fun i => (m/2^i)%2
+    (∀ i ≤ h, encode h eps a g i ≤ m/2^i) ↔
+      accum eps a g h ≤ m/2^h := by
+  intro eps
+  have he : ∀ i < h, eps i ≤ 1 := by
+    intro i _
+    dsimp [eps]
+    omega
+  rw [capacity_iff m h _ (encode_carry h eps a g he ha),
+    last_encoded h eps a g ha]
+
 noncomputable section
 
 /-- Antitone scalar reweighting decreases every monotone expectation.
@@ -152,7 +176,7 @@ lemma weighted_mean_cancel (r : ℕ → ℝ) (eps : ℕ → ℕ)
     rootWeight r eps d j * revMean r eps B F d j x =
       r d^j*revPay r eps B F d j x := by
   unfold rootWeight revMean
-  rw [mul_assoc, mul_div_cancel₀ _ (revMass_pos r eps hr d j).ne'] <;> ring
+  field_simp [(revMass_pos r eps hr d j).ne'] <;> ring
 
 lemma revPay_as_sum (r : ℕ → ℝ) (eps : ℕ → ℕ)
     (B : ℕ → ℝ) (F : ℝ → ℝ) (hr : ∀ i, 0 ≤ r i)
@@ -195,8 +219,8 @@ theorem revMean_mono (r : ℕ → ℝ) (eps : ℕ → ℕ)
     have hcut := cutoff_cross n N hn w fy hW hmono
     have hpay : (∑ j ∈ range n, w j*fx j) ≤ ∑ j ∈ range n, w j*fy j := by
       exact sum_le_sum (fun j _ => mul_le_mul_of_nonneg_left (hf j) (hW j))
-    have h := (mul_le_mul_of_nonneg_left hpay
-      (sum_nonneg (fun j _ => hW j))).trans hcut
+    have hmassN : 0 ≤ ∑ j ∈ range N, w j := sum_nonneg (fun j _ => hW j)
+    have h := (mul_le_mul_of_nonneg_left hpay hmassN).trans hcut
     have hnk : (∑ j ∈ range n, w j) = revMass r eps (d+1) k := rfl
     have hNl : (∑ j ∈ range N, w j) = revMass r eps (d+1) l := rfl
     have hfx : (∑ j ∈ range n, w j*fx j) = revPay r eps B F (d+1) k x :=
@@ -253,7 +277,7 @@ theorem literalSuffix_antitone (r : ℕ → ℝ) (hr : ∀ i, 0 ≤ r i)
     (tail M w : ℕ) : Antitone (literalSuffix r tail M w) := by
   intro i j hij
   by_cases hj : j ≤ M
-  · rw [literalSuffix, if_pos hj, literalSuffix, if_pos (hij.trans hj)]
+  · simp only [literalSuffix, if_pos hj, if_pos (hij.trans hj)]
     exact LiteralDyadicPaths.mass_mono r hr tail (M/2) w (by omega)
   · rw [literalSuffix, if_neg hj]
     exact literalSuffix_nonneg r hr tail M w i
@@ -288,8 +312,26 @@ theorem literal_suffix_removal (z : ℝ) (hz : 0 ≤ z)
     (fun i => LiteralDyadicPaths.tiltRatio_nonneg z hz (2^i))
     hB hF (literalSuffix_antitone _ (LiteralDyadicPaths.tiltRatio_nonneg z hz) _ _ _)
 
+/-- The source-specific weighted path product itself factors, with the
+remaining finite cutoff and continuation depending only on the sum of
+increments. This is a literal pointwise identity, not an independence
+claim for the finite actual law. -/
+theorem encoded_literal_weight (z : ℝ) (m h tail : ℕ) (a g : ℕ → ℕ)
+    (ha : DigitsOK h a) :
+    let r : ℕ → ℝ := fun i => LiteralDyadicPaths.tiltRatio z (2^i)
+    let eps : ℕ → ℕ := fun i => (m/2^i)%2
+    let G := literalSuffix (LiteralDyadicPaths.tiltRatio z) tail (m/2^h) (2^(h+1))
+    G (encode h eps a g h) *
+      (∏ i ∈ range (h+1), r i ^ encode h eps a g i) =
+      G (accum eps a g h) * residueWeight h r eps a * incrementWeight h r g := by
+  intro r eps G
+  rw [last_encoded h eps a g ha, encoded_weight]
+  ring
+
 end
 
+#print axioms encoded_literal_weight
+#print axioms encoded_capacity_iff
 #print axioms capacity_iff
 #print axioms revMean_mono
 #print axioms literal_suffix_removal
