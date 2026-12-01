@@ -18,7 +18,7 @@ def meanOf {α : Type*} (s : Finset α) (w x : α → ℝ) : ℝ :=
   (∑ a∈s,w a*x a)/massOf s w
 
 def varOf {α : Type*} (s : Finset α) (w x : α → ℝ) : ℝ :=
-  (∑ a∈s,w a*(x a)^2)/massOf s w-(meanOf s w)^2
+  (∑ a∈s,w a*(x a)^2)/massOf s w-(meanOf s w x)^2
 
 lemma centered_moment {α : Type*} (s : Finset α) (w x : α → ℝ)
     (hW : 0<massOf s w) (A C : ℝ) :
@@ -37,7 +37,7 @@ lemma variance_nonneg {α : Type*} (s : Finset α) (w x : α → ℝ)
     sum_nonneg (fun a ha => mul_nonneg (hw a ha) (by positivity))
   simp only [sub_eq_add_neg] at hp
   rw [centered_moment s w x hW (-(meanOf s w x)) 0] at hp
-  simp only [add_neg_cancel,pow_zero,zero_pow (by decide : 2≠0),zero_add,add_zero] at hp
+  simp at hp
   exact nonneg_of_mul_nonneg_right hp hW
 
 lemma mean_nonneg {α : Type*} (s : Finset α) (w x : α → ℝ)
