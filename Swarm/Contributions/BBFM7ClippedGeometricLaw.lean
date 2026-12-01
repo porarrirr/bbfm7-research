@@ -81,7 +81,7 @@ theorem clip_mono (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
 
 /-- Likelihood-ratio ordering: the last bin absorbs the whole
 remaining geometric tail. In particular the two laws are not identified. -/
-theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (_hr1 : r ≤ 1)
     (f : ℕ → ℝ) (hf : Monotone f) :
     geomExpect r K f ≤ clipExpect r K f := by
   have hfac (i j : ℕ) (hij : i ≤ j) :
@@ -113,20 +113,33 @@ lemma clippedMean_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedMean]
   | succ K ih =>
-    rw [clippedMean, ih]
-    rw [pow_succ]
-    rw [clippedMean]
-    ring
+    have hM : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
+    calc
+      clippedMean r (K+1+1) = clippedMean r (K+1)+r^(K+1+1) := rfl
+      _ = r*(1+clippedMean r K)+r^(K+1)*r := by
+        rw [ih, pow_succ]
+      _ = r*(1+clippedMean r (K+1)) := by
+        rw [hM]
+        ring
 
 lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
     clippedSecond r (K+1) = r*(1+2*clippedMean r K+clippedSecond r K) := by
   induction K with
   | zero => simp [clippedSecond, clippedMean]
   | succ K ih =>
-    rw [clippedSecond, ih, pow_succ]
-    rw [clippedMean, clippedSecond]
-    push_cast
-    ring
+    have hM : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
+    have hS : clippedSecond r (K+1) =
+        clippedSecond r K+(2*(K:ℝ)+1)*r^(K+1) := rfl
+    calc
+      clippedSecond r (K+1+1) =
+          clippedSecond r (K+1)+(2*((K+1:ℕ):ℝ)+1)*r^(K+1+1) := rfl
+      _ = r*(1+2*clippedMean r K+clippedSecond r K)+
+          (2*((K+1:ℕ):ℝ)+1)*(r^(K+1)*r) := by
+        rw [ih, pow_succ]
+      _ = r*(1+2*clippedMean r (K+1)+clippedSecond r (K+1)) := by
+        rw [hM, hS]
+        push_cast
+        ring
 
 /-- The executable first moment in #422 is the exact mean of the
 clipped comparison law, not the mean of a normalized finite truncation. -/
