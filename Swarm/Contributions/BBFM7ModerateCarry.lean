@@ -80,7 +80,7 @@ theorem clip_mono (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
 
 /-- Likelihood-ratio ordering: the last bin absorbs the whole
 remaining geometric tail. In particular the two laws are not identified. -/
-theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (_hr1 : r ≤ 1)
     (f : ℕ → ℝ) (hf : Monotone f) :
     geomExpect r K f ≤ clipExpect r K f := by
   have hfac (i j : ℕ) (hij : i ≤ j) :
@@ -144,7 +144,7 @@ lemma cmean_closed (r : ℝ) (K : ℕ) (hr : r < 1) :
     unfold infMean missing
     rw [pow_succ]
     field_simp [hn]
-    <;> ring
+    ring
 
 lemma csecond_closed (r : ℝ) (K : ℕ) (hr : r < 1) :
     csecond r K = r*(1+r)/(1-r)^2 -
@@ -154,14 +154,13 @@ lemma csecond_closed (r : ℝ) (K : ℕ) (hr : r < 1) :
   | zero =>
     rw [csecond,clipExpect_zero]
     norm_num
-    ring
   | succ K ih =>
     rw [csecond_succ, cmean_closed r K hr, ih]
     unfold infMean missing
     push_cast
     rw [pow_succ]
     field_simp [hn]
-    <;> ring
+    ring
 
 lemma variance_gap (r : ℝ) (K : ℕ) (hr : r < 1) :
     infVar r-(csecond r K-cmean r K^2) =
@@ -169,7 +168,7 @@ lemma variance_gap (r : ℝ) (K : ℕ) (hr : r < 1) :
   rw [csecond_closed r K hr,cmean_closed r K hr]
   unfold infMean infVar missing
   field_simp [show 1-r≠0 by linarith]
-  <;> ring
+  ring
 
 lemma variance_le (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
     csecond r K-cmean r K^2 ≤ infVar r := by
@@ -188,7 +187,7 @@ def completed (r : ℝ) (K : ℕ) (f : ℝ → ℝ) : ℝ :=
 lemma completed_mono (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1)
     (f g : ℝ → ℝ) (h : ∀ x, f x ≤ g x) :
     completed r K f ≤ completed r K g :=
-  clip_mono r K hr hr1.le _ _ (fun e => h _)
+  clip_mono r K hr hr1.le _ _ (fun e => h ((e:ℝ)+missing r K))
 
 lemma completed_const (r : ℝ) (K : ℕ) (C : ℝ) :
     completed r K (fun _ => C) = C := clip_const r K C
@@ -238,8 +237,9 @@ lemma completed_square (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1)
       have hm : cmean r K+missing r K=infMean r := by
         rw [cmean_closed r K hr1]; ring
       rw [hm]
-      exact add_le_add_left (mul_le_mul_of_nonneg_left
-        (variance_le r K hr hr1) (sq_nonneg c)) _
+      have hv := mul_le_mul_of_nonneg_left
+        (variance_le r K hr hr1) (sq_nonneg c)
+      nlinarith only [hv]
 
 /-- All comparison increments are integrated separately, with the
 actual finite caps. This is NOT the source probability law. -/
@@ -268,7 +268,7 @@ lemma eval_mono_x (d : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ
     (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i < 1)
     (x y : ℝ) (hxy : x ≤ y) (f : ℝ → ℝ) (hf : Monotone f) :
     eval d r K c x f ≤ eval d r K c y f :=
-  eval_mono d r K c hr hr1 x y f f (fun t => hf (add_le_add_right hxy t))
+  eval_mono d r K c hr hr1 x y f f (fun t => hf (add_le_add_left hxy t))
 
 lemma eval_linear (d : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ)
     (x A B C : ℝ) (f g : ℝ → ℝ) :
@@ -413,7 +413,7 @@ theorem actual_carry_eval (d m a : ℕ) (z : ℝ) (ha : a≤m) (hz : 0<z)
     have hG : Monotone G := by
       intro e e' he
       apply eval_mono_x _ _ _ _ (fun i => hr (i+1)) (fun i => hr1 (i+1)) _ _ _ _ hf
-      exact add_le_add_left (mul_le_mul_of_nonneg_left he hC) y
+      exact add_le_add_right (mul_le_mul_of_nonneg_left he hC) y
     have hcond : conditional m a 0 z (fun l =>
         jointExpect d (m/2) ((m-l)/2) 0 (z^2)
           (fun t => f (x+score (d+1) c (consLag l t)))) ≤
@@ -477,7 +477,7 @@ lemma envelope_mono (S : ℝ) : Monotone (envelope S) := by
   apply max_le_max le_rfl
   exact pow_le_pow_left₀ (le_max_left _ _) (max_le_max le_rfl (sub_le_sub_right h S)) 2
 
-lemma square_le_envelope (S y : ℝ) (hS : 0≤S) (hy : 0≤y) :
+lemma square_le_envelope (S y : ℝ) (_hS : 0≤S) (hy : 0≤y) :
     (y-S)^2≤envelope S y := by
   unfold envelope
   by_cases h : 0≤y-S
@@ -494,7 +494,8 @@ lemma envelope_le_square (S y : ℝ) :
   · nlinarith only [sq_nonneg (y-S)]
   · by_cases h : 0≤y-S
     · rw [max_eq_right h]; nlinarith only [sq_nonneg S]
-    · rw [max_eq_left (le_of_not_ge h)]; positivity
+    · rw [max_eq_left (le_of_not_ge h)]
+      nlinarith only [sq_nonneg S,sq_nonneg (y-S)]
 
 lemma adverse_quadratic (S y t : ℝ) (ht : 0<t) :
     max 0 (y-S) ≤ (y-S)^2/(4*t)+t/4+(y-S)/2 := by
@@ -544,14 +545,15 @@ theorem actual_signed_score_budget (d m : ℕ) (z S : ℝ) (hz : 0<z) (hS : 0≤
       (fun l => square_le_envelope S _ hS (score_nonneg d c hc l))
     have he := eval_mono d r K w hr hr1 x x (envelope S)
       (fun y => 1*(y-S)^2+0*y+S^2) (fun y => by
-        simpa only [one_mul,zero_mul,add_zero,add_comm] using envelope_le_square S (x+y))
+        have h := envelope_le_square S (x+y)
+        nlinarith only [h])
     rw [eval_linear] at he
     change _ ≤ S^2+(M-S)^2+V
     dsimp [w,x,M,V] at hs h1 he hq ⊢
     linarith only [hs,h1,he,hq]
   · have he := eval_mono d r K w hr hr1 x x (fun y => max 0 (y-S))
       (fun y => (1/(4*t))*(y-S)^2+(1/2)*id y+(t/4-S/2)) (fun y => by
-        have h := adverse_quadratic S (x+y) t
+        have h := adverse_quadratic S (x+y) t ht
         dsimp [id]
         linarith only [h,show (1/(4*t))*(x+y-S)^2=(x+y-S)^2/(4*t) by ring])
     rw [eval_linear] at he

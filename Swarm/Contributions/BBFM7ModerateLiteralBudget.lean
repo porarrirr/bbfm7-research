@@ -101,8 +101,8 @@ theorem eval_coeff_mono (d : ℕ) (r : ℕ→ℝ) (K : ℕ→ℕ)
       (mul_le_mul_of_nonneg_right (hc 0) he))
       (fun i => hr (i+1)) (fun i => hr1 (i+1)) (fun i => hc (i+1))
 
-lemma coeffs_after (d : ℕ) (c : ℕ→ℝ) (i : ℕ) (hi : d≤i) :
-    coeffs d c i=0 := by
+lemma coeffs_after (d : ℕ) (c : ℕ→ℝ) (i : ℕ) (hi : d ≤ i) :
+    coeffs d c i = 0 := by
   induction d generalizing c i with
   | zero => rfl
   | succ d ih =>
@@ -117,7 +117,6 @@ theorem carryBase_sum (d : ℕ) (c : ℕ→ℝ) :
   | succ d ih =>
     simp only [carryBase,coeffs]
     rw [ih,Finset.sum_range_succ']
-    ring
 
 theorem coeff_telescope (d j i : ℕ) (hi : i<d) (p : ℕ→ℝ) :
     coeffs d (fun t => 2*(2:ℝ)^(j+t)*(p (j+t)-p (j+t+1))) i =
@@ -186,8 +185,8 @@ theorem actual_recursive_caps (i m : ℕ) (z : ℝ) (hz : 0<z) (hz1 : z≤1)
     · apply le_min hu.2
       exact h.2.trans (by linarith only [
         mul_le_mul_of_nonneg_left ih.2 (sq_nonneg (R i)),
-        mul_le_mul_of_nonneg_left ih.1
-          (add_nonneg (mul_nonneg (mul_nonneg (by norm_num) (hR0 i)) (hB0 i)) (hR0 i))])
+        (mul_le_mul_of_nonneg_left ih.1
+          (add_nonneg (mul_nonneg (mul_nonneg (by norm_num : (0:ℝ) ≤ 2) (hR0 i)) (hB0 i)) (hR0 i)))])
 
 /-- The exact finite row cap gives a second-moment interpolation
 using the FIRST moment, not the larger L2 norm. This is the key
