@@ -144,7 +144,7 @@ lemma logistic_variance (z : ℝ) (hz : 0 ≤ z) :
   unfold variance probability
   have hd : 1+z ≠ 0 := by linarith
   field_simp [hd]
-  <;> ring
+  ring
 
 theorem child_variance_two_thirds (z : ℝ) (hz : 1/2 ≤ z) (hz1 : z ≤ 1) :
     (2/3)*variance (probability z) ≤ variance (probability (z^2)) := by
@@ -216,10 +216,10 @@ theorem dyadic_allpath_shifted_error (m d q : ℕ) (z : ℝ) (lag : ℕ → ℕ)
       (fun a => bernoulli a.1 (a.2*theta))
     let D := Real.exp (-groupTotal theta B (dyadicLayers m d q z lag)+
       ((q:ℝ)+2)*B)
-    |Real.cos phase*((fs.map toComplex).prod).re -
+    abs (Real.cos phase*((fs.map toComplex).prod).re -
       Real.sin phase*((fs.map toComplex).prod).im -
-      Real.cos phase*(fs.map Factor.gauss).prod| ≤
-      D*(sumE fs+pairI fs+|phase|*sumI fs) := by
+      Real.cos phase*(fs.map Factor.gauss).prod) ≤
+      D*(sumE fs+pairI fs+|phase| * sumI fs) := by
   dsimp only
   let l := pathBits (dyadicLayers m d q z lag)
   let fs := l.map (fun a => bernoulli a.1 (a.2*theta))
@@ -236,20 +236,20 @@ theorem dyadic_allpath_shifted_error (m d q : ℕ) (z : ℝ) (lag : ℕ → ℕ)
   have h1 : retained 1 fs ≤ D := (retained_mono fs hvalid 1).trans h2
   obtain ⟨si,se,sp⟩ := raw_nonneg fs hvalid
   have hh := bernoulli_product_error l theta phase hp
-  change |Real.cos phase*((fs.map toComplex).prod).re -
+  change abs (Real.cos phase*((fs.map toComplex).prod).re -
     Real.sin phase*((fs.map toComplex).prod).im -
-    Real.cos phase*(fs.map Factor.gauss).prod| ≤ _
+    Real.cos phase*(fs.map Factor.gauss).prod) ≤ _
   calc
     _ ≤ retained 1 fs*sumE fs+retained 2 fs*pairI fs+
-      |Real.sin phase|*(retained 1 fs*sumI fs) := hh
-    _ ≤ D*sumE fs+D*pairI fs+|phase|*(D*sumI fs) := by
+      |Real.sin phase| *(retained 1 fs*sumI fs) := hh
+    _ ≤ D*sumE fs+D*pairI fs+|phase| *(D*sumI fs) := by
       apply add_le_add
       · exact add_le_add (mul_le_mul_of_nonneg_right h1 se)
           (mul_le_mul_of_nonneg_right h2 sp)
       · exact mul_le_mul (Real.abs_sin_le_abs (x := phase))
           (mul_le_mul_of_nonneg_right h1 si)
           (mul_nonneg (retained_nonneg fs hvalid 1) si) (abs_nonneg _)
-    _ = D*(sumE fs+pairI fs+|phase|*sumI fs) := by ring
+    _ = D*(sumE fs+pairI fs+|phase| * sumI fs) := by ring
 
 #print axioms dyadic_allpath_damping
 #print axioms fine_group_full
