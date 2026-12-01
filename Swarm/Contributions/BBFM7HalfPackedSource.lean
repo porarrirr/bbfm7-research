@@ -26,7 +26,9 @@ theorem shape_one : SymShape 0 (1 : ℤ[X]) := by
   refine ⟨by simpa using hs, ?_, ?_⟩
   · intro z
     have hr := intCoeff_reflection (1 : ℤ[X]) 0 hs
-      (fun k hk => by have he : k=0 := by omega; subst k; simp) z
+      (fun k hk => by
+        have he : k=0 := by omega
+        rw [he]) z
     simpa using hr
   · intro k
     simp only [coeff_one]
@@ -38,7 +40,9 @@ theorem intCoeff_add' (P Q : ℤ[X]) (z : ℤ) :
 
 theorem intCoeff_C_mul' (P : ℤ[X]) (t z : ℤ) :
     intCoeff (C t*P) z = t*intCoeff P z := by
-  by_cases hz : 0 ≤ z <;> simp [intCoeff,hz,coeff_C_mul]
+  by_cases hz : 0 ≤ z
+  · simp [intCoeff,hz]
+  · simp [intCoeff,hz]
 
 theorem intCoeff_shift' (P : ℤ[X]) (w : ℕ) (z : ℤ) :
     intCoeff (X^w*P) z = intCoeff P (z-w) := by
@@ -116,7 +120,8 @@ theorem coeff_digit {c b mass v : ℕ} {P : ℤ[X]} (h : SymShape c P)
   have hq : listPoly q=P := listPoly_coeffList P (2*c) h.support h.nonneg
   have h1 : Nat.ofDigits 1 q=mass := by
     have he := listPoly_eval q 1
-    rw [hq,← hm] at he
+    have hm' : (mass:ℤ)=P.eval ((1:ℕ):ℤ) := by simpa using hm
+    rw [hq,← hm'] at he
     exact_mod_cast he.symm
   have hval : Nat.ofDigits b q=v := by
     have he := listPoly_eval q b
@@ -182,10 +187,10 @@ theorem State.mask_rep (p : ℕ) (s : State) (P : ℤ[X])
   · change (((2+t)*s.mass:ℕ):ℤ)=(polyMask w t*P).eval 1
     rw [eval_mul,← hm,Nat.cast_mul]
     congr 1
-    simp [polyMask] <;> ring
+    simp [polyMask]
   · rw [eval_mul,← hv,Nat.cast_mul]
     congr 1
-    simp [polyMask] <;> ring
+    simp [polyMask]
   · change fastMaskWord p s.radius w s.word t =
       ((1+(2^p)^(2*w)+t*(2^p)^w)*v)%(2^p)^(s.radius+w+1)
     rw [fastMaskWord_eq]
