@@ -372,7 +372,7 @@ theorem actual_source_single_reference (d m k : ℕ) (z t : ℝ)
       rw [he]
       change (u*Q).re-rootPayment (d+1) m z t l ≤ (u*P).re
       linarith only [(abs_le.mp hdiff).1])
-  rw [OuterDependentMoments.joint_sub] at h
+  rw [OuterDependentMoments.joint_sub (d+1) m m 0 le_rfl z hz] at h
   exact h
 
 end
