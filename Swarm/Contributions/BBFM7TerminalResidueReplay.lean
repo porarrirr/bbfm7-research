@@ -16,8 +16,8 @@ def residueBuckets (rs : List Row) (parity : ℕ)
     (ps : List Box) (cs : List ℚ) : List (List Triple) :=
   let h := rs.length
   let r0 := rs.getD 0 default
-  let start := [(List.range (rad h 0)).map (fun a =>
-    shift tone (point (r0.ac*(a:ℚ))) (roundBox (bpow r0.ratio a)))]
+  let start := [(List.range (rad h 0)).map (fun a : ℕ =>
+    shift tone (point (r0.ac*(↑a:ℚ))) (roundBox (bpow r0.ratio a)))]
   (List.range (h-1)).foldl (fun v j =>
     let i := j+1
     let e := (parity/2^j)%2
@@ -27,9 +27,9 @@ def residueBuckets (rs : List Row) (parity : ℕ)
     (List.range (i+1)).map (fun cnt =>
       let below := v.getD cnt []
       let above := if cnt=0 then [] else v.getD (cnt-1) []
-      (List.range (rad h i)).map (fun b =>
+      (List.range (rad h i)).map (fun b : ℕ =>
         let k := 2*b+e+1
-        let x := r.ac*(b:ℚ)
+        let x := r.ac*(↑b:ℚ)
         let w := bpow r.ratio b
         tadd (shift (tsum (below.take k)) (point x) (roundBox w))
           (shift (tsum (above.drop k)) (point (x+C))
@@ -68,7 +68,7 @@ def classCosts (rs : List Row) (h : ℕ) (zl zu : ℚ) : Option (ℚ×ℚ) :=
   else
     let Slo := 4/(1-zl)
     let Shi := 4/(1-zu)
-    let costs := (List.range (2^(h-1))).foldl (fun acc e =>
+    let costs := [0].foldl (fun acc e =>
       (classMoments fine e).foldl (fun a b =>
         match a,b with
         | some (A,An), some (_,mh,v) =>
