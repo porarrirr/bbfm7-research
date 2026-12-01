@@ -1,0 +1,8 @@
+# Single geometric 460-cell replay candidate
+
+Refs #1, #454, #446, #510, #498, #500, #537. Claim 7312895223.
+Parent #537 da69b48246da4667e3c8e095e3a354bfabb91adc.
+
+This is the literal #500 evaluator at a602a5cd187e2d78f5d120b697cb031740788ae7 with only the #510 momentBox cap change and #498 pole loss E=up(2*hi^2/(M*(1-hi^2)^2)), retaining all 115 original closed tilt cells, four row bands, angular cutoffs, directed rounding, tail, Gaussian integrals, Qref/J. Explicit Nat stride and rational casts address the logged #500 type failures. Elementary bounds are the same as SingleGeometricTransport. Each of the 460 propositions is a closed kernel decision candidate, not an external Boolean or supplied margin. Threshold 79/1000 is #510's reported elementary-cap threshold. AllAccepted combines the four bands. The generic chain_cover/tilt_cover theorem targets the continuous real parameter covering (adjacent closed intervals); row_band_cover covers the entire unbounded integer row parameter.
+
+Source of numerical evidence: #510 note at e973bcda93148f2fdf5df00cc94840c7969cc2bb. Independent JS exact rational reproduction was attempted but exceeded execution time; no new arithmetic verification claim. The static 115-cell endpoint/adjacency check passed. The proof scripts and actual kernel replay have not run locally because lean/lake/elan/gh are absent and git DNS failed. Separate draft so scalar replay does not block CI of the #537 moment repair. Real-source transport of the rational moment fields, deterministic amplitude/damping, signed Fourier integral, and shift seam remain. Do not treat the scalar cover and accepted decisions as a moderate LC proof or merge before exact-head CI and review.
