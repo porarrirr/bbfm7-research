@@ -139,7 +139,10 @@ theorem real_gauss_error (l : List Factor) (h : ∀ a ∈ l, Valid a) :
 theorem first_difference (l : List Factor) (h : ∀ a ∈ l, Valid a) :
     ‖product l - realZ (realProd l)‖ ≤ retained 1 l * sumI l := by
   induction l with
-  | nil => norm_num [product, realProd, realZ, retained, sumI]
+  | nil =>
+      change ‖(1:ℂ) - realZ 1‖ ≤ retained 1 [] * sumI []
+      rw [show realZ 1 = (1:ℂ) by rfl, sub_self, norm_zero]
+      norm_num [retained, sumI]
   | cons a l ih =>
     have ha := h a (by simp)
     have ht : ∀ b ∈ l, Valid b := fun b hb => h b (by simp [hb])
@@ -178,7 +181,10 @@ theorem second_difference (l : List Factor) (h : ∀ a ∈ l, Valid a) :
     ‖product l - (realZ (realProd l) + imagZ (firstImag l))‖ ≤
       retained 2 l * pairI l := by
   induction l with
-  | nil => norm_num [product, realProd, realZ, imagZ, firstImag, retained, pairI]
+  | nil =>
+      change ‖(1:ℂ) - (realZ 1 + imagZ 0)‖ ≤ retained 2 [] * pairI []
+      rw [show realZ 1 = (1:ℂ) by rfl, show imagZ 0 = (0:ℂ) by rfl]
+      simp [retained, pairI]
   | cons a l ih =>
     have ha := h a (by simp)
     have ht : ∀ b ∈ l, Valid b := fun b hb => h b (by simp [hb])
@@ -290,7 +296,7 @@ theorem lattice_defect (V N v s : ℝ) (hV : 0 < V) (hN : 0 < N)
   have ht4 : V ^ 2 * t ^ 4 = s ^ 4 := by
     calc
       _ = (V * t ^ 2) ^ 2 := by ring
-      _ = _ := by rw [ht]
+      _ = _ := by rw [ht]; ring
   have hc := cos_fourth_upper t
   have hb := mul_le_mul_of_nonneg_left hc (show 0 ≤ 2 * V by positivity)
   change s ^ 2 - 2 * V * (1 - Real.cos t) ≤ _
