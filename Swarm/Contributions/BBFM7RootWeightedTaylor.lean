@@ -104,7 +104,10 @@ theorem actual_retained_recovered (d m j : ℕ) (z theta B : ℝ)
       rw [Nat.cast_mul, Nat.cast_sub hl]
       norm_num
     rw [layerBits, bitTotal_append, bitTotal_replicate, bitTotal_replicate]
-    simp only [Nat.sub_zero, hcast, he, mul_one]
+    change 2*((m:ℝ)-(lag 0:ℝ))*c ≤
+      ((2*(m-lag 0)-0:ℕ):ℝ)*clipped theta B (probability z,1) +
+        (lag 0:ℝ)*clipped theta B (probability (z^2),2*1)
+    rw [Nat.sub_zero, hcast, he, mul_one]
     exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hn)
   have hbits : recoveredReserve d m z theta B - 2*c*(lag 0:ℝ) ≤
       bitTotal theta B bs := by
@@ -160,7 +163,8 @@ theorem actual_root_weight_square (d m : ℕ) (z theta : ℝ)
   have hr : r = 1-2*v := by
     dsimp [r, v]
     rw [rho_prob z hz]
-    rfl
+    change 1-2*probability z*(1-probability z) = 1-2*(probability z*(1-probability z))
+    ring
   have hq : 1 ≤ q := by
     dsimp [q]
     simpa only [Real.exp_zero] using
@@ -353,6 +357,114 @@ theorem actual_source_error_recovered (d m k : ℕ) (z theta B : ℝ)
   rw [← jointPhase_eq (d+1) m hd z hz.le k theta]
   exact actual_mixture_error_recovered d m k z theta B hz hz1 ht0 ht1 hB
 
+/-- Uniform gain throughout a continuous large-tilt subregion,
+rather than a sampled improvement of the scalar certificate. -/
+theorem recovered_gain_large (d m : ℕ) (z theta B : ℝ)
+    (hz : 0 < z) (hz8 : z ≤ 1/8) (hN : 49 ≤ (m:ℝ)*z)
+    (ht0 : 1/4 ≤ theta) (ht1 : theta ≤ 1/2) :
+    groupTotal theta B (dyadicLayers m d 0 z (fun _ => 0)) + 1 ≤
+      recoveredReserve d m z theta B := by
+  let v := variance (probability z)
+  let u := variance (probability (z^2))
+  let c := rootCost z theta
+  let g := groupPay theta B ⟨m,0,0,z,1⟩
+  have hv : 0 < v := by
+    dsimp [v]
+    rw [logistic_variance z hz.le]
+    positivity
+  have hu : 0 ≤ u := by
+    dsimp [u]
+    rw [logistic_variance (z^2) (sq_nonneg z)]
+    positivity
+  have hvlow : (64/81)*z ≤ v := by
+    dsimp [v]
+    rw [logistic_variance z hz.le]
+    apply (le_div_iff₀ (by positivity : 0 < (1+z)^2)).2
+    have hp : (1+z)^2 ≤ (9/8:ℝ)^2 :=
+      pow_le_pow_left₀ (by positivity) (by linarith) _
+    calc
+      _ ≤ ((64/81)*z)*(9/8:ℝ)^2 :=
+        mul_le_mul_of_nonneg_left hp (by positivity)
+      _ = _ := by ring
+  have huz : u ≤ z^2 := by
+    dsimp [u]
+    rw [logistic_variance (z^2) (sq_nonneg z)]
+    apply (div_le_iff₀ (by positivity : 0 < (1+z^2)^2)).2
+    have hp : (1:ℝ) ≤ (1+z^2)^2 := by
+      nlinarith only [sq_nonneg z, sq_nonneg (z^2)]
+    simpa only [mul_one] using mul_le_mul_of_nonneg_left hp (sq_nonneg z)
+  have hur : u ≤ (81/512)*v := by
+    linarith only [huz, hvlow, mul_le_mul_of_nonneg_left hz8 hz.le]
+  have htheta : |theta| ≤ 1 := by
+    rw [abs_of_nonneg (by linarith : 0 ≤ theta)]
+    linarith
+  have hroot : (9/10)*v*theta^2 ≤ 2*c := by
+    have h := mul_le_mul_of_nonneg_left (cosine_low theta htheta) hv.le
+    have he : c = v*(1-Real.cos theta) := by simp [c, v, rootCost, angular]
+    rw [he]
+    linarith only [h]
+  have hg0 : g ≤ angular theta (probability (z^2),2) := by
+    dsimp only [g,groupPay]
+    simpa only [mul_one] using
+      (min_le_right (2*clipped theta B (probability z,1))
+        (clipped theta B (probability (z^2),2))).trans (min_le_left _ _)
+  have hg : g ≤ 2*u*theta^2 := by
+    have hcos : 1-Real.cos (2*theta) ≤ 2*theta^2 := by
+      nlinarith only [Real.one_sub_sq_div_two_le_cos (x := 2*theta)]
+    have h := mul_le_mul_of_nonneg_left hcos hu
+    change g ≤ u*(1-Real.cos (2*theta)) at hg0
+    linarith only [hg0,h]
+  have hdiff : (1/2)*v*theta^2 ≤ 2*c-g := by
+    nlinarith only [hroot,hg,mul_le_mul_of_nonneg_right hur (sq_nonneg theta),
+      mul_nonneg hv.le (sq_nonneg theta)]
+  have hmV : (49:ℝ)*64/81 ≤ (m:ℝ)*v := by
+    linarith only [hN,mul_le_mul_of_nonneg_left hvlow (Nat.cast_nonneg m)]
+  have htsq : (1/16:ℝ) ≤ theta^2 := by
+    nlinarith only [mul_nonneg (sub_nonneg.mpr ht0)
+      (show 0 ≤ theta+1/4 by linarith)]
+  have h1 := mul_le_mul_of_nonneg_left htsq (mul_nonneg (Nat.cast_nonneg m) hv.le)
+  have h2 := mul_le_mul_of_nonneg_left hdiff (Nat.cast_nonneg m)
+  have hgain : 1 ≤ 2*(m:ℝ)*c-(m:ℝ)*g := by
+    nlinarith only [hmV,h1,h2]
+  rw [← layers_dyadic]
+  change (m:ℝ)*g +
+      groupTotal theta B (layers d (m/2) (z^2) 2 (fun _ => 0)) + 1 ≤
+    2*(m:ℝ)*c +
+      groupTotal theta B (layers d (m/2) (z^2) 2 (fun _ => 0))
+  linarith only [hgain]
+
+theorem recovered_half_common (d m : ℕ) (z theta B : ℝ)
+    (hz : 0 < z) (hz8 : z ≤ 1/8) (hN : 49 ≤ (m:ℝ)*z)
+    (ht0 : 1/4 ≤ theta) (ht1 : theta ≤ 1/2) :
+    (7/6)*Real.exp (-recoveredReserve d m z theta B+2*B) ≤
+      (1/2)*commonReserve m d 0 z theta B := by
+  let G := groupTotal theta B (dyadicLayers m d 0 z (fun _ => 0))
+  let D := commonReserve m d 0 z theta B
+  have hgain : G+1 ≤ recoveredReserve d m z theta B :=
+    recovered_gain_large d m z theta B hz hz8 hN ht0 ht1
+  have hD : D = Real.exp (-G+2*B) := by
+    simp [D,commonReserve,G]
+  have hE : Real.exp (-1:ℝ) ≤ 2/5 := by
+    have h := Real.quadratic_le_exp_of_nonneg (show 0 ≤ (1:ℝ) by norm_num)
+    have h' : (5/2:ℝ) ≤ Real.exp 1 := by norm_num at h; exact h
+    have hh := mul_le_mul_of_nonneg_right h' (Real.exp_nonneg (-1))
+    rw [← Real.exp_add, show (1:ℝ)+ -1=0 by norm_num, Real.exp_zero] at hh
+    linarith only [hh]
+  have hD0 : 0 ≤ D := by rw [hD]; positivity
+  have hh : Real.exp (-recoveredReserve d m z theta B+2*B) ≤
+      Real.exp (-1)*D := by
+    rw [hD,← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    linarith only [hgain]
+  change (7/6)*Real.exp (-recoveredReserve d m z theta B+2*B) ≤ (1/2)*D
+  calc
+    _ ≤ (7/6)*(Real.exp (-1)*D) := mul_le_mul_of_nonneg_left hh (by norm_num)
+    _ ≤ (7/6)*((2/5)*D) := mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right hE hD0) (by norm_num)
+    _ ≤ _ := by linarith only [hD0]
+
+#print axioms recovered_gain_large
+#print axioms recovered_half_common
 #print axioms actual_retained_recovered
 #print axioms actual_root_weight_square
 #print axioms actual_weighted_abs
