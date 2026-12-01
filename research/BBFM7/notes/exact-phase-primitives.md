@@ -1,7 +1,7 @@
 # Global phase clipping and exact fine modulus transition budgets
 
 Root #1; task #214; #160 section 2. Base 076a1cd75734ec8b7b2f9411fd373035d2ce6d27.
-Mathematical proof and Lean source candidates, not a kernel-verified or terminal proof.
+Mathematical proof now kernel-verified locally (3358 jobs; leanchecker and axiom audit passed); not a terminal proof.
 During this attempt #217 independently submitted the small-angle cubic and
 carry-phase results. The overlapping candidate module and cubic enclosure were
 removed from this PR before submission. The remaining new contribution is

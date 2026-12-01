@@ -11,6 +11,11 @@ Global phase clipping and fine modulus estimates complement concurrent #217. -/
 
 namespace Swarm.BBFM7.PhasePrimitives
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unreachableTactic false
+set_option linter.unusedSimpArgs false
+
 open Set
 
 noncomputable def probability (z : ℝ) : ℝ := z / (1 + z)
@@ -60,7 +65,7 @@ theorem hasDerivAt_angle (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
       (1 / (1 + (z*Real.sin x/(1+z*Real.cos x))^2) *
         ((z*Real.cos x*(1+z*Real.cos x) - z*Real.sin x*(z*(-Real.sin x))) /
           (1+z*Real.cos x)^2)) x := by
-    simpa only [angle, Pi.div_apply] using (hn.div hm ha.ne').arctan
+    exact (hn.div hm ha.ne').arctan
   apply hraw.congr_deriv
   have hnum : z*Real.cos x*(1+z*Real.cos x) -
       z*Real.sin x*(z*(-Real.sin x)) = z*(Real.cos x+z) := by
@@ -92,14 +97,18 @@ theorem hasDerivAt_alpha (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
     <;> ring
   have hraw : HasDerivAt (alpha z)
       (probability z - z*(Real.cos x+z)/(1+2*z*Real.cos x+z^2)) x := by
-    simpa only [alpha, Pi.sub_apply, mul_one, id_eq] using
-      ((hasDerivAt_id x).const_mul (probability z)).sub h
+    rw [show (probability z - z*(Real.cos x+z)/(1+2*z*Real.cos x+z^2)) =
+      probability z * 1 - z*(Real.cos x+z)/(1+2*z*Real.cos x+z^2) by ring]
+    exact ((hasDerivAt_id x).const_mul (probability z)).sub h
   apply hraw.congr_deriv
   rw [heq, hvar]
   unfold probability
-  simp only [mul_one]
-  field_simp [hzp.ne', hden.ne']
-  <;> ring
+  have hD : (1:ℝ) + z*Real.cos x*2 + z^2 ≠ 0 := by
+    have : (1:ℝ) + z*Real.cos x*2 + z^2 = 1 + 2*z*Real.cos x + z^2 := by ring
+    rw [this]
+    exact hden.ne'
+  field_simp [hzp.ne', hD]
+  ring
 
 private theorem derivative_payment (f df : ℝ → ℝ) (X : ℝ) (hX : 0 ≤ X)
     (hd : ∀ y, HasDerivAt f (df y) y)
