@@ -143,7 +143,6 @@ theorem sum_scaled_two (t : ℝ) (ht : 0 ≤ t) (d : ℕ) :
   have h := telescope 2 d t (27/50) ht (fun x => H2 (3*x/5)) step_two
   have h0 := H2_le_one (3*t/5)
   have h1 : 0 ≤ H2 (3*(t*(2:ℝ)^d)/5) := by unfold H2; positivity
-  dsimp only at h
   linarith only [h,h0,h1]
 
 theorem sum_scaled_three (t : ℝ) (ht : 0 ≤ t) (d : ℕ) :
@@ -151,7 +150,6 @@ theorem sum_scaled_three (t : ℝ) (ht : 0 ≤ t) (d : ℕ) :
   have h := telescope 3 d t (63/125) ht (fun x => H3 (3*x/5)) step_three
   have h0 := H3_le_two (3*t/5) (by positivity)
   have h1 : 0 ≤ H3 (3*(t*(2:ℝ)^d)/5) := by unfold H3; positivity
-  dsimp only at h
   linarith only [h,h0,h1]
 
 private lemma exp_pow' (x : ℝ) (n : ℕ) : (Real.exp x)^n = Real.exp ((n:ℝ)*x) := by
@@ -242,7 +240,7 @@ private theorem max_sum_le (f rho : ℕ → ℝ) (M : ℝ)
       exact max_rise _ _
     _ ≤ _ := by
       rw [sum_add_distrib]
-      exact add_le_add_left (rises_le f rho M hM hf hpeak hstep hanti d) _
+      exact add_le_add_right (rises_le f rho M hM hf hpeak hstep hanti d) _
 
 private def ratio (a : ℕ) (t : ℝ) (i : ℕ) : ℝ :=
   (2:ℝ)^a*Real.exp (-(t*(2:ℝ)^i))
@@ -384,7 +382,7 @@ theorem scaled_reference_budget (f : ℝ × ℝ → ℝ) (a m d : ℕ) (t C : �
       exact mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left hcap (by positivity)) hM
 
-private lemma cubic_pay (theta p w : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (hw : 0 ≤ w) :
+private lemma cubic_pay (theta p w : ℝ) (_hp : 0 ≤ p) (_hp1 : p ≤ 1) (hw : 0 ≤ w) :
     imagPay theta (p,w) ≤ (|theta|^3/6)*p*w^(2+1) := by
   change variance p*(1-2*variance p)*|w*theta|^3/6 ≤ _
   have hv : variance p*(1-2*variance p) ≤ p := by
@@ -393,7 +391,7 @@ private lemma cubic_pay (theta p w : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (hw : 0
   have h := mul_le_mul_of_nonneg_right hv (show 0 ≤ w^3*|theta|^3/6 by positivity)
   nlinarith only [h]
 
-private lemma fourth_pay (theta p w : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) (hw : 0 ≤ w) :
+private lemma fourth_pay (theta p w : ℝ) (_hp : 0 ≤ p) (_hp1 : p ≤ 1) (_hw : 0 ≤ w) :
     realPay theta (p,w) ≤ (theta^4/24)*p*w^(3+1) := by
   change variance p*(w*theta)^4/24 ≤ _
   rw [mul_pow]

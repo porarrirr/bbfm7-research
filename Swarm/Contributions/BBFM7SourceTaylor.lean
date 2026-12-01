@@ -70,7 +70,8 @@ theorem path_payoff_max (f : ℝ × ℝ → ℝ) (l : List Layer)
     have hh := layer_payoff_max f a (h a (by simp)) hf
     have ht := ih (fun b hb => h b (by simp [hb]))
     simp only [pathBits,payoff_append,maxTotal,List.map_cons,List.sum_cons]
-    linarith only [hh,ht]
+    change payoff f (pathBits l) ≤ (l.map (fun a => (a.cap:ℝ)*groupMax f a)).sum at ht
+    exact add_le_add hh ht
 
 /-- Both the deterministic angular reserve and the maximum Taylor
 payment are independent of the realized path and root deletion count. -/
@@ -119,8 +120,12 @@ theorem literal_costs (m d q : ℕ) (z theta : ℝ) (lag : ℕ → ℕ)
     (fun a ha ha1 => realCost_nonneg (valid_bernoulli a.1 (a.2*theta) ha ha1))
   rw [maxTotal_independent (imagPay theta) m d q 0 z lag (fun _ => 0)] at hi
   rw [maxTotal_independent (realPay theta) m d q 0 z lag (fun _ => 0)] at he
-  exact ⟨by simpa [sumI,payoff,imagPay,cubicBudget,List.map_map,Function.comp_def] using hi,
-    by simpa [sumE,payoff,realPay,fourthBudget,List.map_map,Function.comp_def] using he⟩
+  change (List.map (fun x => (bernoulli x.1 (x.2*theta)).imagCost)
+      (pathBits (dyadicLayers m d q z lag))).sum ≤ cubicBudget m d z theta at hi
+  change (List.map (fun x => (bernoulli x.1 (x.2*theta)).realCost)
+      (pathBits (dyadicLayers m d q z lag))).sum ≤ fourthBudget m d z theta at he
+  exact ⟨by simpa [sumI,payoff,cubicBudget,List.map_map,Function.comp_def] using hi,
+    by simpa [sumE,payoff,fourthBudget,List.map_map,Function.comp_def] using he⟩
 
 /-- Instantiate the retained-two shifted Gaussian comparison on every
 literal path, including root deletions, with all three deterministic
@@ -136,7 +141,7 @@ theorem literal_shifted_error (m d q : ℕ) (z theta B phase : ℝ) (lag : ℕ �
       Real.cos phase*(fs.map Factor.gauss).prod| ≤
       commonReserve m d q z theta B *
         (fourthBudget m d z theta+(cubicBudget m d z theta)^2/2+
-          |phase|*cubicBudget m d z theta) := by
+          |phase| * cubicBudget m d z theta) := by
   dsimp only
   let fs := (pathBits (dyadicLayers m d q z lag)).map
     (fun a => bernoulli a.1 (a.2*theta))
@@ -164,8 +169,8 @@ theorem literal_shifted_error (m d q : ℕ) (z theta B phase : ℝ) (lag : ℕ �
   change |Real.cos phase*((fs.map toComplex).prod).re -
       Real.sin phase*((fs.map toComplex).prod).im -
       Real.cos phase*(fs.map Factor.gauss).prod| ≤
-      D*(sumE fs+pairI fs+|phase|*sumI fs) at hh
-  change _ ≤ D*(U+T^2/2+|phase|*T)
+      D*(sumE fs+pairI fs+|phase| * sumI fs) at hh
+  change _ ≤ D*(U+T^2/2+|phase| * T)
   exact hh.trans (mul_le_mul_of_nonneg_left
     (by linarith only [he,hpair,hphase]) (Real.exp_nonneg _))
 
