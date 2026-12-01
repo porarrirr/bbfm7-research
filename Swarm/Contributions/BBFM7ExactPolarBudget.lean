@@ -130,7 +130,7 @@ theorem actual_reference_quartic_budget (d m : ℕ) (z a theta : ℝ)
   have hp := probability_quarter (levelTilt i z) hu.1 hu.2
   have h := quartic_scaled (probability (levelTilt i z)) ((2:ℝ)^i) a theta
     hp.1 hp.2 (by positivity) ht hta
-  simpa using mul_le_mul_of_nonneg_left h (show 0≤2*(levelRow i m:ℝ) by positivity)
+  simpa [mul_assoc] using mul_le_mul_of_nonneg_left h (show 0≤2*(levelRow i m:ℝ) by positivity)
 
 def rootQ (z : ℝ) : ℝ := 1/(1-variance (probability z)/16)
 def rootWeight (z : ℝ) (l : ℕ → ℕ) : ℝ := rootQ z^(l 0)
@@ -171,7 +171,7 @@ lemma angular_reweight (z theta : ℝ) (n : ℕ)
   rw [exp_nat_mul]
   exact pow_le_pow_left₀ (Real.exp_pos _).le he n
 
-lemma root_weight_mass_eq (d m : ℕ) (z : ℝ) (hz : 0≤z) :
+lemma root_weight_mass_eq (d m : ℕ) (z : ℝ) (_hz : 0≤z) :
     weightMass d m z=conditional m m 0 z (fun l => rootQ z^l) := by
   unfold weightMass rootWeight
   rw [jointExpect]
@@ -216,7 +216,7 @@ theorem actual_root_mass_le (d m : ℕ) (z : ℝ) (hz : 0<z) (hz1 : z≤1/3) :
         (1-rho z)/(1-rho z*q) := by
     exact (div_le_div_iff₀ hnorm hcpos).2 (by nlinarith only [hmgf])
   apply hbound.trans
-  rw [hr,hcoef]
+  rw [hcoef,hr]
   calc
     _ = (32/31)*(1-v/16) := by
       field_simp [hd.ne',hvpos.ne']
