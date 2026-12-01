@@ -104,7 +104,7 @@ theorem digit_mod (b x n i : ℕ) (hi : i<n) :
     rw [←pow_add,Nat.add_sub_of_le (by omega : i+1≤n)]⟩
   calc
     _ = (x%b^n%(b^i*b))/b^i := (Nat.mod_mul_right_div_self _ _ _).symm
-    _ = (x%b^(i+1))/b^i := by rw [←pow_succ,Nat.mod_mod_of_dvd' hd]
+    _ = (x%b^(i+1))/b^i := by rw [←pow_succ,Nat.mod_mod_of_dvd x hd]
     _ = _ := by rw [pow_succ,Nat.mod_mul_right_div_self]; rfl
 
 /-- n centers are checked, starting at digit 1. The depth is a structural
@@ -131,7 +131,7 @@ theorem checkTree_sound (b t n x : ℕ) (hcap : n≤2^t)
     exact triple_sound _ _ _ hh
   | succ t ih =>
     have hn : n≠0 := by omega
-    simp only [checkTree,if_neg hn] at h
+    simp only [checkTree,ite_eq_right hn] at h
     have hp := Bool.and_eq_true_iff.mp h
     rw [pow_succ] at hcap
     by_cases hjh : j<2^t
