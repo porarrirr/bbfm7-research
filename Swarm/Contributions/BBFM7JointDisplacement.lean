@@ -51,7 +51,7 @@ theorem joint_cauchy (f g : (ℕ → ℕ) → ℝ) :
       field_simp [ne_of_gt hp]
       <;> ring
     rw [he] at hh
-    linarith only [hh]
+    nlinarith only [hh]
   · have hzero : G = 0 := le_antisymm (le_of_not_gt hp) hG
     rw [hzero, mul_zero]
     by_cases hc : C = 0
@@ -73,6 +73,8 @@ theorem joint_square_add (f g : (ℕ → ℕ) → ℝ) (A B : ℝ)
   let F := E (fun l => (f l)^2)
   let G := E (fun l => (g l)^2)
   let C := E (fun l => f l*g l)
+  change F ≤ A^2 at hf
+  change G ≤ B^2 at hg
   have hG : 0 ≤ G := joint_square_nonneg d m a b ha z hz g
   have hCS : C^2 ≤ F*G := joint_cauchy d m a b ha z hz f g
   have hm : F*G ≤ A^2*B^2 := mul_le_mul hf hg hG (sq_nonneg A)
@@ -191,7 +193,7 @@ theorem actual_mean_deficit_square (d m b q : ℕ) (z : ℝ)
         (SmallTilt.prob_nonneg _ (sq_nonneg _))) (Nat.cast_nonneg (l i))
     have h'' := mul_le_mul_of_nonneg_left h' (show 0 ≤ 2*(2:ℝ)^i by positivity)
     simpa only [mul_assoc] using h''
-  exact (sq_le_sq₀ hl (hl.trans hb)).2 hb
+  nlinarith only [mul_nonneg (sub_nonneg.mpr hb) (add_nonneg hl (hl.trans hb))]
 
 lemma Q_bounds (z : ℝ) (hz : 0 < z) (hhi : z ≤ 1) :
     0 ≤ Q z ∧ Q z ≤ SmallTilt.prob z ∧ Q z ≤ 1/4 := by
@@ -241,7 +243,10 @@ theorem actual_variance_displacement_abs (d m b q : ℕ) (z : ℝ)
     calc
       _ ≤ |∑ i ∈ range d, ((2:ℝ)^i)^2*
           (4*Q ((levelTilt i z)^2)-2*Q (levelTilt i z))*(l i:ℝ)|+|(q:ℝ)*Q z| :=
-        abs_sub_le _ _
+        by
+          simpa only [sub_eq_add_neg, abs_neg] using
+            (abs_add_le (∑ i ∈ range d, ((2:ℝ)^i)^2*
+              (4*Q ((levelTilt i z)^2)-2*Q (levelTilt i z))*(l i:ℝ)) (-((q:ℝ)*Q z)))
       _ ≤ _ := by linarith
   have h := joint_mono d m m b le_rfl z hz.le _ _ hpt
   rw [joint_add d m m b le_rfl z hz.le, joint_const d m m b le_rfl z hz.le,
@@ -281,12 +286,17 @@ theorem actual_split_mean (d h m b q : ℕ) (lambda : ℝ) (hl : 0 < lambda)
       (7/4)*(∑ i ∈ range d, (2:ℝ)^i)+(53/4)/lambda+
       4*(m:ℝ)*Real.exp (-lambda*(2:ℝ)^d) := by
     apply add_nonneg (add_nonneg (add_nonneg hc (by positivity)) (by positivity)) (by positivity)
-  apply (sq_le_sq₀ hleft hright).2
-  rw [Finset.sum_range_add]
-  have hlow := AllTiltDisplacement.actual_low_mean_budget d m b lambda hl
-  have hhigh := AllTiltDisplacement.actual_high_mean_budget d h m b lambda hl hcut
-  unfold marginalNorm
-  linarith only [hlow,hhigh]
+  have hbound : (q:ℝ)*SmallTilt.prob (Real.exp (-lambda))+
+      ∑ i ∈ range (d+h), 2*(2:ℝ)^i*marginalNorm i m b (Real.exp (-lambda)) ≤
+      (q:ℝ)*SmallTilt.prob (Real.exp (-lambda))+
+      (7/4)*(∑ i ∈ range d, (2:ℝ)^i)+(53/4)/lambda+
+      4*(m:ℝ)*Real.exp (-lambda*(2:ℝ)^d) := by
+    rw [Finset.sum_range_add]
+    have hlow := AllTiltDisplacement.actual_low_mean_budget d m b lambda hl
+    have hhigh := AllTiltDisplacement.actual_high_mean_budget d h m b lambda hl hcut
+    unfold marginalNorm
+    linarith only [hlow,hhigh]
+  nlinarith only [mul_nonneg (sub_nonneg.mpr hbound) (add_nonneg hleft hright)]
 
 theorem actual_split_variance (d h m b q : ℕ) (lambda : ℝ) (hl : 0 < lambda)
     (hcut : Real.exp (-lambda*(2:ℝ)^d) ≤ 1/4) :
