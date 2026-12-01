@@ -1,6 +1,7 @@
 import Swarm.Contributions.BBFM7CentralSourceEnvelope
 import Swarm.Contributions.BBFM7CentralWitnessData
 import Swarm.Contributions.BBFM7CentralContiguousCover
+import Swarm.Contributions.BBFM7JointLagMoments
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -12,6 +13,7 @@ source-linked coefficient comparisons remain as a Boolean premise.
 
 open Polynomial Finset BinaryResearch
 open Swarm.BBFM7.SourcePathKernel
+open Swarm.BBFM7.SourcePathKernel.JointMoments
 open Swarm.BBFM7.CentralPathLaw
 open Swarm.BBFM7.CentralUnconditionalCurvature
 open Swarm.BBFM7.CentralWitnessData
@@ -76,6 +78,190 @@ instance (M : ℕ) (xs : List Witness) : Decidable (RowGeometry M xs) := by
   unfold RowGeometry
   infer_instance
 
+lemma adjacentQ_of_adjacent (M : ℕ) (a b : Witness)
+    (hb : 0 < b.n) (h : Adjacent M a b) : AdjacentQ M a b := by
+  rcases h with ⟨hlt, hle⟩
+  have hbQ : (0 : ℚ) < (b.n : ℚ) := by exact_mod_cast hb
+  have hleQ : ((8*(a.mid-b.mid).natAbs*b.n+4*(M+1)*(a.n-b.n) : ℕ) : ℚ) ≤
+      (((a.h8+b.h8)*b.n : ℕ) : ℚ) := by exact_mod_cast hle
+  push_cast at hleQ
+  rw [Nat.cast_sub hlt.le] at hleQ
+  simp [Witness.mid] at hleQ
+  unfold AdjacentQ tiltQ widthQ shiftQ
+  have hmin : min ((b.n : ℚ)/4096) ((a.n : ℚ)/4096) = (b.n : ℚ)/4096 := by
+    apply min_eq_left
+    have hn : (b.n : ℚ) ≤ a.n := by exact_mod_cast hlt.le
+    linarith
+  rw [hmin]
+  rw [abs_sub_comm ((b.modeAt 32 : ℚ)-(b.gamma : ℚ)) ((a.modeAt 32 : ℚ)-(a.gamma : ℚ))]
+  have hntilt : |((b.n : ℚ)/4096-(a.n : ℚ)/4096)| =
+      (((a.n : ℚ)-(b.n : ℚ))/4096) := by
+    have hn : (b.n : ℚ) < a.n := by exact_mod_cast hlt
+    have hneg : (b.n : ℚ)/4096-(a.n : ℚ)/4096 < 0 := by linarith
+    rw [abs_of_neg hneg]
+    ring
+  rw [hntilt]
+  field_simp [hbQ]
+  nlinarith only [hleQ]
+
+lemma initial_width_of_initial (M : ℕ) (w : Witness)
+    (hD : degree9 M = 2*BinaryResearch.center (2*M))
+    (h : Initial (degree9 M) w) :
+    |(BinaryResearch.center (2*M) : ℚ)-shiftQ w|+1 ≤ widthQ w := by
+  rcases h with ⟨_, hi⟩
+  have hhalf : degree9 M/2 = BinaryResearch.center (2*M) := by omega
+  rw [hhalf] at hi
+  have hiQ : (((8*((BinaryResearch.center (2*M) : ℤ)-w.mid).natAbs+8 : ℕ) : ℚ) ≤
+      (w.h8 : ℚ)) := by exact_mod_cast hi
+  push_cast at hiQ
+  simp [Witness.mid] at hiQ
+  unfold shiftQ widthQ
+  nlinarith only [hiQ]
+
+lemma foldl_range_add (f : ℕ → ℚ) (n : ℕ) :
+    (List.range n).foldl (fun s i => s+f i) 0 =
+      ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil,
+      Finset.sum_range_succ, ← ih]
+
+lemma meanQ_eq_coarseMean (M n : ℕ) :
+    meanQ M ((n : ℚ)/4096) = coarseMean M n := by
+  unfold meanQ coarseMean
+  rw [foldl_range_add]
+  apply Finset.sum_congr rfl
+  intro i _
+  push_cast
+  ring
+
+lemma final_geometry_of_final (M : ℕ) (w : Witness) (h : Final M w) :
+    w.n*M^32 ≤ 4096*(M-4)^32 ∧
+      shiftQ w-widthQ w ≤
+        meanQ M (tiltQ w)-5*((M : ℚ)+1)/128 := by
+  rcases h with ⟨hp, hm⟩
+  refine ⟨hp, ?_⟩
+  unfold shiftQ widthQ tiltQ
+  rw [meanQ_eq_coarseMean]
+  simpa [Witness.mid] using hm
+
+lemma geometry_of_conditions (M : ℕ) (w : Witness)
+    (hc : CoreConditions M w)
+    (hm : ∀ i : Fin 33, ModeConditions (degree9 M) w i.val) :
+    Geometry M w := by
+  rcases hc with ⟨hnlo, hnhi, hh8, hRlo, hRhi, hBlo, hBhi, hxlen, hs16, hr64⟩
+  refine ⟨hnlo, hnhi, hh8, hRlo, hRhi, hBlo, ?_, ?_, ?_⟩
+  · intro i
+    obtain ⟨-, hl, hu⟩ := hm i
+    constructor
+    · exact_mod_cast hl
+    · exact_mod_cast hu
+  · have hsQ : (16*s4 M w : ℚ) ≤ ((w.su8^2 : ℕ) : ℚ) := by
+      exact_mod_cast hs16
+    unfold oldBudgetQ
+    by_cases hdelta : 0 ≤ (w.dp : ℚ)+1/2-(w.gamma : ℚ)
+    · rw [max_eq_right hdelta]
+      have hleN : 2*w.gamma ≤ 2*w.dp+1 := by
+        have hr : (2*(w.gamma : ℚ) ≤ 2*(w.dp : ℚ)+1) := by linarith
+        exact_mod_cast hr
+      rw [s4] at hsQ
+      push_cast at hsQ
+      rw [Nat.cast_sub hleN] at hsQ
+      push_cast at hsQ
+      nlinarith only [hsQ]
+    · rw [max_eq_left (le_of_not_ge hdelta)]
+      have hltN : 2*w.dp+1 < 2*w.gamma := by
+        have hr : (w.dp : ℚ)+1/2-(w.gamma : ℚ) < 0 := lt_of_not_ge hdelta
+        have hq : (2*(w.dp : ℚ)+1 : ℚ) < 2*(w.gamma : ℚ) := by linarith
+        exact_mod_cast hq
+      have hzero : 2*w.dp+1-2*w.gamma = 0 := by omega
+      rw [s4, hzero] at hsQ
+      push_cast at hsQ
+      nlinarith only [hsQ]
+  · have hrQ : (((w.su8+w.h8+4)^2 : ℕ) : ℚ) ≤ ((64*(w.R2-2) : ℕ) : ℚ) := by
+      exact_mod_cast hr64
+    have hR2 : 2 ≤ w.R2 := hRlo
+    push_cast at hrQ
+    rw [Nat.cast_sub hR2] at hrQ
+    push_cast at hrQ
+    unfold widthQ
+    nlinarith only [hrQ]
+
+lemma overlapCheck_at (M : ℕ) :
+    ∀ (xs : List Witness) (i : ℕ),
+      overlapCheck M xs = true → i+1 < xs.length →
+        Adjacent M (atWitness xs i) (atWitness xs (i+1))
+  | [], i, _, hi => by simp at hi
+  | [a], i, _, hi => by simp at hi
+  | a::b::rest, i, h, hi => by
+    have hp := Bool.and_eq_true_iff.mp h
+    cases i with
+    | zero =>
+      simpa [overlapCheck, atWitness] using of_decide_eq_true hp.1
+    | succ i =>
+      have hi' : i+1 < (b::rest).length := by
+        simp only [List.length_cons] at hi ⊢
+        omega
+      have hh := overlapCheck_at M (b::rest) i hp.2 hi'
+      simpa [atWitness] using hh
+
+lemma lastWitness_eq_at (a : Witness) : ∀ rest,
+    lastWitness a rest = atWitness (a::rest) ((a::rest).length-1)
+  | [] => by simp [lastWitness, atWitness]
+  | b::rest => by
+    rw [lastWitness, lastWitness_eq_at b rest]
+    simp [atWitness]
+
+theorem rowGeometry_of_rowCheck (M : ℕ) (xs : List Witness)
+    (h : rowCheck M xs = true) : RowGeometry M xs := by
+  cases xs with
+  | nil => simp [rowCheck] at h
+  | cons a rest =>
+    simp only [rowCheck] at h
+    have h5 := Bool.and_eq_true_iff.mp h
+    obtain ⟨hleft, hfinald⟩ := h5
+    have h4 := Bool.and_eq_true_iff.mp hleft
+    obtain ⟨hleft, hoverlap⟩ := h4
+    have h3 := Bool.and_eq_true_iff.mp hleft
+    obtain ⟨hleft, hscalard⟩ := h3
+    have h2 := Bool.and_eq_true_iff.mp hleft
+    obtain ⟨hmetad, hinitd⟩ := h2
+    have hmeta : 256 ≤ M ∧ M ≤ 511 ∧ degree9 M =
+        2*BinaryResearch.center (2*M) := of_decide_eq_true hmetad
+    have hinit : Initial (degree9 M) a := of_decide_eq_true hinitd
+    have hfinal : Final M (lastWitness a rest) := of_decide_eq_true hfinald
+    have hsbool (i : Fin (a::rest).length) :
+        scalarCheck M (degree9 M) (atWitness (a::rest) i.val) = true := by
+      apply List.all_eq_true.mp hscalard
+      rw [atWitness, List.getD_eq_getElem _ _ i.isLt]
+      exact List.getElem_mem i.isLt
+    have hgeom (i : Fin (a::rest).length) :
+        Geometry M (atWitness (a::rest) i.val) := by
+      have hs := hsbool i
+      exact geometry_of_conditions M _ (core_of_scalar M (degree9 M) _ hs)
+        (fun j => mode_of_scalar M (degree9 M) _ hs j.val j.isLt)
+    have hpos (i : Fin (a::rest).length) : 0 < (atWitness (a::rest) i.val).n := by
+      have hg := hgeom i
+      rcases hg with ⟨hn, _⟩
+      omega
+    have hfirst : atWitness (a::rest) 0 = a := by simp [atWitness]
+    have hlasteq : lastWitness a rest =
+        atWitness (a::rest) ((a::rest).length-1) := lastWitness_eq_at a rest
+    have hfinconv := final_geometry_of_final M
+      (atWitness (a::rest) ((a::rest).length-1)) (by rwa [hlasteq] at hfinal)
+    refine ⟨by simp, hgeom, ?_, ?_, ?_, hfinconv.1, hfinconv.2⟩
+    · intro i
+      have hi : i.val+1 < (a::rest).length := by omega
+      have hAI := overlapCheck_at M (a::rest) i.val hoverlap hi
+      have hbi : i.val+1 < (a::rest).length := hi
+      exact adjacentQ_of_adjacent M _ _
+        (hpos ⟨i.val+1, hbi⟩) hAI
+    · rw [hfirst]
+      exact hinit.1
+    · rw [hfirst]
+      exact initial_width_of_initial M a hmeta.2.2 hinit
+
 /-- A separate Boolean for source coefficient replay. In particular,
 checking the geometry alone cannot discharge this hypothesis. -/
 def WitnessReplay (M : ℕ) (w : Witness) : Prop :=
@@ -110,7 +296,8 @@ lemma mean_cast (M : ℕ) (y : ℚ) :
     ((meanQ M y : ℚ) : ℝ) = CentralIntervalChain.fineMean M 9 (y : ℝ) := by
   unfold meanQ CentralIntervalChain.fineMean CentralIntervalChain.fineTerm
     CentralIntervalChain.probability
-  push_cast <;> rfl
+  push_cast
+  rfl
 
 lemma xi_at_row (M : ℕ) (w : Witness) :
     xiR M w M = (w.modeAt 32 : ℝ) := by simp [xiR]
@@ -189,10 +376,14 @@ def toEnvelope (M : ℕ) (w : Witness) (hM : 32 ≤ M)
       · positivity
       · unfold widthR; positivity
       · unfold oldBudgetQ at hs
-        exact_mod_cast hs
+        have hh := (Rat.cast_le (K := ℝ)).mpr hs
+        push_cast at hh
+        exact hh
       · unfold widthQ at hr
         unfold widthR
-        exact_mod_cast hr)
+        have hh := (Rat.cast_le (K := ℝ)).mpr hr
+        push_cast at hh
+        exact hh)
 
 lemma envelope_shift (M : ℕ) (w : Witness) (hM : 32 ≤ M)
     (hg : Geometry M w) (hc : WitnessReplay M w) :
@@ -212,7 +403,9 @@ lemma adjacent_real (M : ℕ) (a b : Witness) (h : AdjacentQ M a b) :
       widthR a+widthR b := by
   unfold AdjacentQ tiltQ shiftQ widthQ at h
   unfold tiltR shiftR widthR
-  exact_mod_cast h
+  have hh := (Rat.cast_le (K := ℝ)).mpr h
+  push_cast at hh
+  exact hh
 
 /-- Positive W-th roots of the rational tilts. No floating root appears
 in the certificate; the real root is used only by the analytic theorem. -/
@@ -301,7 +494,10 @@ theorem actual_band_of_replay (s m q : ℕ) (xs : List Witness)
     calc
       m < (M+1)*2^s := hlt
       _ ≤ 512*2^s := Nat.mul_le_mul_right _ (by dsimp [M]; omega)
-      _ = 2^(s+9) := by rw [pow_add]; norm_num <;> ring
+      _ = 2^(s+9) := by
+        rw [pow_add]
+        norm_num
+        ring
   have hrootlast : z n ≤ Real.exp (-(128:ℝ)/(m:ℝ)) := by
     apply CentralContiguousCover.final_root_bound m M (2^s) hM (by positivity) hMW
     rw [hpow]
@@ -326,7 +522,9 @@ theorem actual_band_of_replay (s m q : ℕ) (xs : List Witness)
     rw [hshift 0, hwidth 0, hwfirst]
     unfold shiftR widthR
     unfold shiftQ widthQ at hinitQ
-    exact_mod_cast hinitQ
+    have hh := (Rat.cast_le (K := ℝ)).mpr hinitQ
+    push_cast at hh
+    exact hh
   have hf : (env n).xi M-(env n).gamma-(env n).h ≤
       CentralIntervalChain.fineMean M 9 (y n)-5*((M:ℝ)+1)/128 := by
     rw [hshift n, hwidth n, hwlast]
