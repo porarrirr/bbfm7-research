@@ -82,10 +82,12 @@ theorem total_cast (rs : List Row) (p q : ℕ) (hq : 0<q) :
   simp only [totalNum,total,Nat.cast_add,Nat.cast_pow,Nat.cast_mul,score_cast rs p q hq]
   ring
 
-private lemma u_mono (r : Row) {L U : ℝ} (h : L≤U) : u r L≤u r U :=
-  add_le_add_right (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) _
-private lemma v_mono (r : Row) {L U : ℝ} (h : L≤U) : v r L≤v r U :=
-  add_le_add_right (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) _
+private lemma u_mono (r : Row) {L U : ℝ} (h : L≤U) : u r L≤u r U := by
+  unfold u
+  exact add_le_add (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) le_rfl
+private lemma v_mono (r : Row) {L U : ℝ} (h : L≤U) : v r L≤v r U := by
+  unfold v
+  exact add_le_add (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) le_rfl
 private lemma u_nonneg (r : Row) {L : ℝ} (h : 0≤L) : 0≤u r L :=
   add_nonneg (le_min (Nat.cast_nonneg r.s) (mul_nonneg (Nat.cast_nonneg r.c) h)) (Nat.cast_nonneg r.b)
 private lemma sumU_mono (rs : List Row) {L U : ℝ} (h : L≤U) : sumU rs L≤sumU rs U := by
@@ -312,7 +314,7 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
     · have hh : (totalNum (rows j) p.1 p.2:ℝ)≤(slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ) := by
         exact_mod_cast hgood
       rw [total_cast _ _ _ hq] at hh
-      apply (mul_le_mul_left (show 0<(p.2:ℝ)^2 by positivity)).mp
+      apply le_of_mul_le_mul_left _ (show 0<(p.2:ℝ)^2 by positivity)
       calc
         _ ≤ (slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ) := hh
         _ = _ := by
