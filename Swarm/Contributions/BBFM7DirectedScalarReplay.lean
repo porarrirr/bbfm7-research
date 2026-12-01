@@ -204,8 +204,28 @@ def dominator (rs : List Row) (N : ℚ) (cut : ℕ) (S : ℚ)
      up ((max 0 ((mh-S+Ap)/2)+fine)/rt+high1),
      up ((Ap+fine)/rt+high))
 
-def margin (a b N : ℚ) (U : Option ℚ) : ℚ :=
-  let rs := (List.range 19).map (row a b)
+structure Ledger where
+  vl : ℚ
+  vu : ℚ
+  amin : ℚ
+  B3 : ℚ
+  B4 : ℚ
+  D : ℚ
+  A : ℚ
+  An : ℚ
+  Ap : ℚ
+  base : ℚ
+  G : ℚ
+  e6 : ℚ
+  e8 : ℚ
+  ep : ℚ
+  err : ℚ
+  t2 : ℚ
+  ref : ℚ
+  guard : Prop
+  guardDecidable : Decidable guard
+
+def marginLedgerFromRows (rs : List Row) (N : ℚ) (U : Option ℚ) : Ledger :=
   let vl := sumQ ((rs.filter (fun r => r.j≥9)).map
     (fun r => down (2*r.tl*r.vl*(1-r.tu/N))))
   let vu := sumQ (rs.map (fun r => up (2*r.tu*r.vh)))+1/8192+1/10^8
@@ -264,13 +284,27 @@ def margin (a b N : ℚ) (U : Option ℚ) : ℚ :=
   let t2 := t2+tailExp2 (sqrtDown N/25) (2*smin)+2*tailExp2 (sqrtDown N/80) (8*smin)
   let ref := up (reward g0 N s0 none (amin/2) 2 vu 1+
     reward g0 N 0 none (amin/2) 4 vu 1/(768*N*vl))
-  if 1<vl ∧ vu<25/16 ∧ 16/25≤amin ∧ 0<base ∧ 0<d ∧
+  let ok := 1<vl ∧ vu<25/16 ∧ 16/25≤amin ∧ 0<base ∧ 0<d ∧
      (List.range 9).all (fun i => decide (0<damp
         (groups rs (some (min B (B*((i+1:ℕ):ℚ)/8)))) N 2 vu)) ∧
      slabs.all (fun s => decide (0<damp (groups rs
         (some (if s=B then 5/16 else min 2 (s+1/16)))) N 0 vu))
-  then down (G-err-t2-ref)
-  else -100
+  { vl := vl, vu := vu, amin := amin, B3 := B3, B4 := B4,
+    D := D, A := A, An := An, Ap := Ap, base := base, G := G,
+    e6 := e6, e8 := e8, ep := ep, err := err, t2 := t2, ref := ref,
+    guard := ok, guardDecidable := inferInstanceAs (Decidable ok) }
+
+def marginLedger (a b N : ℚ) (U : Option ℚ) : Ledger :=
+  marginLedgerFromRows ((List.range 19).map (row a b)) N U
+
+def Ledger.value (L : Ledger) : ℚ :=
+  @ite ℚ L.guard L.guardDecidable (down (L.G-L.err-L.t2-L.ref)) (-100)
+
+def marginFromRows (rs : List Row) (N : ℚ) (U : Option ℚ) : ℚ :=
+  (marginLedgerFromRows rs N U).value
+
+def margin (a b N : ℚ) (U : Option ℚ) : ℚ :=
+  (marginLedger a b N U).value
 
 def band (b : ℕ) : ℚ × Option ℚ :=
   match b with
@@ -318,9 +352,10 @@ theorem expBox_sound (x : ℚ) (hx : 0 ≤ x) :
       Real.exp (-(x:ℝ)) ≤ ((expBox x).2:ℝ) := by
   unfold expBox
   split
-  · change (0:ℝ) ≤ Real.exp (-(x:ℝ)) ∧ Real.exp (-(x:ℝ)) ≤ 1
-    have hxR : (0:ℝ) ≤ (x:ℝ) := by exact_mod_cast hx
-    exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (neg_nonpos.mpr hxR)⟩
+  · have hxR : (0:ℝ) ≤ (x:ℝ) := by exact_mod_cast hx
+    simpa only [Rat.cast_zero, Rat.cast_one] using
+      (show (0:ℝ) ≤ Real.exp (-(x:ℝ)) ∧ Real.exp (-(x:ℝ)) ≤ 1 from
+        ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (neg_nonpos.mpr hxR)⟩)
   · rename_i h
     have hx' : x ≤ (2:ℚ)^32 := le_of_not_gt (fun hh => h (Or.inr hh))
     have hxR : (x:ℝ) ≤ (2:ℝ)^32 := by exact_mod_cast hx'

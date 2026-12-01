@@ -36,7 +36,7 @@ lemma map_upper (b : Option ℚ) (u : ℝ)
   cases b with
   | none => simp at hv
   | some x =>
-    simp only [Option.map_some,Option.some.injEq] at hv
+    injection hv with hv
     rw [← hv]
     exact h x rfl
 
@@ -56,7 +56,11 @@ theorem literal_fourth_arc (c : Cell) (hc : CellOK c)
   have h := fourth_integral_payment c.m c.lam b4 w hc.lpos hv hw hb4 h4
     (a:ℝ) l u (b.map (fun x => (x:ℝ))) (by exact_mod_cast ha) hal hlu
     (map_upper b u hub) hcut' hsmall
-  exact h.trans (mul_le_mul_of_nonneg_left (by simpa only [onePayment] using hpay) hb4)
+  have hpay' : rewardPayment w (a:ℝ) (b.map (fun x => (x:ℝ))) 3≤
+      (lowReward c B a b 3 1:ℝ) := by
+    unfold lowReward lowD
+    simpa only [onePayment] using hpay
+  exact h.trans (mul_le_mul_of_nonneg_left hpay' hb4)
 
 theorem literal_pair_arc (c : Cell) (hc : CellOK c)
     (B a : ℚ) (b : Option ℚ) (l u b3 : ℝ)
@@ -74,7 +78,11 @@ theorem literal_pair_arc (c : Cell) (hc : CellOK c)
   have h := pair_integral_payment c.m c.lam b3 w hc.lpos hv hw h3
     (a:ℝ) l u (b.map (fun x => (x:ℝ))) (by exact_mod_cast ha) hal hlu
     (map_upper b u hub) hcut' hsmall
-  exact h.trans (mul_le_mul_of_nonneg_left (by simpa only [onePayment] using hpay) (by positivity))
+  have hpay' : rewardPayment w (a:ℝ) (b.map (fun x => (x:ℝ))) 4≤
+      (lowReward c B a b 4 1:ℝ) := by
+    unfold lowReward lowD
+    simpa only [onePayment] using hpay
+  exact h.trans (mul_le_mul_of_nonneg_left hpay' (by positivity))
 
 /-- Exact #422 cross-slab formula. The first moment uses the base
 Gaussian J; the second uses the independently minimized doubled
@@ -101,7 +109,8 @@ theorem literal_cross_arc (c : Cell) (hc : CellOK c)
   obtain ⟨w,hw,hbeta,hdamp,hpay⟩ := directed_reward_witness c hc (some B) hB 2 hvu hd
     a b ha hab 3 2 (by decide)
   have hK : squarePayment w (a:ℝ) bR 3≤(K:ℝ) := by
-    simpa only [twoPayment] using hpay
+    rw [twoPayment] at hpay
+    exact hpay
   have hJ : evenMoment w.damp (a:ℝ) bR 3≤(J:ℝ) := by
     rw [hdamp]
     exact evenMoment_le_directed (lowD c B) a b 3 (base_grid c (some B) 2 hd) ha hab
@@ -142,7 +151,11 @@ theorem literal_cross_arc (c : Cell) (hc : CellOK c)
     have h1 := mul_le_mul_of_nonneg_left hJ (show 0≤(Ap:ℝ)^2/(2*T) by positivity)
     have h2 := mul_le_mul_of_nonneg_left hK (show 0≤T/2 by positivity)
     have h3 := mul_le_mul_of_nonneg_left (add_le_add h1 h2) hbx
-    nlinarith only [h,h3]
+    calc
+      I ≤ bx*((Ap:ℝ)^2/(2*T)*evenMoment w.damp (a:ℝ) bR 3+
+          (T/2)*squarePayment w (a:ℝ) bR 3) := h
+      _ ≤ bx*((Ap:ℝ)^2/(2*T)*(J:ℝ)+(T/2)*(K:ℝ)) := h3
+      _ = ((1/(2*T))*((Ap:ℝ)^2*(J:ℝ))+(T/2)*(K:ℝ))*bx := by ring
   have h := directed_cross_sound An Ap J K C hAp0 hJ0 hK0 hFirst hYoung
   have hm := mul_le_mul_of_nonneg_right h hbx
   change I≤bx*(up (min (An*J) (Ap*sqrtUp (J*K))):ℝ)
@@ -160,7 +173,7 @@ theorem literal_gaussian_lattice (c : Cell) (hc : CellOK c) (k : ℕ)
   obtain ⟨w,hw,hpay⟩ := directed_gaussian_witness c hc U hvu hv hamin 0 none
     (by norm_num) (by simp) 2
   exact (gaussian_lattice_payment c.m k c.lam s0 w hc.lpos hv hw hs).trans
-    (mul_le_mul_of_nonneg_left hpay (by positivity))
+    (mul_le_mul_of_nonneg_left (by simpa using hpay) (by positivity))
 
 #print axioms literal_fourth_arc
 #print axioms literal_pair_arc

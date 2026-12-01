@@ -40,8 +40,14 @@ theorem expBox_lower16 (x : ℚ) (hx : 0≤x) (hx' : x≤16) :
     exact_mod_cast (div_le_iff₀ (show (0:ℝ)<b by exact_mod_cast hb)).1 haR
   have hs1 : seed*2^32≤grid*(2^32-16) := Nat.div_mul_le_self _ _
   have hs2 : b*(2^32-16)≤b*2^32-a := by
-    norm_num at ha ⊢
-    omega
+    have hadd : a+b*(2^32-16)≤b*2^32 := by
+      calc
+        a+b*(2^32-16)≤16*b+b*(2^32-16) := Nat.add_le_add_right ha _
+        _=b*2^32 := by ring
+    rw [Nat.add_comm a] at hadd
+    exact (Nat.le_sub_iff_add_le (ha.trans (by
+      have h2 : (16:ℕ)≤2^32 := by norm_num
+      simpa [Nat.mul_comm] using Nat.mul_le_mul_right b h2))).2 hadd
   have hseed : (seed,0).1≤(expSeed grid a (b*2^32)).1 := by
     change seed≤grid*(b*2^32-a)/(b*2^32)
     apply (Nat.le_div_iff_mul_le (show 0<b*2^32 by positivity)).2
@@ -55,9 +61,12 @@ theorem expBox_lower16 (x : ℚ) (hx : 0≤x) (hx' : x≤16) :
     decide +kernel
   have hraw : 10^12≤(expBounds grid a b 32).1 := hclosed.trans hh
   unfold expBox
-  rw [if_neg (by
-    push_neg
-    exact ⟨hx,hx'.trans (by norm_num)⟩)]
+  rw [ite_eq_right (by
+    intro hbad
+    rcases hbad with hlow|hhigh
+    · linarith
+    · have hx32 : x≤(2:ℚ)^32 := hx'.trans (by norm_num)
+      linarith)]
   change (1/10^8:ℚ)≤((expBounds grid a b 32).1:ℚ)/(grid:ℚ)
   apply (le_div_iff₀ (by norm_num [grid] : (0:ℚ)<grid)).2
   norm_num [grid]
