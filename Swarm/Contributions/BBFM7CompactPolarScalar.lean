@@ -1,4 +1,7 @@
-import Mathlib
+import Mathlib.Tactic
+import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.Real.Pi.Bounds
 
 /-! Compact, independently checkable scalar guard for the large polar ledger.
 The named real expressions are identical to the corresponding #479 formulas.
@@ -87,7 +90,6 @@ def Cert (c : Cell) : Prop :=
 
 theorem cert_all (i : Fin 10) : Cert (data i) := by
   fin_cases i <;> norm_num [Cert,data,mkCell,scaled]
-
 private theorem exp_nmul (x : ℝ) (n : ℕ) :
     Real.exp ((n:ℝ)*x)=Real.exp x^n := by
   induction n with
