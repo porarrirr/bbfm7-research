@@ -108,8 +108,8 @@ theorem initial_rep : initial.Rep (1:ℝ[X]) := by
   constructor
   · intro k
     have hd := decode_eq_of_eval 161 S (by decide) (C (S:ℤ))
-      (fun i => by simp [coeff_C]; split <;> positivity)
-      (fun i => by simp [coeff_C]; split <;> norm_num [S])
+      (fun i => by simp; split <;> positivity)
+      (fun i => by simp; split <;> norm_num [S])
       (by simp)
     have hc := congrArg (fun P : ℤ[X] => P.coeff k) hd
     rw [decode_coeff _ _ _ (by decide)] at hc
@@ -119,7 +119,13 @@ theorem initial_rep : initial.Rep (1:ℝ[X]) := by
       simp at hc
       exact_mod_cast hc.le
     | succ k =>
-      simp [initial, coeff_C] at hc ⊢
+      simp at hc
+      change (digit 161 S (k+1):ℝ) ≤ (S:ℝ)*(1:ℝ[X]).coeff (k+1)
+      have hC : C (1:ℝ) = (1:ℝ[X]) := map_one C
+      have hz : (1:ℝ[X]).coeff (k+1) = 0 := by
+        rw [← hC]
+        simp
+      rw [hz, mul_zero]
       exact_mod_cast hc.le
   · simp [initial]
 
