@@ -142,7 +142,7 @@ lemma centered_distance_sq (z theta : ℝ) :
   rw [point_square,Complex.sq_norm,Complex.normSq_apply]
   simp only [centeredPoint,Complex.sub_re,Complex.sub_im,
     Complex.one_re,Complex.one_im,Complex.mul_re,Complex.mul_im,
-    Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,zero_add,
+    Complex.ofReal_re,Complex.ofReal_im,zero_mul,sub_zero,
     Complex.exp_ofReal_mul_I_re,Complex.exp_ofReal_mul_I_im]
   linear_combination z^4*(Real.sin_sq_add_cos_sq (2*theta))
 
