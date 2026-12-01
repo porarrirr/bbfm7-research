@@ -215,8 +215,7 @@ theorem group_recovery (M L o g : ℝ) (hL : 0 ≤ L) (hLM : L ≤ M) :
   · rw [min_eq_left h,max_eq_left (sub_nonpos.mpr h)]
     nlinarith only [mul_nonneg hL (sub_nonneg.mpr h)]
   · rw [min_eq_right h,max_eq_right (sub_nonneg.mpr h)]
-    ring_nf
-    exact le_rfl
+    ring_nf <;> exact le_rfl
 
 def groupLower (depth m : ℕ) (o g : ℕ → ℝ) : ℝ :=
   ∑ i ∈ range depth, (levelRow i m:ℝ)*min (o i) (g i)
@@ -400,7 +399,7 @@ theorem joint_reward_chord (depth m i : ℕ) (hi : i < depth)
   rw [joint_linear depth m m 0 le_rfl z hz] at h
   have hh := mul_le_mul_of_nonneg_left ha (sub_nonneg.mpr he)
   dsimp [e] at h hh
-  linarith only [h,hh]
+  nlinarith only [h,hh]
 
 private lemma joint_continuous :
     ∀ (d m a b : ℕ) (z : ℝ) (f : ℝ → (ℕ → ℕ) → ℝ),
@@ -520,7 +519,9 @@ theorem scalar_young_witness (A J K R : ℝ) (hA : 0 < A) (hJ : 0 < J)
     have hh := mul_le_mul_of_nonneg_left h hA.le
     nlinarith only [hh]
   refine ⟨T,hT,?_⟩
-  have he : (1/(2*T))*(A^2*J)+(T/2)*K = (A^2*J/T+T*K)/2 := by ring
+  have he : (1/(2*T))*(A^2*J)+(T/2)*K = (A^2*J/T+T*K)/2 := by
+    field_simp [hT.ne']
+    ring
   rw [he,h1]
   linarith only [h2]
 
@@ -565,6 +566,118 @@ theorem integrated_young (depth m : ℕ) (z T A J K : ℝ) (μ : Measure ℝ)
       have hK' := mul_le_mul_of_nonneg_left hK (show 0 ≤ b by dsimp [b]; positivity)
       dsimp [a,b] at hJ' hK'
       nlinarith only [hJ',hK']
+
+
+private lemma continuous_signed_damp (a : ℝ × ℝ) :
+    Continuous (fun t => (signedBernoulli a.1 (a.2*t)).damp) := by
+  unfold signedBernoulli
+  dsimp
+  fun_prop
+
+private lemma continuous_signed_imagCost (a : ℝ × ℝ) :
+    Continuous (fun t => (signedBernoulli a.1 (a.2*t)).imagCost) := by
+  unfold signedBernoulli
+  dsimp
+  fun_prop
+
+private lemma continuous_signed_realCost (a : ℝ × ℝ) :
+    Continuous (fun t => (signedBernoulli a.1 (a.2*t)).realCost) := by
+  unfold signedBernoulli
+  dsimp
+  fun_prop
+
+private lemma continuous_retained (bs : List (ℝ × ℝ)) (k : ℕ) :
+    Continuous (fun t => retained k (signedFactors bs t)) := by
+  induction bs generalizing k with
+  | nil =>
+    simp only [signedFactors,List.map_nil,retained]
+    exact continuous_const
+  | cons a bs ih =>
+    cases k with
+    | zero =>
+      change Continuous (fun t =>
+        (signedBernoulli a.1 (a.2*t)).damp*retained 0 (signedFactors bs t))
+      exact (continuous_signed_damp a).mul (ih 0)
+    | succ k =>
+      change Continuous (fun t => max (retained k (signedFactors bs t))
+        ((signedBernoulli a.1 (a.2*t)).damp*retained (k+1) (signedFactors bs t)))
+      exact (ih k).max ((continuous_signed_damp a).mul (ih (k+1)))
+
+private lemma continuous_sumI (bs : List (ℝ × ℝ)) :
+    Continuous (fun t => sumI (signedFactors bs t)) := by
+  induction bs with
+  | nil =>
+    simp only [signedFactors,List.map_nil,sumI,List.sum_nil]
+    exact continuous_const
+  | cons a bs ih =>
+    change Continuous (fun t =>
+      (signedBernoulli a.1 (a.2*t)).imagCost+sumI (signedFactors bs t))
+    exact (continuous_signed_imagCost a).add ih
+
+private lemma continuous_sumE (bs : List (ℝ × ℝ)) :
+    Continuous (fun t => sumE (signedFactors bs t)) := by
+  induction bs with
+  | nil =>
+    simp only [signedFactors,List.map_nil,sumE,List.sum_nil]
+    exact continuous_const
+  | cons a bs ih =>
+    change Continuous (fun t =>
+      (signedBernoulli a.1 (a.2*t)).realCost+sumE (signedFactors bs t))
+    exact (continuous_signed_realCost a).add ih
+
+private lemma continuous_pairI (bs : List (ℝ × ℝ)) :
+    Continuous (fun t => pairI (signedFactors bs t)) := by
+  induction bs with
+  | nil =>
+    simp only [signedFactors,List.map_nil,pairI]
+    exact continuous_const
+  | cons a bs ih =>
+    change Continuous (fun t => (signedBernoulli a.1 (a.2*t)).imagCost*
+      sumI (signedFactors bs t)+pairI (signedFactors bs t))
+    exact ((continuous_signed_imagCost a).mul (continuous_sumI bs)).add ih
+
+theorem signed_error_continuous (d m : ℕ) (lam S : ℝ) (l : ℕ → ℕ) :
+    Continuous (fun theta => signedPathErrorS d m lam S theta l) := by
+  let bs := actualBits d m (Real.exp (-lam)) l
+  have hβ : Continuous (fun t : ℝ => t/lam) := by fun_prop
+  exact (((continuous_retained bs 1).mul (continuous_sumE bs)).add
+    ((continuous_retained bs 2).mul (continuous_pairI bs))).add
+    ((hβ.mul continuous_const).mul
+      ((continuous_retained bs 1).mul (continuous_sumI bs)))
+
+theorem actual_signed_error_integrable (d m : ℕ) (lam S a b : ℝ) :
+    IntervalIntegrable (fun theta => 2*(1-Real.cos theta)*
+      jointExpect d m m 0 (Real.exp (-lam)) (signedPathErrorS d m lam S theta))
+      volume a b := by
+  have hc := joint_continuous d m m 0 (Real.exp (-lam))
+    (fun t l => signedPathErrorS d m lam S t l)
+    (fun l => signed_error_continuous d m lam S l)
+  have hw : Continuous (fun t : ℝ => 2*(1-Real.cos t)) := by fun_prop
+  exact (hw.mul hc).intervalIntegrable a b
+
+/-- The actual finite-window bridge now has no separate integrability
+premise. Its remaining margin premise is the real scalar-certificate
+obligation, not a new assumption of coefficient log-concavity. -/
+theorem actual_finite_window_lc_of_margin (m k : ℕ) (lam : ℝ)
+    (hl : 0 < lam) (hl8 : lam ≤ 1/8) (hk1 : 1 ≤ k)
+    (hk : (k:ℝ) = refMean (Nat.log 2 m+1) m (Real.exp (-lam))-4/lam)
+    (hmarg :
+      (∫ theta in (0:ℝ)..(9*lam/32),
+        2*(1-Real.cos theta)*
+          jointExpect (Nat.log 2 m+1) m m 0 (Real.exp (-lam))
+            (signedPathErrorS (Nat.log 2 m+1) m lam 4 theta))+
+      (∫ theta in (9*lam/32)..Real.pi,
+        2*(1-Real.cos theta)*
+          |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k theta|) ≤
+      ∫ theta in (0:ℝ)..(9*lam/32),
+        2*(1-Real.cos theta)*
+          mixGaussian (Nat.log 2 m+1) m (Real.exp (-lam)) theta k) :
+    (numB (2*m)).coeff (k-1)*(numB (2*m)).coeff (k+1) ≤
+      (numB (2*m)).coeff k^2 := by
+  exact finite_window_outer_lc_of_curvature_margin m k lam 4 hl hl8
+    (by norm_num) hk1 hk hmarg
+    (actual_signed_error_integrable (Nat.log 2 m+1) m lam 4 0 (9*lam/32))
+
 
 end
 end Swarm.BBFM7.IntegratedChordSource
