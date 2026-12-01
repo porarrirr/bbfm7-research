@@ -310,3 +310,11 @@ mathematical arguments, independent checks and source-specific Lean
 statements are supplied to move the formal proof frontier, not to
 claim the terminal theorem. No protected or existing file is changed.
 Keep root #1 open and verify before merging.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3340 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

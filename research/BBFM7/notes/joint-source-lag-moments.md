@@ -174,3 +174,11 @@ source-level moment endpoint, connect it to #181's exact shifted
 coefficient transport and #182/#184's envelope checker, and prove
 all certificate acceptance equations in Lean. No terminal theorem
 or refutation is asserted.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3340 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

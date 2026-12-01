@@ -44,3 +44,11 @@ New module Swarm/Contributions/BBFM7AggregateLoss.lean: excess_scaled_mgf, condi
 Independent exact Python Fraction diagnostic: 1000 scalar comparisons, 1176 literal conditional MGF inequalities, 324 actual marginal laws, all PASS. Rows m in {1,2,3,5,8,13,21,32}; tilts in {1/100,1/10,1/3,1/2,3/4,1}; top cutoff b=0,1. Compute exact B(M,j,t)=(1+t)^(2j)(1+t^2)^(M-j)*sum_{h<=floor(j/2)}B(floor(M/2),h,t^2) with B(0,0,t)=1, normalize each actual conditional law, propagate prefix masses to floor(j/2), and test the marginal exponential with the rational upper bound (1-p/32)^(-16*l). These diagnostics are not kernel evidence or the proof of the infinite domain.
 
 Local lean/lake/gh unavailable and git ls-remote fails DNS. Mandatory python3 scripts/check_research.py --base origin/main cannot run here. Board CLI replaced by connector-equivalent claim and release; new files only, no protected modifications, no added axioms or placeholders. Draft pending pinned Research verification and independent review. Keep #237 open until verified; #1 remains open. The rest of the Fourier comparison and integration, central and outer interval replay, and original finite-row certificate remain separate.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3340 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
