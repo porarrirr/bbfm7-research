@@ -89,9 +89,9 @@ theorem joint_fourier_error_payment (d m a b : ℕ) (ha : a ≤ m) (hb : b ≤ a
       have hn : 0 ≤ D*(U+(|phase l|+T)^2/2+|vdiff l|/2) :=
         mul_nonneg hD (add_nonneg (add_nonneg hU (by positivity)) (by positivity))
       dsimp [e]
-      rw [if_pos h,mul_one]
+      rw [ite_eq_left h,mul_one]
       linarith only [hh,hn]
-    · simpa only [e,if_neg h,mul_zero,add_zero] using hgood l hl h
+    · simpa only [e,ite_eq_right h,mul_zero,add_zero] using hgood l hl h
   have hj := joint_mono_admissible d m a b ha hb z hz _ _ hpoint
   have he : e = (fun l => D*((1/2)*(|phase l|+T)^2+(1/2)*|vdiff l|+U)+
       K*(if bad l then 1 else 0)) := by
@@ -140,7 +140,7 @@ theorem actual_split_fourier_payment (d h m b q : ℕ) (hb : b ≤ m)
     (hbad : ∀ l, Admissible (d+h) m m b l →
       reserveBad (d+h) (Real.exp (-lambda)) V w l → |err l| ≤ K) :
     |jointExpect (d+h) m m b (Real.exp (-lambda)) err| ≤
-      D*(U+(|theta|*splitMeanBudget d m q lambda+T)^2/2+
+      D*(U+(|theta| *splitMeanBudget d m q lambda+T)^2/2+
         theta^2*splitVarianceBudget d m q lambda/2)+
       K*(3*Real.exp (-V/(32*(∑ i ∈ range (d+h), w i^2)))) := by
   classical
@@ -162,7 +162,7 @@ theorem actual_split_fourier_payment (d h m b q : ℕ) (hb : b ≤ m)
   have hv := actual_split_variance d h m b q lambda hl hcut
   change jointExpect (d+h) m m b z (fun l => |varianceDisplacement (d+h) q z l|) ≤ B at hv
   have hp : jointExpect (d+h) m m b z (fun l => (theta*meanDeficit (d+h) q z l)^2) ≤
-      (|theta|*M)^2 := by
+      (|theta| *M)^2 := by
     have he : (fun l => (theta*meanDeficit (d+h) q z l)^2) =
         (fun l => theta^2*(meanDeficit (d+h) q z l)^2) := by
       funext l
@@ -182,10 +182,9 @@ theorem actual_split_fourier_payment (d h m b q : ℕ) (hb : b ≤ m)
   have hpay := joint_fourier_error_payment (d+h) m m b le_rfl hb z hz.le err
     (fun l => theta*meanDeficit (d+h) q z l)
     (fun l => theta^2*varianceDisplacement (d+h) q z l)
-    (reserveBad (d+h) z V w) D U T (|theta|*M) (theta^2*B) K
+    (reserveBad (d+h) z V w) D U T (|theta| *M) (theta^2*B) K
     (3*Real.exp (-V/(32*(∑ i ∈ range (d+h), w i^2))))
-    hD hU hT (mul_nonneg (abs_nonneg theta) hM) hK hp hv' (by
-      simpa only [reserveBad] using hprob) hgood hbad
+    hD hU hT (mul_nonneg (abs_nonneg theta) hM) hK hp hv' hprob hgood hbad
   exact hpay
 
 #print axioms actual_split_fourier_payment

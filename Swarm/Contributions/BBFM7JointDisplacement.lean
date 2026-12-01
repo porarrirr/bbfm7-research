@@ -16,7 +16,8 @@ noncomputable section
 
 variable (d m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
 
-lemma joint_square_nonneg (f : (ℕ → ℕ) → ℝ) :
+lemma joint_square_nonneg (d m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
+    (f : (ℕ → ℕ) → ℝ) :
     0 ≤ jointExpect d m a b z (fun l => (f l)^2) := by
   have h := joint_mono d m a b ha z hz (fun _ => 0)
     (fun l => (f l)^2) (fun l => sq_nonneg (f l))
@@ -25,7 +26,8 @@ lemma joint_square_nonneg (f : (ℕ → ℕ) → ℝ) :
 
 /-- Finite Cauchy-Schwarz for the actual recursively normalized law,
 including a vanishing second moment. -/
-theorem joint_cauchy (f g : (ℕ → ℕ) → ℝ) :
+theorem joint_cauchy (d m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
+    (f g : (ℕ → ℕ) → ℝ) :
     (jointExpect d m a b z (fun l => f l*g l))^2 ≤
       jointExpect d m a b z (fun l => (f l)^2) *
         jointExpect d m a b z (fun l => (g l)^2) := by
@@ -49,7 +51,7 @@ theorem joint_cauchy (f g : (ℕ → ℕ) → ℝ) :
   · have hh := mul_nonneg (hpoly (C/G)) hp.le
     have he : (F-2*(C/G)*C+(C/G)^2*G)*G = F*G-C^2 := by
       field_simp [ne_of_gt hp]
-      <;> ring
+      ring
     rw [he] at hh
     nlinarith only [hh]
   · have hzero : G = 0 := le_antisymm (le_of_not_gt hp) hG
@@ -60,11 +62,12 @@ theorem joint_cauchy (f g : (ℕ → ℕ) → ℝ) :
       rw [hzero, mul_zero, add_zero] at hh
       have he : F-2*((F+1)/(2*C))*C = -1 := by
         field_simp [hc]
-        <;> ring
+        ring
       rw [he] at hh
       norm_num at hh
 
-theorem joint_square_add (f g : (ℕ → ℕ) → ℝ) (A B : ℝ)
+theorem joint_square_add (d m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
+    (f g : (ℕ → ℕ) → ℝ) (A B : ℝ)
     (hA : 0 ≤ A) (hB : 0 ≤ B)
     (hf : jointExpect d m a b z (fun l => (f l)^2) ≤ A^2)
     (hg : jointExpect d m a b z (fun l => (g l)^2) ≤ B^2) :
@@ -92,7 +95,8 @@ theorem joint_square_add (f g : (ℕ → ℕ) → ℝ) (A B : ℝ)
   nlinarith only [hf,hg,hc]
 
 /-- Arbitrary finite sum, with a deterministic offset. -/
-theorem joint_square_sum (s : Finset ℕ)
+theorem joint_square_sum (d m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
+    (s : Finset ℕ)
     (f : ℕ → (ℕ → ℕ) → ℝ) (M : ℕ → ℝ) (c : ℝ) (hc : 0 ≤ c)
     (hM : ∀ i ∈ s, 0 ≤ M i)
     (hf : ∀ i ∈ s, jointExpect d m a b z (fun l => (f i l)^2) ≤ (M i)^2) :
@@ -141,8 +145,8 @@ theorem actual_weighted_square (d m b : ℕ) (z : ℝ) (hz : 0 ≤ z)
   · intro i hi
     exact mul_nonneg (hu i hi) (Real.sqrt_nonneg _)
   · intro i hi
-    have he : (fun l => (u i*(SmallTilt.prob (levelTilt i z)*(l i:ℝ)))^2) =
-        (fun l => (u i)^2*(SmallTilt.prob (levelTilt i z)*(l i:ℝ))^2) := by
+    have he : (fun l : ℕ → ℕ => (u i*(SmallTilt.prob (levelTilt i z)*(l i:ℝ)))^2) =
+        (fun l : ℕ → ℕ => (u i)^2*(SmallTilt.prob (levelTilt i z)*(l i:ℝ))^2) := by
       funext l
       ring
     rw [he, joint_scale d m m b le_rfl z hz,
@@ -185,12 +189,13 @@ theorem actual_mean_deficit_square (d m b q : ℕ) (z : ℝ)
   have hb : meanDeficit d q z l ≤
       c+∑ i ∈ range d, 2*(2:ℝ)^i*(SmallTilt.prob (levelTilt i z)*(l i:ℝ)) := by
     unfold meanDeficit
-    apply add_le_add_left
+    apply add_le_add_right
     apply Finset.sum_le_sum
     intro i _
     have h' := mul_le_mul_of_nonneg_right
       (sub_le_self (SmallTilt.prob (levelTilt i z))
-        (SmallTilt.prob_nonneg _ (sq_nonneg _))) (Nat.cast_nonneg (l i))
+        (SmallTilt.prob_nonneg ((levelTilt i z)^2) (sq_nonneg (levelTilt i z))))
+      (Nat.cast_nonneg (l i))
     have h'' := mul_le_mul_of_nonneg_left h' (show 0 ≤ 2*(2:ℝ)^i by positivity)
     simpa only [mul_assoc] using h''
   nlinarith only [mul_nonneg (sub_nonneg.mpr hb) (add_nonneg hl (hl.trans hb))]
@@ -230,16 +235,21 @@ theorem actual_variance_displacement_abs (d m b q : ℕ) (z : ℝ)
       apply le_trans (Finset.abs_sum_le_sum_abs _ _)
       apply Finset.sum_le_sum
       intro i _
-      rw [abs_mul,abs_mul,abs_of_nonneg (sq_nonneg _),abs_of_nonneg (Nat.cast_nonneg _)]
+      have hw : |((2:ℝ)^i)^2| = ((2:ℝ)^i)^2 := abs_of_nonneg (sq_nonneg ((2:ℝ)^i))
+      have hx : |(l i:ℝ)| = (l i:ℝ) := abs_of_nonneg (Nat.cast_nonneg (l i))
+      rw [abs_mul,abs_mul,hw,hx]
       have h := mul_le_mul_of_nonneg_right
         (mul_le_mul_of_nonneg_left (variance_coeff_bound _ (hp i).1 (hp i).2)
           (sq_nonneg ((2:ℝ)^i))) (Nat.cast_nonneg (l i))
       dsimp [f]
-      convert h using 1 <;> ring
+      convert h using 1
+      ring
     have hq := Q_bounds z hz hhi
     have hd : |(q:ℝ)*Q z| ≤ (q:ℝ)/4 := by
       rw [abs_of_nonneg (mul_nonneg (Nat.cast_nonneg q) hq.1)]
-      convert mul_le_mul_of_nonneg_left hq.2.2 (Nat.cast_nonneg q) using 1 <;> ring
+      have hq4 : (q:ℝ)*(1/4) = (q:ℝ)/4 := by ring
+      rw [← hq4]
+      exact mul_le_mul_of_nonneg_left hq.2.2 (Nat.cast_nonneg q)
     calc
       _ ≤ |∑ i ∈ range d, ((2:ℝ)^i)^2*
           (4*Q ((levelTilt i z)^2)-2*Q (levelTilt i z))*(l i:ℝ)|+|(q:ℝ)*Q z| :=
@@ -252,7 +262,7 @@ theorem actual_variance_displacement_abs (d m b q : ℕ) (z : ℝ)
   rw [joint_add d m m b le_rfl z hz.le, joint_const d m m b le_rfl z hz.le,
     joint_sum d m m b le_rfl z hz.le] at h
   apply h.trans
-  apply add_le_add_left
+  apply add_le_add_right
   apply Finset.sum_le_sum
   intro i hi
   dsimp [f]
