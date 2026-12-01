@@ -32,8 +32,7 @@ lemma mask_eq (D : ℕ) :
     CentralPackedEngine.mask D =
       CentralPackedReplay.repeatDigits (2^161) (2^(161-80)-1) (D+1) := by
   unfold CentralPackedEngine.mask CentralPackedEngine.shift CentralPackedReplay.repeatDigits
-  rw [Nat.shiftLeft_eq, one_mul, pow_mul]
-  rfl
+  rw [Nat.shiftLeft_eq, one_mul, pow_mul] <;> rfl
 
 theorem mulFloor_lower (D x y : ℕ) (P Q : ℝ[X])
     (hx : Lower x P) (hy : Lower y Q)
@@ -104,8 +103,7 @@ lemma bernLaw_norm (n q w : ℕ) (hq : 0 < q) :
     Polynomial.add_comp, Polynomial.one_comp, Polynomial.mul_comp, Polynomial.C_comp,
     Polynomial.X_comp, he0, mul_add, mul_one, ← mul_assoc, ← Polynomial.C_mul, he1,
     Polynomial.C_mul_X_pow_eq_monomial]
-  push_cast
-  rfl
+  push_cast <;> rfl
 
 noncomputable def rowLaw (m n q w : ℕ) : ℝ[X] :=
   (normAt (numB (2*m)) ((n:ℝ)/(q:ℝ))).comp (X^w)
