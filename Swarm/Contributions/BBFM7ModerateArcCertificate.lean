@@ -511,7 +511,7 @@ theorem grid_cover (cs : List Cell) (l : ℕ) (z : ℝ)
         have he : c.u=256 := by omega
         exact h (by simpa [Cell.hi,he] using hzu)
       have hnext : gridPoint c.u ≤ z := (lt_of_not_ge h).le
-      obtain ⟨b,hb,hbl,hbh⟩ := ih c.u hcs hlt hnext hzu
+      obtain ⟨b,hb,hbl,hbh⟩ := ih c.u hcs hlt hnext
       exact ⟨b,by simp [hb],hbl,hbh⟩
 
 theorem cell_cover (z : ℝ) (hzl : 1/3 ≤ z) (hzu : z ≤ 8/9) :
@@ -609,7 +609,7 @@ theorem moderate_upper_arc_cell (m k : ℕ) (c : Cell) (z : ℝ)
     hm' hV0 hV12 ha2' (by norm_num) (by norm_num)
     (by
       intro x hx
-      have he := late_phase m k c z x hm hgood hlo hhi hx.1 hx.2
+      have he := late_phase m k c z x hm (all_cells_good c hc) hlo hhi hx.1 hx.2
       have hx0 : 0 ≤ x := by linarith [hx.1]
       have hx2 : x^2 ≤ 1 := by
         have h := (sq_le_sq₀ hx0 (by norm_num : (0:ℝ)≤1)).2 hx.2
@@ -638,7 +638,9 @@ theorem moderate_upper_arc_cell (m k : ℕ) (c : Cell) (z : ℝ)
       calc
         _ ≤ 4*(3*Real.exp (-(m:ℝ)/6)) :=
           mul_le_mul (by linarith [Real.neg_one_le_cos x]) he (abs_nonneg _) (by norm_num)
-        _ = 12*Real.exp (-(1/6)*(m:ℝ)) := by congr 1 <;> ring)
+        _ = 12*Real.exp (-(1/6)*(m:ℝ)) := by
+          rw [show -(m:ℝ)/6 = -(1/6)*(m:ℝ) by ring]
+          ring)
   have hhigh : scale V*(∫ x in 1..Real.pi,kernel f x) ≤
       (48*78*2048*46:ℝ)*(3/8)^64 := by
     have he := (Real.exp_le_exp.mpr (show -(1/6:ℝ)*2048 ≤ -(64:ℝ) by norm_num)).trans
@@ -652,13 +654,13 @@ theorem moderate_upper_arc_cell (m k : ℕ) (c : Cell) (z : ℝ)
         exact h.trans (mul_le_mul_of_nonneg_left he (by norm_num))
   have hcont := kernel_continuous f hf
   have hs1 := intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable a (2*a)) (hcont.intervalIntegrable (2*a) 1)
+    (hcont.intervalIntegrable (μ:=volume) a (2*a)) (hcont.intervalIntegrable (μ:=volume) (2*a) 1)
   have hs2 := intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable a 1) (hcont.intervalIntegrable 1 Real.pi)
+    (hcont.intervalIntegrable (μ:=volume) a 1) (hcont.intervalIntegrable (μ:=volume) 1 Real.pi)
   have heq : (∫ x in a..Real.pi,kernel f x) =
       (∫ x in a..2*a,kernel f x)+(∫ x in 2*a..1,kernel f x)+
       (∫ x in 1..Real.pi,kernel f x) := by rw [hs1,hs2]
-  rw [heq]
+  rw [heq,mul_add,mul_add]
   have hn : (1/300:ℝ)+(78*2048*46)*(3/8)^27+
       (48*78*2048*46)*(3/8)^64 < 1/250 := by norm_num
   linarith only [hfirst,hlate,hhigh,hn]
