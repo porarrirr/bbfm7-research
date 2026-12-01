@@ -63,11 +63,11 @@ lemma mag_sq (z t : ℝ) : mag z t ^ 2 = 1-2*cost z t := by
   simp only [raw,Complex.add_re,Complex.sub_re,Complex.one_re,
     Complex.ofReal_re,Complex.ofReal_im,Complex.mul_re,zero_mul,sub_zero,
     cis_re,Complex.add_im,Complex.sub_im,Complex.one_im,
-    Complex.mul_im,mul_zero,zero_add,zero_sub,neg_zero,add_zero,cis_im]
+    Complex.mul_im,zero_add,add_zero,cis_im]
   unfold cost v variance
   linear_combination (probability z)^2*(Real.sin_sq_add_cos_sq t)
 
-private lemma square_order (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
+private lemma square_order (a b : ℝ) (_ha : 0 ≤ a) (hb : 0 ≤ b)
     (h : a^2 ≤ b^2) : a ≤ b := by
   by_contra! hn
   have hp := mul_pos (sub_pos.mpr hn)
@@ -76,12 +76,13 @@ private lemma square_order (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
 
 lemma mag_exp (z t : ℝ) : mag z t ≤ Real.exp (-cost z t) := by
   apply square_order _ _ (norm_nonneg _) (Real.exp_pos _).le
+  change mag z t ^ 2 ≤ Real.exp (-cost z t)^2
   rw [mag_sq,pow_two,← Real.exp_add]
   linarith only [Real.add_one_le_exp (-cost z t + -cost z t)]
 
 lemma mag_pow_exp (z t : ℝ) (n : ℕ) :
     mag z t ^ n ≤ Real.exp (-(n:ℝ)*cost z t) := by
-  have h := pow_le_pow_left₀ (norm_nonneg (raw (probability z) t)) (mag_exp z t) n
+  have h := pow_le_pow_left₀ (show 0≤mag z t from norm_nonneg _) (mag_exp z t) n
   rw [← Real.exp_nat_mul] at h
   simpa only [mul_neg,neg_mul] using h
 
@@ -204,7 +205,7 @@ lemma K_bounds (z : ℝ) (hz : 0 ≤ z) (hz' : z ≤ 1/3) :
 lemma v_le_quarter (z : ℝ) : v z ≤ 1/4 :=
   variance_quarter' (probability z)
 
-lemma rootLoss_bound (z theta : ℝ) (hz : 0 ≤ z) (hz' : z ≤ 1/3)
+lemma rootLoss_bound (z theta : ℝ) (hz : 0 ≤ z) (_hz' : z ≤ 1/3)
     (ht : 0 ≤ theta) (hta : theta ≤ 1/4) :
     rootLoss z theta ≤ K z*theta^2 := by
   have h0 := mul_le_mul_of_nonneg_left
