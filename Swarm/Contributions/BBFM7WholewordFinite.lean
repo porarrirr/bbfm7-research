@@ -13,7 +13,16 @@ open Polynomial BinaryResearch BinaryCertificate
 namespace Swarm.BBFM7.WholewordFinite
 open Swarm.BBFM7.LazyExactPacked
 
-def exponent (x : ℕ) : ℕ := x.log2+1-48
+/-- Binary search for the shift, using kernel-reducible Nat shifts.
+Even if the search saturates, the subsequent bounds remain exact.
+For values with at most 8192 bits this selects the leading 48 bits. -/
+def findShift (x : ℕ) : ℕ → ℕ → ℕ
+  | 0,e => e
+  | t+1,e =>
+    let k := e+2^t
+    if 0 < (x >>> (47+k)) then findShift x t k else findShift x t e
+
+def exponent (x : ℕ) : ℕ := findShift x 14 0
 
 def low (x : ℕ) : ℕ := x / 2^(exponent x)
 
@@ -182,7 +191,9 @@ theorem rowCheck_sound (m b : ℕ) (hm : 3≤m)
     digit_mod b _ _ (j+1) (by omega),digit_mod b _ _ j (by omega)] at hh
   have hz : (digit b (packedEven m b) (j-1):ℤ)*(digit b (packedEven m b) (j+1):ℤ)≤
       (digit b (packedEven m b) j:ℤ)^2 := by exact_mod_cast hh
-  simpa only [source_digit m b _ hmass] using hz
+  rw [source_digit m b (j-1) hmass, source_digit m b (j+1) hmass,
+    source_digit m b j hmass] at hz
+  exact hz
 
 /-- A kernel executable variant of #294, sharing its already audited
 exact state invariant. The checker never decodes the whole row. -/
