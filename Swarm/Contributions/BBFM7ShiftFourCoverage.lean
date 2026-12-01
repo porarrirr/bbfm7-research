@@ -227,7 +227,7 @@ theorem exp_eighth_upper_strong : Real.exp (-(1/8:ℝ)) ≤ 13824/15625 := by
     linarith only [Real.add_one_le_exp (1/24:ℝ)]
   have hp := pow_le_pow_left₀ (by norm_num : 0 ≤ (25/24:ℝ)) ht 3
   have he : Real.exp (1/24:ℝ)^3 = Real.exp (1/8:ℝ) := by
-    simpa using exp_neg_pow (-(1/24:ℝ)) 3
+    convert exp_neg_pow (-(1/24:ℝ)) 3 using 1 <;> norm_num
   rw [he] at hp
   rw [Real.exp_neg, ← one_div]
   apply (div_le_iff₀ (Real.exp_pos _)).2
@@ -253,8 +253,186 @@ theorem moderate_shift_four_join (m : ℕ) (hm : 2048 ≤ m) :
   norm_num
   nlinarith only [hg, hs, hmR]
 
+/-- With the improved direct edge through 99, the large-tilt interval
+may begin at effective count 49, for every m>=2048. -/
+theorem edge_join_49 (m : ℕ) (hm : 2048 ≤ m) :
+    OuterEndpoints.largeShift m (49/(m:ℝ)) ≤ 100 := by
+  have hmR : (2048:ℝ) ≤ (m:ℝ) := by exact_mod_cast hm
+  have hm0 : 0 < (m:ℝ) := by linarith
+  let z : ℝ := 49/(m:ℝ)
+  have hz : 0 ≤ z := by dsimp [z]; positivity
+  have hzu : z ≤ 49/2048 := by
+    dsimp [z]
+    exact div_le_div_of_nonneg_left (by norm_num) (by norm_num) hmR
+  have hz1 : z < 1 := by linarith
+  have hprod : (m:ℝ)*z = 49 := by
+    dsimp [z]
+    field_simp [hm0.ne']
+  have hu := OuterEndpoints.mean_upper m z hz hz1
+  have hcap : 2*(m:ℝ)*z/(1-z) ≤ 101 := by
+    apply (div_le_iff₀ (sub_pos.mpr hz1)).2
+    linarith only [hprod,hzu]
+  change OuterEndpoints.mean m z-1 ≤ 100
+  linarith only [hu,hcap]
+
+private lemma continuous_mean_interval (m : ℕ) (a b : ℝ) (ha : 0 ≤ a) :
+    ContinuousOn (OuterEndpoints.mean m) (Set.Icc a b) := by
+  unfold OuterEndpoints.mean OuterEndpoints.term OuterEndpoints.p
+  apply continuousOn_finsetSum
+  intro i _
+  have hf : Continuous (fun z : ℝ => z^(2^i:ℕ)) := continuous_id.pow _
+  apply continuousOn_const.mul
+  apply hf.continuousOn.div (continuous_const.add hf).continuousOn
+  intro z hz
+  have hz0 := ha.trans hz.1
+  exact ne_of_gt (by nlinarith [pow_nonneg hz0 (2^i:ℕ)] :
+    0 < 1+z^(2^i:ℕ))
+
+private lemma continuous_large (m : ℕ) (a b : ℝ) (ha : 0 ≤ a) :
+    ContinuousOn (OuterEndpoints.largeShift m) (Set.Icc a b) :=
+  (continuous_mean_interval m a b ha).sub continuousOn_const
+
+private lemma continuous_moderate (m : ℕ) :
+    ContinuousOn (OuterEndpoints.moderateShift m) (Set.Icc (1/3:ℝ) (8/9)) := by
+  unfold OuterEndpoints.moderateShift
+  apply (continuous_mean_interval m _ _ (by norm_num)).sub
+  exact continuousOn_const.div (continuousOn_const.sub continuousOn_id)
+    (fun z hz => ne_of_gt (sub_pos.mpr (hz.2.trans_lt (by norm_num))))
+
+theorem saddle_at_eighth (m : ℕ) (hm : 0 < m) (c : ℝ) :
+    saddle m c ((m:ℝ)/8) = OuterEndpoints.meanL m (1/8) - 8*c := by
+  have hm0 : (m:ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
+  have harg : ((m:ℝ)/8)/(m:ℝ) = 1/8 := by field_simp [hm0]
+  have hshift : c*(m:ℝ)/((m:ℝ)/8) = 8*c := by
+    field_simp [hm0] <;> ring
+  unfold saddle
+  rw [← meanL_at_count, harg, hshift]
+
+/-- Low-row analytic domains, deliberately separate from the previously
+verified high-row predicate. A constructor certifies parameter membership
+only, not any Fourier estimate. -/
+inductive LowerAdmissible (m : ℕ) : ℝ → Prop
+  | large (z : ℝ) (hz : 0 < z) (hzu : z ≤ 1/3) (hN : 49 ≤ (m:ℝ)*z) :
+      LowerAdmissible m (OuterEndpoints.largeShift m z)
+  | moderate (z : ℝ) (hz : 1/3 ≤ z) (hzu : z ≤ 8/9) :
+      LowerAdmissible m (OuterEndpoints.moderateShift m z)
+  | shiftFive (N : ℝ) (hl : 384 ≤ N) (hu : N ≤ (m:ℝ)/8) :
+      LowerAdmissible m (saddle m 5 N)
+  | shiftFour (N : ℝ) (hl : 128 ≤ N) (hu : N ≤ 400) (hmN : N ≤ (m:ℝ)/8) :
+      LowerAdmissible m (saddle m 4 N)
+
+private def LowCovers (m : ℕ) (u : ℝ) : Prop :=
+  ∀ k : ℝ, 100 ≤ k → k ≤ u → LowerAdmissible m k
+
+private lemma extend_inc (m : ℕ) (f : ℝ → ℝ) (a b u : ℝ)
+    (hab : a ≤ b) (hc : ContinuousOn f (Set.Icc a b))
+    (hcov : LowCovers m u) (ha : f a ≤ u)
+    (hf : ∀ t ∈ Set.Icc a b, LowerAdmissible m (f t)) :
+    LowCovers m (f b) := by
+  intro k hk hkb
+  by_cases hku : k ≤ u
+  · exact hcov k hk hku
+  · obtain ⟨t,ht,he⟩ := intermediate_value_Icc hab hc
+      ⟨ha.trans (le_of_not_ge hku),hkb⟩
+    rw [← he]
+    exact hf t ht
+
+private lemma extend_dec (m : ℕ) (f : ℝ → ℝ) (a b u : ℝ)
+    (hab : a ≤ b) (hc : ContinuousOn f (Set.Icc a b))
+    (hcov : LowCovers m u) (hb : f b ≤ u)
+    (hf : ∀ t ∈ Set.Icc a b, LowerAdmissible m (f t)) :
+    LowCovers m (f a) := by
+  intro k hk hka
+  by_cases hku : k ≤ u
+  · exact hcov k hk hku
+  · obtain ⟨t,ht,he⟩ := intermediate_value_Icc' hab hc
+      ⟨hb.trans (le_of_not_ge hku),hka⟩
+    rw [← he]
+    exact hf t ht
+
+private lemma low_large_covers (m : ℕ) (hm : 2048 ≤ m) :
+    LowCovers m (OuterEndpoints.largeShift m (1/3)) := by
+  have hmR : (2048:ℝ) ≤ (m:ℝ) := by exact_mod_cast hm
+  have hm0 : 0 < (m:ℝ) := by linarith
+  have ha : 49/(m:ℝ) ≤ 1/3 := (div_le_iff₀ hm0).2 (by linarith)
+  intro k hk hkb
+  obtain ⟨z,hz,he⟩ := intermediate_value_Icc ha
+    (continuous_large m _ _ (by positivity))
+    ⟨(edge_join_49 m hm).trans hk,hkb⟩
+  have hn : (49:ℝ) ≤ (m:ℝ)*z := by
+    have hh := (div_le_iff₀ hm0).mp hz.1
+    simpa only [mul_comm] using hh
+  rw [← he]
+  exact LowerAdmissible.large z ((by positivity : 0 < 49/(m:ℝ)).trans_le hz.1) hz.2 hn
+
+private lemma low_moderate_covers (m : ℕ) (hm : 2048 ≤ m) :
+    LowCovers m (OuterEndpoints.moderateShift m (8/9)) := by
+  apply extend_inc m (OuterEndpoints.moderateShift m) (1/3) (8/9) _
+    (by norm_num) (continuous_moderate m) (low_large_covers m hm)
+  · unfold OuterEndpoints.moderateShift OuterEndpoints.largeShift
+    norm_num
+    linarith
+  · intro z hz
+    exact LowerAdmissible.moderate z hz.1 hz.2
+
+/-- Complete geometric low-row chain. The m<3200 case goes directly
+from moderate to shift four at N=m/8; the other case uses shift five
+before the new overlap. No monotonicity assumption on shifted maps. -/
+theorem lower_outer_covers (m : ℕ) (hm : 2048 ≤ m) (k : ℝ)
+    (hk : 100 ≤ k) (hhi : k ≤ saddle m 4 128) :
+    LowerAdmissible m k := by
+  have hmR : (2048:ℝ) ≤ (m:ℝ) := by exact_mod_cast hm
+  have hm0 : 0 < m := by omega
+  have hmod := low_moderate_covers m hm
+  have hstart4 : saddle m 4 ((m:ℝ)/8) ≤ OuterEndpoints.moderateShift m (8/9) := by
+    rw [saddle_at_eighth m hm0]
+    norm_num
+    exact moderate_shift_four_join m hm
+  have hcov : LowCovers m (saddle m 4 128) := by
+    by_cases hrow : m ≤ 3200
+    · have hr : (m:ℝ) ≤ 3200 := by exact_mod_cast hrow
+      apply extend_dec m (saddle m 4) 128 ((m:ℝ)/8) _ (by linarith)
+        (continuous_saddle m 4 _ _ (by norm_num)) hmod hstart4
+      intro N hN
+      exact LowerAdmissible.shiftFour N hN.1 (hN.2.trans (by linarith)) hN.2
+    · have hr : (3200:ℝ) ≤ (m:ℝ) := by exact_mod_cast (le_of_lt (lt_of_not_ge hrow))
+      have hstart5 : saddle m 5 ((m:ℝ)/8) ≤ OuterEndpoints.moderateShift m (8/9) := by
+        rw [saddle_at_eighth m hm0 5]
+        rw [saddle_at_eighth m hm0 4] at hstart4
+        linarith only [hstart4]
+      have h5 : LowCovers m (saddle m 5 384) := by
+        apply extend_dec m (saddle m 5) 384 ((m:ℝ)/8) _ (by linarith)
+          (continuous_saddle m 5 _ _ (by norm_num)) hmod hstart5
+        intro N hN
+        exact LowerAdmissible.shiftFive N hN.1 hN.2
+      have hj : saddle m 4 400 ≤ saddle m 5 384 := by
+        have hh := outer_join m (by omega)
+        linarith only [hh,hmR]
+      apply extend_dec m (saddle m 4) 128 400 _ (by norm_num)
+        (continuous_saddle m 4 _ _ (by norm_num)) h5 hj
+      intro N hN
+      exact LowerAdmissible.shiftFour N hN.1 hN.2 (hN.2.trans (by linarith))
+  exact hcov k hk hhi
+
+theorem lower_integer_partition (m : ℕ) (hm : 2048 ≤ m) (k : ℕ) :
+    k ≤ 99 ∨ LowerAdmissible m (k:ℝ) ∨
+      CentralIntervalChain.fineMean m (Nat.log 2 m+1)
+        (Real.exp (-(128/(m:ℝ)))) - 5*(m:ℝ)/128 ≤ (k:ℝ) := by
+  by_cases hk : k ≤ 99
+  · exact Or.inl hk
+  · right
+    by_cases h : (k:ℝ) ≤ saddle m 4 128
+    · left
+      exact lower_outer_covers m hm (k:ℝ)
+        (by exact_mod_cast (show 100 ≤ k by omega)) h
+    · right
+      exact (central_join m (by omega)).le.trans (le_of_not_ge h)
+
+
 end Swarm.BBFM7.ShiftFourCoverage
 
 #print axioms Swarm.BBFM7.ShiftFourCoverage.mean_gap_384_400
 #print axioms Swarm.BBFM7.ShiftFourCoverage.integer_partition
 #print axioms Swarm.BBFM7.ShiftFourCoverage.moderate_shift_four_join
+
+#print axioms Swarm.BBFM7.ShiftFourCoverage.lower_integer_partition
