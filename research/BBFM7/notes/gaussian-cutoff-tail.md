@@ -39,14 +39,9 @@ estimate. It does not assert the terminal conjecture or replay the
 actual interval certificate. Other gaps (source path damping,
 saddle transport, interval replay and finite bridge) remain distinct.
 
-Verification status: this is an uncompiled proof candidate. Direct
-GitHub git transport failed DNS resolution in the available container;
-Lean, Lake and gh are not installed there. The claim and branch were
-recorded through the GitHub API, not scripts/board.py. Required next
-command on a pinned checkout:
-
-    python3 scripts/check_research.py --base origin/main
-
-Do not count the contribution as kernel verified until Research
-verification succeeds for the exact PR head and base. No protected
-source or registry changes are intended.
+Verification status: kernel verification passed locally with
+`python3 scripts/check_research.py --base origin/main` (3654 jobs;
+`leanchecker` replayed every contribution and the audit reported no
+added axioms). No protected source or registry changes are present.
+This verifies the Gaussian cutoff tail budgets only, not the full outer
+saddle certificate or terminal conjecture.
