@@ -85,9 +85,9 @@ theorem reserveScale_spec (d m : ℕ) (z : ℝ) (hd : 0 < d) (hm : 0 < m)
   have hV := refVariance_pos' d m z hd hm hz hz1
   have hR := reserve_pos' d m z hd hm hz hz1
   let c := reserveScale d m z
-  have hc : c ≤ (25/16)*varianceReserve d m z/refVariance d m z := le_min_right _ _
+  have hc : c ≤ (25/16)*varianceReserve d m z/refVariance d m z := min_le_right _ _
   have hmul := (le_div_iff₀ hV).1 hc
-  refine ⟨lt_min (by norm_num) (by positivity),le_min_left _ _,?_⟩
+  refine ⟨lt_min (by norm_num) (by positivity),min_le_left _ _,?_⟩
   change (16/25)*c*refVariance d m z ≤ _
   linarith only [hmul]
 
@@ -212,18 +212,23 @@ theorem actual_gaussian_at_scale (d m k : ℕ) (z c : ℝ)
       rw [hcap l hl,normalizedA,actual_variance d m z l hl]
       change (V+varShift d z l)/V/c-1=_
       dsimp [J]
-      field_simp [hc.ne',hV.ne']
-      <;> ring
+      have hvne : V ≠ 0 := by
+        dsimp [V]
+        exact hV.ne'
+      rw [add_div, div_self hvne]
+      ring
     have hB : (B l)^2/c=Y l/J := by
       unfold B normalizedB
       rw [actual_mean d m z l hl,div_pow,Real.sq_sqrt hV.le]
       dsimp [Y,J]
       field_simp [hc.ne',hV.ne']
-      <;> ring
+      dsimp [V]
+      rw [mul_div_cancel_left₀ _ hV.ne']
+      ring
     have hmax : max 0 (A l/c-1) ≤ 1/c-1+X l/J := by
       rw [hA]
       apply max_le (add_nonneg hC0 (div_nonneg (le_max_left _ _) hJ.le))
-      exact add_le_add_left
+      exact add_le_add_right
         (div_le_div_of_nonneg_right (le_max_right 0 (varShift d z l)) hJ.le) _
     rw [hB] at h
     change K*(1-(3/2)*max 0 (A l/c-1)-(8/5)*(Y l/J)) ≤ _ at h
@@ -244,9 +249,8 @@ theorem actual_gaussian_at_scale (d m k : ℕ) (z c : ℝ)
     unfold gaussianBracket lossSquare
     change 1-(3/2)*(1/c-1+positiveVarBudget d m z/J)-(8/5)*E Y/J ≤ _
     dsimp [C]
-    linarith only [hvar',show (-(3/2)/J)*positiveVarBudget d m z=
-      -(3/2)*(positiveVarBudget d m z/J) by ring,
-      show (-(8/5)/J)*E Y=-(8/5)*E Y/J by ring]
+    ring_nf at hvar' ⊢
+    linarith only [hvar']
   have hfinal := (mul_le_mul_of_nonneg_left hbr hK).trans h
   simpa only [he,K,V] using hfinal
 

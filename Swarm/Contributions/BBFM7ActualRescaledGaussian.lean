@@ -24,13 +24,17 @@ lemma exp_quadratic (x : ℝ) (hx : 0 ≤ x) :
     pow_le_pow_left₀ (by linarith) (by linarith only [h]) 4
   have h2 : Real.exp (x/8)*Real.exp (x/8)=Real.exp (x/4) := by
     rw [← Real.exp_add]
-    congr 1 <;> ring
+    congr 1
+    ring
   have h4 : (Real.exp (x/8))^4=Real.exp (x/2) := by
     calc
       _ = (Real.exp (x/8)*Real.exp (x/8))*
           (Real.exp (x/8)*Real.exp (x/8)) := by ring
       _ = Real.exp (x/4)*Real.exp (x/4) := by rw [h2]
-      _ = _ := by rw [← Real.exp_add]; congr 1 <;> ring
+      _ = _ := by
+        rw [← Real.exp_add]
+        congr 1
+        ring
   rw [h4] at hp
   have he : (1+x/8)^4-(1+x/2+3*x^2/32)=x^3/128+x^4/4096 := by ring
   have hn : 0 ≤ x^3/128+x^4/4096 := by positivity
@@ -93,8 +97,7 @@ theorem clipped_polynomial_plane (r x : ℝ) (hr : 0 ≤ r)
     r^2-(3/2)*max 0 (1-r^2)-(8/5)*x ≤
       r^5*(1-x)*Real.exp (-x/2) := by
   by_cases h : r ≤ 1
-  · have hs : r^2 ≤ 1 := by nlinarith only
-      [mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ 1+r by linarith)]
+  · have hs : r^2 ≤ 1 := by nlinarith only [mul_nonneg (sub_nonneg.mpr h) (show 0 ≤ 1+r by linarith)]
     have hp : r^5 ≤ 1 := by
       calc
         r^5 ≤ (1:ℝ)^5 := pow_le_pow_left₀ hr h 5
@@ -119,8 +122,7 @@ theorem clipped_polynomial_plane (r x : ℝ) (hr : 0 ≤ r)
       have hpoly := small_plane_poly r x hrlo hr1 hx
       linarith only [hprod,hlast,hpoly]
     · have hx1 : 1 ≤ x := le_of_not_ge hsmall
-      have hs2 : r^2 ≤ 25/16 := by nlinarith only
-        [mul_nonneg (sub_nonneg.mpr hr1) (show 0 ≤ 5/4+r by linarith)]
+      have hs2 : r^2 ≤ 25/16 := by nlinarith only [mul_nonneg (sub_nonneg.mpr hr1) (show 0 ≤ 5/4+r by linarith)]
       have hp : r^5 ≤ 3125/1024 := by
         have hp' := pow_le_pow_left₀ hr hr1 5
         norm_num at hp' ⊢
@@ -135,7 +137,7 @@ theorem clipped_polynomial_plane (r x : ℝ) (hr : 0 ≤ r)
           (8/5)*x-25/16 := by rw [mul_assoc,he,mul_one]
       rw [he'] at h3
       have h4 := mul_le_mul_of_nonneg_right hp
-        (mul_nonneg (sub_nonneg.mpr hx1) (Real.exp_pos _).le)
+        (mul_nonneg (sub_nonneg.mpr hx1) (Real.exp_pos (-x/2)).le)
       linarith only [hs2,h3,h4]
 
 lemma clipped_plane_r (r b : ℝ) (hr : 0 < r) (hr1 : r ≤ 5/4) :
@@ -143,7 +145,7 @@ lemma clipped_plane_r (r b : ℝ) (hr : 0 < r) (hr1 : r ≤ 5/4) :
       r^3*(1-b^2*r^2)*Real.exp (-(b^2*r^2)/2) := by
   have h := clipped_polynomial_plane r (b^2*r^2) hr.le hr1 (by positivity)
   have hm : max 0 (1/r^2-1)*r^2=max 0 (1-r^2) := by
-    have he : (1/r^2-1)*r^2=1-r^2 := by field_simp [hr.ne']; ring
+    have he : (1/r^2-1)*r^2=1-r^2 := by field_simp [hr.ne']
     by_cases h1 : r^2 ≤ 1
     · have hp : 0 ≤ 1/r^2-1 := by
         have hh := (le_div_iff₀ (show 0<r^2 by positivity)).2
@@ -162,7 +164,7 @@ lemma clipped_plane_r (r b : ℝ) (hr : 0 < r) (hr1 : r ≤ 5/4) :
     rw [sub_mul,sub_mul,one_mul,mul_assoc,hm]
     ring
   rw [he]
-  convert h using 1 <;> ring
+  nlinarith only [h]
 
 /-- Rescale the reference variance by any positive c. The exact
 half-line transform proves this identity directly, so there is
@@ -216,7 +218,7 @@ theorem rescaled_integral_plane (a b c : ℝ) (hc : 0 < c)
   calc
     _ ≤ (Real.sqrt (Real.pi/2)/(c*Real.sqrt c))*
       (R^3*(c*Real.sqrt c)*(1-b^2*R^2)*Real.exp (-(b^2*R^2)/2)) := hh
-    _ = _ := by field_simp [hscale.ne']; ring
+    _ = _ := by field_simp [hscale.ne']
 
 end
 end Swarm.BBFM7.ActualRescaledGaussian

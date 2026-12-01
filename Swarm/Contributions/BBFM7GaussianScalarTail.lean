@@ -26,7 +26,7 @@ lemma gauss_linear_tendsto_zero (d : ℝ) (hd : 0 < d) :
   rw [Real.norm_of_nonneg (by positivity)]
   calc
     _ ≤ s*(1/(d*s^2)) := mul_le_mul_of_nonneg_left hrec hs0.le
-    _ = _ := by field_simp [hd.ne',hs0.ne'] <;> ring
+    _ = _ := by field_simp [hd.ne',hs0.ne']
 
 lemma gauss_zero_tendsto_zero (d : ℝ) (hd : 0 < d) :
     Tendsto (fun s : ℝ => Real.exp (-d*s^2)) atTop (nhds 0) := by
@@ -54,7 +54,8 @@ lemma tail_first (d b : ℝ) (hd : 0 < d) (hb : 0 ≤ b) :
   have h := integral_Ioi_of_hasDerivAt_of_tendsto'
     (fun s _ => hderiv s) hint hlim
   dsimp [F] at h
-  linarith only [h]
+  rw [h]
+  ring
 
 lemma tail_second_identity (d b : ℝ) (hd : 0 < d) (hb : 0 ≤ b) :
     (∫ s in Ioi b,s^2*Real.exp (-d*s^2))=
@@ -83,8 +84,12 @@ lemma tail_second_identity (d b : ℝ) (hd : 0 < d) (hb : 0 ≤ b) :
   change (∫ s in Ioi b,s^2*Real.exp (-d*s^2)-
       (1/(2*d))*Real.exp (-d*s^2))=0-F b at h
   rw [integral_sub h2 (h0.const_mul _),integral_const_mul] at h
-  dsimp [F] at h
-  linarith only [h]
+  calc
+    _ = ((∫ s in Ioi b,s^2*Real.exp (-d*s^2))-
+        (1/(2*d))*(∫ s in Ioi b,Real.exp (-d*s^2)))+
+        (1/(2*d))*(∫ s in Ioi b,Real.exp (-d*s^2)) := by ring
+    _ = (0-F b)+(1/(2*d))*(∫ s in Ioi b,Real.exp (-d*s^2)) := by rw [h]
+    _ = _ := by dsimp [F]; ring
 
 /-- Uniform, sharper tail formula at arbitrary positive cutoff.
 No numerical certificate or unbounded integration remains here. -/
@@ -109,7 +114,8 @@ theorem gaussian_tail_closed (d b : ℝ) (hd : 0 < d) (hb : 0 < b) :
   rw [tail_second_identity d b hd hb.le]
   calc
     _ ≤ b*Real.exp (-d*b^2)/(2*d)+(1/(2*d))*(Real.exp (-d*b^2)/(2*d*b)) :=
-      add_le_add_left (mul_le_mul_of_nonneg_left hle (by positivity)) _
+      add_le_add_right (mul_le_mul_of_nonneg_left hle (by positivity))
+        (b*Real.exp (-d*b^2)/(2*d))
     _ = _ := by field_simp [hd.ne',hb.ne']; ring
 
 /-- The full fourth Gaussian moment is already audited in #410.
@@ -140,7 +146,7 @@ lemma tailScalar_le_tangent (D b : ℝ) (hD : 0 < D) (hb : 0 < b) :
   have h : b^2/(2*D*b)+2*b/(2*D*b)^2+2/(2*D*b)^3 =
       b/(2*D)+1/(4*D^2*b)+1/(4*D^2*b)+2/(2*D*b)^3 := by
     field_simp [hD.ne',hb.ne']
-    <;> ring
+    ring
   rw [h]
   apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
   have h1 : 0 ≤ 1/(4*D^2*b) := by positivity

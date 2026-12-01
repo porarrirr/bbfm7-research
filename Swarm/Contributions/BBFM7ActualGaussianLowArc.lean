@@ -224,7 +224,8 @@ theorem actual_gaussian_low_arc (d m k : ℕ) (z a c : ℝ)
       rw [div_pow,hr2]
       dsimp [D,gaussianDamp]
       field_simp [hV.ne']
-      <;> ring
+      dsimp [V]
+      rw [mul_div_cancel_right₀ _ hV.ne']
     rw [he] at h
     exact h
   have hFbound : ∀ s, |F s|≤T s := by
@@ -255,12 +256,17 @@ theorem actual_gaussian_low_arc (d m k : ℕ) (z a c : ℝ)
     have hdef0 : 0≤s^2-2*V*(1-Real.cos t) := by nlinarith only [h1,hs]
     have hdef : s^2-2*V*(1-Real.cos t)≤s^4/(12*V) := by
       nlinarith only [h2,hs,hs4]
+    have hspos : 0 ≤ s^4/(12*V) := by
+      dsimp [V]
+      positivity
     have hpay := (mul_le_mul_of_nonneg_left (le_abs_self (M s)) hdef0).trans
-      (mul_le_mul hdef (hbound s) (abs_nonneg _) (Real.exp_pos _).le)
+      (mul_le_mul hdef (hbound s) (abs_nonneg _) hspos)
     rw [hF]
     change s^2*M s-(1/(12*V))*(s^4*Real.exp (-D*s^2))≤
       2*V*(1-Real.cos t)*M s
-    linarith only [hpay]
+    rw [show 1/(12*V)*(s^4*Real.exp (-D*s^2)) =
+      s^4/(12*V)*Real.exp (-D*s^2) by ring]
+    nlinarith only [hpay]
   have hlow : (∫ s in (0:ℝ)..b,F s)-(∫ s in (0:ℝ)..b,H s)≤
       ∫ s in (0:ℝ)..b,G s := by
     rw [←intervalIntegral.integral_sub (hFc.intervalIntegrable _ _) (hHc.intervalIntegrable _ _)]
@@ -269,9 +275,10 @@ theorem actual_gaussian_low_arc (d m k : ℕ) (z a c : ℝ)
       (fun s _ => hpw s)
   have hdef_int : (∫ s in (0:ℝ)..b,H s)≤latticeDefect d m z := by
     rw [intervalIntegral.integral_of_le hb]
-    have h := setIntegral_mono_set hHi
-      (ae_of_all _ (fun s => by dsimp [H]; positivity))
-      (Filter.Eventually.of_forall (fun s hs => hs.1))
+    have h : (∫ s in Ioc (0:ℝ) b,H s) ≤ ∫ s in Ioi (0:ℝ),H s :=
+      setIntegral_mono_set hHi
+        (ae_of_all _ (fun s => by dsimp [H]; positivity))
+        (Filter.Eventually.of_forall (fun s hs => hs.1))
     calc
       _ ≤ ∫ s in Ioi (0:ℝ), H s := h
       _ = _ := by unfold latticeDefect; dsimp [H,D,V]; rw [integral_const_mul]
@@ -295,14 +302,20 @@ theorem actual_gaussian_low_arc (d m k : ℕ) (z a c : ℝ)
     have hinv : (∫ s in (0:ℝ)..b,G s)=r*∫ t in (0:ℝ)..a,G (r*t) := by
       dsimp [b]
       rw [hcomp hr.ne',smul_eq_mul,←mul_assoc,mul_inv_cancel₀ hr.ne',one_mul]
-    rw [hinv,mul_comm V r,mul_assoc,←intervalIntegral.integral_const_mul]
-    congr 1
-    apply intervalIntegral.integral_congr
-    intro t _
-    have he : r*t/r=t := by field_simp [hr.ne']
-    dsimp [G,M]
-    rw [he]
-    ring
+    calc
+      _ = r*∫ t in (0:ℝ)..a,G (r*t) := hinv
+      _ = ∫ t in (0:ℝ)..a,r*G (r*t) := by
+        rw [intervalIntegral.integral_const_mul]
+      _ = ∫ t in (0:ℝ)..a,(V*r)*
+          (2*(1-Real.cos t)*mixGaussian d m z t k) := by
+        apply intervalIntegral.integral_congr
+        intro t _
+        have he : r*t/r=t := by field_simp [hr.ne']
+        dsimp [G,M]
+        rw [he]
+        ring
+      _ = (V*r)*(∫ t in (0:ℝ)..a,2*(1-Real.cos t)*mixGaussian d m z t k) := by
+        rw [intervalIntegral.integral_const_mul]
   change Real.sqrt (Real.pi/2)/(c*Real.sqrt c)*gaussianBracket d m k z c≤
     ∫ s in Ioi (0:ℝ),F s at hmain
   rw [hsplit] at hmain
