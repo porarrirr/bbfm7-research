@@ -48,7 +48,7 @@ lemma capAvg_affine_sq (T : ℕ → ℝ) (K : ℕ) (hT : T 0 = 1)
     funext e
     ring
   rw [he, capAvg_add, capAvg_add, capAvg_scale, capAvg_scale, capAvg_const T K hT]
-  unfold capMean capVar capSecond
+  simp only [capVar, capMean, capSecond]
   ring
 
 /-- The accumulated coefficient of the current excess. -/
@@ -198,7 +198,7 @@ lemma geomMean_succ (r : ℝ) (K : ℕ) :
     funext e
     simp
   rw [he, capAvg_add, capAvg_const _ _ (by simp)]
-  norm_num <;> ring
+  norm_num <;> simp <;> ring
 
 lemma geomSecond_succ (r : ℝ) (K : ℕ) :
     capSecond (fun h => r^h) (K+1) =
@@ -211,7 +211,7 @@ lemma geomSecond_succ (r : ℝ) (K : ℕ) :
     push_cast
     ring
   rw [he, capAvg_add, capAvg_add, capAvg_scale, capAvg_const _ _ (by simp)]
-  norm_num <;> ring
+  norm_num <;> simp <;> ring
 
 lemma geomVar_succ (r : ℝ) (K : ℕ) :
     capVar (fun h => r^h) (K+1) =
@@ -274,7 +274,7 @@ theorem geomMean_le_ratio (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
   | succ K ih =>
     rw [geomMean_succ]
     calc
-      _ ≤ r*(1+r/(1-r)) := mul_le_mul_of_nonneg_left (add_le_add_left ih _) hr
+      _ ≤ r*(1+r/(1-r)) := mul_le_mul_of_nonneg_left (add_le_add (le_refl (1:ℝ)) ih) hr
       _ = _ := by field_simp [hden.ne']; ring
 
 theorem geomVar_le_ratio (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
@@ -289,7 +289,7 @@ theorem geomVar_le_ratio (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
     have hm := geomMean_le_ratio r K hr hr1
     have hmn := geomMean_nonneg r K hr hr1.le
     have hs : (1+capMean (fun h => r^h) K)^2 ≤ (1+r/(1-r))^2 :=
-      pow_le_pow_left₀ (by linarith) (add_le_add_left hm _) 2
+      pow_le_pow_left₀ (by linarith) (add_le_add (le_refl (1:ℝ)) hm) 2
     calc
       _ ≤ r*(r/(1-r)^2)+r*(1-r)*(1+r/(1-r))^2 :=
         add_le_add (mul_le_mul_of_nonneg_left ih hr)
@@ -410,7 +410,7 @@ theorem dom_positive_first_upper (d U : ℕ) (T : ℕ → ℕ → ℝ) (C : ℕ 
   have hp : 0 < 4*t := by positivity
   calc
     _ ≤ (1/(4*t))*((mu-s+t)^2+v) :=
-      mul_le_mul_of_nonneg_left (add_le_add_left hv _) (by positivity)
+      mul_le_mul_of_nonneg_left (add_le_add le_rfl hv) (by positivity)
     _ = ((mu-s+t)^2+v)/(4*t) := by ring
     _ ≤ (t+mu-s)/2 := by
       apply (div_le_iff₀ hp).2
