@@ -46,12 +46,12 @@ private lemma moments_seventh :
   have h4 := gauss_moment_step hd 2
   have h6 := gauss_moment_step hd 4
   have h8 := gauss_moment_step hd 6
-  norm_num at h2 h4 h6 h8
   have hpi : Real.pi/(1/7:ℝ) ≤ (6:ℝ)^2 := by linarith [Real.pi_lt_four]
   have hsq := Real.sqrt_le_sqrt hpi
   rw [Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 6)] at hsq
   have hh : (∫ s in Ioi (0:ℝ), s^0*Real.exp (-(1/7:ℝ)*s^2)) ≤ 3 := by linarith only [h0,hsq]
   have he (s : ℝ) : -(1/7:ℝ)*s^2 = -s^2/7 := by ring
+  norm_num at h2 h4 h6 h8 hh
   simp_rw [he] at h2 h4 h6 h8 hh
   have h4' : (∫ s in Ioi (0:ℝ), s^4*Real.exp (-s^2/7)) ≤ 120 := by linarith only [h2,h4,hh]
   have h6' : (∫ s in Ioi (0:ℝ), s^6*Real.exp (-s^2/7)) ≤ 2100 := by linarith only [h2,h4,h6,hh]
@@ -192,9 +192,6 @@ theorem moderate_high_phase (m k : ℕ) (z theta : ℝ)
     (hm : (10^12:ℝ) ≤ m) (hz : 1/3 ≤ z) (hz1 : z ≤ 1)
     (ht : 1/2 ≤ theta) (htp : theta ≤ Real.pi) :
     |ExactFourier.phase (numB (2*m)) z k theta| ≤ Real.exp (-(m:ℝ)/32) := by
-  open UncutRootDamping LiteralDyadicPaths SourceFourierTail in
-  have h := True.intro
-  clear h
   let d := Nat.log 2 m
   let t : ℂ := centeredPoint z theta
   have hd : m < 2^(d+1) := Nat.lt_pow_succ_log_self (by norm_num) m
@@ -250,12 +247,12 @@ theorem moderate_high_phase (m k : ℕ) (z theta : ℝ)
 
 private lemma high_volume (m : ℝ) (hm : 10^12 ≤ m) :
     16*m^2*Real.exp (-m/32) ≤ 1/1000 := by
-  have hm0 : 0 < m := by linarith
   have hsum := Real.sum_le_exp_of_nonneg (x:=m/32) (by positivity) 5
   have hterm : (m/32)^4/(Nat.factorial 4:ℝ) ≤
       ∑ i ∈ range 5, (m/32)^i/(Nat.factorial i:ℝ) :=
     Finset.single_le_sum (f:=fun i => (m/32)^i/(Nat.factorial i:ℝ)) (fun i _ => by positivity) (by simp)
-  norm_num [Nat.factorial] at hterm
+  have hfact : (Nat.factorial 4:ℝ) = 24 := by norm_num [Nat.factorial]
+  rw [hfact] at hterm
   have hsq : (10^12:ℝ)^2 ≤ m^2 := pow_le_pow_left₀ (by norm_num) hm 2
   have hcoef : 16000*m^2 ≤ (m/32)^4/24 := by
     have h0 : (16000:ℝ)*24*32^4 ≤ m^2 := by linarith only [hsq]
@@ -263,7 +260,7 @@ private lemma high_volume (m : ℝ) (hm : 10^12 ≤ m) :
     nlinarith only [h]
   have he : 16000*m^2 ≤ Real.exp (m/32) := hcoef.trans (hterm.trans hsum)
   have hh := mul_le_mul_of_nonneg_right he (Real.exp_pos (-m/32)).le
-  rw [← mul_assoc,show -m/32=-(m/32) by ring,← Real.exp_add,add_neg_cancel,Real.exp_zero] at hh
+  rw [show -m/32=-(m/32) by ring,← Real.exp_add,add_neg_cancel,Real.exp_zero] at hh
   linarith only [hh]
 
 theorem moderate_high_integral (m k : ℕ) (z : ℝ)
@@ -274,7 +271,6 @@ theorem moderate_high_integral (m k : ℕ) (z : ℝ)
   let a := r/2
   let b := r*Real.pi
   have hr : 0 < r := Real.sqrt_pos.mpr (by linarith)
-  have hr2 : r^2=(m:ℝ) := Real.sq_sqrt (Nat.cast_nonneg m)
   have hab : a ≤ b := by
     dsimp [a,b]
     have h := mul_le_mul_of_nonneg_left (show (1/2:ℝ) ≤ Real.pi by linarith [Real.two_le_pi]) hr.le
