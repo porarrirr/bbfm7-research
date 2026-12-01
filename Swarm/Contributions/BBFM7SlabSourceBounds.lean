@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7LiteralHighTail128
+import Swarm.Contributions.BBFM7OuterUnconditionalCurvature
 
 /-! Analytic source witnesses used by the normalized signed-slab
 assembly. The sine/group estimates are adapted from #417 (its exact
