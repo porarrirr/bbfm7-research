@@ -35,7 +35,7 @@ theorem carry_iff (d e a b q r : ℕ) (he : e ≤ 1)
   have hb' : 2*b+e < 2*d := by omega
   rw [show 2*(d*r+b)+e = 2*d*r+(2*b+e) by ring]
   by_cases h : a ≤ 2*b+e
-  · simp only [carryBit, if_pos h, add_zero]
+  · simp only [carryBit, ite_eq_left h, add_zero]
     constructor
     · intro hp
       by_contra! hn
@@ -45,7 +45,7 @@ theorem carry_iff (d e a b q r : ℕ) (he : e ≤ 1)
     · intro hp
       have hm := Nat.mul_le_mul_left (2*d) hp
       omega
-  · simp only [carryBit, if_neg h]
+  · simp only [carryBit, ite_eq_right h]
     constructor
     · intro hp
       by_contra! hn
