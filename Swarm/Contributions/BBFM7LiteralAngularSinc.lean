@@ -557,5 +557,181 @@ theorem source_signed_recovered_lower (d m k : ℕ) (lam B theta V D B3 B4 : ℝ
 #print axioms actual_normalized_reserve
 #print axioms source_signed_recovered_lower
 
+/-- The outward variance and upper stride endpoints imply the exact
+coefficient comparisons used by actual_group_reserve. -/
+theorem angular_box_coeff (lam B tu vl vl2 o g : ℝ) (i : ℕ)
+    (hl : 0 < lam) (hB : 0 ≤ B)
+    (ht : lam*(2:ℝ)^i ≤ tu) (hcut : B*tu ≤ 2)
+    (hv0 : 0 ≤ vl) (hv20 : 0 ≤ vl2)
+    (hv : vl ≤ variance (probability (levelTilt i (Real.exp (-lam)))))
+    (hv2 : vl2 ≤ variance (probability ((levelTilt i (Real.exp (-lam)))^2)))
+    (ho : o ≤ 2*vl*(sinc7 (B*tu/2))^2)
+    (hg : g ≤ 4*vl2*(sinc7 (B*tu))^2) :
+    o ≤ original lam B i ∧ g ≤ merged lam B i := by
+  have hlow : 0 ≤ B*lam*(2:ℝ)^i := by positivity
+  have hb := mul_le_mul_of_nonneg_left ht hB
+  have hupper : B*lam*(2:ℝ)^i ≤ B*tu := by nlinarith only [hb]
+  have hcut' := hupper.trans hcut
+  have h1 := sinc7_antitone (show 0 ≤ B*lam*(2:ℝ)^i/2 by positivity)
+    (show B*lam*(2:ℝ)^i/2 ≤ B*tu/2 by linarith)
+    (show B*tu/2 ≤ 2 by linarith)
+  have h2 := sinc7_antitone hlow hupper hcut
+  have h1p := sinc7_nonneg (B*tu/2) (by linarith) (by linarith)
+  have h2p := sinc7_nonneg (B*tu) (hlow.trans hupper) hcut
+  have hs1 := pow_le_pow_left₀ h1p h1 2
+  have hs2 := pow_le_pow_left₀ h2p h2 2
+  have ha := mul_le_mul hv hs1 (sq_nonneg _) (hv0.trans hv)
+  have hb' := mul_le_mul hv2 hs2 (sq_nonneg _) (hv20.trans hv2)
+  unfold original merged
+  simp only [if_pos hcut']
+  constructor <;> nlinarith only [ho,hg,ha,hb']
+
+/-- Actual floor capacity, uniform in the row and depth. This is the
+source of the factor t_lower*(1-t_upper/N0) in the rational table. -/
+theorem normalized_floor_payment (m i : ℕ) (lam N0 tl tu : ℝ)
+    (hl : 0 < lam) (hN0 : 0 < N0) (hN : N0 ≤ (m:ℝ)*lam)
+    (htl0 : 0 ≤ tl) (htl : tl ≤ lam*(2:ℝ)^i)
+    (htu : lam*(2:ℝ)^i ≤ tu) (hu : tu ≤ N0) :
+    ((m:ℝ)*lam)*(tl*(1-tu/N0)) ≤
+      lam^2*(levelRow i m:ℝ)*((2:ℝ)^i)^2 := by
+  let w := (2:ℝ)^i
+  let t := lam*w
+  let N := (m:ℝ)*lam
+  have hw : 0 < w := by dsimp [w]; positivity
+  have ht : 0 < t := mul_pos hl hw
+  have hNpos : 0 < N := hN0.trans_le hN
+  have htu0 : 0 ≤ tu := ht.le.trans htu
+  have hdiv0 : 0 ≤ tu/N0 := div_nonneg htu0 hN0.le
+  have hdiv1 : tu/N0 ≤ 1 := (div_le_one hN0).2 hu
+  have h1 := mul_le_mul_of_nonneg_right hN hdiv0
+  have heq : N0*(tu/N0) = tu := by field_simp [hN0.ne']
+  rw [heq] at h1
+  have hr : N*(1-tu/N0) ≤ N-t := by linarith only [h1,htu]
+  have hnn : 0 ≤ N*(1-tu/N0) := mul_nonneg hNpos.le (sub_nonneg.mpr hdiv1)
+  have h2 := mul_le_mul_of_nonneg_right htl hnn
+  have h3 := mul_le_mul_of_nonneg_left hr ht.le
+  have hcap : (m:ℝ)-w ≤ (levelRow i m:ℝ)*w := by
+    rw [levelRow_div]
+    let a : ℕ := 2^i
+    have ha : 0 < a := by dsimp [a]; positivity
+    have h := Nat.div_add_mod m a
+    have hmod := Nat.mod_lt m ha
+    have he : ((m/a:ℕ):ℝ)*(a:ℝ)+(m%a:ℕ) = (m:ℝ) := by exact_mod_cast h
+    have hm : ((m%a:ℕ):ℝ) < (a:ℝ) := by exact_mod_cast hmod
+    change (m:ℝ)-(a:ℝ) ≤ ((m/a:ℕ):ℝ)*(a:ℝ)
+    linarith only [he,hm]
+  have h4 := mul_le_mul_of_nonneg_right hcap (show 0 ≤ lam^2*w by positivity)
+  change N*(tl*(1-tu/N0)) ≤ lam^2*(levelRow i m:ℝ)*w^2
+  dsimp [N,t] at *
+  nlinarith only [h2,h3,h4]
+
+/-- Table-to-source normalized angular payment. Coefficients a_i can
+be zero for omitted levels; for selected levels use normalized_floor_payment.
+This discharges both hD and hc in actual_normalized_reserve directly
+from outward scalar sums and the reference upper variance. -/
+theorem scalar_table_transport (d m k : ℕ) (lam N0 V vu D : ℝ)
+    (o g c a : ℕ → ℝ) (hl : 0 < lam) (hN0 : 0 < N0)
+    (hN : N0 ≤ (m:ℝ)*lam) (hV : lam^2*V ≤ (m:ℝ)*lam*vu)
+    (hD0 : 0 ≤ D)
+    (ho : ∀ i < d, 0 ≤ o i) (hg : ∀ i < d, 0 ≤ g i)
+    (hc0 : ∀ i < d, 0 ≤ c i)
+    (ha : ∀ i < d, (m:ℝ)*lam*a i ≤ lam^2*(levelRow i m:ℝ)*((2:ℝ)^i)^2)
+    (hbase : D*vu+(k:ℝ)*(9/32)/N0 ≤
+      ∑ i ∈ range d, a i*min (o i) (g i)/2)
+    (hextra : ∀ i < d, c i*vu ≤ a i*max 0 (o i-g i)/2) :
+    D*V+(k:ℝ)*(9/32)/lam^2 ≤ groupBase d m o g ∧
+      ∀ i < d, c i*V ≤
+        (levelRow i m:ℝ)*((2:ℝ)^i)^2/2*max 0 (o i-g i) := by
+  let N := (m:ℝ)*lam
+  have hNpos : 0 < N := hN0.trans_le hN
+  have hs : N*(∑ i ∈ range d, a i*min (o i) (g i)/2) ≤
+      lam^2*groupBase d m o g := by
+    rw [groupBase,Finset.mul_sum,Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro i hi
+    have hi' := Finset.mem_range.mp hi
+    have hh := mul_le_mul_of_nonneg_right (ha i hi')
+      (show 0 ≤ min (o i) (g i)/2 by
+        exact div_nonneg (le_min (ho i hi') (hg i hi')) (by norm_num))
+    dsimp [N]
+    nlinarith only [hh]
+  have hh := mul_le_mul_of_nonneg_left hbase hNpos.le
+  have hdV := mul_le_mul_of_nonneg_left hV hD0
+  have hq0 : 0 ≤ (k:ℝ)*(9/32)/N0 := by positivity
+  have hq := mul_le_mul_of_nonneg_right hN hq0
+  have hcancel : N0*((k:ℝ)*(9/32)/N0) = (k:ℝ)*(9/32) := by
+    field_simp [hN0.ne'] <;> ring
+  rw [hcancel] at hq
+  constructor
+  · apply (mul_le_mul_left₀ (sq_pos_of_pos hl)).1
+    have hcancel2 : lam^2*((k:ℝ)*(9/32)/lam^2) = (k:ℝ)*(9/32) := by
+      field_simp [hl.ne'] <;> ring
+    dsimp [N] at *
+    nlinarith only [hs,hh,hdV,hq,hcancel2]
+  · intro i hi
+    have h1 := mul_le_mul_of_nonneg_left hV (hc0 i hi)
+    have h2 := mul_le_mul_of_nonneg_left (hextra i hi) hNpos.le
+    have h3 := mul_le_mul_of_nonneg_right (ha i hi)
+      (show 0 ≤ max 0 (o i-g i)/2 by positivity)
+    apply (mul_le_mul_left₀ (sq_pos_of_pos hl)).1
+    dsimp [N] at *
+    nlinarith only [h1,h2,h3]
+
+/-- The whole middle arc uses the same recovered law with zero
+omissions. No signed low-arc hypothesis is used here. -/
+theorem source_abs_recovered (d m k : ℕ) (lam B theta V D : ℝ)
+    (o g c : ℕ → ℝ) (hd : m < 2^(d+1)) (hl : 0 < lam) (hV : 0 < V)
+    (ht : 0 ≤ theta) (hcut : theta ≤ B*lam)
+    (ho : ∀ i < d+1, o i ≤ original lam B i)
+    (hg : ∀ i < d+1, g i ≤ merged lam B i)
+    (hD : D*V ≤ groupBase (d+1) m o g)
+    (hc : ∀ i < d+1, c i*V ≤
+      (levelRow i m:ℝ)*((2:ℝ)^i)^2/2*max 0 (o i-g i)) :
+    |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k theta| ≤
+      jointExpect (d+1) m m 0 (Real.exp (-lam)) (recovered (d+1) m V D theta c) := by
+  let z := Real.exp (-lam)
+  have hz : 0 < z := Real.exp_pos _
+  have hz1 : z ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  rw [← jointPhase_eq (d+1) m hd z hz.le k theta,jointPhase_rotated (d+1) m z theta k hz.le]
+  apply joint_abs_cap (d+1) m z hz.le
+  intro l hcap
+  let bs := actualBits (d+1) m z l
+  let fs := factors bs theta
+  have hlag : ∀ j ≤ d, l j ≤ m/2^j := fun j hj => hcap j (Nat.lt_succ_of_le hj)
+  have hbs : ∀ a ∈ bs, 0 ≤ a.1 ∧ a.1 ≤ 1 := by
+    dsimp [bs]
+    rw [actualBits_dyadic]
+    exact path_probs _ (dyadic_layers_ok m d 0 z l hz.le hz1 hlag (Nat.zero_le _))
+  have hv : ∀ f ∈ fs, Valid f := by
+    intro f hf
+    dsimp [fs,factors] at hf
+    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hf
+    exact valid_bernoulli a.1 (a.2*theta) (hbs a ha).1 (hbs a ha).2
+  have hvf := valid_fold fs hv
+  let phi := (bitsMean bs-(k:ℝ))*theta
+  have hrot : |rotated bs theta (k:ℝ)| ≤ retained 0 fs := by
+    change |Real.cos phi*((fs.map toComplex).prod).re-
+      Real.sin phi*((fs.map toComplex).prod).im| ≤ retained 0 fs
+    rw [← complex_fold,← damp_fold]
+    change |Real.cos phi*(RetainedFourier.fold fs).re-
+      Real.sin phi*(RetainedFourier.fold fs).im| ≤ (RetainedFourier.fold fs).damp
+    have hnorm := hvf.2.1
+    have hcs : (Real.cos phi*(RetainedFourier.fold fs).re-
+        Real.sin phi*(RetainedFourier.fold fs).im)^2 ≤
+        (Real.cos phi^2+Real.sin phi^2)*
+          ((RetainedFourier.fold fs).re^2+(RetainedFourier.fold fs).im^2) := by
+      nlinarith only [sq_nonneg (Real.cos phi*(RetainedFourier.fold fs).im+
+        Real.sin phi*(RetainedFourier.fold fs).re)]
+    rw [Real.cos_sq_add_sin_sq,one_mul] at hcs
+    exact abs_le_of_sq_le_sq (hcs.trans hnorm) hvf.1
+  have hR := actual_normalized_reserve d m 0 lam B theta V D o g c l hl hV ht hcut hcap ho hg
+    (by simpa using hD) hc
+  rw [signedFactors,signed_retained_eq] at hR
+  exact hrot.trans hR
+
+#print axioms normalized_floor_payment
+#print axioms scalar_table_transport
+#print axioms source_abs_recovered
+
 end
 end Swarm.BBFM7.LiteralAngularSinc
