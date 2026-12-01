@@ -102,8 +102,8 @@ theorem actual_quadratic_payment (d m : ℕ) (z theta U T : ℝ)
     ring
   change E (fun l => W l*(U+(theta*|f l|+T)^2/2)) ≤ M*U+(theta*H+Real.sqrt M*T)^2/2
   unfold E
-  rw [he, joint_add (d+1) m m 0 le_rfl z hz.le,
-    joint_add (d+1) m m 0 le_rfl z hz.le]
+  rw [he, OuterDependentMoments.joint_add (d+1) m m 0 le_rfl z hz.le,
+    OuterDependentMoments.joint_add (d+1) m m 0 le_rfl z hz.le]
   simp only [joint_scale (d+1) m m 0 le_rfl z hz.le]
   change (U+T^2/2)*E W+(theta*T)*E (fun l => W l*|f l|)+
     (theta^2/2)*E (fun l => W l*(f l)^2) ≤ _
@@ -193,7 +193,7 @@ theorem actual_reference_lower (d m k : ℕ) (z theta B : ℝ)
     have hsq : (|phase|+sumI fs)^2 ≤ (theta*|f l|+T)^2 := by
       rw [hphase]
       exact pow_le_pow_left₀ (add_nonneg (mul_nonneg ht0 (abs_nonneg _)) (raw_nonneg _ hv).1)
-        (add_le_add_left hi _) 2
+        (add_le_add_right hi _) 2
     have herror : |rotated bs theta (k:ℝ)-Real.exp (-(bitsVariance bs*theta^2/2))| ≤
         D*(W l*(U+(theta*|f l|+T)^2/2)) := by
       calc

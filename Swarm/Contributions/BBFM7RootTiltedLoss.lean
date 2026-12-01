@@ -26,20 +26,19 @@ def massCap (z q : ℝ) : ℝ :=
 theorem rootMass_le (m : ℕ) (z q : ℝ) (hz : 0 < z) (hq : 1 ≤ q)
     (hr : tiltedRatio z q < 1) : rootMass m z q ≤ massCap z q := by
   have hW := normalizer_pos m m 0 le_rfl z hz.le
+  simp only [Nat.sub_zero] at hW
   have hm := actual_excess_mgf m m 0 le_rfl z q hz hq
   have he : weighted (tiltedWeight m z q) (fun _ => 1) (m+1) =
       weighted (excessWeight m m 0 z) (fun i => q^i) (m+1) := by
     simp only [weighted, tiltedWeight, mul_one]
   unfold rootMass massCap
   rw [he]
-  apply (le_div_iff₀ (sub_pos.mpr hr)).2
   have h : (1-tiltedRatio z q)*weighted (excessWeight m m 0 z)
       (fun i => q^i) (m+1) ≤
       (1-rho z)*weighted (excessWeight m m 0 z) (fun _ => 1) (m+1) := by
     simpa only [tiltedRatio, Nat.sub_self, Nat.sub_zero, Nat.zero_add] using hm
-  have hh := (div_le_iff₀ hW).2 h
-  rw [mul_div_assoc] at hh
-  linarith only [hh]
+  apply (div_le_div_iff₀ hW (sub_pos.mpr hr)).2
+  nlinarith only [h]
 
 def lossCoeff (z : ℝ) (i : ℕ) : ℝ :=
   2*(2:ℝ)^i*(SmallTilt.prob (levelTilt i z)-SmallTilt.prob ((levelTilt i z)^2))
@@ -62,16 +61,16 @@ theorem tilted_term_bound (i m : ℕ) (z q : ℝ)
     tiltedMarginal i m z q (fun l => (shiftTerm z i l)^2) ≤ termCap m z q i := by
   by_cases hi : i=0
   · subst i
-    simpa only [tiltedMarginal, shiftTerm, termCap, if_pos rfl] using
+    simpa [tiltedMarginal, shiftTerm, termCap] using
       tilted_center_square m z q (lossCoeff z 0) hz hq hr
-  · simp only [shiftTerm, termCap, if_neg hi]
+  · simp only [shiftTerm, termCap, ite_eq_right hi]
     apply le_min
     · let p := SmallTilt.prob (levelTilt i z)
       have hp : 0 < p := SmallTilt.prob_pos _ (AllTiltDisplacement.tilt_all i z hz hz1).1
       have he : (fun l : ℕ => (lossCoeff z i*(l:ℝ))^2) =
           (fun l : ℕ => (lossCoeff z i / p)^2*(p*(l:ℝ))^2) := by
         funext l
-        field_simp [hp.ne'] <;> ring
+        field_simp [hp.ne']
       rw [he, tiltedMarginal_scale i m z q hz.le hq]
       exact mul_le_mul_of_nonneg_left
         (tilted_all_depth_moments i m z q hz hz1 hq hr).2 (sq_nonneg _)
@@ -167,7 +166,7 @@ theorem actual_angular_shift_one (d m : ℕ) (z theta : ℝ)
       phaseNormCap d m z (Real.exp (2*rootCost z theta)) := by
   have h := angular_ratio z theta hz ht0 ht1
   have hv : 0 < variance (probability z) := by
-    rw [logistic_variance z hz.le]
+    rw [RetainedFourier.AllPathReserve.logistic_variance z hz.le]
     positivity
   have hr : tiltedRatio z (Real.exp (2*rootCost z theta)) < 1 := by
     linarith only [h.2,hv]

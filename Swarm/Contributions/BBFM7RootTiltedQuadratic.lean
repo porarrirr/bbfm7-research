@@ -158,8 +158,8 @@ theorem tilted_center_square (m : ℕ) (z q a : ℝ) (hz : 0 < z) (hq : 1 ≤ q)
     _ ≤ 1+(a^2*((1+r)/(1-r))-2*a)*E1 := by
       nlinarith only [mul_le_mul_of_nonneg_left h2 (sq_nonneg a)]
     _ ≤ 1+max 0 (a^2*((1+r)/(1-r))-2*a)*E1 :=
-      add_le_add_left (mul_le_mul_of_nonneg_right (le_max_right _ _) hE1) _
-    _ ≤ _ := add_le_add_left
+      add_le_add_right (mul_le_mul_of_nonneg_right (le_max_right _ _) hE1) _
+    _ ≤ _ := add_le_add_right
       (mul_le_mul_of_nonneg_left h1 (le_max_left _ _)) _
 
 /-- Cancellation of the changed root normalizer against the literal one.
@@ -180,7 +180,7 @@ theorem conditional_weighted_eq (m : ℕ) (z q : ℝ) (hz : 0 ≤ z) (hq : 1 ≤
   unfold conditional rootMass tiltedAverage
   simp only [Nat.sub_self, Nat.zero_add, Nat.sub_zero]
   rw [he]
-  field_simp [h0.ne', h1.ne'] <;> ring
+  field_simp [h0.ne', h1.ne']
 
 /-- This is an actual marginal under the root-only reweighting, not an
 independent process or a changed tilt at all the deeper levels. -/
@@ -282,7 +282,7 @@ theorem tilted_child_payment (i m : ℕ) (z q A B : ℝ)
       (2*A*B+A)*tiltedMarginal i m z q (fun l => SmallTilt.prob (levelTilt i z)*(l:ℝ))+
       B^2+B+3/4 := by
   have ht := AllTiltDisplacement.tilt_all i z hz hz1
-  simp only [tilt_succ]
+  simp only [SmallTilt.tilt_succ]
   constructor
   · rw [tiltedMarginal_append]
     have h := tiltedMarginal_mono i m z q hz.le hq
@@ -341,7 +341,7 @@ theorem tilted_all_depth_moments (i m : ℕ) (z q : ℝ)
     have h := tilted_root_moments m z q hz hq hr
     dsimp only [levelTilt, firstCap, secondCap]
     constructor
-    · rw [tiltedMarginal_scale]
+    · rw [tiltedMarginal_scale 0 m z q hz.le hq]
       have h1 : tiltedAverage m z q (fun l => (l:ℝ)) ≤ r/(1-r) := by
         apply (le_div_iff₀ hd).2
         linarith only [h.1]
@@ -349,7 +349,7 @@ theorem tilted_all_depth_moments (i m : ℕ) (z q : ℝ)
       rw [mul_div_assoc]
       exact mul_le_mul_of_nonneg_left h1 hp
     · simp only [mul_pow]
-      rw [tiltedMarginal_scale]
+      rw [tiltedMarginal_scale 0 m z q hz.le hq]
       have h2 : tiltedAverage m z q (fun l => (l:ℝ)^2) ≤ r*(1+r)/(1-r)^2 := by
         apply (le_div_iff₀ (sq_pos_of_pos hd)).2
         linarith only [h.2.1]
@@ -366,13 +366,13 @@ theorem tilted_all_depth_moments (i m : ℕ) (z q : ℝ)
     have hB : 0 ≤ B := div_nonneg hpc (by norm_num)
     have hAe : SmallTilt.prob ((levelTilt i z)^2) = 2*A*SmallTilt.prob (levelTilt i z) := by
       dsimp [A, contraction]
-      field_simp [hp.ne'] <;> ring
+      field_simp [hp.ne']
     have hBe : SmallTilt.prob ((levelTilt i z)^2) ≤ 2*B := by dsimp [B, offset]; linarith
     have h := tilted_child_payment i m z q A B hz hz1 hq hAe.le hBe
     have h1 := mul_le_mul_of_nonneg_left ih.1 hA
     have h2 := mul_le_mul_of_nonneg_left ih.2 (sq_nonneg A)
     have h3 := mul_le_mul_of_nonneg_left ih.1
-      (add_nonneg (mul_nonneg (mul_nonneg (by norm_num) hA) hB) hA)
+      (add_nonneg (mul_nonneg (mul_nonneg (by norm_num : 0 ≤ (2:ℝ)) hA) hB) hA)
     change _ ≤ A*firstCap z q i+B+1/2 ∧
       _ ≤ A^2*secondCap z q i+(2*A*B+A)*firstCap z q i+B^2+B+3/4
     constructor <;> linarith only [h.1, h.2, h1, h2, h3]

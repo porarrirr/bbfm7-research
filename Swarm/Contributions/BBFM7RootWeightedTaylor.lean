@@ -58,9 +58,11 @@ private lemma layers_no_deletions (d m : ℕ) (z w : ℝ) (l : ℕ → ℕ) :
   induction d generalizing m z w l with
   | zero => rfl
   | succ d ih =>
-    change (0 : ℝ) +
-      deletedTotal (layers d (m/2) (z^2) (2*w) (fun i => l (i+1))) = 0
-    rw [zero_add, ih]
+    rw [layers]
+    simp only [deletedTotal,List.map_cons,List.sum_cons,Nat.cast_zero]
+    rw [zero_add]
+    change deletedTotal (layers d (m/2) (z^2) (2*w) (fun i => l (i+1))) = 0
+    exact ih _ _ _ _
 
 /-- On a literal path the cost of losing original root bits is at most
 2*c*lag(0), while the exact deterministic reserve of every deeper
@@ -85,7 +87,7 @@ theorem actual_retained_recovered (d m j : ℕ) (z theta B : ℝ)
   have ht : ∀ a ∈ tail, LayerOK a := by
     intro a ha
     apply hok
-    change a ∈ ⟨m,lag 0,0,z,1⟩ :: tail
+    rw [layers,mul_one]
     exact List.mem_cons_of_mem _ ha
   have htail := path_group_payment theta B tail ht
   have hdel : deletedTotal tail = 0 := layers_no_deletions _ _ _ _ _
@@ -111,6 +113,8 @@ theorem actual_retained_recovered (d m j : ℕ) (z theta B : ℝ)
     exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hn)
   have hbits : recoveredReserve d m z theta B - 2*c*(lag 0:ℝ) ≤
       bitTotal theta B bs := by
+    dsimp [bs,actualBits]
+    rw [layers,mul_one,pathBits]
     change _ ≤ bitTotal theta B
       (layerBits ⟨m,lag 0,0,z,1⟩ ++ pathBits tail)
     rw [bitTotal_append]
@@ -297,7 +301,7 @@ theorem actual_mixture_error_recovered (d m k : ℕ) (z theta B : ℝ)
   have hC : 0 ≤ C := by dsimp [C]; positivity
   have hD : 0 ≤ D := Real.exp_nonneg _
   have hpt (l : ℕ → ℕ) (hl : CapOK (d+1) m l) :
-      |F l-G l| ≤ D*W l*(C+|phase l|*T) := by
+      |F l-G l| ≤ D*W l*(C+|phase l| *T) := by
     let fs := factors (actualBits (d+1) m z l) theta
     obtain ⟨hi,he,hf⟩ := actual_costs d m z theta hz.le hz1 l hl
     change sumI fs ≤ T at hi
@@ -307,33 +311,33 @@ theorem actual_mixture_error_recovered (d m k : ℕ) (z theta B : ℝ)
       nlinarith only [mul_nonneg (sub_nonneg.mpr hi) (add_nonneg hi0 hT)]
     have hpair : pairI fs ≤ T^2/2 :=
       (pairI_le_square fs).trans (by linarith only [hisq])
-    have hsin : |Real.sin (phase l)|*sumI fs ≤ |phase l|*T :=
+    have hsin : |Real.sin (phase l)| *sumI fs ≤ |phase l| *T :=
       mul_le_mul (Real.abs_sin_le_abs (x := phase l)) hi hi0 (abs_nonneg _)
     have hd := actual_retained_recovered d m 2 z theta B hz.le hz1 hB l hl
     change retained 2 fs ≤ D*W l at hd
     have hloc := actual_retained_error d m z theta (D*W l) k l hz.le hz1 hl hd
-    change |F l-G l| ≤ D*W l*(sumE fs+pairI fs+|Real.sin (phase l)|*sumI fs) at hloc
+    change |F l-G l| ≤ D*W l*(sumE fs+pairI fs+|Real.sin (phase l)| *sumI fs) at hloc
     have hn : 0 ≤ W l := Real.exp_nonneg _
     exact hloc.trans (mul_le_mul_of_nonneg_left
       (by dsimp [C]; linarith only [he,hpair,hsin]) (mul_nonneg hD hn))
   have hh := joint_abs_cap (d+1) m z hz.le (fun l => F l-G l)
-    (fun l => D*W l*(C+|phase l|*T)) hpt
+    (fun l => D*W l*(C+|phase l| *T)) hpt
   have e1 : (fun l => F l-G l) = (fun l => 1*F l+(-1)*G l+0) := by
     funext l
     ring
-  have e2 : (fun l => D*W l*(C+|phase l|*T)) =
-      (fun l => D*(C*W l+T*(W l*|phase l|)+0)) := by
+  have e2 : (fun l => D*W l*(C+|phase l| *T)) =
+      (fun l => D*(C*W l+T*(W l* |phase l|)+0)) := by
     funext l
     ring
   rw [e1, joint_linear (d+1) m m 0 le_rfl z hz.le, e2,
     joint_scale (d+1) m m 0 le_rfl z hz.le,
     joint_linear (d+1) m m 0 le_rfl z hz.le] at hh
-  change |1*E F+(-1)*E G+0| ≤ D*(C*E W+T*E (fun l => W l*|phase l|)+0) at hh
+  change |1*E F+(-1)*E G+0| ≤ D*(C*E W+T*E (fun l => W l* |phase l|)+0) at hh
   have hW := actual_weight_mean d m z theta hz ht0 ht1
   change E W ≤ 7/6 at hW
   have hP := actual_weighted_abs d m z theta hz ht0 ht1 phase
-  change E (fun l => W l*|phase l|) ≤ (7/6)*A at hP
-  have hsum : C*E W+T*E (fun l => W l*|phase l|)+0 ≤ (7/6)*(C+A*T) := by
+  change E (fun l => W l* |phase l|) ≤ (7/6)*A at hP
+  have hsum : C*E W+T*E (fun l => W l* |phase l|)+0 ≤ (7/6)*(C+A*T) := by
     linarith only [mul_le_mul_of_nonneg_left hW hC, mul_le_mul_of_nonneg_left hP hT]
   change |E F-E G| ≤ (7/6)*D*(C+A*T)
   calc
@@ -426,7 +430,9 @@ theorem recovered_gain_large (d m : ℕ) (z theta B : ℝ)
   have h2 := mul_le_mul_of_nonneg_left hdiff (Nat.cast_nonneg m)
   have hgain : 1 ≤ 2*(m:ℝ)*c-(m:ℝ)*g := by
     nlinarith only [hmV,h1,h2]
-  rw [← layers_dyadic]
+  rw [← layers_dyadic,layers,mul_one]
+  simp only [groupTotal,List.map_cons,List.sum_cons]
+  unfold recoveredReserve
   change (m:ℝ)*g +
       groupTotal theta B (layers d (m/2) (z^2) 2 (fun _ => 0)) + 1 ≤
     2*(m:ℝ)*c +
