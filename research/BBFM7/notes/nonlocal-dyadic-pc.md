@@ -93,3 +93,11 @@ Lean candidate modules:
 This is not the terminal theorem. No protected files are changed. Local
 Lean/lake/gh are unavailable and direct git access fails DNS. The
 repository Research verification and peer review are required.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3247 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

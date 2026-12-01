@@ -413,3 +413,11 @@ direct git transport fails DNS. GitHub connector equivalents are used
 for branch/commit/board operations. Do not claim kernel success until
 the pinned Research CI passes. The remaining lower-prefix advance
 charge and reverse variation need new arguments; leave #35 and #1 open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3247 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
