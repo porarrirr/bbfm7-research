@@ -54,52 +54,38 @@ theorem opsPoly_append (a b : List MaskOp) :
   | nil => simp [opsPoly]
   | cons op ops ih => simp [opsPoly, ih, mul_assoc]
 
-/-- Kernel-reducible two-adic valuation with structural recursion on fuel. -/
-def v2Fuel : ℕ → ℕ → ℕ
+/-- Kernel-reducible binary valuation with explicit structural fuel. -/
+def v2Aux : ℕ → ℕ → ℕ
   | 0, _ => 0
-  | _fuel+1, 0 => 0
-  | fuel+1, n+1 => if (n+1)%2 = 0 then v2Fuel fuel ((n+1)/2)+1 else 0
+  | fuel+1, n => if n%2=0 then 1+v2Aux fuel (n/2) else 0
 
-def v2 (n : ℕ) : ℕ := v2Fuel n n
+def v2 (n : ℕ) : ℕ := v2Aux n n
 
-
-theorem v2Fuel_correct : ∀ fuel n : ℕ, n ≠ 0 → n ≤ fuel+1 →
-    v2Fuel fuel n = padicValNat 2 n := by
-  intro fuel
-  induction fuel with
+theorem v2Aux_eq_padic (fuel n : ℕ) (hn : 0 < n) (hf : n ≤ fuel+1) :
+    v2Aux fuel n = padicValNat 2 n := by
+  induction fuel generalizing n with
   | zero =>
-    intro n hn hf
-    have hn1 : n = 1 := by omega
+    have h1 : n=1 := by omega
     subst n
-    change (0:ℕ) = padicValNat 2 1
-    simp
+    rw [v2Aux, padicValNat_one_right]
   | succ fuel ih =>
-    intro n hn hf
-    cases n with
-    | zero => contradiction
-    | succ n =>
-      by_cases he : (n+1)%2 = 0
-      · have hhalf_ne : (n+1)/2 ≠ 0 := by omega
-        have hhalf_le : (n+1)/2 ≤ fuel+1 := by omega
-        have ihv := ih ((n+1)/2) hhalf_ne hhalf_le
-        have hn_eq : n+1 = 2*((n+1)/2) := by omega
-        calc
-          v2Fuel (fuel+1) (n+1) = v2Fuel fuel ((n+1)/2)+1 := by
-            simp [v2Fuel, he]
-          _ = padicValNat 2 ((n+1)/2)+1 := by rw [ihv]
-          _ = padicValNat 2 (n+1) := by
-            have hp := padicValNat_base_mul (p:=2) (n:=(n+1)/2)
-              (by norm_num : 1 < 2) hhalf_ne
-            rw [← hn_eq] at hp
-            exact hp.symm
-      · have hnd : ¬ 2 ∣ n+1 := by
-          rw [Nat.dvd_iff_mod_eq_zero]
-          exact he
-        rw [padicValNat.eq_zero_of_not_dvd hnd]
-        simp [v2Fuel, he]
+    by_cases h : n%2=0
+    · have hn2 : 0 < n/2 := by omega
+      have hf2 : n/2 ≤ fuel+1 := by omega
+      have hrec := ih (n/2) hn2 hf2
+      rw [v2Aux, ite_eq_left h, hrec]
+      have he : n=2*(n/2) := by omega
+      have hp : padicValNat 2 n = 1+padicValNat 2 (n/2) := by
+        conv_lhs => rw [he]
+        rw [padicValNat.mul (by norm_num) (by omega),
+          padicValNat.self (by norm_num : 1 < 2)]
+      exact hp.symm
+    · have hnd : ¬2 ∣ n := by omega
+      rw [v2Aux, ite_eq_right h]
+      simp [padicValNat, Nat.maxPowDvdDiv_of_not_dvd hnd]
 
-theorem v2_correct (n : ℕ) (hn : n ≠ 0) : v2 n = padicValNat 2 n := by
-  exact v2Fuel_correct n n hn (Nat.le_succ n)
+theorem v2_eq_padic (n : ℕ) (hn : 0 < n) : v2 n = padicValNat 2 n :=
+  v2Aux_eq_padic n n hn (by omega)
 
 /-- Ascending shift order, matching the external positive shift stream. -/
 def jumpOps (w : ℕ) : ℕ → List MaskOp
@@ -127,8 +113,7 @@ theorem maskOps_poly (r m w : ℕ) :
     opsPoly (maskOps r m w) = (mask r m).comp (X^w) := by
   induction r generalizing m w with
   | zero =>
-    rw [maskOps, mask, jump_carry_product, jumpOps_poly,
-      v2_correct (m+1) (Nat.succ_ne_zero m)]
+    rw [maskOps, mask, jump_carry_product, jumpOps_poly, v2_eq_padic (m+1) (by omega)]
   | succ r ih =>
     by_cases he : m%2=0
     · simp [maskOps, mask, he, opsPoly, MaskOp.poly, pow_comp, add_comp, X_comp]

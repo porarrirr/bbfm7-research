@@ -50,7 +50,7 @@ theorem checkAt_sound (s : RowState) (P : ℤ[X]) (hrep : s.Rep P)
 
 def halfCheck (s : RowState) (m : ℕ) : Bool :=
   decide (s.depth ≤ 2^23) &&
-    (List.range (fastCenter (2*m))).all (fun j => checkAt s (j+1))
+    (List.range (center (2*m))).all (fun j => checkAt s (j+1))
 
 /-- The unused upper half and the zero tail are discharged mathematically. -/
 theorem halfCheck_sound (s : RowState) (m : ℕ) (hm : 3 ≤ m)
@@ -64,9 +64,7 @@ theorem halfCheck_sound (s : RowState) (m : ℕ) (hm : 3 ≤ m)
   unfold Swarm.BBFM7Structural.CoefficientLC
   have hp := Bool.and_eq_true_iff.mp h
   have hd : s.depth ≤ 2^23 := of_decide_eq_true hp.1
-  have hj' : j-1 < fastCenter (2*m) := by
-    rw [fastCenter_eq]
-    omega
+  have hj' : j-1 < center (2*m) := by omega
   have hh := List.all_eq_true.mp hp.2 (j-1) (List.mem_range.mpr hj')
   rw [show j-1+1 = j by omega] at hh
   exact checkAt_sound s _ hrep hd j hh
