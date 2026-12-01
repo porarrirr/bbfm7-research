@@ -34,7 +34,7 @@ lemma rho_eq (z : ℝ) (hz : 0 ≤ z) : rho z = 1-2*unitVar z := by
 
 private lemma unit_norm (z : ℝ) (hz : 0 ≤ z) :
     ‖1+(z:ℂ)‖ = 1+z := by
-  rw [show (1:ℂ)+(z:ℂ) = ((1+z:ℝ):ℂ) by push_cast]
+  rw [← Complex.ofReal_one, ← Complex.ofReal_add]
   exact Complex.norm_of_nonneg (by positivity)
 
 private lemma ratio_norm_le_one (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) :
@@ -43,7 +43,7 @@ private lemma ratio_norm_le_one (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) :
   rw [norm_div,unit_norm z hz]
   apply (div_le_iff₀ (by positivity : 0 < 1+z)).2
   have h := norm_add_le (1:ℂ) t
-  simpa only [norm_one,ht] using h
+  simpa only [norm_one,ht,one_mul] using h
 
 private lemma ratio_norm_sq (t : ℂ) (z M : ℝ) (ht : ‖t‖ = z)
     (hM : M*z ≤ 2*(z-t.re)) :
@@ -54,18 +54,19 @@ private lemma ratio_norm_sq (t : ℂ) (z M : ℝ) (ht : ‖t‖ = z)
   have hid : (1-unitVar z*M)*(1+z)^2 = (1+z)^2-z*M := by
     unfold unitVar
     field_simp
-    ring
   rw [hid]
   nlinarith only [hM]
 
 private lemma local_norm_le_one (z : ℝ) (t : ℂ) (m j : ℕ)
     (ht : ‖t‖ = z) : ‖localRatio z t m j‖ ≤ 1 := by
   have ht2 : ‖t^2‖ = z^2 := by rw [norm_pow,ht]
+  have hc := ratio_norm_le_one (t^2) (z^2) ht2
+  push_cast at hc
   rw [localRatio_bit_product, norm_mul, norm_pow, norm_pow]
   calc
     _ ≤ 1^(2*j)*1^(m-j) := mul_le_mul
       (pow_le_pow_left₀ (norm_nonneg _) (ratio_norm_le_one t z ht) _)
-      (pow_le_pow_left₀ (norm_nonneg _) (ratio_norm_le_one (t^2) (z^2) ht2) _)
+      (pow_le_pow_left₀ (norm_nonneg _) hc _)
       (pow_nonneg (norm_nonneg _) _) (by positivity)
     _ = 1 := by simp
 
@@ -76,11 +77,13 @@ private lemma local_norm_root (z M : ℝ) (t : ℂ) (m j : ℕ)
   have hsq := ratio_norm_sq t z M ht hM
   have hb : 0 ≤ b := (sq_nonneg _).trans hsq
   have ht2 : ‖t^2‖ = z^2 := by rw [norm_pow,ht]
+  have hc := ratio_norm_le_one (t^2) (z^2) ht2
+  push_cast at hc
   rw [localRatio_bit_product,norm_mul,norm_pow,norm_pow,pow_mul]
   calc
     _ ≤ b^j * 1^(m-j) :=
       mul_le_mul (pow_le_pow_left₀ (sq_nonneg _) hsq _)
-        (pow_le_pow_left₀ (norm_nonneg _) (ratio_norm_le_one (t^2) (z^2) ht2) _)
+        (pow_le_pow_left₀ (norm_nonneg _) hc _)
         (pow_nonneg (norm_nonneg _) _) (pow_nonneg hb _)
     _ = _ := by simp [b]
 
@@ -235,7 +238,7 @@ theorem joint_phase_exp (d m k : ℕ) (z theta M : ℝ)
     apply (div_le_iff₀ (by linarith : 0 < 2-M)).2
     nlinarith only [hb.2,mul_nonneg hM0 (sub_nonneg.mpr hM1)]
   have hpref' : 2*b/(2-M) ≤ Real.exp M :=
-    hpref.trans (Real.add_one_le_exp M)
+    hpref.trans (by simpa only [add_comm M 1] using Real.add_one_le_exp M)
   have hbe : b ≤ Real.exp (-v*M) := by
     dsimp [b]
     linarith only [Real.add_one_le_exp (-v*M)]
@@ -243,8 +246,9 @@ theorem joint_phase_exp (d m k : ℕ) (z theta M : ℝ)
   rw [← Real.exp_nat_mul] at hpow
   calc
     _ ≤ b^m*(2*b/(2-M)) := joint_phase_sharp d m k z theta M hz hM0 hM2 hangle
-    _ ≤ Real.exp ((-v*M)*(m:ℝ))*Real.exp M :=
-      mul_le_mul hpow hpref' (by positivity) (Real.exp_pos _).le
+    _ ≤ Real.exp ((m:ℝ)*(-v*M))*Real.exp M :=
+      mul_le_mul hpow hpref' (div_nonneg (mul_nonneg (by norm_num) hb.1.le)
+        (by linarith : 0 ≤ 2-M)) (Real.exp_pos _).le
     _ = _ := by rw [← Real.exp_add]; congr 1; ring
 
 theorem source_phase_exp (m k : ℕ) (z theta M : ℝ)
@@ -268,7 +272,9 @@ theorem source_middle (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
   have h := source_phase_exp m k z theta ((9/10)*theta^2) hz
     (by positivity) (by nlinarith only [ht2])
     (by linarith only [hcos])
-  convert h using 1 <;> congr 1 <;> ring
+  have he : -((m:ℝ)*unitVar z-1)*((9/10)*theta^2) =
+      -(9/10)*((m:ℝ)*unitVar z-1)*theta^2 := by ring
+  rwa [he] at h
 
 theorem source_high (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
     (ht : 1 ≤ theta) (htp : theta ≤ Real.pi) :
@@ -278,7 +284,9 @@ theorem source_high (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
   have hcos := Real.cos_le_cos_of_nonneg_of_le_pi (by norm_num : (0:ℝ) ≤ 1) htp ht
   have h := source_phase_exp m k z theta (9/10) hz (by norm_num) (by norm_num)
     (by norm_num at hc; linarith only [hc,hcos])
-  convert h using 1 <;> congr 1 <;> ring
+  have he : -((m:ℝ)*unitVar z-1)*(9/10) =
+      -(9/10)*((m:ℝ)*unitVar z-1) := by ring
+  rwa [he] at h
 
 end
 end Swarm.BBFM7.LiteralRootArc
