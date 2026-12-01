@@ -203,7 +203,7 @@ theorem gaussian_tail_step {d a : ℝ} (hd : 0 < d) (ha : 0 ≤ a) (n : ℕ) :
   have hn := (gauss_moment_integrable hd n).mono_set (Ioi_subset_Ioi ha)
   rw [integral_sub h2 (hn.const_mul _),integral_const_mul] at hftc
   dsimp [F] at hftc
-  linarith only [hftc]
+  linear_combination hftc
 
 theorem gaussian_tail_one {d : ℝ} (hd : 0 < d) (a : ℝ) (ha : 0 ≤ a) :
     (∫ s in Ioi a,s^1*Real.exp (-d*s^2)) =
@@ -213,7 +213,7 @@ theorem gaussian_tail_one {d : ℝ} (hd : 0 < d) (a : ℝ) (ha : 0 ≤ a) :
     have hsq : HasDerivAt (fun x : ℝ => -d*x^2) (-d*(2*s)) s :=
       ((hasDerivAt_pow 2 s).const_mul (-d)).congr_deriv (by ring)
     have h := (((Real.hasDerivAt_exp (-d*s^2)).comp s hsq).neg).div_const (2*d)
-    exact h.congr_deriv (by field_simp [hd.ne']; ring)
+    exact h.congr_deriv (by field_simp [hd.ne'])
   have hint := (gauss_moment_integrable hd 1).mono_set (Ioi_subset_Ioi ha)
   have hlim : Tendsto (fun s : ℝ => Real.exp (-d*s^2)) atTop (nhds 0) :=
     Real.tendsto_exp_atBot.comp
@@ -226,7 +226,7 @@ theorem gaussian_tail_one {d : ℝ} (hd : 0 < d) (a : ℝ) (ha : 0 ≤ a) :
   have h := integral_Ioi_of_hasDerivAt_of_tendsto'
     (fun s _ => hderiv s) hint hzero
   dsimp [F] at h
-  linarith only [h]
+  linear_combination h
 
 /-- Upper Mills payment only. The lower Mills inequality is absent from
 the new finite-arc certificate and is deliberately not formalized. -/

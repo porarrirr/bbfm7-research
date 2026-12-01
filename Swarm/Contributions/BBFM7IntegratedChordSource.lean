@@ -43,44 +43,54 @@ private lemma sin_three_lower (x : ℝ) (hx : 0 ≤ x) :
 private lemma cos_four_upper (x : ℝ) (hx : 0 ≤ x) :
     Real.cos x ≤ 1-x^2/2+x^4/24 := by
   have h := nonneg_from_derivative
-    (fun t => 1-t^2/2+t^4/24-Real.cos t)
-    (fun t => Real.sin t-(t-t^3/6))
+    ((((fun x => (1:ℝ))-fun x => x^2/2)+fun x => x^4/24)-Real.cos)
+    (fun t => 0 - ((2:ℕ):ℝ)*t^(2-1)/2 + ((4:ℕ):ℝ)*t^(4-1)/24 - -Real.sin t)
     (by norm_num)
-    (fun t => by
-      convert ((((hasDerivAt_const t (1:ℝ)).sub
-        ((hasDerivAt_pow 2 t).div_const 2)).add
-        ((hasDerivAt_pow 4 t).div_const 24)).sub
-        (Real.hasDerivAt_cos t)) using 1 <;> ring)
-    (fun t ht => sub_nonneg.mpr (sin_three_lower t ht)) x hx
+    (fun t => ((((hasDerivAt_const t (1:ℝ)).sub
+      ((hasDerivAt_pow 2 t).div_const 2)).add
+      ((hasDerivAt_pow 4 t).div_const 24)).sub
+      (Real.hasDerivAt_cos t)))
+    (fun t ht => by
+      have hs := sin_three_lower t ht
+      ring_nf
+      linarith only [hs]) x hx
+  change 0 ≤ 1-x^2/2+x^4/24-Real.cos x at h
   linarith only [h]
 
 private lemma sin_five_upper (x : ℝ) (hx : 0 ≤ x) :
     Real.sin x ≤ x-x^3/6+x^5/120 := by
   have h := nonneg_from_derivative
-    (fun t => t-t^3/6+t^5/120-Real.sin t)
-    (fun t => 1-t^2/2+t^4/24-Real.cos t)
+    ((((fun x => x)-fun x => x^3/6)+fun x => x^5/120)-Real.sin)
+    (fun t => 1 - ((3:ℕ):ℝ)*t^(3-1)/6 + ((5:ℕ):ℝ)*t^(5-1)/120 - Real.cos t)
     (by norm_num)
-    (fun t => by
-      convert ((((hasDerivAt_id t).sub
-        ((hasDerivAt_pow 3 t).div_const 6)).add
-        ((hasDerivAt_pow 5 t).div_const 120)).sub
-        (Real.hasDerivAt_sin t)) using 1 <;> ring)
-    (fun t ht => sub_nonneg.mpr (cos_four_upper t ht)) x hx
+    (fun t => ((((hasDerivAt_id t).sub
+      ((hasDerivAt_pow 3 t).div_const 6)).add
+      ((hasDerivAt_pow 5 t).div_const 120)).sub
+      (Real.hasDerivAt_sin t)))
+    (fun t ht => by
+      have hc := cos_four_upper t ht
+      ring_nf
+      linarith only [hc]) x hx
+  change 0 ≤ x-x^3/6+x^5/120-Real.sin x at h
   linarith only [h]
 
 private lemma cos_six_lower (x : ℝ) (hx : 0 ≤ x) :
     1-x^2/2+x^4/24-x^6/720 ≤ Real.cos x := by
   have h := nonneg_from_derivative
-    (fun t => Real.cos t-(1-t^2/2+t^4/24-t^6/720))
-    (fun t => t-t^3/6+t^5/120-Real.sin t)
+    (Real.cos - ((((fun x => (1:ℝ))-fun x => x^2/2)+fun x => x^4/24)-fun x => x^6/720))
+    (fun t => -Real.sin t -
+      (0 - ((2:ℕ):ℝ)*t^(2-1)/2 + ((4:ℕ):ℝ)*t^(4-1)/24 - ((6:ℕ):ℝ)*t^(6-1)/720))
     (by norm_num)
-    (fun t => by
-      convert ((Real.hasDerivAt_cos t).sub
-        ((((hasDerivAt_const t (1:ℝ)).sub
-          ((hasDerivAt_pow 2 t).div_const 2)).add
-          ((hasDerivAt_pow 4 t).div_const 24)).sub
-          ((hasDerivAt_pow 6 t).div_const 720))) using 1 <;> ring)
-    (fun t ht => sub_nonneg.mpr (sin_five_upper t ht)) x hx
+    (fun t => (Real.hasDerivAt_cos t).sub
+      ((((hasDerivAt_const t (1:ℝ)).sub
+        ((hasDerivAt_pow 2 t).div_const 2)).add
+        ((hasDerivAt_pow 4 t).div_const 24)).sub
+        ((hasDerivAt_pow 6 t).div_const 720)))
+    (fun t ht => by
+      have hs := sin_five_upper t ht
+      ring_nf
+      linarith only [hs]) x hx
+  change 0 ≤ Real.cos x-(1-x^2/2+x^4/24-x^6/720) at h
   linarith only [h]
 
 /-- Exact lower polynomial used by the small-tilt angular certificate. -/
@@ -89,35 +99,53 @@ def sincLower (x : ℝ) : ℝ := 1-x^2/6+x^4/120-x^6/5040
 theorem sin_seven_lower (x : ℝ) (hx : 0 ≤ x) :
     x*sincLower x ≤ Real.sin x := by
   have h := nonneg_from_derivative
-    (fun t => Real.sin t-(t-t^3/6+t^5/120-t^7/5040))
-    (fun t => Real.cos t-(1-t^2/2+t^4/24-t^6/720))
+    (Real.sin - ((((fun x => x)-fun x => x^3/6)+fun x => x^5/120)-fun x => x^7/5040))
+    (fun t => Real.cos t -
+      (1 - ((3:ℕ):ℝ)*t^(3-1)/6 + ((5:ℕ):ℝ)*t^(5-1)/120 - ((7:ℕ):ℝ)*t^(7-1)/5040))
     (by norm_num)
-    (fun t => by
-      convert ((Real.hasDerivAt_sin t).sub
-        ((((hasDerivAt_id t).sub
-          ((hasDerivAt_pow 3 t).div_const 6)).add
-          ((hasDerivAt_pow 5 t).div_const 120)).sub
-          ((hasDerivAt_pow 7 t).div_const 5040))) using 1 <;> ring)
-    (fun t ht => sub_nonneg.mpr (cos_six_lower t ht)) x hx
+    (fun t => (Real.hasDerivAt_sin t).sub
+      ((((hasDerivAt_id t).sub
+        ((hasDerivAt_pow 3 t).div_const 6)).add
+        ((hasDerivAt_pow 5 t).div_const 120)).sub
+        ((hasDerivAt_pow 7 t).div_const 5040)))
+    (fun t ht => by
+      have hc := cos_six_lower t ht
+      ring_nf
+      linarith only [hc]) x hx
+  change 0 ≤ Real.sin x-(x-x^3/6+x^5/120-x^7/5040) at h
   unfold sincLower
   nlinarith only [h]
 
 theorem sinc_nonneg (x : ℝ) (hx : 0 ≤ x) (hx2 : x ≤ 2) :
     0 ≤ sincLower x := by
-  have hsq : x^2 ≤ 4 := by nlinarith only [mul_nonneg (sub_nonneg.mpr hx2)
-    (show 0 ≤ 2+x by linarith)]
+  have hprod : 0 ≤ (2-x)*(2+x) :=
+    mul_nonneg (sub_nonneg.mpr hx2) (by linarith)
+  have hsq : x^2 ≤ 4 := by nlinarith only [hprod]
+  have h2 : 0 ≤ 1-x^2/6 := by nlinarith only [hsq]
   have h := mul_nonneg (show 0 ≤ x^4 by positivity)
     (show 0 ≤ 1/120-x^2/5040 by linarith only [hsq])
   unfold sincLower
-  nlinarith only [h,hsq]
+  nlinarith only [h,h2]
 
 theorem sinc_antitone : AntitoneOn sincLower (Icc 0 2) := by
   have hd (t : ℝ) : HasDerivAt sincLower (-t/3+t^3/30-t^5/840) t := by
-    unfold sincLower
-    convert ((((hasDerivAt_const t (1:ℝ)).sub
-      ((hasDerivAt_pow 2 t).div_const 6)).add
-      ((hasDerivAt_pow 4 t).div_const 120)).sub
-      ((hasDerivAt_pow 6 t).div_const 5040)) using 1 <;> ring
+    have hd0 : HasDerivAt
+        ((((fun x => (1:ℝ))-fun x => x^2/6)+fun x => x^4/120)-fun x => x^6/5040)
+        (0 - ((2:ℕ):ℝ)*t^(2-1)/6 + ((4:ℕ):ℝ)*t^(4-1)/120 - ((6:ℕ):ℝ)*t^(6-1)/5040) t :=
+      ((((hasDerivAt_const t (1:ℝ)).sub
+        ((hasDerivAt_pow 2 t).div_const 6)).add
+        ((hasDerivAt_pow 4 t).div_const 120)).sub
+        ((hasDerivAt_pow 6 t).div_const 5040))
+    have hf : ((((fun x => (1:ℝ))-fun x => x^2/6)+fun x => x^4/120)-fun x => x^6/5040) =
+        sincLower := by
+      funext x
+      dsimp
+      unfold sincLower
+      ring
+    have hdr : (0 - ((2:ℕ):ℝ)*t^(2-1)/6 + ((4:ℕ):ℝ)*t^(4-1)/120 -
+        ((6:ℕ):ℝ)*t^(6-1)/5040) = -t/3+t^3/30-t^5/840 := by ring
+    rw [← hf,← hdr]
+    exact hd0
   apply antitoneOn_of_deriv_nonpos (convex_Icc 0 2)
     (continuous_iff_continuousAt.2 (fun t => (hd t).continuousAt)).continuousOn
     (fun t _ => (hd t).differentiableAt.differentiableWithinAt)
@@ -134,7 +162,7 @@ theorem sinc_antitone : AntitoneOn sincLower (Icc 0 2) := by
 
 /-- Pointwise outward angular bound for one original or merged bit. -/
 theorem angular_sinc_lower (p w theta B vl : ℝ)
-    (hp : 0 ≤ p) (hp1 : p ≤ 1)
+    (_hp : 0 ≤ p) (_hp1 : p ≤ 1)
     (hvl : 0 ≤ vl) (hv : vl ≤ variance p)
     (hx : 0 ≤ w*theta/2) (hB : w*theta/2 ≤ B) (hB2 : B ≤ 2) :
     vl*(w*theta)^2/2*(sincLower B)^2 ≤ angular theta (p,w) := by
@@ -201,7 +229,6 @@ theorem angular_omission_cap (lam w theta : ℝ) (hl : 0 < lam) (hw : 0 ≤ w) :
       mul_le_mul_of_nonneg_left hc hv
     _ = ((lam*w)^2*ReferenceVariance.v (lam*w))*((theta/lam)^2/2) := by
       field_simp [hl.ne']
-      ring
     _ ≤ _ := by
       have h := mul_le_mul_of_nonneg_right hscaled
         (show 0 ≤ (theta/lam)^2/2 by positivity)
@@ -209,13 +236,14 @@ theorem angular_omission_cap (lam w theta : ℝ) (hl : 0 < lam) (hw : 0 ≤ w) :
 
 /-- Exact algebra retaining the recoverable original-group payment.
 The second positive part, for a merged group, can simply be dropped. -/
-theorem group_recovery (M L o g : ℝ) (hL : 0 ≤ L) (hLM : L ≤ M) :
+theorem group_recovery (M L o g : ℝ) (hL : 0 ≤ L) (_hLM : L ≤ M) :
     M*min o g+(M-L)*max 0 (o-g) ≤ (M-L)*o+L*g := by
   rcases le_total o g with h|h
   · rw [min_eq_left h,max_eq_left (sub_nonpos.mpr h)]
     nlinarith only [mul_nonneg hL (sub_nonneg.mpr h)]
   · rw [min_eq_right h,max_eq_right (sub_nonneg.mpr h)]
-    ring_nf <;> exact le_rfl
+    ring_nf
+    exact le_rfl
 
 def groupLower (depth m : ℕ) (o g : ℕ → ℝ) : ℝ :=
   ∑ i ∈ range depth, (levelRow i m:ℝ)*min (o i) (g i)
@@ -234,8 +262,8 @@ theorem actual_group_recovery (depth m j : ℕ) (hj : j < depth)
   have hmem : j ∈ range depth := mem_range.mpr hj
   let extra := fun i : ℕ =>
     ((levelRow i m:ℝ)-(l i:ℝ))*max 0 (o i-g i)
-  have hs : (∑ i ∈ range depth, (levelRow i m:ℝ)*min (o i) (g i)+
-      (if i=j then extra i else 0)) ≤
+  have hs : (∑ i ∈ range depth, ((levelRow i m:ℝ)*min (o i) (g i)+
+      (if i=j then extra i else 0))) ≤
       ∑ i ∈ range depth, (((2*(levelRow i m-l i):ℕ):ℝ)*
         clipped theta B (probability (levelTilt i z),(2:ℝ)^i)+
         (l i:ℝ)*clipped theta B
@@ -331,7 +359,8 @@ theorem actual_fraction_mean (depth m i : ℕ) (hi : i < depth)
     (fun _ => 1) (fun l hl => (fraction_bounds depth m i hi hrow l hl).2)
   rw [joint_const depth m m 0 le_rfl z hz.le] at h1
   have h2 : jointExpect depth m m 0 z (fun l => p*(l i:ℝ)) ≤ 3/2 := by
-    rw [joint_marginal depth i m m 0 hi le_rfl z hz.le]
+    rw [joint_marginal depth i m m 0 hi le_rfl z hz.le
+      (fun li => p*(li:ℝ))]
     exact (AllTiltDisplacement.actual_scaled_lag_moments i m 0 z hz hz1).1
   have he : (fun l : ℕ → ℕ => p*(l i:ℝ)) =
       (fun l => C*fraction i m l) := by
@@ -361,7 +390,6 @@ theorem normalized_retained_recovery (d m j k : ℕ) (hj : j < d+1)
       ((levelRow j m:ℝ)*max 0 (o j-g j))*(1-fraction j m l) := by
     unfold fraction
     field_simp [hr.ne']
-    ring
   have hh := mul_le_mul_of_nonneg_right hgap (sub_nonneg.mpr hf.2)
   have h := actual_retained_recovery d m j k hj z theta B hz hz1 hB l hcap o g ho hg
   apply h.trans
@@ -490,7 +518,7 @@ theorem joint_young (depth m : ℕ) (z T : ℝ) (hz : 0 ≤ z) (hT : 0 < T)
   have h := joint_mono depth m m 0 le_rfl z hz (fun l => X l*W l)
     (fun l => (1/(2*T))*(X l)^2+(T/2)*(W l)^2+0)
     (fun l => by
-      apply (mul_le_mul_left₀ (show 0 < 2*T by positivity)).mp
+      apply (mul_le_mul_iff_right₀ (show 0 < 2*T by positivity)).mp
       have he : (2*T)*((1/(2*T))*(X l)^2+(T/2)*(W l)^2+0) =
           (X l)^2+T^2*(W l)^2 := by
         field_simp [hT.ne']
@@ -511,7 +539,6 @@ theorem scalar_young_witness (A J K R : ℝ) (hA : 0 < A) (hJ : 0 < J)
   have h1 : A^2*J/T = A*R := by
     dsimp [T]
     field_simp [hA.ne',hJ.ne',hR.ne']
-    ring
   have h2 : T*K ≤ A*R := by
     dsimp [T]
     rw [div_mul_eq_mul_div]
@@ -521,7 +548,6 @@ theorem scalar_young_witness (A J K R : ℝ) (hA : 0 < A) (hJ : 0 < J)
   refine ⟨T,hT,?_⟩
   have he : (1/(2*T))*(A^2*J)+(T/2)*K = (A^2*J/T+T*K)/2 := by
     field_simp [hT.ne']
-    ring
   rw [he,h1]
   linarith only [h2]
 
@@ -564,7 +590,7 @@ theorem integrated_young (depth m : ℕ) (z T A J K : ℝ) (μ : Measure ℝ)
     _ ≤ _ := by
       have hJ' := mul_le_mul_of_nonneg_left hJ (show 0 ≤ a by dsimp [a]; positivity)
       have hK' := mul_le_mul_of_nonneg_left hK (show 0 ≤ b by dsimp [b]; positivity)
-      dsimp [a,b] at hJ' hK'
+      dsimp [a,b] at hJ' hK' ⊢
       nlinarith only [hJ',hK']
 
 
