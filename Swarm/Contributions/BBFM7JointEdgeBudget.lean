@@ -297,7 +297,7 @@ theorem pays_large (k : ℕ) (hk : 128 ≤ k) : pays k (1/4) := by
   have h1 : (k : ℚ)*varianceBudget k ≤ 46/(k : ℚ) := by
     unfold varianceBudget
     have h := scaledVar_large k hk
-    apply (mul_le_mul_right₀ hp).mp
+    apply (mul_le_mul_iff_left₀ hp).mp
     calc
       _ = scaledVar k := by field_simp [hp.ne']
       _ ≤ 46 := h
