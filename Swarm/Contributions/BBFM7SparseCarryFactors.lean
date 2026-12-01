@@ -47,9 +47,11 @@ theorem factor_rep (f : Factor) (a c e : ℝ)
     change (digit 161 f.packed k:ℝ) ≤ (S:ℝ)*(tri a c e f.stride).coeff k
     rw [← decodeReal_coeff _ _ _ (by decide), decodeReal, hdecode]
     simp only [Q, tri, Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C,
-      Polynomial.map_pow, Polynomial.map_X, Int.castRingHom_apply, Int.cast_natCast,
+      Polynomial.map_pow, Polynomial.map_X,
       coeff_add, coeff_C_mul, coeff_C, coeff_X_pow]
-    split_ifs <;> simp_all <;> nlinarith only [ha,hc,he]
+    split_ifs
+    all_goals simp_all
+    all_goals nlinarith only [ha,hc,he]
   · simpa [tri] using hu
 
 def ratTilt (n q : ℕ) : ℝ := (n:ℝ)/(q:ℝ)
@@ -57,7 +59,8 @@ def ratTilt (n q : ℕ) : ℝ := (n:ℝ)/(q:ℝ)
 lemma ratTilt_nonneg (n q : ℕ) : 0 ≤ ratTilt n q := by unfold ratTilt; positivity
 
 lemma ratTilt_square (n q : ℕ) : ratTilt (n*n) (q*q) = (ratTilt n q)^2 := by
-  simp [ratTilt, Nat.cast_mul, div_pow, pow_two]
+  simp only [ratTilt, Nat.cast_mul, pow_two, div_eq_mul_inv]
+  ring
 
 theorem squareFactor_rep (n q w r : ℕ) (hq : 0 < q) :
     let f := squareFactor n q w (decide (r≠0))
@@ -74,15 +77,15 @@ theorem squareFactor_rep (n q w r : ℕ) (hq : 0 < q) :
   have ha : ((q:ℝ)^2)/((n:ℝ)+(q:ℝ))^2 = a := by
     dsimp [a,z,ratTilt]
     field_simp [hqR.ne', hnq.ne']
-    <;> ring
+    ring
   have he : ((n:ℝ)^2)/((n:ℝ)+(q:ℝ))^2 = e := by
     dsimp [e,a,z,ratTilt]
     field_simp [hqR.ne', hnq.ne']
-    <;> ring
+    ring
   have hmid : (2*(n:ℝ)*(q:ℝ))/((n:ℝ)+(q:ℝ))^2 = 2*z*a := by
     dsimp [a,z,ratTilt]
     field_simp [hqR.ne', hnq.ne']
-    <;> ring
+    ring
   have hshape : (localFactor r z).comp (X^w) = tri a c e w := by
     rw [localFactor_expanded]
     simp [tri, a, c, e, add_comp, mul_comp, C_comp, X_comp, pow_comp,
@@ -96,8 +99,8 @@ theorem squareFactor_rep (n q w r : ℕ) (hq : 0 < q) :
     simpa [mul_div_assoc] using h
   · by_cases hr : r=0
     · simp [squareFactor,hr,c]
-    · simp only [squareFactor, hr, ne_eq, not_false_eq_true, decide_true, if_true,
-        c, if_false]
+    · simp only [squareFactor, hr, ne_eq, not_false_eq_true, decide_true, ite_true,
+        c, ite_false]
       have h := floor_ratio (S*(2*n*q)) ((n+q)^2) hden
       push_cast at h
       rw [← hmid]
@@ -111,6 +114,7 @@ theorem squareFactor_rep (n q w r : ℕ) (hq : 0 < q) :
     have hh := congrArg polyMass hshape
     rw [polyMass_comp_X_pow] at hh
     simp [tri,polyMass] at hh
+    change eval 1 (localFactor r z) ≤ 1 at h
     linarith only [h,hh]
   · by_cases hr : r=0
     · have h := ceilDiv_cast (S*(q^2+n^2)) ((n+q)^2) hden
@@ -123,6 +127,7 @@ theorem squareFactor_rep (n q w r : ℕ) (hq : 0 < q) :
       rw [polyMass_comp_X_pow] at hh
       simp [tri,polyMass] at hh
       simp [squareFactor,hr]
+      change eval 1 (localFactor r z) ≤ 1 at h
       have htotal : a+c+e ≤ 1 := by linarith only [h,hh]
       exact (mul_le_mul_of_nonneg_left htotal (by positivity : 0 ≤ (S:ℝ))).trans_eq (mul_one _)
 
@@ -141,8 +146,8 @@ theorem bernFactor_rep (n q w : ℕ) (hq : 0 < q) :
   have ha : ((1+ratTilt n q)⁻¹) = a := by
     dsimp [a,ratTilt]
     field_simp [hqR.ne',hdenR.ne']
-    <;> ring
-  have hc : a*ratTilt n q = c := by dsimp [a,c,ratTilt]; field_simp [hqR.ne',hdenR.ne']; ring
+    ring
+  have hc : a*ratTilt n q = c := by dsimp [a,c,ratTilt]; field_simp [hqR.ne',hdenR.ne']
   have hshape : (bernPoly (ratTilt n q)).comp (X^w) = tri a c 0 w := by
     rw [bernPoly,ha]
     simp only [tri, map_zero, zero_mul, add_zero, mul_comp, C_comp, add_comp,
@@ -173,7 +178,7 @@ theorem normJump_even (m : ℕ) (z : ℝ) (hm : m%2=0) :
   rw [normJump, jump_even_local m hm, bernPoly_sq]
   simp [map_add, map_pow, mass_X]
 
-theorem normJump_odd (m : ℕ) (z : ℝ) (hz : 0 ≤ z) (hm : m%2≠0) :
+theorem normJump_odd (m : ℕ) (z : ℝ) (_hz : 0 ≤ z) (hm : m%2≠0) :
     normJump m z = (bernPoly (z^2)).comp (X^2)*
       (normJump (m/2) (z^2)).comp (X^2) := by
   have hJ := jumpMass_pos (m/2) (z^2) (sq_nonneg z)

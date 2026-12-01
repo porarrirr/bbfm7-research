@@ -30,9 +30,9 @@ theorem maskPass_ok (D d r m n q w : ℕ) (s : State)
   | zero => exact hc
   | succ d ih =>
     by_cases he : m%2=0
-    · rw [maskPass, if_pos he] at hc
+    · rw [maskPass, ite_eq_left he] at hc
       exact State.apply_ok _ _ _ hc
-    · rw [maskPass, if_neg he] at hc
+    · rw [maskPass, ite_eq_right he] at hc
       exact State.apply_ok _ _ _ (ih _ _ _ _ _ _ hc)
 
 theorem jumpPass_ok (D d m n q w : ℕ) (s : State)
@@ -41,16 +41,16 @@ theorem jumpPass_ok (D d m n q w : ℕ) (s : State)
   | zero => exact hc
   | succ d ih =>
     by_cases he : m%2=0
-    · rw [jumpPass, if_pos he] at hc
+    · rw [jumpPass, ite_eq_left he] at hc
       exact State.apply_ok _ _ _ hc
-    · rw [jumpPass, if_neg he] at hc
+    · rw [jumpPass, ite_eq_right he] at hc
       exact State.apply_ok _ _ _ (ih _ _ _ _ _ hc)
 
 noncomputable section
 
 lemma comp_sq_stride (P : ℝ[X]) (w : ℕ) :
     (P.comp (X^2)).comp (X^w) = P.comp (X^(2*w)) := by
-  rw [comp_assoc, X_pow_comp, ← pow_mul, Nat.mul_comm w 2]
+  rw [comp_assoc, Polynomial.pow_comp, Polynomial.X_comp, ← pow_mul, Nat.mul_comm w 2]
 
 theorem maskPass_rep (D d r m n q w : ℕ) (s : State) (P : ℝ[X])
     (hq : 0 < q) (hs : s.Rep P) (hc : (maskPass D d r m n q w s).ok=true) :
@@ -73,7 +73,7 @@ theorem maskPass_rep (D d r m n q w : ℕ) (s : State) (P : ℝ[X])
         (squareFactor_rep n q w r hq) ht
       have hh := ih (r-1) (m/2) (n*n) (q*q) (2*w) t (P*H) (Nat.mul_pos hq hq) htr hn
       rw [ratTilt_square] at hh
-      rw [maskPass, if_neg he, normalizedMask, if_neg he, mul_comp, comp_sq_stride]
+      rw [maskPass, ite_eq_right he, normalizedMask, ite_eq_right he, mul_comp, comp_sq_stride]
       change (maskPass D d (r-1) (m/2) (n*n) (q*q) (2*w) t).Rep _
       convert hh using 1
       dsimp [H]
@@ -93,7 +93,7 @@ theorem jumpPass_rep (D d m n q w : ℕ) (s : State) (P : ℝ[X])
     by_cases he : m%2=0
     · have ht : t.ok=true := by simpa [jumpPass,he,t] using hc
       have hr : t.Rep (P*H) := State.apply_rep D s _ P H hs hf ht
-      rw [jumpPass, if_pos he, normJump_even m _ he, comp_sq_stride]
+      rw [jumpPass, ite_eq_left he, normJump_even m _ he, comp_sq_stride]
       simpa [t,H,mul_comm] using hr
     · have hhalf : m/2+1 < 2^d := by rw [pow_succ] at hm; omega
       have hn : (jumpPass D d (m/2) (n*n) (q*q) (2*w) t).ok=true := by
@@ -102,7 +102,7 @@ theorem jumpPass_rep (D d m n q w : ℕ) (s : State) (P : ℝ[X])
       have htr : t.Rep (P*H) := State.apply_rep D s _ P H hs hf ht
       have hh := ih (m/2) (n*n) (q*q) (2*w) t (P*H) (Nat.mul_pos hq hq) hhalf htr hn
       rw [ratTilt_square] at hh
-      rw [jumpPass, if_neg he, normJump_odd m _ (ratTilt_nonneg _ _) he,
+      rw [jumpPass, ite_eq_right he, normJump_odd m _ (ratTilt_nonneg _ _) he,
         mul_comp, comp_sq_stride, comp_sq_stride]
       change (jumpPass D d (m/2) (n*n) (q*q) (2*w) t).Rep _
       convert hh using 1
@@ -153,8 +153,8 @@ theorem nextLayers_rep (D d m n q r : ℕ) (ss : List State)
       refine ⟨?_,trivial⟩
       intro hc
       rw [hstep]
-      apply hp
-      simpa [nextLayers,hfalse,pre] using hc
+      simp only [hfalse]
+      exact hp (by simpa [nextLayers,hfalse,pre] using hc)
     | cons t ts =>
       have hd : d ≤ (r+1)+(t::ts).length-1 := by
         simp only [List.length_cons] at hdepth ⊢
@@ -212,11 +212,24 @@ theorem tableState_step (D d M n q : ℕ) :
   rw [List.range_succ,List.foldl_append]
   rfl
 
+lemma array_push_getD_self {α : Type} (xs : Array α) (x fallback : α) (i : ℕ)
+    (hi : xs.size=i) : ((xs.push x)[i]?.getD fallback)=x := by
+  rw [Array.getElem?_push]
+  simp [hi]
+
+lemma tableState_row_last (D d M n q : ℕ)
+    (hsize : (tableState D d M n q).2.size=M+1) :
+    ((tableState D d (M+1) n q).2[M+1]?.getD initial) =
+      ((nextLayers D d M n q 0 (tableState D d M n q).1).headD initial) := by
+  rw [tableState_step]
+  exact array_push_getD_self _ _ _ _ hsize
+
 theorem table_rep (D d M n q : ℕ) (hq : 0 < q) (hm : M < 2^d) :
     let st := tableState D d M n q
     st.1.length=d+1 ∧ LayerRep d M (ratTilt n q) 0 st.1 ∧ st.2.size=M+1 ∧
-      ∀ a ≤ M, let s := st.2[a]?.getD initial
-        s.ok=true → s.Rep (scaledLayer d 0 a (ratTilt n q)) := by
+      ∀ a ≤ M,
+        (st.2[a]?.getD initial).ok=true →
+        (st.2[a]?.getD initial).Rep (scaledLayer d 0 a (ratTilt n q)) := by
   induction M with
   | zero =>
     refine ⟨by simp [tableState], initial_layers d 0 n q (d+1), by simp [tableState], ?_⟩
@@ -235,16 +248,16 @@ theorem table_rep (D d M n q : ℕ) (hq : 0 < q) (hm : M < 2^d) :
       intro he
       rw [he] at hlen'
       simp at hlen'
-    rw [tableState_step]
-    refine ⟨hlen',hrep',?_,?_⟩
-    · simp [hsize]
+    refine ⟨by simpa [tableState_step] using hlen', by simpa [tableState_step] using hrep',?_,?_⟩
+    · simp [tableState_step,hsize]
     · intro a ha
       by_cases he : a=M+1
       · subst a
         have hhead := layer_head d (M+1) (ratTilt n q) 0 next hne hrep'
-        simpa [Array.getElem?_push,hsize] using hhead
+        rw [tableState_row_last D d M n q hsize]
+        exact hhead
       · have hh := hrows a (by omega)
-        simpa [Array.getElem?_push,hsize,he] using hh
+        simpa [tableState_step,Array.getElem?_push,hsize,he] using hh
 
 theorem row_rep (D d M n q a : ℕ) (hq : 0 < q) (hm : M < 2^d) (ha : a≤M)
     (hc : ((rows D d M n q)[a]?.getD initial).ok=true) :
@@ -253,8 +266,9 @@ theorem row_rep (D d M n q a : ℕ) (hq : 0 < q) (hm : M < 2^d) (ha : a≤M)
 
 theorem prefixFold_rep (D d a t n q : ℕ) (s : State) (hq : 0 < q)
     (hm : a+t < 2^d) (hs : s.ok=true → s.Rep (scaledLayer d 0 a (ratTilt n q))) :
-    let p := (List.range t).foldl (fun st i => jumpPass D d (a+i) n q 1 st) s
-    p.ok=true → p.Rep (prefixScaled d (a+t) a (ratTilt n q)) := by
+    ((List.range t).foldl (fun st i => jumpPass D d (a+i) n q 1 st) s).ok=true →
+    ((List.range t).foldl (fun st i => jumpPass D d (a+i) n q 1 st) s).Rep
+      (prefixScaled d (a+t) a (ratTilt n q)) := by
   induction t with
   | zero =>
     intro hc
@@ -288,7 +302,9 @@ lemma prefixScaled_support (d M a k : ℕ) (ha : a≤M)
   have h0 : (prefixNumerator M a).coeff k=0 :=
     le_antisymm (hle.trans (le_of_eq (numB_support (2*M) k hk)))
       (prefixNumerator_nonnegative M a k)
-  simp [prefixScaled,coeff_C_mul,tiltedPoly_coeff,h0]
+  have h0R : ((prefixNumerator M a).coeff k:ℝ)=0 := by exact_mod_cast h0
+  rw [prefixScaled, coeff_C_mul, tiltedPoly_coeff, h0R]
+  simp
 
 /-- Exact henv contract for the actual witness, every prefix and every
 signed index. The only numerical premise is the executable sparse
