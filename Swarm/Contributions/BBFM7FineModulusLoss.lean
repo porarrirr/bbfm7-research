@@ -103,7 +103,8 @@ theorem log_gap (A B C D : ℝ)
   rw [he, Real.log_div hB.ne' (pow_pos hA 2).ne', Real.log_pow] at hlog
   have hu := Real.log_le_log hB hBA
   rw [Real.log_pow] at hu
-  have hhalf : C/(2*D) = (C/D)/2 := by ring
+  have hhalf : -C/(2*D) = -(C/D)/2 := by
+    field_simp [hD.ne'] <;> ring
   rw [hhalf]
   constructor <;> linarith only [hfrac, hlog, hu]
 
