@@ -107,6 +107,89 @@ theorem joint_fourier_error_payment (d m a b : ℕ) (ha : a ≤ m) (hb : b ≤ a
     (hj.trans (add_le_add (mul_le_mul_of_nonneg_left hs hD)
       (mul_le_mul_of_nonneg_left hprob hK)))
 
+/-- Deterministic split budget from #292, for the actual full joint
+mean deficit, rather than an assumed phase moment. -/
+def splitMeanBudget (d m q : ℕ) (lambda : ℝ) : ℝ :=
+  (q:ℝ)*SmallTilt.prob (Real.exp (-lambda))+
+    (7/4)*(∑ i ∈ range d, (2:ℝ)^i)+(53/4)/lambda+
+    4*(m:ℝ)*Real.exp (-lambda*(2:ℝ)^d)
+
+def splitVarianceBudget (d m q : ℕ) (lambda : ℝ) : ℝ :=
+  (q:ℝ)/4+6*(∑ i ∈ range d, ((2:ℝ)^i)^2)+
+    8*(m:ℝ)*(2:ℝ)^d*Real.exp (-lambda*(2:ℝ)^d)
+
+def reserveBad (n : ℕ) (z V : ℝ) (w : ℕ → ℝ) (l : ℕ → ℕ) : Prop :=
+  V/8 ≤ 2*∑ i ∈ range n, w i^2*
+    JointMoments.AggregateLoss.prob (levelTilt i z)*(l i:ℝ)
+
+/-- Source-specific averaging endpoint for the #143 low arc. The
+stochastic phase, variance and bad-path payments are all conclusions
+of the literal path law; only deterministic split/cutoff conditions
+and the pointwise Fourier bounds remain as premises. -/
+theorem actual_split_fourier_payment (d h m b q : ℕ) (hb : b ≤ m)
+    (lambda : ℝ) (hl : 0 < lambda)
+    (hcut : Real.exp (-lambda*(2:ℝ)^d) ≤ 1/4)
+    (w : ℕ → ℝ) (hS : 0 < ∑ i ∈ range (d+h), w i^2)
+    (V theta D U T K : ℝ) (hD : 0 ≤ D) (hU : 0 ≤ U)
+    (hT : 0 ≤ T) (hK : 0 ≤ K)
+    (err : (ℕ → ℕ) → ℝ)
+    (hgood : ∀ l, Admissible (d+h) m m b l →
+      ¬ reserveBad (d+h) (Real.exp (-lambda)) V w l →
+      |err l| ≤ D*(U+(|theta*meanDeficit (d+h) q (Real.exp (-lambda)) l|+T)^2/2+
+        |theta^2*varianceDisplacement (d+h) q (Real.exp (-lambda)) l|/2))
+    (hbad : ∀ l, Admissible (d+h) m m b l →
+      reserveBad (d+h) (Real.exp (-lambda)) V w l → |err l| ≤ K) :
+    |jointExpect (d+h) m m b (Real.exp (-lambda)) err| ≤
+      D*(U+(|theta|*splitMeanBudget d m q lambda+T)^2/2+
+        theta^2*splitVarianceBudget d m q lambda/2)+
+      K*(3*Real.exp (-V/(32*(∑ i ∈ range (d+h), w i^2)))) := by
+  classical
+  let z := Real.exp (-lambda)
+  let M := splitMeanBudget d m q lambda
+  let B := splitVarianceBudget d m q lambda
+  have hz : 0 < z := Real.exp_pos _
+  have hhi : z ≤ 1 := by
+    dsimp [z]
+    rw [← Real.exp_zero]
+    exact Real.exp_le_exp.mpr (by linarith)
+  have hM : 0 ≤ M := by
+    dsimp [M,splitMeanBudget]
+    exact add_nonneg (add_nonneg (add_nonneg
+      (mul_nonneg (Nat.cast_nonneg q) (SmallTilt.prob_nonneg _ hz.le))
+      (by positivity)) (by positivity)) (by positivity)
+  have hm := actual_split_mean d h m b q lambda hl hcut
+  change jointExpect (d+h) m m b z (fun l => (meanDeficit (d+h) q z l)^2) ≤ M^2 at hm
+  have hv := actual_split_variance d h m b q lambda hl hcut
+  change jointExpect (d+h) m m b z (fun l => |varianceDisplacement (d+h) q z l|) ≤ B at hv
+  have hp : jointExpect (d+h) m m b z (fun l => (theta*meanDeficit (d+h) q z l)^2) ≤
+      (|theta|*M)^2 := by
+    have he : (fun l => (theta*meanDeficit (d+h) q z l)^2) =
+        (fun l => theta^2*(meanDeficit (d+h) q z l)^2) := by
+      funext l
+      ring
+    rw [he,joint_scale (d+h) m m b le_rfl z hz.le,mul_pow,sq_abs]
+    exact mul_le_mul_of_nonneg_left hm (sq_nonneg theta)
+  have hv' : jointExpect (d+h) m m b z (fun l => |theta^2*varianceDisplacement (d+h) q z l|) ≤
+      theta^2*B := by
+    have he : (fun l => |theta^2*varianceDisplacement (d+h) q z l|) =
+        (fun l => theta^2*|varianceDisplacement (d+h) q z l|) := by
+      funext l
+      rw [abs_mul,abs_of_nonneg (sq_nonneg theta)]
+    rw [he,joint_scale (d+h) m m b le_rfl z hz.le]
+    exact mul_le_mul_of_nonneg_left hv (sq_nonneg theta)
+  have hprob := JointMoments.AggregateLoss.actual_retained_bad_probability
+    (d+h) m b z V hz hhi w hS
+  have hpay := joint_fourier_error_payment (d+h) m m b le_rfl hb z hz.le err
+    (fun l => theta*meanDeficit (d+h) q z l)
+    (fun l => theta^2*varianceDisplacement (d+h) q z l)
+    (reserveBad (d+h) z V w) D U T (|theta|*M) (theta^2*B) K
+    (3*Real.exp (-V/(32*(∑ i ∈ range (d+h), w i^2))))
+    hD hU hT (mul_nonneg (abs_nonneg theta) hM) hK hp hv' (by
+      simpa only [reserveBad] using hprob) hgood hbad
+  exact hpay
+
+#print axioms actual_split_fourier_payment
+
 #print axioms joint_mono_admissible
 #print axioms joint_fourier_error_payment
 
