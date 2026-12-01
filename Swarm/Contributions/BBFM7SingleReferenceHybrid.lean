@@ -29,7 +29,7 @@ private lemma le_of_sq {x y : ℝ} (hy : 0 ≤ y) (h : x^2 ≤ y^2) : x ≤ y :=
   have hp := mul_pos (sub_pos.mpr hh) (show 0 < x+y by linarith)
   nlinarith only [hp,h]
 
-private lemma norm_components (x : ℂ) : ‖x‖ ≤ |x.re|+|x.im| := by
+lemma norm_components (x : ℂ) : ‖x‖ ≤ |x.re|+|x.im| := by
   apply le_of_sq (by positivity)
   rw [norm_sq_components]
   nlinarith only [sq_abs x.re, sq_abs x.im,
@@ -128,7 +128,7 @@ lemma pow_difference (a b : ℂ) (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (n : 
   | succ n ih =>
     rw [pow_succ',pow_succ']
     have h := product_difference a (a^n) b (b^n) ha
-      (by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hb)
+      (by rw [norm_pow]; simpa using pow_le_pow_left₀ (norm_nonneg b) hb n)
     rw [Nat.cast_succ]
     linarith only [h,ih]
 
@@ -137,7 +137,7 @@ def merged (z t : ℝ) : ℂ := bit (z^2) (2*t)
 
 lemma original_norm (z t : ℝ) (hz : 0 ≤ z) : ‖original z t‖ ≤ 1 := by
   rw [original,norm_pow]
-  exact pow_le_one₀ (norm_nonneg _) (bit_norm_one _ _ hz)
+  simpa using pow_le_pow_left₀ (norm_nonneg (bit z t)) (bit_norm_one z t hz) 2
 
 lemma merged_norm (z t : ℝ) : ‖merged z t‖ ≤ 1 :=
   bit_norm_one _ _ (sq_nonneg z)
@@ -207,8 +207,10 @@ lemma pathC_norm (d m : ℕ) (z t : ℝ) (l : ℕ → ℕ) (hz : 0 ≤ z) :
   | zero => simp [pathC]
   | succ d ih =>
     rw [pathC,norm_mul,norm_mul,norm_pow,norm_pow]
-    have h1 := pow_le_one₀ (norm_nonneg (original z t)) (original_norm z t hz) (n:=m-l 0)
-    have h2 := pow_le_one₀ (norm_nonneg (merged z t)) (merged_norm z t) (n:=l 0)
+    have h1 : ‖original z t‖^(m-l 0) ≤ 1 := by
+      simpa using pow_le_pow_left₀ (norm_nonneg (original z t)) (original_norm z t hz) (m-l 0)
+    have h2 : ‖merged z t‖^(l 0) ≤ 1 := by
+      simpa using pow_le_pow_left₀ (norm_nonneg (merged z t)) (merged_norm z t) (l 0)
     have h3 := ih (m/2) (z^2) (2*t) (fun i => l (i+1)) (sq_nonneg z)
     have h4 : ‖original z t‖^(m-l 0)*‖merged z t‖^(l 0) ≤ 1 := by
       simpa using mul_le_mul h1 h2 (by positivity) (by norm_num : (0:ℝ) ≤ 1)
@@ -238,19 +240,21 @@ theorem pathC_difference (d m : ℕ) (z t : ℝ) (l : ℕ → ℕ)
     have hm := mul_le_mul_of_nonneg_left (centered_merge z t hz hzu) (Nat.cast_nonneg (α:=ℝ) (l 0))
     have he : ‖B^(l 0)*T-A^(l 0)*R‖ ≤ hybridCost (d+1) z t l := by
       have hh := product_difference (B^(l 0)) T (A^(l 0)) R
-        (by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hB) hR
+        (by rw [norm_pow]; simpa using pow_le_pow_left₀ (norm_nonneg B) hB (l 0)) hR
       dsimp [A,B,T,R] at *
       rw [hybridCost]
       linarith only [hh,hT,hp,hm]
     have heq : pathC (d+1) m z t l-pathC (d+1) m z t (fun _ => 0) =
         A^(m-l 0)*(B^(l 0)*T-A^(l 0)*R) := by
+      have ha : A^(m-l 0)*A^(l 0) = A^m := by rw [← pow_add,Nat.sub_add_cancel h0]
       simp only [pathC,Nat.sub_zero,pow_zero,mul_one]
-      dsimp [A,B,T,R]
-      rw [← pow_add, Nat.sub_add_cancel h0] <;> ring
+      change A^(m-l 0)*B^(l 0)*T-A^m*R = _
+      rw [← ha]
+      ring
     rw [heq,norm_mul]
     have ha : ‖A^(m-l 0)‖ ≤ 1 := by
       rw [norm_pow]
-      exact pow_le_one₀ (norm_nonneg _) hA
+      simpa using pow_le_pow_left₀ (norm_nonneg A) hA (m-l 0)
     exact (mul_le_mul_of_nonneg_left he (norm_nonneg _)).trans
       (by simpa using mul_le_mul_of_nonneg_right ha (hybridCost_nonneg _ _ _ _ hz))
 
@@ -274,15 +278,17 @@ theorem pathC_difference_root (d m : ℕ) (z t : ℝ) (l : ℕ → ℕ)
   have hm := mul_le_mul_of_nonneg_left (centered_merge z t hz hzu) (Nat.cast_nonneg (α:=ℝ) (l 0))
   have he : ‖B^(l 0)*T-A^(l 0)*R‖ ≤ hybridCost (d+1) z t l := by
     have hh := product_difference (B^(l 0)) T (A^(l 0)) R
-      (by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hB) hR
+      (by rw [norm_pow]; simpa using pow_le_pow_left₀ (norm_nonneg B) hB (l 0)) hR
     dsimp [A,B,T,R] at *
     rw [hybridCost]
     linarith only [hh,hT,hp,hm]
   have heq : pathC (d+1) m z t l-pathC (d+1) m z t (fun _ => 0) =
       A^(m-l 0)*(B^(l 0)*T-A^(l 0)*R) := by
+    have ha : A^(m-l 0)*A^(l 0) = A^m := by rw [← pow_add,Nat.sub_add_cancel h0]
     simp only [pathC,Nat.sub_zero,pow_zero,mul_one]
-    dsimp [A,B,T,R]
-    rw [← pow_add, Nat.sub_add_cancel h0] <;> ring
+    change A^(m-l 0)*B^(l 0)*T-A^m*R = _
+    rw [← ha]
+    ring
   rw [heq,norm_mul]
   have hroot : ‖A^(m-l 0)‖ ≤ Real.exp (-2*(m-l 0:ℕ)*unitV z*(1-Real.cos t)) := by
     dsimp [A,original]
@@ -308,9 +314,11 @@ theorem pathC_eq (d m : ℕ) (z w theta : ℝ) (l : ℕ → ℕ) :
     rw [pathC,layers,pathBits]
     simp only [factors,layerBits,Nat.sub_zero,List.map_append,List.prod_append,
       List.map_replicate,List.prod_replicate]
-    rw [← ih (m/2) (z^2) (2*w) (fun i => l (i+1))]
+    have hh := ih (m/2) (z^2) (2*w) (fun i => l (i+1))
+    simp only [factors] at hh
+    rw [← hh]
     simp only [original,merged,bit,← pow_mul]
-    ring_nf
+    rw [show 2*(w*theta)=2*w*theta by ring]
 
 def shiftPhase (d m k : ℕ) (z t : ℝ) (l : ℕ → ℕ) : ℝ :=
   (bitsMean (actualBits d m z l)-(k:ℝ))*t
