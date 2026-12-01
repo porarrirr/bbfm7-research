@@ -9,6 +9,8 @@ and exact Gaussian Fourier integration are separate obligations.
 -/
 namespace Swarm.BBFM7.JointGaussianRecoveredDamping
 
+noncomputable section
+
 private def C (r : ℝ) : ℝ := r^5 - (5/2)*r^2 + 3/2
 private def K (r : ℝ) : ℝ := (3/2)*r^5 - 13/5
 
@@ -99,8 +101,7 @@ theorem joint_gaussian_polynomial_lower (r x : ℝ)
     have hexp : (3/2 : ℝ) ≤ Real.exp (x/2) := by
       linarith only [Real.add_one_le_exp (x/2), hx1]
     have hmul : Real.exp (-x/2) * Real.exp (x/2) = 1 := by
-      rw [← Real.exp_add]
-      norm_num
+      rw [← Real.exp_add, show -x/2+x/2=0 by ring, Real.exp_zero]
     have he := mul_le_mul_of_nonneg_left hexp (Real.exp_pos (-x/2)).le
     have he' : Real.exp (-x/2) ≤ 2/3 := by
       linarith only [he, hmul]
@@ -135,4 +136,5 @@ theorem recovered_damping_secant (d t : ℝ) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
   rw [Real.exp_zero] at h
   convert h using 1 <;> ring
 
+end
 end Swarm.BBFM7.JointGaussianRecoveredDamping
