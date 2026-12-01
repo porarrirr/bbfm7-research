@@ -79,3 +79,11 @@ assert accepted==49974
 ```
 
 No local Lean/lake/gh installation or GitHub network checkout was available; the board actions and source commits were made through the GitHub connector. Local research/axiom audit was not executed. CI, elaboration fixes, proof of the Boolean equality, and the analytic certificates are still required.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3248 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

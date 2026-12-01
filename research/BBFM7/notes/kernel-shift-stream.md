@@ -43,3 +43,11 @@ All 100121 normalization and directed relative addition tests passed. These test
 ## Remaining
 
 To meet #166, still need to verify the new modules with the pinned Lean toolchain, implement the coefficient-array shift/dilation operations with a soundness proof, track relative error through the arithmetic DAG (including exact doubling), connect the final exact comparison with the real source coefficient inequalities, and kernel-check the entire finite certificate. The 402657275 checks from #160 are completed external evidence, not yet a kernel certificate. No native shortcuts. Local lean/lake/gh unavailable and direct git DNS failed; connector branch/commits/PR used. Run `python3 scripts/check_research.py --base origin/main` in the pinned checkout. No protected/pre-existing module changed. Keep root and #166 open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3248 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
