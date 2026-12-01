@@ -93,7 +93,9 @@ private lemma exp_neg_24 :
   norm_num at h
   calc
     _ ≤ Real.exp (-24 : ℝ) := Real.exp_le_exp.mpr (by norm_num)
-    _ ≤ _ := by simpa using h
+    _ ≤ _ := by
+      norm_num
+      exact h
 
 def absCurve (m k : ℕ) (z theta : ℝ) : ℝ :=
   2*(1-Real.cos theta)*|ExactFourier.phase (numB (2*m)) z k theta|
