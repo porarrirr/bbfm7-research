@@ -1,4 +1,8 @@
-import Mathlib
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import Mathlib.Tactic
 
 noncomputable section
 namespace Swarm.BBFM7.FinePhase
@@ -32,7 +36,9 @@ private theorem cos_fourth {x : ℝ} (hx : 0 ≤ x) :
       have h₂ := ((hasDerivAt_id u).pow 2).div_const 2
       have h₄ := ((hasDerivAt_id u).pow 4).div_const 24
       have h₀ := ((h₂.const_sub 1).add h₄).sub (Real.hasDerivAt_cos u)
-      convert h₀ using 1 <;> simp only [id_eq] <;> ring
+      apply h₀.congr_deriv
+      simp only [id_eq]
+      ring
     · intro u hu
       linarith [Real.sin_ge_sub_cube hu.1]
     · norm_num
@@ -52,12 +58,15 @@ theorem phase_hasDerivAt {z x : ℝ} (hz : 0 ≤ z) (hc : 0 ≤ Real.cos x) :
   have hn := (Real.hasDerivAt_sin x).const_mul z
   have hh := (hn.div hd hD.ne').arctan
   unfold phase
-  convert hh using 1
+  apply hh.congr_deriv
+  change 1/(1+(z*Real.sin x/(1+z*Real.cos x))^2)*
+      ((z*Real.cos x*(1+z*Real.cos x)-z*Real.sin x*(z*(-Real.sin x)))/
+        (1+z*Real.cos x)^2) =
+    z*(z+Real.cos x)/(1+2*z*Real.cos x+z^2)
   rw [hnum, ← hden]
   field_simp [hD.ne', show 1+(z*Real.sin x/(1+z*Real.cos x))^2 ≠ 0 by positivity,
     show (1+z*Real.cos x)^2+(z*Real.sin x)^2 ≠ 0 by
     rw [hden]; exact hA.ne']
-  <;> ring
 
 theorem deficit_hasDerivAt {z x : ℝ} (hz : 0 ≤ z) (hc : 0 ≤ Real.cos x) :
     HasDerivAt (deficit z)
@@ -68,15 +77,15 @@ theorem deficit_hasDerivAt {z x : ℝ} (hz : 0 ≤ z) (hc : 0 ≤ Real.cos x) :
       (1+2*z*Real.cos x+z^2)/(1+z)^2 := by
     unfold variance
     field_simp [h1.ne']
-    <;> ring
+    ring
   have hh := ((hasDerivAt_id x).const_mul (prob z)).sub (phase_hasDerivAt hz hc)
   unfold deficit
-  convert hh using 1
-  simp only [id_eq, mul_one]
+  apply hh.congr_deriv
+  simp only [mul_one]
   rw [he]
   unfold skew prob
   field_simp [h1.ne', hA.ne']
-  <;> ring
+  ring
 
 theorem variance_bounds {z : ℝ} (hz : 0 ≤ z) :
     0 ≤ variance z ∧ variance z ≤ 1/4 := by
@@ -93,7 +102,6 @@ theorem skew_bounds {z : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1) :
   have he : skew z = variance z * ((1-z)/(1+z)) := by
     unfold skew variance
     field_simp [h.ne']
-    <;> ring
   have hr0 : 0 ≤ (1-z)/(1+z) := div_nonneg (sub_nonneg.mpr hz1) h.le
   have hr1 : (1-z)/(1+z) ≤ 1 := (div_le_iff₀ h).2 (by linarith)
   rw [he]
@@ -136,7 +144,9 @@ theorem deficit_interval {z x : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
         have h₅ := ((hasDerivAt_id u).pow 5).div_const 120
         have hh := (deficit_hasDerivAt hz (bounds u hu).1).sub
           ((h₃.sub h₅).const_mul (skew z))
-        convert hh using 1 <;> simp only [id_eq] <;> ring
+        apply hh.congr_deriv
+        simp only [id_eq]
+        ring
       · intro u hu
         obtain ⟨_, hnc, hlo, hhi⟩ := bounds u hu
         have hp : 0 < 1-2*variance z*(1-Real.cos u) := hB.trans_le hlo
@@ -159,7 +169,9 @@ theorem deficit_interval {z x : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
       · intro u hu
         have h₃ := (((hasDerivAt_id u).pow 3).const_mul C).div_const 6
         have hh := h₃.sub (deficit_hasDerivAt hz (bounds u hu).1)
-        convert hh using 1 <;> simp only [id_eq] <;> ring
+        apply hh.congr_deriv
+        simp only [id_eq]
+        ring
       · intro u hu
         obtain ⟨_, _, hlo, _⟩ := bounds u hu
         have hp : 0 < 1-2*variance z*(1-Real.cos u) := hB.trans_le hlo
@@ -168,7 +180,6 @@ theorem deficit_interval {z x : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
         have h2 : skew z*(u^2/2) = (C*u^2/2)*(1-variance z*x^2) := by
           dsimp [C]
           field_simp [hB.ne']
-          <;> ring
         have h3 : (C*u^2/2)*(1-variance z*x^2) ≤
             (C*u^2/2)*(1-2*variance z*(1-Real.cos u)) :=
           mul_le_mul_of_nonneg_left hlo (by positivity)
@@ -177,7 +188,6 @@ theorem deficit_interval {z x : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1)
     have he : C*x^3/6 = skew z*x^3/(6*(1-variance z*x^2)) := by
       dsimp [C]
       field_simp [hB.ne']
-      <;> ring
     rw [← he]
     exact sub_nonneg.mp h
 
@@ -249,7 +259,6 @@ theorem phase_increment {z x : ℝ} (hz : 0 ≤ z) (hz1 : z < 1)
   have hdouble : 2*(A/B)/(1-(A/B)^2) = 2*A*B/(B^2-A^2) := by
     have h : 0 < 1-(A/B)^2 := by nlinarith
     field_simp [hB.ne', hD.ne', h.ne']
-    <;> ring
   have hq : 0 ≤ 2*A*B/(B^2-A^2) := by positivity
   have he : 0 ≤ E/F := div_nonneg hE hF.le
   have hqE : (2*A*B/(B^2-A^2)) * -(E/F) < 1 := by
@@ -260,7 +269,7 @@ theorem phase_increment {z x : ℝ} (hz : 0 ≤ z) (hz1 : z < 1)
       (2*A*B*F-(B^2-A^2)*E)/((B^2-A^2)*F+2*A*B*E) := by
     have hp : 0 < 1-(2*A*B/(B^2-A^2))* -(E/F) := by linarith
     field_simp [hD.ne', hF.ne', hden.ne', hp.ne']
-    <;> ring
+    ring
   have hnum : 2*A*B*F-(B^2-A^2)*E = 2*z*(1-z^2)*s := by
     dsimp [A, B, E, F, s, c]
     rw [Real.sin_two_mul, Real.cos_two_mul]
@@ -321,8 +330,11 @@ theorem increment_fine {t x : ℝ} (ht : 0 < t) (ht1 : t ≤ 1/4)
   have harg0 : 0 ≤ 2*z*(1-z^2)*Real.sin x/D := div_nonneg hN (by linarith)
   have harg : 2*z*(1-z^2)*Real.sin x/D ≤ 2*t*x := by
     apply (div_le_iff₀ (show 0 < D by linarith)).2
-    exact hNhi.trans (by nlinarith [mul_nonneg (show 0 ≤ 2*t*x by positivity)
-      (show 0 ≤ D-2 by linarith)])
+    have hscale : 4*t*x ≤ 2*t*x*D := by
+      have hnn : 0 ≤ 2*t*x := by positivity
+      have hmul := mul_le_mul_of_nonneg_left hD hnn
+      nlinarith only [hmul]
+    exact hNhi.trans hscale
   change 0 ≤ 2*phase z x-phase (z^2) (2*x) ∧
     2*phase z x-phase (z^2) (2*x) ≤ 2*t*x
   rw [phase_increment hz.le hz1 hx (by linarith)]
