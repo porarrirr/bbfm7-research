@@ -1,4 +1,6 @@
 import Swarm.Contributions.BBFM7BellmanExactIntegerReplay
+import Mathlib.Data.Real.Basic
+import Mathlib.Data.Finset.Max
 
 namespace Swarm.BBFM7.BellmanExactBreakpoints
 
