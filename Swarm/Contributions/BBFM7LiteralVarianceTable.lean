@@ -86,7 +86,7 @@ lemma kernel_nonneg (n s t : ℝ) (hn : 0≤n) (hs : 0<s) (ht : 0≤t) :
     (div_nonneg (div_nonneg hn hs.le) ht)
     (div_nonneg (by norm_num) (mul_nonneg (ppos t).le hs.le)))
 
-lemma kernel_fine (n s t : ℝ) (hn : 0≤n) (hs : 0<s) (ht : 0≤t) :
+lemma kernel_fine (n s t : ℝ) (_hn : 0≤n) (hs : 0<s) (ht : 0≤t) :
     kernel n s t≤(3/s)*t^2 := by
   have hp := ppos t
   have h0 : 0≤(3/2:ℝ)/(p t*s) := by positivity
@@ -96,7 +96,7 @@ lemma kernel_fine (n s t : ℝ) (hn : 0≤n) (hs : 0<s) (ht : 0≤t) :
       mul_le_mul_of_nonneg_left (min_le_right _ _) (coeff_nonneg _)
     _ ≤ (2*t^2*p t)*((3/2)/(p t*s)) :=
       mul_le_mul_of_nonneg_right (coeff_le t ht) h0
-    _ = _ := by field_simp [hp.ne',hs.ne']; ring
+    _ = _ := by field_simp [hp.ne',hs.ne'] <;> ring
 
 lemma kernel_coarse (n s t : ℝ) (ht : 64≤t) : kernel n s t=0 := by
   simp [kernel,coeff_coarse_zero t ht]
@@ -181,7 +181,7 @@ theorem actual_variance_kernel (d m : ℕ) (lam s : ℝ)
   have hmom : A/s≤(3/2)/(p t*s) := by
     apply (le_div_iff₀ (mul_pos hp hs)).2
     calc
-      _ = p t*A := by field_simp [hs.ne']; ring
+      _ = p t*A := by field_simp [hs.ne'] <;> ring
       _ ≤ _ := h.2.2
   change (t^2/s)*(4*v (2*t)-2*v t)*A≤kernel n s t
   calc
@@ -280,7 +280,9 @@ theorem actual_literal_D (a b N : ℚ) (U : Option ℚ)
       change 0<a*((2:ℚ)^j/4096)
       positivity
     exact row_kernel_payment _ n s _ W L hn hs
-      (by have : 0<u := by linarith only [hu0]; positivity)
+      (by
+        have : 0<u := by linarith only [hu0]
+        positivity)
       hW hL hL0 htl hr
   have hG (j : ℕ) : 0≤G j :=
     (kernel_nonneg n s _ hn hs (by
@@ -307,8 +309,10 @@ theorem actual_literal_D (a b N : ℚ) (U : Option ℚ)
     rw [sumQ_range]
   have hpay : (∑ i ∈ range d,kernel n s (lam*(2:ℝ)^i))≤(literalD a b N U:ℝ) := by
     rw [hD]
-    norm_num at hsum
-    linarith only [hsum,hpad]
+    have hs' : (∑ i ∈ range d,kernel n s (lam*(2:ℝ)^i)) ≤
+        (∑ j ∈ range 19,G j)+(3/(L:ℝ))*(1/4096:ℝ)^2/((2:ℝ)^2-1) := by
+      simpa only [mul_zero,zero_mul,add_zero] using hsum
+    exact hs'.trans (add_le_add_left hpad _)
   have hnonneg : 0≤∑ i ∈ range d,kernel n s (lam*(2:ℝ)^i) :=
     Finset.sum_nonneg (fun _ _ => kernel_nonneg n s _ hn hs (by positivity))
   exact ⟨hnonneg.trans hpay,(actual_variance_kernel d m lam s hl hs).trans hpay⟩
@@ -368,7 +372,7 @@ theorem actual_hD_from_literal_table (a b N : ℚ) (U : Option ℚ)
   calc
     _ = ((lam^2/s)*jointExpect d m m 0 z (varShift d z))*
         (s/(lam^2*V m lam)) := by
-      field_simp [hs.ne',hl.ne',hV.ne']
+      field_simp [hs.ne',hl.ne',hV.ne'] <;> ring
     _ ≤ (literalD a b N U:ℝ)*(s/(lam^2*V m lam)) :=
       mul_le_mul_of_nonneg_right hD.2 (by positivity)
     _ ≤ (literalD a b N U:ℝ)*(1/(vl*B)) :=
