@@ -4,6 +4,8 @@ namespace Swarm.BBFM7.LazyCarry.RollingBits
 
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
+-- The two concrete bridge applications use radix^1058.
+set_option exponentiation.threshold 2048
 
 def radix : ℕ := 2^544
 def modulus : ℕ := radix^1058
