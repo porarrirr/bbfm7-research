@@ -10,9 +10,10 @@ namespace Swarm.BBFM7.ModerateSuffixSoundness
 open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.SmallTilt SourcePathKernel.AllTiltDisplacement
-open SourcePathKernel.JointFourier.CenteredBits
+open SourcePathKernel.JointFourier SourcePathKernel.JointFourier.CenteredBits
 open OuterDependentMoments
 noncomputable section
+set_option maxHeartbeats 2000000
 
 def scaledLag (i : ℕ) (z : ℝ) (l : ℕ → ℕ) : ℝ :=
   prob (levelTilt i z)*(l i:ℝ)
@@ -323,11 +324,12 @@ theorem meanLoss_split_nine (d : ℕ) (z : ℝ) (l : ℕ → ℕ) (hd : 9 ≤ d)
   have he : 9+(d-9) = d := by omega
   calc
     meanLoss d z l = ∑ i ∈ range (9+(d-9)), layerLoss i z l := by
+      change (∑ i ∈ range d, layerLoss i z l) = _
       rw [he]
-      rfl
     _ = meanLoss 9 z l+deepLoss d z l := by
+      change _ = (∑ i ∈ range 9, layerLoss i z l) +
+        ∑ j ∈ range (d-9), layerLoss (9+j) z l
       rw [Finset.sum_range_add]
-      rfl
 
 /-- Exact semantics of the ledger's branch on a possibly rounded-zero p.
 No division by a zero lower endpoint is made. -/
