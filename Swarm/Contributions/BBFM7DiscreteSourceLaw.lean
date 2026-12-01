@@ -26,7 +26,7 @@ def attach (m j : ℕ) (F : ℤ[X] →+ ℝ) : ℤ[X] →+ ℝ where
 lemma mass_local (m j : ℕ) (z : ℝ) :
     mass z (localPoly m j) = localR z m j := by
   unfold localPoly localR
-  simp [mass]
+  simp only [map_mul, map_pow, map_add, map_one, mass_X]
 
 lemma sourceBlock_eq (m j : ℕ) (hj : j ≤ m) :
     sourceBlock m j =
@@ -107,8 +107,9 @@ theorem source_joint_coefficient (d m : ℕ) (hm : m < 2^d)
       ExactFourier.weight (numB (2*m)) z k := by
   have h := prefix_joint_additive d m m hm le_rfl z hz (coeffPayoff z k)
   rw [prefixNumerator, tailFactor_self, one_mul] at h
-  simpa only [pathWeight, coeffPayoff, AddMonoidHom.coe_mk,
-    ZeroHom.coe_mk, ExactFourier.weight, source_mass_eq] using h
+  change jointExpect d m m 0 z (pathWeight d m z k) =
+    ((numB (2*m)).coeff k : ℝ) * (z^k) / mass z (numB (2*m)) at h
+  simpa only [ExactFourier.weight, source_mass_eq] using h
 
 /-- Fixed common unit mask for a supported root lag. The residual is the
 literal remaining unit/merged bits and the same dependent child. -/
