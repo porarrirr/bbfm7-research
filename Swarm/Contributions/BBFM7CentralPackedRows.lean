@@ -32,10 +32,7 @@ lemma mulFloor_eq (D x y : ℕ) :
 lemma padic_lt_fuel (m f : ℕ) (hm : 0 < m) (hf : m < 2^f) :
     padicValNat 2 m < f := by
   have hd : 2^(padicValNat 2 m) ∣ m := by
-    first
-    | exact pow_padicValNat_dvd
-    | exact pow_padicValNat_dvd 2 m
-    | exact pow_padicValNat_dvd (p := 2) (n := m)
+    exact pow_padicValNat_dvd
   have hl := Nat.le_of_dvd hm hd
   by_contra! hn
   have hp : (2:ℕ)^f ≤ 2^(padicValNat 2 m) :=
@@ -86,7 +83,8 @@ theorem rowStep_rep (D n q w pair m : ℕ) (sub : Table) (js : List Entry)
   let p := mulFloor K (mulFloor K prev.lower j.lower) (S*left/em) +
     mulFloor K (mulFloor K bin child.lower) (S*right/em)
   have hp : EntryRep prev (rowLaw m n q w) (homEven m n q) := by
-    simpa [prev,List.headD_eq_getD] using ha.row_rep m le_rfl
+    simpa [prev,List.headD_eq_head?_getD,List.getD_eq_getElem?_getD,
+      ← List.head?_eq_getElem?] using ha.row_rep m le_rfl
   have hbin : Lower bin (bernLaw n q w^(2*(m+1))) := by
     have hb := mulFloor_lower D a.bin pair _ _ ha.bin_rep hpair
       (by rw [Polynomial.eval_pow,bernLaw_mass _ _ _ hq,one_pow])
@@ -241,7 +239,7 @@ theorem rows_rep (D f M n q w : ℕ) (hq : 0 < q) (hM : M < 2^f) :
     have ha : AccRep a M n q w :=
       accAt_rep D n q w pair M sub js hq hpair hsub.row_rep hjumps
     have he : rows K (f+1) M n q w = ⟨M,a.revRows,js⟩ := by
-      simp only [rows,if_neg h0]
+      simp only [rows,ite_eq_right h0]
       rfl
     rw [he]
     exact ⟨rfl,ha.row_rep,hjumps⟩

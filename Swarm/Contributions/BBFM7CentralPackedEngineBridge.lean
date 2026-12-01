@@ -1,4 +1,4 @@
-import Swarm.Contributions.BBFM7CentralPackedReference
+import Swarm.Contributions.BBFM7CentralPackedEngine
 import Swarm.Contributions.BBFM7CentralPackedEnvelope
 
 /-!
@@ -15,6 +15,7 @@ the semantic checker follow from the first/last tested guard digits.
 open Polynomial Finset BinaryResearch
 open Swarm.BBFM7.CentralPathLaw
 open Swarm.BBFM7.LiteralDeficiency
+open Swarm.BBFM7.TiltedUniformLoss
 open scoped BigOperators
 
 namespace Swarm.BBFM7.CentralPackedEngineBridge
@@ -38,6 +39,13 @@ lemma shift_cast (x i : ℕ) :
   simp only [CentralPackedEngine.shift, Nat.shiftLeft_eq, CentralPackedEngine.radix,
     Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, pow_mul]
 
+lemma guard_value_algebra (ge e bb p a r xi g h t : ℤ) :
+    (ge-e)*g-(bb-1)^2*p-
+      a*(r*g-(t-2*(xi+1)*h+(xi+1)^2*g)) =
+    ge*g+a*((t+(xi+1)*(xi+1)*g)-2*(xi+1)*h)-
+      ((bb-1)^2*p+(e+a*r)*g) := by
+  ring
+
 lemma mom_double (r : ℤ) (k : ℕ) :
     mom0 r (2*k) = mom0 r k+r^k*mom0 r k ∧
     mom1 r (2*k) = mom1 r k+r^k*(mom1 r k+(k : ℤ)*mom0 r k) ∧
@@ -60,7 +68,8 @@ lemma mom_double (r : ℤ) (k : ℕ) :
         intro i _
         rw [pow_add, Nat.cast_add]
         ring
-      _ = _ := by simp only [Finset.mul_sum, Finset.sum_add_distrib]
+      _ = _ := by
+        rw [Finset.mul_sum, ← Finset.sum_add_distrib, Finset.mul_sum]
   · rw [Finset.sum_range_add]
     congr 1
     calc
@@ -70,7 +79,9 @@ lemma mom_double (r : ℤ) (k : ℕ) :
         intro i _
         rw [pow_add, Nat.cast_add]
         ring
-      _ = _ := by simp only [Finset.mul_sum, Finset.sum_add_distrib]
+      _ = _ := by
+        rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
+          ← Finset.sum_add_distrib, Finset.mul_sum]
 
 lemma mom_succ (r : ℤ) (k : ℕ) :
     mom0 r (k+1) = mom0 r k+r^k ∧
@@ -110,7 +121,7 @@ theorem moments_correct (f N : ℕ) (hf : N < 2^f) :
       change ((CentralPackedEngine.moments (f+1) N).g : ℤ) = _ ∧
         ((CentralPackedEngine.moments (f+1) N).h : ℤ) = _ ∧
         ((CentralPackedEngine.moments (f+1) N).h2 : ℤ) = _
-      simp only [CentralPackedEngine.moments, if_neg hN, if_pos hp]
+      simp only [CentralPackedEngine.moments, ite_eq_right hN, ite_eq_left hp]
       change ((a.g+CentralPackedEngine.shift a.g k : ℕ) : ℤ) = _ ∧
         ((a.h+CentralPackedEngine.shift (a.h+k*a.g) k : ℕ) : ℤ) = _ ∧
         ((a.h2+CentralPackedEngine.shift (a.h2+2*k*a.h+k*k*a.g) k : ℕ) : ℤ) = _
@@ -127,7 +138,7 @@ theorem moments_correct (f N : ℕ) (hf : N < 2^f) :
       change ((CentralPackedEngine.moments (f+1) N).g : ℤ) = _ ∧
         ((CentralPackedEngine.moments (f+1) N).h : ℤ) = _ ∧
         ((CentralPackedEngine.moments (f+1) N).h2 : ℤ) = _
-      simp only [CentralPackedEngine.moments, if_neg hN, if_neg hp]
+      simp only [CentralPackedEngine.moments, ite_eq_right hN, ite_eq_right hp]
       change ((a.g+CentralPackedEngine.shift a.g k+
         CentralPackedEngine.shift 1 (2*k) : ℕ) : ℤ) = _ ∧
         ((a.h+CentralPackedEngine.shift (a.h+k*a.g) k+
@@ -164,6 +175,31 @@ lemma moment_guard_mask (f N : ℕ) (hf : N < 2^f) :
   rw [← hn, Nat.mul_div_cancel_left _ (by norm_num [CentralPackedEngine.radix])]
   exact Nat.mul_comm _ _
 
+theorem guardValue_cast_core (D p xi R A e : ℕ)
+    (m : CentralPackedEngine.Moments)
+    (hg : (m.g : ℤ) = mom0 (b : ℤ) (D+3))
+    (hh : (m.h : ℤ) = mom1 (b : ℤ) (D+3))
+    (ht : (m.h2 : ℤ) = mom2 (b : ℤ) (D+3))
+    (h2 : 2*(xi+1)*m.h ≤ m.h2+(xi+1)*(xi+1)*m.g)
+    (hsub : (b-1)^2*p+(e+A*R)*m.g ≤
+      G*m.g+A*((m.h2+(xi+1)*(xi+1)*m.g)-2*(xi+1)*m.h)) :
+    guardValue p D xi R A e =
+      (((G*m.g+A*((m.h2+(xi+1)*(xi+1)*m.g)-2*(xi+1)*m.h))-
+        ((b-1)^2*p+(e+A*R)*m.g) : ℕ) : ℤ) := by
+  unfold guardValue
+  dsimp only
+  rw [fastMoments_eq _ _ (by norm_num [CentralPackedGuard.radix])]
+  change ((G : ℤ)-(e : ℤ))*mom0 (b : ℤ) (D+3)-
+    ((b : ℤ)-1)^2*(p : ℤ)-
+    (A : ℤ)*((R : ℤ)*mom0 (b : ℤ) (D+3)-
+      (mom2 (b : ℤ) (D+3)-2*((xi : ℤ)+1)*mom1 (b : ℤ) (D+3)+
+        ((xi : ℤ)+1)^2*mom0 (b : ℤ) (D+3))) = _
+  rw [← hg, ← hh, ← ht, Nat.cast_sub hsub]
+  push_cast [Nat.cast_sub h2,
+    Nat.cast_sub (show 1 ≤ b by norm_num [CentralPackedEngine.radix])]
+  exact guard_value_algebra (G : ℤ) (e : ℤ) (b : ℤ) (p : ℤ) (A : ℤ) (R : ℤ)
+    (xi : ℤ) (m.g : ℤ) (m.h : ℤ) (m.h2 : ℤ)
+
 /-- The exact natural guard from #372 implies the actual signed guard
 of #375. This includes all checked natural subtraction preconditions. -/
 theorem engine_guard_implies (D p B R xi f : ℕ)
@@ -190,31 +226,18 @@ theorem engine_guard_implies (D p B R xi f : ℕ)
   have hmask' : ((lhs-rhs) &&& (G*m.g)) = G*m.g := by
     simpa only [beq_iff_eq] using hmask
   obtain ⟨hg,hh,ht⟩ := moments_correct f (D+3) hf
-  have hv : guardValue p D xi R A e = ((lhs-rhs : ℕ) : ℤ) := by
-    unfold guardValue
-    rw [fastMoments_eq _ _ (by norm_num [CentralPackedGuard.radix])]
-    -- The two radix constants are definitionally identical.
-    change ((G : ℤ)-(e : ℤ))*mom0 (b : ℤ) (D+3)-
-      ((b : ℤ)-1)^2*(p : ℤ)-
-      (A : ℤ)*((R : ℤ)*mom0 (b : ℤ) (D+3)-
-        (mom2 (b : ℤ) (D+3)-2*((xi : ℤ)+1)*mom1 (b : ℤ) (D+3)+
-          ((xi : ℤ)+1)^2*mom0 (b : ℤ) (D+3))) = _
-    rw [← hg, ← hh, ← ht, Nat.cast_sub hsub]
-    change _ = (lhs : ℤ)-(rhs : ℤ)
-    dsimp only [lhs, rhs]
-    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub h2,
-      Nat.cast_sub (show 1 ≤ b by norm_num [CentralPackedEngine.radix]), Nat.cast_one]
-    dsimp only [l2,r2,c]
-    push_cast
-    ring
+  have hv : guardValue p D xi R A e = ((lhs-rhs : ℕ) : ℤ) :=
+    guardValue_cast_core D p xi R A e m hg hh ht h2 hsub
   have he : e = CentralPackedEnvelope.missingMass p := rfl
   have hv0 : 0 ≤ guardValue p D xi R A e := by rw [hv]; positivity
-  have hvn : (guardValue p D xi R A e).toNat = lhs-rhs := by rw [hv]; simp
+  have hvn : (guardValue p D xi R A e).toNat = lhs-rhs := by
+    rw [hv]
+    exact Int.toNat_natCast (lhs-rhs)
   have hG := moment_guard_mask f (D+3) hf
   refine ⟨hxi,hB,hB',hR,?_⟩
   rw [← he]
   unfold guardCheck
-  apply Bool.and_eq_true.mpr
+  apply Bool.and_eq_true_iff.mpr
   exact ⟨decide_eq_true hv0, decide_eq_true (by rw [hvn,hG]; exact hmask')⟩
 
 /-- The extra radius checks are logically forced by the exterior guard
@@ -247,7 +270,7 @@ theorem engine_guard_accepts (p D B R xi f : ℕ) (P : ℝ[X])
   have hright := guardCheck_sound p D xi R (B*2^20)
     (CentralPackedEnvelope.missingMass p) hD hxi hR.le hA he hL hout hguard (D+2) (by omega)
   have hZ (k : ℤ) (hk : (D : ℤ) < k) : zcoeff L k = 0 := by
-    rw [zcoeff, if_pos (by omega)]
+    rw [zcoeff, ite_eq_left (by omega)]
     exact hout _ (by omega)
   have hnonneg (k : ℤ) : 0 ≤ zcoeff L k := by
     unfold zcoeff
@@ -258,14 +281,27 @@ theorem engine_guard_accepts (p D B R xi f : ℕ) (P : ℝ[X])
   have hleft' : ((B*2^20 : ℕ) : ℤ)*((R : ℤ)-((xi : ℤ)+1)^2) ≤ 0 := by
     simp [zcoeff] at hleft
     have hnn := decode_nonneg 161 p 0 (by decide)
-    nlinarith only [hleft,hnn,show 0 ≤ (CentralPackedEnvelope.missingMass p : ℤ) by positivity]
+    have hE0 : 0 ≤ (CentralPackedEnvelope.missingMass p : ℤ) := by positivity
+    have hle0 : -(decode 161 p).coeff 0-
+        (CentralPackedEnvelope.missingMass p : ℤ) ≤ 0 := by
+      linarith only [hnn,hE0]
+    rw [show ((B*2^20 : ℕ) : ℤ) = (B : ℤ)*1048576 by norm_num,
+      show ((xi : ℤ)+1)^2 = (-(xi : ℤ)-1)^2 by ring]
+    exact hleft.trans hle0
   have hright' : ((B*2^20 : ℕ) : ℤ)*((R : ℤ)-((D : ℤ)+1-(xi : ℤ))^2) ≤ 0 := by
     push_cast at hright
     have h1 : (D : ℤ)+2-1 > D := by omega
     have h2 : (D : ℤ)+2 > D := by omega
     rw [hZ _ h1, hZ _ h2] at hright
+    simp only [mul_zero, zero_sub, sub_zero] at hright
     have hnn := hnonneg ((D : ℤ)+2-2)
-    nlinarith only [hright,hnn,show 0 ≤ (CentralPackedEnvelope.missingMass p : ℤ) by positivity]
+    have hE0 : 0 ≤ (CentralPackedEnvelope.missingMass p : ℤ) := by positivity
+    have hle0 : -zcoeff (decode 161 p) ((D : ℤ)+2-2)-
+        (CentralPackedEnvelope.missingMass p : ℤ) ≤ 0 := by
+      linarith only [hnn,hE0]
+    rw [show ((B*2^20 : ℕ) : ℤ) = (B : ℤ)*1048576 by norm_num,
+      show ((D : ℤ)+1-(xi : ℤ))^2 = ((D : ℤ)+2-(xi : ℤ)-1)^2 by ring]
+    exact hright.trans hle0
   have hrl : R ≤ (xi+1)^2 := by
     have h : (R : ℤ) ≤ ((xi : ℤ)+1)^2 := by
       by_contra! hh

@@ -102,7 +102,10 @@ theorem decode_mul (w x y : ℕ) (hw : 0 < w)
   · intro k
     apply (coeff_le_eval_one P hn k).trans_lt
     simpa [P, Polynomial.eval_mul] using hm
-  · simp [P, Polynomial.eval_mul, decode_eval, Nat.cast_mul]
+  · dsimp [P]
+    rw [Polynomial.eval_mul]
+    change (decode w x).eval (((2^w:ℕ):ℤ)) * (decode w y).eval (((2^w:ℕ):ℤ)) = _
+    rw [decode_eval, decode_eval]
 
 theorem decode_add (w x y : ℕ) (hw : 0 < w)
     (hm : (decode w x).eval 1 + (decode w y).eval 1 < ((2^w : ℕ) : ℤ)) :
@@ -114,7 +117,10 @@ theorem decode_add (w x y : ℕ) (hw : 0 < w)
   apply decode_eq_of_eval w (x+y) hw P hn
   · intro k
     exact (coeff_le_eval_one P hn k).trans_lt (by simpa [P, Polynomial.eval_add] using hm)
-  · simp [P, Polynomial.eval_add, decode_eval, Nat.cast_add]
+  · dsimp [P]
+    rw [Polynomial.eval_add]
+    change (decode w x).eval (((2^w:ℕ):ℤ)) + (decode w y).eval (((2^w:ℕ):ℤ)) = _
+    rw [decode_eval, decode_eval]
 
 theorem floorPacked_out (w p n x i : ℕ) (hw : 0 < w) (hi : n ≤ i) :
     digit w (floorPacked w p n x) i = 0 := by
@@ -156,9 +162,10 @@ lemma decodeReal_coeff (w x k : ℕ) (hw : 0 < w) :
   simp [decodeReal, Polynomial.coeff_map, decode_coeff w x k hw]
 
 lemma decodeReal_eval_one (w x : ℕ) :
-    (decodeReal w x).eval 1 = ((decode w x).eval 1 : ℝ) := by
+    (decodeReal w x).eval (1:ℝ) = ((Polynomial.eval (1:ℤ) (decode w x) : ℤ) : ℝ) := by
   unfold decodeReal
-  simpa using (Polynomial.eval_map_apply (p := decode w x)
+  change _ = (Int.castRingHom ℝ) (Polynomial.eval (1:ℤ) (decode w x))
+  simpa only [map_one] using (Polynomial.eval_map_apply (p := decode w x)
     (f := Int.castRingHom ℝ) (1 : ℤ))
 
 lemma real_eval_one_on (P : ℝ[X]) (s : Finset ℕ) (hs : P.support ⊆ s) :
@@ -195,7 +202,7 @@ lemma Lower.mass_le {x : ℕ} {P : ℝ[X]} (h : Lower x P) (hm : P.eval 1 ≤ 1)
     (fun k => by rw [decodeReal_coeff _ _ _ (by decide), Polynomial.coeff_C_mul]; exact h k)
   rw [decodeReal_eval_one, Polynomial.eval_mul, Polynomial.eval_C] at he
   have hs : 0 ≤ (scale : ℝ) := by positivity
-  have he' : ((decode 161 x).eval 1 : ℝ) ≤ (scale : ℝ) := by
+  have he' : ((Polynomial.eval (1:ℤ) (decode 161 x) : ℤ) : ℝ) ≤ (scale : ℝ) := by
     calc
       _ ≤ (scale : ℝ)*P.eval 1 := he
       _ ≤ (scale : ℝ)*1 := mul_le_mul_of_nonneg_left hm hs
@@ -224,8 +231,11 @@ theorem lower_mul (n x y : ℕ) (P Q : ℝ[X])
   · have hcast : (digit 161 (x*y) k : ℝ) =
         (decodeReal 161 x * decodeReal 161 y).coeff k := by
       have he := congrArg (fun R : ℤ[X] => (R.map (Int.castRingHom ℝ)).coeff k)
-        (decode_mul 161 x y (by decide) hm)
-      simpa [decodeReal, Polynomial.map_mul, decode_coeff _ _ _ (by decide)] using he
+        (decode_mul 161 x y (by norm_num) hm)
+      have he' : (Polynomial.map (Int.castRingHom ℝ) (decode 161 (x*y))).coeff k =
+          (decodeReal 161 x * decodeReal 161 y).coeff k := by
+        simpa [decodeReal, Polynomial.map_mul] using he
+      exact (decodeReal_coeff 161 (x*y) k (by norm_num)).symm.trans he' 
     have hconv : (decodeReal 161 x * decodeReal 161 y).coeff k ≤
         (scale : ℝ)^2 * (P*Q).coeff k := by
       rw [Polynomial.coeff_mul, Polynomial.coeff_mul, Finset.mul_sum]
@@ -259,6 +269,7 @@ theorem mass_mod (w x : ℕ) (hw : 0 < w)
   let ds := Nat.digits (2^w) x
   have he : (decode w x).eval 1 = (ds.sum : ℤ) := by
     unfold decode
+    change (listPoly ds).eval (((1:ℕ):ℤ)) = (ds.sum : ℤ)
     rw [listPoly_eval ds 1, Nat.ofDigits_one]
   have hsum : ds.sum < 2^w-1 := by
     rw [he] at hm

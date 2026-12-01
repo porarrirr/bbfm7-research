@@ -66,7 +66,8 @@ lemma bernLaw_mass (n q w : ℕ) (hq : 0 < q) : (bernLaw n q w).eval 1 = 1 := by
   unfold bernLaw
   rw [Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_monomial]
   simp only [one_pow, mul_one, ← add_div, Nat.cast_add]
-  exact div_self (by positivity)
+  rw [add_comm (q : ℝ) (n : ℝ)]
+  exact div_self (show (n : ℝ)+(q : ℝ) ≠ 0 by positivity)
 
 theorem bernoulli_lower (n q w : ℕ) (hq : 0 < q) :
     Lower (CentralPackedEngine.bernoulli n q w) (bernLaw n q w) := by
@@ -132,7 +133,10 @@ lemma rowLaw_step (m n q w : ℕ) (hq : 0 < q) :
   rw [← bernLaw_norm n q w hq] at h
   unfold rowLaw jumpLaw
   rw [Nat.add_sub_cancel, ratio_sq]
-  simpa only [mul_comm ((normAt (jump m) ((n:ℝ)/(q:ℝ))).comp (X^w)) _] using h
+  rw [mul_comm ((normAt (jump m) ((n:ℝ)/(q:ℝ))).comp (X^w))
+    ((normAt (numB (2*m)) ((n:ℝ)/(q:ℝ))).comp (X^w))] at h
+  rw [Nat.mul_comm 2 w]
+  exact h
 
 /-! Carry table: a general accumulated product of the successive
 Bernoulli factors. Both the exact mass and the polynomial are proved
@@ -245,7 +249,6 @@ lemma normalized_power_bit (n q w e : ℕ) (hq : 0 < q) :
     simp only [Polynomial.add_comp, Polynomial.one_comp, Polynomial.X_comp,
       map_add, map_one, map_pow, mass_X]
   rw [hm]
-  congr 1 <;> congr 1 <;> omega
 
 theorem actual_jump_chain (m n q w : ℕ) (hm : 0 < m) (hq : 0 < q) :
     chainLaw (padicValNat 2 m+1) (n*n) (q*q) (2*w) = jumpLaw m n q w ∧

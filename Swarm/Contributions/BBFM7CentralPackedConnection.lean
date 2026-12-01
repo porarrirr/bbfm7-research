@@ -1,5 +1,6 @@
 import Swarm.Contributions.BBFM7CentralPackedRows
 import Swarm.Contributions.BBFM7CentralPackedEngineBridge
+import Swarm.Contributions.BBFM7CentralPackedReference
 
 /-!
 Full semantic connection of the #372 optimized replay to #367.
@@ -27,6 +28,7 @@ open Swarm.BBFM7.CentralPackedTable
 open Swarm.BBFM7.CentralPackedDigits (Lower)
 open Swarm.BBFM7.CentralPackedEnvelope (normalizedPoly normalized_coeff normalized_mass actual_prefix_henv)
 open Swarm.BBFM7.CentralHomogeneousMass
+open Swarm.BBFM7.TiltedUniformLoss
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedTactic false
@@ -180,14 +182,64 @@ lemma group_bounds (g : ℕ × List Task) (hg : g ∈ schedule 13 0 allTasks)
 /-- A tiny scalar check, separate from all 213477 coefficient guards.
 It identifies the actual polynomial degree and proves the moment fuel
 bound for every concrete coarse row. -/
+lemma foldl_range_add_nat (f : ℕ → ℕ) (n : ℕ) :
+    (List.range n).foldl (fun s i => s+f i) 0 =
+      ∑ i ∈ Finset.range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil,
+      Finset.sum_range_succ, ← ih]
+
+lemma degree9_eq_two_center (M : ℕ) (hlo : 256 ≤ M) (hhi : M ≤ 511) :
+    degree9 M = 2*center (2*M) := by
+  unfold degree9 center
+  rw [foldl_range_add_nat]
+  nth_rewrite 1 [show 2*M = 9+(2*M-9) by omega]
+  rw [Finset.sum_range_add]
+  have hzero : (∑ x ∈ Finset.range (2*M-9),
+      2^(9+x)*((2*M)/2^((9+x)+1))) = 0 := by
+    apply Finset.sum_eq_zero
+    intro j _
+    have hlt : 2*M < 2^((9+j)+1) := by
+      have hle : (1024:ℕ) ≤ 2^((9+j)+1) := by
+        have hpow : (2:ℕ)^10 ≤ 2^((9+j)+1) :=
+          Nat.pow_le_pow_right (by decide) (by omega)
+        norm_num at hpow
+        exact hpow
+      omega
+    rw [Nat.div_eq_of_lt hlt, mul_zero]
+  rw [hzero, add_zero, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro j _
+  have hdiv : (2*M)/2^(j+1) = M/2^j := by
+    rw [pow_succ, show 2*M = M*2 by omega]
+    exact Nat.mul_div_mul_right M (2^j) (by decide)
+  rw [hdiv]
+  ring
+
+lemma degree9_le_18 (M : ℕ) : degree9 M ≤ 18*M := by
+  unfold degree9
+  rw [foldl_range_add_nat]
+  calc
+    (∑ i ∈ Finset.range 9, 2*(M/2^i)*2^i) ≤
+        ∑ _i ∈ Finset.range 9, 2*M := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hdiv := Nat.div_mul_le_self M (2^i)
+      have hm := Nat.mul_le_mul_left 2 hdiv
+      simpa [mul_assoc] using hm
+    _ = 9*(2*M) := by
+      simp [Finset.sum_const]
+    _ = 18*M := by ring
+
 private theorem degree_check (i : Fin 256) :
     degree9 (256+i.val) = 2*center (2*(256+i.val)) ∧
       degree9 (256+i.val) ≤ 10000 := by
-  -- A closed finite scalar proof, not a test of coefficient data.
-  have h : ∀ i : Fin 256,
-      degree9 (256+i.val) = 2*center (2*(256+i.val)) ∧
-        degree9 (256+i.val) ≤ 10000 := by decide +kernel
-  exact h i
+  have hlo : 256 ≤ 256+i.val := Nat.le_add_right _ _
+  have hhi : 256+i.val ≤ 511 := by omega
+  exact ⟨degree9_eq_two_center _ hlo hhi,
+    (degree9_le_18 _).trans (by omega)⟩
 
 lemma degree_bounds (M : ℕ) (hlo : 256 ≤ M) (hhi : M ≤ 511) :
     degree9 M = 2*center (2*M) ∧ degree9 M ≤ 10000 := by
@@ -228,7 +280,7 @@ theorem accepted_prefix_envelope (g : ℕ × List Task) (M : ℕ)
     let d := 32-p.val
     let a := M-d
     let A := tiltedPoly (prefixNumerator (a+d) a) ((w.n : ℝ)/4096)
-    0 < w.B ∧ w.modeAt p.val ≤ CentralPackedSource.prefixDegree a d ∧
+    0 < w.B ∧ w.modeAt p.val ≤ PackedCentralSource.prefixDegree a d ∧
       ∀ j : ℤ, polyMass A * ((w.B : ℝ)/2^60) *
         ((w.R2 : ℝ)-((j : ℝ)-(w.modeAt p.val : ℝ))^2) ≤ second (coeffZ A) j := by
   intro w d a A
@@ -274,7 +326,7 @@ theorem accepted_prefix_envelope (g : ℕ × List Task) (M : ℕ)
       (normalizedPoly P).coeff k = 0 := by
     rw [normalized_coeff]
     change (1/P.eval 1)*(tiltedPoly (prefixNumerator M a) ((w.n:ℝ)/4096)).coeff k=0
-    rw [tiltedPoly_coeff,CentralPackedSource.prefix_support M a k ha (by omega),Int.cast_zero,zero_mul,mul_zero]
+    rw [tiltedPoly_coeff,PackedCentralSource.prefix_support M a k ha (by omega),Int.cast_zero,zero_mul,mul_zero]
   have haccept := engine_guard_accepts x (degree9 M) w.B w.R2 (w.modeAt p.val)
     14 (normalizedPoly P) hx (normalized_mass P hmP) hsupp hDmax hf hguard'
   have hmeta := engine_guard_implies (degree9 M) x w.B w.R2 (w.modeAt p.val) 14 hf hguard'

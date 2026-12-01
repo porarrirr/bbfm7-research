@@ -59,12 +59,12 @@ theorem referenceCheck_complete (a d n B R2 xi : ℕ)
         have h := CentralExactCertificate.tiltWeight_zero
           (packedCoeff a d) D n 4096 i (Or.inr hD)
         change (CentralExactCertificate.tiltWeight (packedCoeff a d) D n 4096 i : ℝ) = _
-        rw [h, coeffZ, if_pos hi, hsupp i.toNat (by omega)]
+        rw [h, coeffZ, ite_eq_left hi, hsupp i.toNat (by omega)]
         simp
     · have h := CentralExactCertificate.tiltWeight_zero
         (packedCoeff a d) D n 4096 i (Or.inl (by omega))
       change (CentralExactCertificate.tiltWeight (packedCoeff a d) D n 4096 i : ℝ) = _
-      rw [h, coeffZ, if_neg hi]
+      rw [h, coeffZ, ite_eq_right hi]
       simp
   have hsum : (∑ i ∈ Finset.range (D+1), A.coeff i) = polyMass A := by
     unfold polyMass
@@ -112,7 +112,7 @@ theorem referenceCheck_complete (a d n B R2 xi : ℕ)
     (2 : ℝ)^60*(2*(w j : ℝ)-(w (j-1) : ℝ)-(w (j+1) : ℝ)) := by
     rw [hm, hw j, hw (j-1), hw (j+1)]
     unfold second at hh
-    convert hh using 1 <;> ring
+    nlinarith only [hh]
   change (B : ℤ)*((R2 : ℤ)-(j-(xi : ℤ))^2)*
       CentralExactCertificate.mass D w ≤ (2 : ℤ)^60*delta w j
   unfold delta
