@@ -70,7 +70,7 @@ theorem path_payoff_max (f : ℝ × ℝ → ℝ) (l : List Layer)
     have hh := layer_payoff_max f a (h a (by simp)) hf
     have ht := ih (fun b hb => h b (by simp [hb]))
     simp only [pathBits,payoff_append,maxTotal,List.map_cons,List.sum_cons]
-    linarith only [hh,ht]
+    exact add_le_add hh ht
 
 /-- Both the deterministic angular reserve and the maximum Taylor
 payment are independent of the realized path and root deletion count. -/
@@ -93,10 +93,12 @@ def realPay (theta : ℝ) (a : ℝ × ℝ) : ℝ :=
   (bernoulli a.1 (a.2*theta)).realCost
 
 def cubicBudget (m d : ℕ) (z theta : ℝ) : ℝ :=
-  maxTotal (imagPay theta) (dyadicLayers m d 0 z (fun _ => 0))
+  maxTotal (fun a => (bernoulli a.1 (a.2*theta)).imagCost)
+    (dyadicLayers m d 0 z (fun _ => 0))
 
 def fourthBudget (m d : ℕ) (z theta : ℝ) : ℝ :=
-  maxTotal (realPay theta) (dyadicLayers m d 0 z (fun _ => 0))
+  maxTotal (fun a => (bernoulli a.1 (a.2*theta)).realCost)
+    (dyadicLayers m d 0 z (fun _ => 0))
 
 def commonReserve (m d q : ℕ) (z theta B : ℝ) : ℝ :=
   Real.exp (-groupTotal theta B (dyadicLayers m d 0 z (fun _ => 0))+
@@ -113,12 +115,14 @@ theorem literal_costs (m d q : ℕ) (z theta : ℝ) (lag : ℕ → ℕ)
       sumE fs ≤ fourthBudget m d z theta := by
   dsimp only
   have hok := dyadic_layers_ok m d q z lag hz hz1 hl hq
-  have hi := path_payoff_max (imagPay theta) _ hok
+  have hi := path_payoff_max (fun a => (bernoulli a.1 (a.2*theta)).imagCost) _ hok
     (fun a ha ha1 => imagCost_nonneg (valid_bernoulli a.1 (a.2*theta) ha ha1))
-  have he := path_payoff_max (realPay theta) _ hok
+  have he := path_payoff_max (fun a => (bernoulli a.1 (a.2*theta)).realCost) _ hok
     (fun a ha ha1 => realCost_nonneg (valid_bernoulli a.1 (a.2*theta) ha ha1))
-  rw [maxTotal_independent (imagPay theta) m d q 0 z lag (fun _ => 0)] at hi
-  rw [maxTotal_independent (realPay theta) m d q 0 z lag (fun _ => 0)] at he
+  rw [maxTotal_independent (fun a => (bernoulli a.1 (a.2*theta)).imagCost)
+    m d q 0 z lag (fun _ => 0)] at hi
+  rw [maxTotal_independent (fun a => (bernoulli a.1 (a.2*theta)).realCost)
+    m d q 0 z lag (fun _ => 0)] at he
   exact ⟨by simpa [sumI,payoff,imagPay,cubicBudget,List.map_map,Function.comp_def] using hi,
     by simpa [sumE,payoff,realPay,fourthBudget,List.map_map,Function.comp_def] using he⟩
 
@@ -136,7 +140,7 @@ theorem literal_shifted_error (m d q : ℕ) (z theta B phase : ℝ) (lag : ℕ �
       Real.cos phase*(fs.map Factor.gauss).prod| ≤
       commonReserve m d q z theta B *
         (fourthBudget m d z theta+(cubicBudget m d z theta)^2/2+
-          |phase|*cubicBudget m d z theta) := by
+          |phase| * cubicBudget m d z theta) := by
   dsimp only
   let fs := (pathBits (dyadicLayers m d q z lag)).map
     (fun a => bernoulli a.1 (a.2*theta))
@@ -164,8 +168,8 @@ theorem literal_shifted_error (m d q : ℕ) (z theta B phase : ℝ) (lag : ℕ �
   change |Real.cos phase*((fs.map toComplex).prod).re -
       Real.sin phase*((fs.map toComplex).prod).im -
       Real.cos phase*(fs.map Factor.gauss).prod| ≤
-      D*(sumE fs+pairI fs+|phase|*sumI fs) at hh
-  change _ ≤ D*(U+T^2/2+|phase|*T)
+      D*(sumE fs+pairI fs+|phase| * sumI fs) at hh
+  change _ ≤ D*(U+T^2/2+|phase| * T)
   exact hh.trans (mul_le_mul_of_nonneg_left
     (by linarith only [he,hpair,hphase]) (Real.exp_nonneg _))
 

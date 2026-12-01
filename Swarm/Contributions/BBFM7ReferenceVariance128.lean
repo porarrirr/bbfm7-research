@@ -33,8 +33,9 @@ theorem logistic_double_drop (t : ℝ) (ht : 0 ≤ t) :
     · by_cases h0 : t=0
       · subst t
         norm_num [E]
-      · have he := (Real.exp_lt_two_add_div_two_sub (x := 2*t)
-          (by linarith : 0 < 2*t) (by linarith : 2*t < 2)).le
+      · have htpos : 0 < t := lt_of_le_of_ne ht (Ne.symm h0)
+        have he := (Real.exp_lt_two_add_div_two_sub (x := 2*t)
+          (mul_pos zero_lt_two htpos) (by linarith : 2*t < 2)).le
         have hh := (le_div_iff₀ (show 0 < 2-2*t by linarith)).mp he
         rw [exp_double] at hh
         change E^2*(2-2*t) ≤ 2+2*t at hh
@@ -47,7 +48,7 @@ theorem logistic_double_drop (t : ℝ) (ht : 0 ≤ t) :
     have h1 : 1+E ≠ 0 := by positivity
     have h2 : 1+E^2 ≠ 0 := by positivity
     field_simp [h1,h2]
-    <;> ring
+    ring
   have hv := mul_le_mul_of_nonneg_left htan (v_nonneg t ht)
   apply le_of_mul_le_mul_right _ (show 0 < 1+E^2 by positivity)
   nlinarith only [hid,hv]
