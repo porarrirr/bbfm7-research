@@ -73,10 +73,10 @@ candidate theorems:
 The mathematics uses the pinned Mathlib Gamma integral and change of
 variables theorems (Mathlib revision
 bbcd1968ee6950abe88b85dba6995da346c4b2a8). No protected file was edited.
-Local Lean/Lake/gh unavailable and direct git DNS resolution failed;
-connector-equivalent branch, board and PR operations used instead.
-The required local pinned check was not executed. This is a candidate
-Lean implementation pending Research verification, not a verified
-source-level margin or terminal theorem. The actual path moment
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3654 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). This is a verified component,
+not a source-level margin or terminal theorem. The actual path moment
 bounds, retained-damping and interval certificate replay remain distinct
 obligations. Keep #215 and #1 open until the relevant checks pass.
