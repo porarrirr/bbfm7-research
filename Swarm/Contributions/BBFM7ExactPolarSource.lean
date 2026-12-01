@@ -337,7 +337,8 @@ theorem actual_polar_real (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ
       rw [show (refMean d m z-meanLoss d z l-(k:ℝ))*theta+
         errorList (actualBits d m z l) theta =
         -(k:ℝ)*theta+((refMean d m z-meanLoss d z l)*theta+
-          errorList (actualBits d m z l) theta) by ring,cis_add]
+          errorList (actualBits d m z l) theta) by ring]
+      simp only [cis_add]
       ring]
   simp [pathAmp,actualBits,Complex.mul_re,cis_re]
 
@@ -384,7 +385,12 @@ theorem actual_source_polar_lower (d m : ℕ) (z theta : ℝ) (k : ℕ)
       change B-F l ≤ _
       dsimp [F,B,literalPayment]
       change 0 ≤ pathAmp (d+1) m z 1 theta l at ha
-      change _ ≤ pathAmp (d+1) m z 1 theta l * _ at hcos
+      change pathAmp (d+1) m z 1 theta l *
+        (1 - phasePayment ((refMean (d+1) m z-meanLoss (d+1) z l-(k:ℝ))*theta)
+          (costList (actualBits (d+1) m z l) theta)) ≤
+        pathAmp (d+1) m z 1 theta l *
+          Real.cos ((refMean (d+1) m z-meanLoss (d+1) z l-(k:ℝ))*theta+
+            errorList (actualBits (d+1) m z l) theta) at hcos
       nlinarith only [href,hneg,hcos])
   have he : jointExpect (d+1) m m 0 z (fun l => B-F l) =
       B-jointExpect (d+1) m m 0 z F := by
