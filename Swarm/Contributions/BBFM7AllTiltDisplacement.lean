@@ -392,6 +392,189 @@ theorem actual_low_variance_budget (d m b : ℕ) (z : ℝ) (hz : 0 < z) (hhi : z
       mul_le_mul_of_nonneg_left (actual_scaled_lag_moments i m b z hz hhi).1 (by positivity)
     _ = _ := by ring
 
+
+lemma path_const' (i m b : ℕ) (z : ℝ) (hz : 0 ≤ z) (C : ℝ) :
+    pathExpect i m m b z (fun _ => C) = C := by
+  simpa only [zero_mul,zero_add] using
+    path_linear i m m b le_rfl z hz (fun _ => 0) (fun _ => 0) 0 0 C
+
+lemma level_capacity (i m : ℕ) : levelRow i m * 2^i ≤ m := by
+  induction i generalizing m with
+  | zero => simp [levelRow]
+  | succ i ih =>
+    change levelRow i (m/2)*2^(i+1) ≤ m
+    rw [pow_succ,← Nat.mul_assoc]
+    exact (Nat.mul_le_mul_right 2 (ih (m/2))).trans (by omega)
+
+lemma prob_le_tilt (z : ℝ) (hz : 0 ≤ z) : prob z ≤ z := by
+  unfold prob
+  apply (div_le_iff₀ (show 0 < 1+z by positivity)).2
+  nlinarith only [sq_nonneg z]
+
+/-- At high strides the finite capacity gives a deterministic estimate,
+not a stochastic moment assumption. -/
+theorem capacity_moments (i m b : ℕ) (z : ℝ) (hz : 0 < z) (hhi : z ≤ 1) :
+    pathExpect i m m b z (fun l => prob (levelTilt i z)*(l:ℝ)) ≤
+      levelTilt i z*(levelRow i m:ℝ) ∧
+    Real.sqrt (pathExpect i m m b z (fun l => (prob (levelTilt i z)*(l:ℝ))^2)) ≤
+      levelTilt i z*(levelRow i m:ℝ) := by
+  let t := levelTilt i z
+  let C := t*(levelRow i m:ℝ)
+  have ht : 0 < t := (tilt_all i z hz hhi).1
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hp : ∀ l ≤ levelRow i m, prob t*(l:ℝ) ≤ C := by
+    intro l hl
+    calc
+      _ ≤ t*(l:ℝ) := mul_le_mul_of_nonneg_right (prob_le_tilt t ht.le) (by positivity)
+      _ ≤ C := mul_le_mul_of_nonneg_left (by exact_mod_cast hl) ht.le
+  constructor
+  · have h := path_mono i m m b le_rfl z hz.le (fun l => prob t*(l:ℝ))
+      (fun _ => C) hp
+    rw [path_const' i m b z hz.le] at h
+    exact h
+  · have h := path_mono i m m b le_rfl z hz.le (fun l => (prob t*(l:ℝ))^2)
+      (fun _ => C^2) (fun l hl =>
+        pow_le_pow_left₀ (mul_nonneg (prob_nonneg t ht.le) (by positivity)) (hp l hl) 2)
+    rw [path_const' i m b z hz.le] at h
+    calc
+      _ ≤ Real.sqrt (C^2) := Real.sqrt_le_sqrt h
+      _ = C := Real.sqrt_sq hC
+
+lemma dyadic_exp_succ (i : ℕ) (a : ℝ) :
+    Real.exp (-a*(2:ℝ)^(i+1)) = (Real.exp (-a*(2:ℝ)^i))^2 := by
+  rw [pow_succ,pow_two,← Real.exp_add]
+  congr 1
+  ring
+
+lemma exp_cut_all (i : ℕ) (a : ℝ) (hcut : Real.exp (-a) ≤ 1/4) :
+    Real.exp (-a*(2:ℝ)^i) ≤ 1/4 := by
+  induction i with
+  | zero => simpa using hcut
+  | succ i ih =>
+    rw [dyadic_exp_succ]
+    have hp := Real.exp_pos (-a*(2:ℝ)^i)
+    nlinarith only [mul_nonneg hp.le (sub_nonneg.mpr ih),ih]
+
+lemma finite_decay_sum (f : ℕ → ℝ) (d : ℕ)
+    (hf : ∀ i, 0 ≤ f i) (hdec : ∀ i, f (i+1) ≤ f i/2) :
+    (∑ i ∈ range d, f i) ≤ 2*f 0 := by
+  have h : ∀ n : ℕ, (∑ i ∈ range n, f i) ≤ 2*(f 0-f n) := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ]
+      linarith only [ih,hdec n]
+  linarith only [h d,hf d]
+
+theorem exp_high_sum (h : ℕ) (a : ℝ) (hcut : Real.exp (-a) ≤ 1/4) :
+    (∑ i ∈ range h, Real.exp (-a*(2:ℝ)^i)) ≤ 2*Real.exp (-a) := by
+  have hsum := finite_decay_sum (fun i => Real.exp (-a*(2:ℝ)^i)) h
+    (fun _ => (Real.exp_pos _).le) (by
+      intro i
+      dsimp
+      rw [dyadic_exp_succ]
+      have hc := exp_cut_all i a hcut
+      have hp := Real.exp_pos (-a*(2:ℝ)^i)
+      nlinarith only [mul_nonneg hp.le (sub_nonneg.mpr hc),hp.le])
+  simpa using hsum
+
+theorem exp_high_weighted_sum (h : ℕ) (a : ℝ) (hcut : Real.exp (-a) ≤ 1/4) :
+    (∑ i ∈ range h, (2:ℝ)^i*Real.exp (-a*(2:ℝ)^i)) ≤ 2*Real.exp (-a) := by
+  have hsum := finite_decay_sum (fun i => (2:ℝ)^i*Real.exp (-a*(2:ℝ)^i)) h
+    (fun _ => by positivity) (by
+      intro i
+      dsimp
+      rw [dyadic_exp_succ,pow_succ]
+      have hc := exp_cut_all i a hcut
+      have hp := Real.exp_pos (-a*(2:ℝ)^i)
+      have he : 2*(Real.exp (-a*(2:ℝ)^i))^2 ≤ Real.exp (-a*(2:ℝ)^i)/2 := by
+        nlinarith only [mul_nonneg hp.le (sub_nonneg.mpr hc)]
+      have hh := mul_le_mul_of_nonneg_left he (show 0 ≤ (2:ℝ)^i by positivity)
+      linarith only [hh])
+  simpa using hsum
+
+lemma low_mean_point_capacity (i m b : ℕ) (lambda : ℝ) (hl : 0 < lambda) :
+    2*(2:ℝ)^i*Real.sqrt (pathExpect i m m b (Real.exp (-lambda))
+      (fun l => (prob (levelTilt i (Real.exp (-lambda)))*(l:ℝ))^2)) ≤
+      2*(m:ℝ)*Real.exp (-lambda*(2:ℝ)^i) := by
+  have hz := Real.exp_pos (-lambda)
+  have hhi : Real.exp (-lambda) ≤ 1 := by
+    rw [← Real.exp_zero]
+    exact Real.exp_le_exp.mpr (by linarith)
+  have h := (capacity_moments i m b _ hz hhi).2
+  rw [tilt_exp i lambda] at h
+  have hc : (levelRow i m:ℝ)*(2:ℝ)^i ≤ m := by exact_mod_cast level_capacity i m
+  calc
+    _ ≤ 2*(2:ℝ)^i*(Real.exp (-lambda*(2:ℝ)^i)*(levelRow i m:ℝ)) :=
+      mul_le_mul_of_nonneg_left h (by positivity)
+    _ = (2*Real.exp (-lambda*(2:ℝ)^i))*((levelRow i m:ℝ)*(2:ℝ)^i) := by ring
+    _ ≤ (2*Real.exp (-lambda*(2:ℝ)^i))*(m:ℝ) := mul_le_mul_of_nonneg_left hc (by positivity)
+    _ = _ := by ring
+
+lemma low_variance_point_capacity (i m b : ℕ) (lambda : ℝ) (hl : 0 < lambda) :
+    4*((2:ℝ)^i)^2*pathExpect i m m b (Real.exp (-lambda))
+      (fun l => prob (levelTilt i (Real.exp (-lambda)))*(l:ℝ)) ≤
+      4*(m:ℝ)*(2:ℝ)^i*Real.exp (-lambda*(2:ℝ)^i) := by
+  have hz := Real.exp_pos (-lambda)
+  have hhi : Real.exp (-lambda) ≤ 1 := by
+    rw [← Real.exp_zero]
+    exact Real.exp_le_exp.mpr (by linarith)
+  have h := (capacity_moments i m b _ hz hhi).1
+  rw [tilt_exp i lambda] at h
+  have hc : (levelRow i m:ℝ)*(2:ℝ)^i ≤ m := by exact_mod_cast level_capacity i m
+  calc
+    _ ≤ 4*((2:ℝ)^i)^2*(Real.exp (-lambda*(2:ℝ)^i)*(levelRow i m:ℝ)) :=
+      mul_le_mul_of_nonneg_left h (by positivity)
+    _ = (4*(2:ℝ)^i*Real.exp (-lambda*(2:ℝ)^i))*((levelRow i m:ℝ)*(2:ℝ)^i) := by ring
+    _ ≤ (4*(2:ℝ)^i*Real.exp (-lambda*(2:ℝ)^i))*(m:ℝ) :=
+      mul_le_mul_of_nonneg_left hc (by positivity)
+    _ = _ := by ring
+
+/-- Arbitrarily many high strides, including the absent levels.
+The bounds follow from the actual capacity and finite geometric decay. -/
+theorem actual_high_mean_budget (d h m b : ℕ) (lambda : ℝ) (hl : 0 < lambda)
+    (hcut : Real.exp (-lambda*(2:ℝ)^d) ≤ 1/4) :
+    (∑ i ∈ range h, 2*(2:ℝ)^(d+i)*
+      Real.sqrt (pathExpect (d+i) m m b (Real.exp (-lambda))
+        (fun l => (prob (levelTilt (d+i) (Real.exp (-lambda)))*(l:ℝ))^2))) ≤
+      4*(m:ℝ)*Real.exp (-lambda*(2:ℝ)^d) := by
+  calc
+    _ ≤ ∑ i ∈ range h, 2*(m:ℝ)*Real.exp (-lambda*(2:ℝ)^(d+i)) :=
+      Finset.sum_le_sum (fun i _ => low_mean_point_capacity (d+i) m b lambda hl)
+    _ = 2*(m:ℝ)*(∑ i ∈ range h, Real.exp (-(lambda*(2:ℝ)^d)*(2:ℝ)^i)) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [pow_add,show -lambda*((2:ℝ)^d*(2:ℝ)^i) =
+        -(lambda*(2:ℝ)^d)*(2:ℝ)^i by ring]
+    _ ≤ 2*(m:ℝ)*(2*Real.exp (-(lambda*(2:ℝ)^d))) :=
+      mul_le_mul_of_nonneg_left (exp_high_sum h _ (by simpa only [neg_mul] using hcut)) (by positivity)
+    _ = _ := by rw [neg_mul]; ring
+
+theorem actual_high_variance_budget (d h m b : ℕ) (lambda : ℝ) (hl : 0 < lambda)
+    (hcut : Real.exp (-lambda*(2:ℝ)^d) ≤ 1/4) :
+    (∑ i ∈ range h, 4*((2:ℝ)^(d+i))^2*pathExpect (d+i) m m b (Real.exp (-lambda))
+      (fun l => prob (levelTilt (d+i) (Real.exp (-lambda)))*(l:ℝ))) ≤
+      8*(m:ℝ)*(2:ℝ)^d*Real.exp (-lambda*(2:ℝ)^d) := by
+  calc
+    _ ≤ ∑ i ∈ range h, 4*(m:ℝ)*(2:ℝ)^(d+i)*Real.exp (-lambda*(2:ℝ)^(d+i)) :=
+      Finset.sum_le_sum (fun i _ => low_variance_point_capacity (d+i) m b lambda hl)
+    _ = (4*(m:ℝ)*(2:ℝ)^d)*(∑ i ∈ range h,
+      (2:ℝ)^i*Real.exp (-(lambda*(2:ℝ)^d)*(2:ℝ)^i)) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [pow_add,show -lambda*((2:ℝ)^d*(2:ℝ)^i) =
+        -(lambda*(2:ℝ)^d)*(2:ℝ)^i by ring]
+      ring
+    _ ≤ (4*(m:ℝ)*(2:ℝ)^d)*(2*Real.exp (-(lambda*(2:ℝ)^d))) :=
+      mul_le_mul_of_nonneg_left (exp_high_weighted_sum h _ (by simpa only [neg_mul] using hcut)) (by positivity)
+    _ = _ := by rw [neg_mul]; ring
+
+#print axioms actual_high_mean_budget
+#print axioms actual_high_variance_budget
+
 #print axioms actual_scaled_lag_moments
 #print axioms actual_large_stride_square
 #print axioms exp_dyadic_sum
