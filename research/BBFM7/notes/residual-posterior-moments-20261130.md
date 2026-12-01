@@ -396,3 +396,11 @@ was used for branch/board operations, in place of the unavailable
 board CLI. Run python3 scripts/check_research.py --base origin/main
 in a pinned-toolchain checkout and audit all new theorem axioms
 before merging. Do not close the root issue on this basis.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3244 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
