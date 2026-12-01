@@ -1,5 +1,5 @@
-import Mathlib
 import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Tactic
 
 /-!
 Exact rational arithmetic replay for the continuous phase certificates
@@ -180,9 +180,9 @@ noncomputable def Expr.real (env : ℕ → ℝ) : Expr → ℝ
   | .mul a b => a.real env * b.real env
   | .inv a => (a.real env)⁻¹
   | .sq a => a.real env ^ 2
-  | .pos a => _root_.max 0 (a.real env)
-  | .min a b => _root_.min (a.real env) (b.real env)
-  | .max a b => _root_.max (a.real env) (b.real env)
+  | .pos a => Max.max 0 (a.real env)
+  | .min a b => Min.min (a.real env) (b.real env)
+  | .max a b => Max.max (a.real env) (b.real env)
   | .pow a n => a.real env ^ n
   | .round a _ => a.real env
 
@@ -217,28 +217,28 @@ theorem Expr.sound (env : ℕ → Box) (v : ℕ → ℝ)
   | input i => exact hv i
   | literal q => exact point_sound q
   | add a b ia ib =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true.mp h
+    simp only [Expr.check, Bool.and_eq_true] at h; obtain ⟨ha, hb⟩ := h
     exact add_sound (ia ha) (ib hb)
   | neg a ia => exact neg_sound (ia h)
   | mul a b ia ib =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true.mp h
+    simp only [Expr.check, Bool.and_eq_true] at h; obtain ⟨ha, hb⟩ := h
     exact mul_sound (ia ha) (ib hb)
   | inv a ia =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true.mp h
+    simp only [Expr.check, Bool.and_eq_true] at h; obtain ⟨ha, hb⟩ := h
     exact recip_sound (of_decide_eq_true hb) (ia ha)
   | sq a ia => exact square_sound (ia h)
   | pos a ia => exact positivePart_sound (ia h)
   | min a b ia ib =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true.mp h
+    simp only [Expr.check, Bool.and_eq_true] at h; obtain ⟨ha, hb⟩ := h
     exact minimum_sound (ia ha) (ib hb)
   | max a b ia ib =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true.mp h
+    simp only [Expr.check, Bool.and_eq_true] at h; obtain ⟨ha, hb⟩ := h
     exact maximum_sound (ia ha) (ib hb)
   | pow a n ia =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true.mp h
+    simp only [Expr.check, Bool.and_eq_true] at h; obtain ⟨ha, hb⟩ := h
     exact power_sound n (of_decide_eq_true hb) (ia ha)
   | round a out ia =>
-    obtain ⟨ha,hb⟩ := Bool.and_eq_true.mp h
+    simp only [Expr.check, Bool.and_eq_true] at h; obtain ⟨ha, hb⟩ := h
     exact contains_of_encloses (of_decide_eq_true hb) (ia ha)
 
 /-- Periodic reduction before any Taylor or midpoint enclosure. Unlike
@@ -254,7 +254,7 @@ private theorem pi_error : |Real.pi - (piLo : ℝ)| ≤ (piErr : ℝ) := by
   constructor <;> norm_num [piLo,piErr] at * <;> linarith
 
 def reduced (q : ℚ) (k : ℤ) : ℚ := q - (k : ℚ)*(2*piLo)
-def reductionError (k : ℤ) : ℚ := |(k : ℚ)|*(2*piErr)
+def reductionError (k : ℤ) : ℚ := |(k : ℚ)| * (2 * piErr)
 
 theorem periodic_box (q rad : ℚ) (k : ℤ) (x : ℝ)
     (hx : |x-(q : ℝ)| ≤ (rad : ℝ)) :
@@ -315,10 +315,14 @@ def modLowerExpr : Expr :=
 def phaseTestEnv : ℕ → Box := fun _ => ⟨1/2,3/4⟩
 
 /-- Exact closed arithmetic replay, not a sampled real inequality. -/
-theorem modLowerExpr_checked : modLowerExpr.check phaseTestEnv = true := by decide
+theorem modLowerExpr_checked : modLowerExpr.check phaseTestEnv = true := by
+  norm_num [modLowerExpr, Expr.sub, Expr.div, Expr.check, Expr.box, phaseTestEnv,
+    nonzero, point, add, neg, mul, recip, square]
 
 theorem modLowerExpr_box :
-    modLowerExpr.box phaseTestEnv = ⟨1/49,1/9⟩ := by decide
+    modLowerExpr.box phaseTestEnv = ⟨1/49,1/9⟩ := by
+  norm_num [modLowerExpr, Expr.sub, Expr.div, Expr.box, phaseTestEnv,
+    point, add, neg, mul, recip, square]
 
 theorem modLowerExpr_bound (z : ℝ) (hz : (1:ℝ)/2 ≤ z ∧ z ≤ 3/4) :
     (1:ℝ)/49 ≤ ((1-z)/(1+z))^2 ∧ ((1-z)/(1+z))^2 ≤ 1/9 := by
@@ -336,7 +340,8 @@ theorem reject_inward_round :
 
 theorem signed_product_box :
     (Expr.mul (.input 0) (.input 1)).box
-      (fun i => if i=0 then ⟨-2,3⟩ else ⟨-4,5⟩) = ⟨-12,15⟩ := by decide
+      (fun i => if i=0 then ⟨-2,3⟩ else ⟨-4,5⟩) = ⟨-12,15⟩ := by
+  norm_num [Expr.box, mul]
 
 /-- Arithmetic expressions for the actual capped-geometric branch of
 geom(r,K) in PR #160. The distributional identities are proved separately;
@@ -377,11 +382,15 @@ theorem capped_geom_sample :
     (geomMeanExpr 2).check halfRatioEnv = true ∧
     (geomVarExpr 2).check halfRatioEnv = true ∧
     (geomMeanExpr 2).box halfRatioEnv = point (3/4) ∧
-    (geomVarExpr 2).box halfRatioEnv = point (11/16) := by decide
+    (geomVarExpr 2).box halfRatioEnv = point (11/16) := by
+  norm_num [geomMeanExpr, geomSecondExpr, geomVarExpr, Expr.sub, Expr.div,
+    Expr.check, Expr.box, halfRatioEnv, nonzero, point, add, neg, mul, recip,
+    square, positivePart, power]
 
 /-- Largest angle x=64*8 used by the #160 19-level grid.
 A small rational Taylor input can replace direct evaluation at x=512. -/
 theorem large_angle_sample :
-    |reduced 512 81| < 4 ∧ reductionError 81 < 1/100000000000000000 := by decide
+    |reduced 512 81| < 4 ∧ reductionError 81 < 1/100000000000000000 := by
+  norm_num [reduced, reductionError, piLo, piErr]
 
 end Swarm.BBFM7.RationalPhaseReplay
