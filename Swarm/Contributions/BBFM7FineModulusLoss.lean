@@ -36,7 +36,8 @@ private theorem variance_relation {z : ℝ} (hz : 0 ≤ z) :
   unfold variance
   have hd : (1+z) ≠ 0 := ne_of_gt (by positivity)
   have hd2 : (1+z^2) ≠ 0 := ne_of_gt (by positivity)
-  field_simp [hd, hd2] <;> ring
+  field_simp [hd, hd2]
+  ring
 
 /-- Write h=sin(x/2)^2, v=p(1-p), w=p₂(1-p₂).
 The exact two squared moduli are A=1-4vh and B=1-16wh(1-h).
@@ -99,14 +100,21 @@ theorem log_gap (A B C D : ℝ)
       (mul_le_mul_of_nonneg_left hDB hC)
   have hlog := Real.one_sub_inv_le_log_of_pos (div_pos hB (pow_pos hA 2))
   have he : 1-(B/A^2)⁻¹ = -(A^2-B)/B := by
-    field_simp [hA.ne', hB.ne'] <;> ring
+    field_simp [hA.ne', hB.ne']
+    ring
   rw [he, Real.log_div hB.ne' (pow_pos hA 2).ne', Real.log_pow] at hlog
   have hu := Real.log_le_log hB hBA
   rw [Real.log_pow] at hu
   have hhalf : -C/(2*D) = -(C/D)/2 := by
-    field_simp [hD.ne'] <;> ring
+    field_simp [hD.ne']
   rw [hhalf]
-  constructor <;> linarith only [hfrac, hlog, hu]
+  have hneg := neg_le_neg hfrac
+  rw [neg_div] at hlog
+  have htarget := hneg.trans hlog
+  norm_num at htarget hu
+  constructor
+  · linarith only [htarget]
+  · linarith only [hu]
 
 /-- The literal fields of #160, at every point of a continuous box with
 1/2≤l≤z≤1 and 0≤x≤b≤1/2. The first field is L₂-L₁, the last is R.
@@ -119,9 +127,9 @@ theorem literal_bounds (l z x b : ℝ)
     let A := 1-4*v*Real.sin (x/2)^2
     let B := 1-4*w*Real.sin x^2
     let H := b^2/4
-    -((4-8*variance l)*H)/(2*(1-4*H)) ≤ Real.log B/2-Real.log A ∧
+    (-((4-8*variance l)*H)/(2*(1-4*H))) ≤ Real.log B/2-Real.log A ∧
     Real.log B/2-Real.log A ≤ 0 ∧
-    (1-2*v)*Real.sqrt B/A ≤ 1-2*variance l := by
+    ((1-2*v)*Real.sqrt B)/A ≤ 1-2*variance l := by
   dsimp only
   have hl0 : 0 ≤ l := by linarith
   have hz := hl0.trans hlz
@@ -210,8 +218,14 @@ theorem rational_bounds (l b : ℚ) (z x : ℝ)
     Real.log B/2-Real.log A ≤ 0 ∧
     (1-2*v)*Real.sqrt B/A ≤ (ratioUpper l : ℝ) := by
   obtain ⟨hl,_,_,hb⟩ := of_decide_eq_true hc
-  have hl' : (1/2:ℝ) ≤ (l:ℝ) := by exact_mod_cast hl
-  have hb' : (b:ℝ) ≤ 1/2 := by exact_mod_cast hb
+  have hl' : (1/2:ℝ) ≤ (l:ℝ) := by
+    have h := Rat.cast_mono (K:=ℝ) hl
+    norm_num at h
+    exact h
+  have hb' : (b:ℝ) ≤ 1/2 := by
+    have h := Rat.cast_mono (K:=ℝ) hb
+    norm_num at h
+    exact h
   have h := literal_bounds (l:ℝ) z x (b:ℝ) hl' hlz hz hx hxb hb'
   unfold lossLower ratioUpper
   push_cast
@@ -219,10 +233,10 @@ theorem rational_bounds (l b : ℚ) (z x : ℝ)
 
 /-- Exact rational sample at an actual fine scale. If 0<t≤1/8192,
 exp(-t)≥1-t≥8191/8192 by the exponential tangent inequality. -/
-theorem sample_guard : eligible (8191/8192) (1/1024) = true := by decide
+theorem sample_guard : eligible (8191/8192) (1/1024) = true := by norm_num [eligible]
 
-theorem sample_ratio : ratioUpper (8191/8192) < 1/2+1/100000000 := by decide
+theorem sample_ratio : ratioUpper (8191/8192) < 1/2+1/100000000 := by norm_num [ratioUpper]
 
-theorem sample_loss : -(1/1000000:ℚ) ≤ lossLower (8191/8192) (1/1024) := by decide
+theorem sample_loss : -(1/1000000:ℚ) ≤ lossLower (8191/8192) (1/1024) := by norm_num [lossLower]
 
 end Swarm.BBFM7.FineModulusLoss
