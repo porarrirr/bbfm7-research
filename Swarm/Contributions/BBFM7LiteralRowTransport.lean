@@ -243,11 +243,15 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
   have htl : (tl:ℝ) ≤ t := by
     dsimp [tl,w,t]
     push_cast
-    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hau (by positivity)) (by norm_num)
+    have h := mul_le_mul_of_nonneg_right hau (show 0≤(2:ℝ)^j/4096 by positivity)
+    rw [mul_div_assoc]
+    exact h
   have htu : t ≤ (tu:ℝ) := by
     dsimp [tu,w,t]
     push_cast
-    exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hub (by positivity)) (by norm_num)
+    have h := mul_le_mul_of_nonneg_right hub (show 0≤(2:ℝ)^j/4096 by positivity)
+    rw [mul_div_assoc]
+    exact h
   have ht : 0 ≤ t := (show (0:ℝ) ≤ tl by exact_mod_cast htl0).trans htl
   have hyl0 : 0 ≤ yl := expLo_nonneg tu
   have hyl : (yl:ℝ) ≤ Real.exp (-t) :=
