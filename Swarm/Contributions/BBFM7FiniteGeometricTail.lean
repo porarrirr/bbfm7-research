@@ -26,7 +26,7 @@ theorem stagePay_mono (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
   | zero =>
     cases full
     · simpa [stagePay] using h 0
-    · simp only [stagePay, if_true]
+    · simp [stagePay]
       have hp : 0 < 1+r := by linarith
       exact add_le_add
         (mul_le_mul_of_nonneg_left (h 0) (div_nonneg zero_le_one hp.le))
@@ -63,7 +63,7 @@ theorem stagePay_dominates (r : ℝ) (hr : 0 ≤ r) (hr1 : r < 1)
     stagePay r false K f ≤ stagePay r true K f := by
   induction K generalizing f with
   | zero =>
-    simp only [stagePay, if_false, if_true]
+    simp [stagePay]
     have hp : 0 < 1+r := by linarith
     have hd : 0 < 1-r := by linarith
     have hw : 1/(1+r)+r/(1+r) = 1 := by
@@ -100,7 +100,7 @@ theorem stagePay_square (r : ℝ) (hr : 0 ≤ r)
     | true =>
       have hp : 1+r ≠ 0 := by linarith
       have hd : 1-r ≠ 0 := by have h := hfull rfl; linarith
-      simp only [stagePay, stageMoments, if_true]
+      simp only [stagePay, stageMoments, if_true, Prod.fst, Prod.snd]
       field_simp [hp, hd] <;> ring
   | succ K ih =>
     rw [stagePay]
@@ -240,13 +240,86 @@ theorem lagPay_square (r b : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
         dsimp [c, o, v, C]
         ring
 
-/-- The all-capped comparison in #211 uses a Nat-valued innovation. This
-equality exposes the real-valued replacement using exactly its summand
-and hence allows later integration without changing that source theorem. -/
-theorem capped_stage_nat (r : ℝ) (K : ℕ) (f : ℝ → ℝ) :
-    stagePay r false K f =
-      (∑ e ∈ range K, (1-r)*r^e*f (e:ℝ)) + r^K*f (K:ℝ) :=
-  capped_sum r K f
+/-- Pointwise comparison on the nonnegative support of the mixed law. -/
+theorem stagePay_nonneg_support (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+    (full : Bool) (hfull : full = true → r < 1) (K : ℕ)
+    (f g : ℝ → ℝ) (h : ∀ x, 0 ≤ x → f x ≤ g x) :
+    stagePay r full K f ≤ stagePay r full K g := by
+  induction K generalizing f g with
+  | zero =>
+    cases full with
+    | false => simpa [stagePay] using h 0 le_rfl
+    | true =>
+      have hp : 0 < 1+r := by linarith
+      have hd : 0 < 1-r := by have hh := hfull rfl; linarith
+      simp [stagePay]
+      exact add_le_add
+        (mul_le_mul_of_nonneg_left (h 0 le_rfl) (div_nonneg zero_le_one hp.le))
+        (mul_le_mul_of_nonneg_left (h _ (div_nonneg hp.le hd.le))
+          (div_nonneg hr hp.le))
+  | succ K ih =>
+    rw [stagePay, stagePay]
+    exact add_le_add (mul_le_mul_of_nonneg_left (h 0 le_rfl) (sub_nonneg.mpr hr1))
+      (mul_le_mul_of_nonneg_left
+        (ih _ _ (fun x hx => h (x+1) (by linarith))) hr)
+
+theorem lagPay_nonneg_support (r b : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
+    (full : ℕ → Bool) (F G : ℝ → ℝ)
+    (hr : ∀ w, 0 ≤ r w) (hr1 : ∀ w, r w ≤ 1)
+    (hfull : ∀ w, full w = true → r w < 1) (hb : ∀ w, 0 ≤ b w)
+    (hFG : ∀ y, 0 ≤ y → F y ≤ G y)
+    (d m w : ℕ) (p x : ℝ) (hp : 0 ≤ p) (hx : 0 ≤ x) :
+    lagPay r b K full F d m w p x ≤ lagPay r b K full G d m w p x := by
+  induction d generalizing m w p x with
+  | zero => exact hFG x hx
+  | succ d ih =>
+    rw [lagPay, lagPay]
+    apply stagePay_nonneg_support _ (hr w) (hr1 w) _ (hfull w)
+    intro e he
+    apply ih
+    · linarith
+    · exact add_nonneg hx (mul_nonneg (hb w) (add_nonneg hp he))
+
+/-- The monotone envelope used in #211. It is important NOT to compare the
+signed square directly, as it need not be increasing. -/
+def signedEnvelope (h y : ℝ) : ℝ := max (h^2) ((max 0 y-h)^2)
+
+theorem signedEnvelope_mono (h : ℝ) : Monotone (signedEnvelope h) := by
+  intro x y hxy
+  have hxy' : max 0 x ≤ max 0 y := max_le_max le_rfl hxy
+  unfold signedEnvelope
+  apply max_le
+  · exact le_max_left _ _
+  · by_cases hs : max 0 x ≤ 2*h
+    · have hh := mul_nonneg (le_max_left 0 x) (sub_nonneg.mpr hs)
+      exact (show (max 0 x-h)^2 ≤ h^2 by nlinarith only [hh]).trans
+        (le_max_left _ _)
+    · have hh := mul_nonneg (sub_nonneg.mpr hxy')
+        (show 0 ≤ max 0 y+max 0 x-2*h by linarith)
+      exact (show (max 0 x-h)^2 ≤ (max 0 y-h)^2 by nlinarith only [hh]).trans
+        (le_max_right _ _)
+
+/-- This is the actual interface needed after the capped geometric
+comparison: the signed-envelope expectation under the all-capped law is
+bounded by the precise mixed mean/variance expression of the certificate,
+even with some stages using untruncated moments. -/
+theorem capped_signed_upper (r b : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
+    (full : ℕ → Bool) (hr : ∀ w, 0 ≤ r w) (hr1 : ∀ w, r w ≤ 1)
+    (hfull : ∀ w, full w = true → r w < 1) (hb : ∀ w, 0 ≤ b w)
+    (h : ℝ) (d m w : ℕ) (p x : ℝ) (hp : 0 ≤ p) (hx : 0 ≤ x) :
+    lagPay r b K (fun _ => false) (signedEnvelope h) d m w p x ≤
+      h^2+(x-h+lagCoeff b d w*p+lagMean r b K full d m w)^2+
+        lagVariance r b K full d m w := by
+  have hdom := lagPay_dominates r b K full (signedEnvelope h) hr hr1 hfull hb
+    (signedEnvelope_mono h) d m w p x
+  have hbound := lagPay_nonneg_support r b K full (signedEnvelope h)
+    (fun y => h^2+(y-h)^2) hr hr1 hfull hb (fun y hy => by
+      unfold signedEnvelope
+      rw [max_eq_right hy]
+      exact max_le (by nlinarith only [sq_nonneg (y-h)])
+        (by nlinarith only [sq_nonneg h])) d m w p x hp hx
+  rw [lagPay_square r b K full hr hfull] at hbound
+  exact hdom.trans hbound
 
 end
 end Swarm.BBFM7.FiniteGeometricTail
