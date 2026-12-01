@@ -63,7 +63,7 @@ lemma allAngular_le (d m : ℕ) (z theta : ℝ) (l : ℕ → ℕ)
   apply Finset.sum_le_sum
   intro i hi
   have h := group_linear (levelRow i m) (l i) (levelTilt i z) ((2:ℝ)^i*theta)
-    (hl i (Finset.mem_range.mp hi))
+    (by simpa only [levelRow_div] using hl i (Finset.mem_range.mp hi))
   simpa only [originalCost,mergedCost,groupCost,mul_assoc] using h
 
 lemma goodAngular_le (d m : ℕ) (z theta b : ℝ) (s : Finset ℕ) (l : ℕ → ℕ)
@@ -73,7 +73,8 @@ lemma goodAngular_le (d m : ℕ) (z theta b : ℝ) (s : Finset ℕ) (l : ℕ →
   rw [literal_angular]
   apply Finset.sum_le_sum
   intro i hi
-  have hc := hl i (Finset.mem_range.mp hi)
+  have hc : l i ≤ levelRow i m := by
+    simpa only [levelRow_div] using hl i (Finset.mem_range.mp hi)
   by_cases hs : i ∈ s
   · simp only [if_pos hs]
     have hp : 0 < prob (levelTilt i z) := by
@@ -88,8 +89,9 @@ lemma goodAngular_le (d m : ℕ) (z theta b : ℝ) (s : Finset ℕ) (l : ℕ →
 def badAt (z b : ℝ) (i : ℕ) (l : ℕ → ℕ) : ℝ :=
   if b < prob (levelTilt i z)*(l i:ℝ) then 1 else 0
 
-def badEvent (z b : ℝ) (s : Finset ℕ) (l : ℕ → ℕ) : ℝ :=
-  if ∃ i ∈ s, b < prob (levelTilt i z)*(l i:ℝ) then 1 else 0
+def badEvent (z b : ℝ) (s : Finset ℕ) (l : ℕ → ℕ) : ℝ := by
+  classical
+  exact if ∃ i ∈ s, b < prob (levelTilt i z)*(l i:ℝ) then 1 else 0
 
 lemma badAt_bound (d m i : ℕ) (z b : ℝ) (hi : i < d)
     (hz : 0 < z) (hz1 : z ≤ 1) :
