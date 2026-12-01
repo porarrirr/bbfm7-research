@@ -1,0 +1,7 @@
+# Moderate signed source bridge
+
+Board claim 7312895223; #454 #446 #478 #498 #500 #510. Candidate on the exact audited #410 head. This is a targeted integration, not a new scalar approach. The original amplitude and all-path damping theorems have their reported CI frontier repaired; the five reported #478 factor elaboration errors are targeted too. No modification of protected modules, no change to theorem statements. DenominatorDeletion and ModeratePolarSource copied verbatim. Do not merge overlapping copies of these modules.
+
+New ModerateSignedBridge bounds the actual complex norm by the exact polar amplitude identity, and identifies the #498 phaseLoss with a nonnegative clipped signed reference payoff bounded by #478's pathPayment. Then #500's deterministic damping gives a signed phase lower bound with only the actual joint expectation of pathPayment. The #537/#539 single-geometric moments and directed cell fields target precisely this remaining expectation. No independent lag law, exceptional event, or alternate scalar method is assumed.
+
+This is uncompiled Lean proof text. Local Lean/Lake/elan/gh absent and git DNS unavailable. Static checks only; Research CI required. Remaining: certified budget for the complete payoff (prefix and suffix), reference modulus lower bound in ledger normalization, directed reserve and integral comparisons, all 460 closed decisions, detilt and shift seam. No full moderate LC theorem or verified kernel claim. Keep issues open.
