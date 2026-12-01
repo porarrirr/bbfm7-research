@@ -129,6 +129,11 @@ theorem score_bound (rs : List RRow) (S : ℝ) (hS : 0 ≤ S) (hg : goodRows rs)
     nlinarith only [hp,ih ht, mul_nonneg hr.1 hv,
       mul_nonneg hu hr.2.1, sq_nonneg r.u, mul_nonneg hr.1 hu]
 
+private lemma rowLE_refl (xs : List RRow) : List.Forall₂ rowLE xs xs := by
+  induction xs with
+  | nil => exact .nil
+  | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih
+
 /-- Uniform removal of all rows beyond the six explicit strides.
 The hypotheses here are deterministic normalized row sums, not
 probabilistic moment assumptions. -/
@@ -139,11 +144,7 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
     (htV : sumV ys ≤ T/10^12) :
     S^2+score (xs++ys) S ≤
       (1+C)^2+score xs 1+T^2/10^9 := by
-  have hmono : List.Forall₂ rowLE xs xs := by
-    induction xs with
-    | nil => exact .nil
-    | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih
-  have hs := score_mono hmono hx S 1 hS
+  have hs := score_mono (rowLE_refl xs) hx S 1 hS
   have hs2 : S^2 ≤ (1+C)^2 := by
     have hh := mul_nonneg (sub_nonneg.mpr hC) (show 0 ≤ 1+C+S by linarith)
     nlinarith only [hh]
