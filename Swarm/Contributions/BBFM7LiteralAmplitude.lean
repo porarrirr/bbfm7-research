@@ -46,8 +46,9 @@ theorem rootMass_pos (r : ℕ → ℝ) (hr : ∀ w, 0 < r w)
       rw [← rootMass_zeroLo]
       exact ih (m/2) 0 ((lo+0)/2) (2*w) (Nat.zero_le _)
     apply h₀.trans_le
-    exact single_le_sum (fun j _ => mul_nonneg (pow_nonneg (hr w).le _)
-      (mass_nonneg r (fun v => (hr v).le) d (m/2) ((lo+j)/2) (2*w))) hmem
+    exact single_le_sum (f := fun j => (r w)^(m-(lo+j)) * mass r d (m/2) ((lo+j)/2) (2*w))
+      (fun j _ => mul_nonneg (pow_nonneg (hr w).le _)
+        (mass_nonneg r (fun v => (hr v).le) d (m/2) ((lo+j)/2) (2*w))) hmem
 
 /-- Unnormalized expectation of the actual additive lag payoff.
 The recursive summand uses the same continuation weight as rootMass. -/
@@ -111,7 +112,7 @@ theorem jensen (r ell : ℕ → ℝ) (hr : ∀ w, 0 < r w)
   change (1-L/M)*M+L ≤ Real.exp (-(L/M))*T at h
   have he : (1-L/M)*M+L = M := by
     field_simp [hM.ne']
-    <;> ring
+    ring
   rw [he] at h
   apply (le_div_iff₀ hM).2
   have hh := mul_le_mul_of_nonneg_left h (Real.exp_pos (L/M)).le
@@ -155,7 +156,7 @@ theorem partition_upper (r ell : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
         rw [reweight, mul_pow, ← Real.exp_nat_mul, Real.exp_add]
         ring
       _ ≤ _ := mul_le_mul_of_nonneg_right
-        (Real.exp_le_exp.mpr (add_le_add_right hc _))
+        (Real.exp_le_exp.mpr (add_le_add hc le_rfl))
         (mul_nonneg (pow_nonneg (hr w) _) (mass_nonneg r hr d (m/2) b (2*w)))
 
 /-- The exact modulus or real partition with q unit factors deleted.
@@ -239,7 +240,7 @@ theorem ratio_reweight (r R : ℕ → ℝ) (hr : ∀ w, 0 < r w)
     (hR : ∀ w, 0 < R w) : reweight r (logRatio r R) = R := by
   funext w
   rw [reweight, logRatio, Real.exp_log (div_pos (hR w) (hr w))]
-  field_simp [(hr w).ne'] <;> ring
+  field_simp [(hr w).ne']
 
 private theorem factorRatio_pos (A B : ℕ → ℝ) (hA : ∀ w, 0 < A w)
     (hB : ∀ w, 0 < B w) (w : ℕ) : 0 < factorRatio A B w :=
@@ -282,7 +283,7 @@ theorem actual_amplitude_bounds (A B C D : ℕ → ℝ)
       (rootBase A d m w q * rootMass r (d+1) m lo a w) =
         (rootBase C d m w q/rootBase A d m w q) *
           (rootMass R (d+1) m lo a w/rootMass r (d+1) m lo a w) := by
-    field_simp [hBA.ne', hM.ne'] <;> ring
+    field_simp [hBA.ne', hM.ne']
   change _ ≤ (rootBase C d m w q*rootMass R (d+1) m lo a w)/
     (rootBase A d m w q*rootMass r (d+1) m lo a w) ∧
     (rootBase C d m w q*rootMass R (d+1) m lo a w)/
