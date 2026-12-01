@@ -123,8 +123,82 @@ lemma gaussian_fourth_closed (d : ℝ) (hd : 0 < d) :
   rw [h4,h2,h0]
   field_simp [hd.ne']; ring
 
+def tailScalar (D b : ℝ) : ℝ :=
+  Real.exp (-D*b^2)*(b/(2*D)+1/(4*D^2*b))
+
+def latticeScalar (D V : ℝ) : ℝ :=
+  (1/(12*V))*(3*Real.sqrt (Real.pi/D)/(8*D^2))
+
+/-- The tangent-envelope formula used in the existing rational
+moderate cells is larger, so those cells need not be recomputed
+just to replace the Gaussian tail integral by the sharper one. -/
+lemma tailScalar_le_tangent (D b : ℝ) (hD : 0 < D) (hb : 0 < b) :
+    tailScalar D b ≤
+      Real.exp (-D*b^2)*(b^2/(2*D*b)+
+        2*b/(2*D*b)^2+2/(2*D*b)^3) := by
+  unfold tailScalar
+  have h : b^2/(2*D*b)+2*b/(2*D*b)^2+2/(2*D*b)^3 =
+      b/(2*D)+1/(4*D^2*b)+1/(4*D^2*b)+2/(2*D*b)^3 := by
+    field_simp [hD.ne',hb.ne']
+    <;> ring
+  rw [h]
+  apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
+  have h1 : 0 ≤ 1/(4*D^2*b) := by positivity
+  have h2 : 0 ≤ 2/(2*D*b)^3 := by positivity
+  linarith only [h1,h2]
+
+/-- Complete Gaussian contribution in the literal normalized low arc,
+with no infinite integral in the lower bound. The remaining
+source-dependent square is the actual finite jointExpect, not a
+hypothesis. The existing cell ledger may use a smaller certified c. -/
+theorem actual_gaussian_low_arc_closed (d m k : ℕ) (z a c : ℝ)
+    (hd : 0 < d) (hm : 0 < m) (hz : 0 < z) (hz1 : z ≤ 1)
+    (ha : 0 < a) (hc : 0 < c) (hc1 : c ≤ 1)
+    (hres : (16/25)*c*SourcePathKernel.JointFourier.CenteredBits.refVariance d m z ≤
+      ActualGaussianIntegral.varianceReserve d m z) :
+    let V := SourcePathKernel.JointFourier.CenteredBits.refVariance d m z
+    let D := gaussianDamp d m z
+    Real.sqrt (Real.pi/2)/(c*Real.sqrt c)*gaussianBracket d m k z c -
+      tailScalar D (Real.sqrt V*a) - latticeScalar D V ≤
+      (V*Real.sqrt V)*
+        (∫ t in (0:ℝ)..a,2*(1-Real.cos t)*
+          SourcePathKernel.JointFourier.CenteredBits.mixGaussian d m z t k) := by
+  dsimp only
+  let V := SourcePathKernel.JointFourier.CenteredBits.refVariance d m z
+  let D := gaussianDamp d m z
+  let b := Real.sqrt V*a
+  have hV : 0 < V := refVariance_pos' d m z hd hm hz hz1
+  have hR := reserve_pos' d m z hd hm hz hz1
+  have hD : 0 < D := by dsimp [D,gaussianDamp]; positivity
+  have hb : 0 < b := by dsimp [b]; positivity
+  have ht : gaussianTail d m z a≤tailScalar D b :=
+    gaussian_tail_closed D b hD hb
+  have hl : latticeDefect d m z=latticeScalar D V := by
+    unfold latticeDefect latticeScalar
+    rw [gaussian_fourth_closed D hD]
+  have h := actual_gaussian_low_arc d m k z a c hd hm hz hz1 ha.le hc hc1 hres
+  rw [hl] at h
+  linarith only [h,ht]
+
+theorem actual_gaussian_low_arc_closed_automatic (d m k : ℕ) (z a : ℝ)
+    (hd : 0 < d) (hm : 0 < m) (hz : 0 < z) (hz1 : z ≤ 1) (ha : 0 < a) :
+    let V := SourcePathKernel.JointFourier.CenteredBits.refVariance d m z
+    let D := gaussianDamp d m z
+    let c := reserveScale d m z
+    Real.sqrt (Real.pi/2)/(c*Real.sqrt c)*gaussianBracket d m k z c -
+      tailScalar D (Real.sqrt V*a) - latticeScalar D V ≤
+      (V*Real.sqrt V)*
+        (∫ t in (0:ℝ)..a,2*(1-Real.cos t)*
+          SourcePathKernel.JointFourier.CenteredBits.mixGaussian d m z t k) := by
+  dsimp only
+  obtain ⟨hc,hc1,hres⟩ := reserveScale_spec d m z hd hm hz hz1
+  exact actual_gaussian_low_arc_closed d m k z a (reserveScale d m z)
+    hd hm hz hz1 ha hc hc1 hres
+
 end
 end Swarm.BBFM7.ActualRescaledGaussian
 
 #print axioms Swarm.BBFM7.ActualRescaledGaussian.gaussian_tail_closed
 #print axioms Swarm.BBFM7.ActualRescaledGaussian.gaussian_fourth_closed
+
+#print axioms Swarm.BBFM7.ActualRescaledGaussian.actual_gaussian_low_arc_closed_automatic
