@@ -155,6 +155,7 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
   have htail := mul_le_mul htU (show sumV ys+2*sumU ys ≤ 3*(T/10^12) by
     linarith only [htU,htV]) (by linarith only [hu0,hv0]) (show 0 ≤ T/10^12 by linarith only [hT])
   have hsplit := score_append_bound xs ys S hx hy
+<<<<<<< HEAD
   nlinarith only [hs,hs2,ht,hcross,htail,hsplit,sq_nonneg T]
 
 end
