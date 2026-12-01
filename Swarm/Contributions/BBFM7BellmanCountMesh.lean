@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Tactic
 
 /-! A finite monotone count mesh for the signed Bellman quadratic.
 Unlike breakpoint sampling, the mesh covers every real count, and its
@@ -128,6 +128,11 @@ theorem score_bound (rs : List RRow) (S : ℝ) (hS : 0 ≤ S) (hg : goodRows rs)
     nlinarith only [hp,ih ht, mul_nonneg hr.1 hv,
       mul_nonneg hu hr.2.1, sq_nonneg r.u, mul_nonneg hr.1 hu]
 
+lemma rowLE_refl (rs : List RRow) : List.Forall₂ rowLE rs rs := by
+  induction rs with
+  | nil => exact .nil
+  | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih
+
 /-- Uniform removal of all rows beyond the six explicit strides.
 The hypotheses here are deterministic normalized row sums, not
 probabilistic moment assumptions. -/
@@ -138,10 +143,7 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
     (htV : sumV ys ≤ T/10^12) :
     S^2+score (xs++ys) S ≤
       (1+C)^2+score xs 1+T^2/10^9 := by
-  have hmono : List.Forall₂ rowLE xs xs := by
-    induction xs with
-    | nil => exact .nil
-    | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih
+  have hmono : List.Forall₂ rowLE xs xs := rowLE_refl xs
   have hs := score_mono hmono hx S 1 hS
   have hs2 : S^2 ≤ (1+C)^2 := by
     have hh := mul_nonneg (sub_nonneg.mpr hC) (show 0 ≤ 1+C+S by linarith)
@@ -266,20 +268,20 @@ lemma realNum_mono (C : ℚ) (rs : List QRow) (L U : ℝ) (h : qGoodRows rs)
     | cons r rs ih =>
       have hc : 0 ≤ (r.c:ℝ) := by exact_mod_cast (h r (by simp)).2.2.1
       have hmul := mul_le_mul_of_nonneg_right hLU hc
-      exact .cons ⟨add_le_add_right (min_le_min le_rfl hmul) _,
-        add_le_add_right (min_le_min le_rfl hmul) _,le_rfl⟩
+      exact .cons ⟨add_le_add_left (min_le_min le_rfl hmul) _,
+        add_le_add_left (min_le_min le_rfl hmul) _,le_rfl⟩
         (ih (fun t ht => h t (List.mem_cons_of_mem r ht)))
-  exact add_le_add_left (score_mono hr (realRows_good rs L h hL) 1 1 le_rfl) _
+  exact add_le_add_right (score_mono hr (realRows_good rs L h hL) 1 1 le_rfl) _
 lemma realNum_le_sat (C : ℚ) (rs : List QRow) (N : ℝ) (h : qGoodRows rs)
     (hN : 0 ≤ N) : realNum C N rs ≤ (qSat C rs:ℝ) := by
   have hr : List.Forall₂ rowLE (rs.map (fun r => realRow r N)) (rs.map satRow) := by
     induction rs with
     | nil => exact .nil
     | cons r rs ih =>
-      exact .cons ⟨add_le_add_right (min_le_left _ _) _,
-        add_le_add_right (min_le_left _ _) _,le_rfl⟩ ih
+      exact .cons ⟨add_le_add_left (min_le_left _ _) _,
+        add_le_add_left (min_le_left _ _) _,le_rfl⟩ (ih (fun t ht => h t (List.mem_cons_of_mem r ht)))
   simp only [qSat,Rat.cast_add,Rat.cast_pow,Rat.cast_one,satScore_cast,realNum]
-  exact add_le_add_left (score_mono hr (realRows_good rs N h hN) 1 1 le_rfl) _
+  exact add_le_add_right (score_mono hr (realRows_good rs N h hN) 1 1 le_rfl) _
 
 /-- Twenty geometric intervals and the final saturated half-line.
 There is no sampled upper count assumption. -/
@@ -290,17 +292,20 @@ def mesh (C : ℚ) (rs : List QRow) : ℕ → ℚ → ℚ
 theorem mesh_sound (C : ℚ) (rs : List QRow) (k : ℕ) (n : ℚ) (N : ℝ)
     (hg : qGoodRows rs) (hn : 0 < n) (hN : (n:ℝ) ≤ N) :
     realNum C N rs/N ≤ (mesh C rs k n:ℝ) := by
-  have hnR : 0 < (n:ℝ) := by exact_mod_cast hn
-  have hN0 : 0 < N := hnR.trans_le hN
-  have hnum := realNum_nonneg C rs N hg hN0.le
   induction k generalizing n with
   | zero =>
+    have hnR : 0 < (n:ℝ) := by exact_mod_cast hn
+    have hN0 : 0 < N := hnR.trans_le hN
+    have hnum := realNum_nonneg C rs N hg hN0.le
     have hs := realNum_le_sat C rs N hg hN0.le
     have hs0 : 0 ≤ (qSat C rs:ℝ) := hnum.trans hs
     simp only [mesh,Rat.cast_div]
     exact (div_le_div_of_nonneg_right hs hN0.le).trans
       (div_le_div_of_nonneg_left hs0 hnR hN)
   | succ k ih =>
+    have hnR : 0 < (n:ℝ) := by exact_mod_cast hn
+    have hN0 : 0 < N := hnR.trans_le hN
+    have hnum := realNum_nonneg C rs N hg hN0.le
     let u := (3*n/2:ℚ)
     have hu : 0 < u := by dsimp [u]; positivity
     by_cases h : N ≤ (u:ℝ)
@@ -343,7 +348,9 @@ theorem physical_mesh (j : ℕ) (N : ℝ) (hN : (countBase j:ℝ) ≤ N) :
     (countBase j) N (rows_good _ (by unfold right; positivity))
     (lt_of_lt_of_le (by norm_num) (le_max_left _ _)) hN
   unfold squaredBudget
-  push_cast
-  linarith only [h]
+  rw [Rat.cast_add]
+  have h9 : (((1/10^9:ℚ)):ℝ) = (1/10^9:ℝ) := by norm_num
+  rw [h9]
+  exact add_le_add h le_rfl
 
 end Swarm.BBFM7.BellmanCount

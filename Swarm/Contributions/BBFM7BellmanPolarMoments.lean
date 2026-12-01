@@ -31,13 +31,14 @@ theorem polarQ_eq (z : ℝ) (hz : 0<z) :
   rw [h]
   ring
 
-theorem literal_root_mass (d m : ℕ) (z : ℝ) (hz : 0≤z) :
+theorem literal_root_mass (d m : ℕ) (z : ℝ) (_hz : 0≤z) :
     jointExpect (d+1) m m 0 z (fun l => polarQ z^(l 0)) =
       rootMass m m 0 z (polarQ z) := by
   rw [jointExpect]
   have he : (fun l => jointExpect d (m/2) ((m-l)/2) 0 (z^2)
       (fun t => polarQ z^((consLag l t) 0)))=(fun l => polarQ z^l) := by
     funext l
+    change jointExpect d (m/2) ((m-l)/2) 0 (z^2) (fun _ => polarQ z^l) = polarQ z^l
     exact joint_const d (m/2) ((m-l)/2) 0 (by omega) (z^2) (sq_nonneg z) _
   rw [he]
   unfold conditional rootMass
@@ -73,7 +74,7 @@ theorem actual_cell_three_moments (d m j : ℕ) (z : ℝ)
     dsimp [a]
     rw [mul_pow,Real.sq_sqrt hN0.le]
   have hq := q_valid 1 z hz
-  simp only [qAt,ite_eq_left rfl] at hq
+  simp only [qAt,ite_true] at hq
   have hM : E W≤32/31 := by
     dsimp [E,W]
     change jointExpect ((d+5)+1) m m 0 z (fun l => polarQ z^(l 0))≤32/31
@@ -106,7 +107,7 @@ theorem actual_cell_three_moments (d m j : ℕ) (z : ℝ)
   have hB : E f≤(32/31:ℝ)*a := by
     have h := mul_le_mul_of_nonneg_left hM (sq_nonneg a)
     have hh : (2*a)*E f≤(2*a)*((32/31:ℝ)*a) := by nlinarith only [hA,hE,h]
-    exact (mul_le_mul_left (show 0<2*a by positivity)).mp hh
+    exact le_of_mul_le_mul_left hh (show 0<2*a by positivity)
   rw [ha2] at hA
   exact ⟨hM,by simpa only [g,mul_assoc] using hA,
     by simpa only [f,a,mul_assoc] using hB⟩
