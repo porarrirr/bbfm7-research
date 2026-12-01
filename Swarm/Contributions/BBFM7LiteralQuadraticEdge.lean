@@ -4,13 +4,13 @@ import Swarm.Contributions.BBFM7SmallCoreEdge
 /-! The joint edge budget applied to the actual positive core, with the
 exact coefficient equality and all block-envelope hypotheses proved. -/
 
-open Finset Polynomial BinaryResearch
+open Finset Polynomial BinaryResearch BinaryShape
 open Swarm.BBFM7.PositiveCore (core core_nn)
 open Swarm.BBFM7.UniformEdge (tailHalf tailHalf_bound halfBlock_bound sum_even_range)
 
 namespace Swarm.BBFM7.LiteralQuadraticEdge
 open Swarm.BBFM7.LiteralEdgeMoments (C sourceWeight)
-open Swarm.BBFM7.JointEdgeBudget (T)
+open Swarm.BBFM7.JointEdgeLeading (T)
 open Swarm.BBFM7.JointEdgeAssembly (BlockEnvelope)
 
 set_option maxHeartbeats 2000000
@@ -75,7 +75,7 @@ theorem block_coeff (M s r : ℕ) :
 
 theorem core_coeff (M r : ℕ) :
     JointEdgeSlices.coeff (H M) M r = ((core (M+1)).coeff r : ℚ) := by
-  unfold JointEdgeSlices.coeff JointEdgeSlices.slice H C
+  unfold JointEdgeSlices.coeff JointEdgeSlices.slice H LiteralEdgeMoments.C
   rw [SmallCoreEdge.core_unrolled, finsetSum_coeff]
   push_cast
   rw [sum_comm]

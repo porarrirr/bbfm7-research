@@ -310,7 +310,7 @@ theorem pays_large (k : ℕ) (hk : 128 ≤ k) : pays k (1/4) := by
         mul_le_mul_of_nonneg_left (boundary_large k hk) (by positivity)
       _ ≤ (2*(k : ℚ))*(1/(k : ℚ)^2) :=
         mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      _ = _ := by field_simp [hp.ne'] <;> ring
+      _ = _ := by field_simp [hp.ne']
   have h3 : (48:ℚ)/(k : ℚ) ≤ 3/8 := by
     apply (div_le_iff₀ hp).2
     linarith
@@ -330,9 +330,9 @@ theorem pays_large (k : ℕ) (hk : 128 ≤ k) : pays k (1/4) := by
 theorem pays_eleven : pays 11 (1/32) := by
   norm_num [pays, varianceBudget, scaledVar, count, rsum, scaledTerm, gap, boundary, meanLower, Y]
 
+set_option maxHeartbeats 20000000 in
 /-- Closed checks for the finite lower range. Ordinary kernel evaluation
 is used on each concrete natural index. -/
-set_option maxHeartbeats 20000000 in
 theorem pays_small (k : ℕ) (hlo : 12 ≤ k) (hhi : k < 128) :
     pays k (1/4) := by
   interval_cases k <;>

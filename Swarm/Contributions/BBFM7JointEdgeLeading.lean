@@ -42,7 +42,9 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmono : Monotone
     have hR : 1/(M : ℚ) ≤ R M k := by
       unfold R
       exact div_le_div_of_nonneg_right (by linarith) hm.le
-    have h := (le_div_iff₀ hm).2 (by simpa only [mul_comm] using hp)
+    have h : leading w M 0 ≤ leading w M 1/(M : ℚ) := by
+      apply (le_div_iff₀ hm).2
+      simpa only [mul_comm] using hp
     calc
       _ ≤ 1/(M : ℚ)*leading w M 1 := by
         have he : 1/(M : ℚ)*leading w M 1=leading w M 1/(M : ℚ) := by ring
@@ -58,7 +60,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmono : Monotone
       apply (mul_le_mul_iff_left₀ hk0).mp
       have he : (((k : ℚ)+2+1/(k : ℚ))*(j : ℚ))*(k : ℚ) =
           ((k : ℚ)*((k : ℚ)+2)+1)*(j : ℚ) := by
-        field_simp [hk0.ne'] <;> ring
+        field_simp [hk0.ne']
       rw [he]
       nlinarith only [hprod]
     have hinv : 1/(k : ℚ) ≤ ((k : ℚ)+2)/100 := by
@@ -87,7 +89,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmono : Monotone
           have he : ((51/100)*((k : ℚ)+2)/(M : ℚ)*
               ((103/104)*(2*(M : ℚ))))*(M : ℚ) =
               ((51/100)*(103/104)*2)*((k : ℚ)+2)*(M : ℚ) := by
-            field_simp [hm.ne'] <;> ring
+            field_simp [hm.ne']
           rw [he]
           have hcoef : (101/100 : ℚ) ≤ (51/100)*(103/104)*2 := by norm_num
           have hp := mul_le_mul_of_nonneg_right hcoef
@@ -141,7 +143,7 @@ theorem geometric_ratio (M k : ℕ) (hk : 11 ≤ k) (hM : 4*(k+2)^2 ≤ M) :
   have he : T M*(R M k)^2 =
       2*(51/100)^2*((k : ℚ)+2)^2/(M : ℚ)*(((M : ℚ)+1)/(M : ℚ)) := by
     unfold T R
-    field_simp [hm.ne'] <;> ring
+    field_simp [hm.ne']
   have hf : 2*(51/100)^2*((k : ℚ)+2)^2/(M : ℚ) ≤
       (51/100)^2/2 := by
     apply (div_le_iff₀ hm).2
