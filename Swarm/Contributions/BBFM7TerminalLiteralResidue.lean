@@ -24,7 +24,9 @@ theorem forcedCount_le (h : ℕ) (eps a : ℕ → ℕ) :
       | zero => simp [forced]
       | succ j =>
         unfold forced carryBit
-        split <;> omega
+        by_cases hc : a j ≤ 2*a (j+1)+eps j
+        · simp [hc]
+        · simp [hc]
     _ = _ := by simp
 
 def actualRatio (z : ℝ) (i : ℕ) : ℝ :=
@@ -80,7 +82,7 @@ lemma smallProd (s : Finset ℕ) (r : ℕ → ℝ)
 lemma actualSuffixRatio_good (z : ℝ) (hz : 0<z) (h j : ℕ) (hj : j≤h) :
     0<suffixRatio h (actualRatio z) j ∧ suffixRatio h (actualRatio z) j<1 := by
   unfold suffixRatio
-  let s := (range (h+1)).filter (fun i => j≤i)
+  let s := (range (h+1)).filter (fun i => j ≤ i)
   have hh : s.Nonempty := ⟨j,by
     simp only [s,mem_filter,mem_range]
     exact ⟨by omega,le_rfl⟩⟩
@@ -109,8 +111,8 @@ theorem literalIncrements_good (z : ℝ) (hz : 0<z) (h : ℕ)
   have hj' := List.mem_range.mp hj
   have hp := actualSuffixRatio_good z hz h j (by omega)
   refine ⟨hp.1.le,hp.2,?_⟩
-  unfold suffixScore
-  exact sum_nonneg (fun i _ => mul_nonneg (hB i) (by positivity))
+  change 0≤∑ i ∈ (range (h+1)).filter (fun i => j ≤ i), B i*(radix h i : ℝ)
+  exact sum_nonneg (fun i _ => mul_nonneg (hB i) (Nat.cast_nonneg (α:=ℝ) _))
 
 lemma literalResidue_nonneg (z : ℝ) (hz : 0<z) (h : ℕ) (eps a : ℕ → ℕ) :
     0≤residueWeight h (actualRatio z) eps a := by
@@ -152,7 +154,7 @@ theorem literal_terminal_payment {α : Type*} (s : Finset α)
   · exact literalSuffix_nonneg _ (LiteralDyadicPaths.tiltRatio_nonneg z hz.le) _ _ _
   · intro i hi
     have hh : ¬i≤m/2^h := by
-      change m/2^h+1≤i at hi
+      have hi' : m/2^h+1 ≤ i := hi
       omega
     change literalSuffix _ tail (m/2^h) _ i=0
     rw [literalSuffix, ite_eq_right hh]
