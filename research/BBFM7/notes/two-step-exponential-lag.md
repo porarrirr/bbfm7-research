@@ -71,3 +71,11 @@ The new source endpoint is actual_exponential_lag, its finite probability statem
 Exact Fraction diagnostics executed: 1001 parity envelopes (two comparisons each), all displayed scalar inequalities, and 234 actual normalized conditional marginal laws from m in {1,2,3,7,8,15,16,31,32,63,64}, z in {5/8,3/4,7/8,15/16,1}, both initial cutoffs, all successive levels satisfying the fine tilt hypothesis. All passed. These diagnostics are not the proof of the unbounded domain. The proof is the finite-shift identity and exact induction above.
 
 Local lean/lake/gh are absent and direct git ls-remote failed DNS. The mandatory pinned local check could not run; connector-equivalent board and branch operations were used, and the new Lean code and its #186 dependencies require the repository Research verification. No protected source was modified and no added axiom, proof placeholder or native proof shortcut was used. Keep #205 open pending check and source review, and #1 open pending the actual terminal theorem. Remaining central obligations are exact source extraction/curvature assembly, the complete coarse certificate replay and interval coverage. Outer analytic estimates and original finite-row replay remain independently open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3247 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
