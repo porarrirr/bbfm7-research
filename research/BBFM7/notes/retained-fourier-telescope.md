@@ -69,9 +69,10 @@ numerator (#176/#180), prove the source-specific common retained
 damping, Gaussian variance replacement or Fourier inversion/integration,
 or replay any of the interval certificates.
 
-Verification boundary: local lean/lake/elan/gh unavailable, git ls-remote
-failed DNS. Board CLI and pinned local check could not be executed;
-connector-equivalent claim and PR. No successful CI claimed. Run
-python3 scripts/check_research.py --base origin/main on the PR head and
-review the exact kernel/axiom audit. Keep #194 and root #1 open until the
-relevant checks and actual source-level proof are complete.
+Verification boundary: kernel verification now passes locally with
+`python3 scripts/check_research.py --base origin/main` (3359 jobs;
+`leanchecker` replayed every contribution and the audit reported no added
+axioms). Keep #194 and root #1 open until the actual source-level path
+identification, source-specific common retained damping, variance
+replacement, Fourier inversion/integration, and certificate replay are
+complete.
