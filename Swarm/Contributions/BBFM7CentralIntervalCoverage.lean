@@ -28,7 +28,11 @@ lemma logistic_antitone : Antitone logistic := by
 
 lemma logistic_deriv (x : ℝ) :
     HasDerivAt logistic (-(Real.exp x) / (1 + Real.exp x)^2) x := by
-  simpa [logistic] using
+  have heq : logistic = (fun y => (1 : ℝ)) / ((fun y => (1 : ℝ)) + Real.exp) := by
+    ext y
+    simp [logistic, Pi.div_apply, Pi.add_apply]
+  rw [heq]
+  simpa using
     (hasDerivAt_const x (1 : ℝ)).div
       ((hasDerivAt_const x (1 : ℝ)).add (Real.hasDerivAt_exp x))
       (by positivity : 1 + Real.exp x ≠ 0)
@@ -50,7 +54,9 @@ theorem logistic_lipschitz (x y : ℝ) :
       (f' := fun x => -(Real.exp x) / (1 + Real.exp x)^2)
       (C := (1/4 : ℝ))
       (fun x _ => (logistic_deriv x).hasDerivWithinAt)
-      (fun x _ => by simpa [Real.norm_eq_abs] using logistic_deriv_bound x)
+      (fun x _ => by
+        rw [Real.norm_eq_abs]
+        exact logistic_deriv_bound x)
       b ⟨hab, le_rfl⟩
     simpa [Real.norm_eq_abs, div_eq_mul_inv, mul_comm] using h
   rcases le_total y x with h | h
@@ -75,7 +81,7 @@ lemma stride_add (s i : ℕ) : stride s (s+i) = stride 0 i := by
   unfold stride width
   rw [pow_add]
   simp only [pow_zero, div_one]
-  field_simp <;> ring
+  field_simp
 
 lemma geom_sum_two (s : ℕ) :
     (∑ i ∈ range s, (2 : ℝ)^i) = (2 : ℝ)^s - 1 := by
@@ -106,7 +112,7 @@ lemma mean_antitone (m s n : ℕ) : Antitone (scaledMean m s n) := by
   unfold meanTerm
   apply mul_le_mul_of_nonneg_left
     (logistic_antitone (mul_le_mul_of_nonneg_left hab (stride_pos s i).le))
-  positivity
+  exact mul_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (stride_pos s i).le
 
 lemma floor_product (m s i : ℕ) :
     ((m / 2^i : ℕ) : ℝ) * stride s i ≤ (m:ℝ)/width s := by
@@ -126,18 +132,22 @@ lemma term_lipschitz (m s i : ℕ) (t u : ℝ) :
   have hl := logistic_lipschitz (stride s i*t) (stride s i*u)
   rw [← mul_sub, abs_mul, abs_of_nonneg hs] at hl
   unfold meanTerm
-  rw [← mul_sub, abs_mul, abs_of_nonneg (by positivity :
+  rw [← mul_sub, abs_mul, abs_of_nonneg (mul_nonneg
+    (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (stride_pos s i).le :
     0 ≤ 2*((m / 2^i : ℕ):ℝ)*stride s i)]
   calc
     _ ≤ (2*((m:ℝ)/width s))*(stride s i*|t-u|/4) :=
-      mul_le_mul hscale hl (abs_nonneg _) (by positivity)
+      mul_le_mul hscale hl (abs_nonneg _) (mul_nonneg (by norm_num)
+        (div_nonneg (Nat.cast_nonneg m) (width_pos s).le))
     _ = _ := by ring
 
 /-- Actual fine mean drift: the infinite scale parameter disappears. -/
 theorem fine_lipschitz (m s : ℕ) (t u : ℝ) :
     |fineMean m s t - fineMean m s u| ≤ ((m:ℝ)/width s/2)*|t-u| := by
   let A := (m:ℝ)/width s/2 * |t-u|
-  have hA : 0 ≤ A := by dsimp [A]; positivity
+  have hA : 0 ≤ A := mul_nonneg
+    (div_nonneg (div_nonneg (Nat.cast_nonneg m) (width_pos s).le) (by norm_num))
+    (abs_nonneg _)
   unfold fineMean scaledMean
   rw [← sum_sub_distrib]
   calc
@@ -172,7 +182,7 @@ lemma log_step (a b : ℝ) (hb : 0 < b) (hab : b ≤ a) :
   have hm := Real.log_le_log hb hab
   have h := Real.log_le_sub_one_of_pos (div_pos ha hb)
   rw [Real.log_div ha.ne' hb.ne'] at h
-  have he : a/b-1 = (a-b)/b := by field_simp [hb.ne'] <;> ring
+  have he : a/b-1 = (a-b)/b := by field_simp [hb.ne']
   rw [he] at h
   rw [abs_of_nonpos (show -Real.log a - -Real.log b ≤ 0 by linarith only [hm])]
   linarith only [h]
@@ -241,8 +251,11 @@ theorem log_partial_lower (x : ℝ) (hx : 0 ≤ x) (hx1 : x < 1) (n : ℕ) :
     convert H using 1
     calc
       -u^n/(1-u) = (∑ i ∈ range n, u^i) + -1/(1-u) := by
-        simp [field, geom_sum_eq hu.ne, sub_ne_zero.2 hu.ne, sub_ne_zero.2 hu.ne']
-        <;> ring
+        rw [geom_sum_eq hu.ne]
+        have h1 : (1-u) ≠ 0 := sub_ne_zero.2 hu.ne'
+        have h2 : (u-1) ≠ 0 := sub_ne_zero.2 hu.ne
+        field_simp [h1,h2]
+        ring
       _ = _ := by
         congr 1
         apply sum_congr rfl
@@ -329,7 +342,8 @@ theorem central_coverage (m s N : ℕ)
     linarith only [hend, ha, hb, hklo, hMc.2]
   have hstart' : k ≤ C 0+h 0 := by
     have h0 := le_abs_self (scaledMean (m/2^s) 0 9 0-b 0)
-    have hq0 : 0 ≤ q/(2*width s) := by positivity
+    have hq0 : 0 ≤ q/(2*width s) :=
+      div_nonneg hq (mul_nonneg (by norm_num) (width_pos s).le)
     rw [hlog, hsplit] at hkhi
     dsimp [C]
     rw [hy0, Real.log_one, neg_zero]
@@ -358,7 +372,8 @@ lemma logistic_log_pow (y : ℝ) (hy : 0 < y) (n : ℕ) :
   unfold logistic
   rw [mul_neg, Real.exp_neg, Real.exp_nat_mul, Real.exp_log hy]
   have hp : 0 < y^n := pow_pos hy n
-  field_simp [ne_of_gt hp, show 1+y^n ≠ 0 by positivity] <;> ring
+  field_simp [ne_of_gt hp, show 1+y^n ≠ 0 by positivity]
+  ring
 
 theorem coarse_rational (M d : ℕ) (y : ℝ) (hy : 0 < y) :
     scaledMean M 0 d (-Real.log y) = rationalMean M d y := by
@@ -368,7 +383,8 @@ theorem coarse_rational (M d : ℕ) (y : ℝ) (hy : 0 < y) :
   unfold meanTerm
   have hs : stride 0 i = ((2^i:ℕ):ℝ) := by simp [stride,width]
   rw [hs, logistic_log_pow y hy (2^i)]
-  push_cast <;> ring
+  push_cast
+  ring
 
 lemma mean_zero (m s n : ℕ) :
     scaledMean m s n 0 =
@@ -377,7 +393,8 @@ lemma mean_zero (m s n : ℕ) :
   rw [Nat.cast_sum, Finset.sum_div]
   apply Finset.sum_congr rfl
   intro i _
-  simp [meanTerm, stride, logistic] <;> ring
+  simp [meanTerm, stride, logistic]
+  ring
 
 /-- The center in the certificate equals the protected polynomial's
 center, including non-power-of-two original rows. -/
@@ -420,7 +437,7 @@ theorem scaled_reference (m s : ℕ) (hm : 0 < m) (N : ℝ) :
   unfold meanTerm stride
   have he : (2:ℝ)^i/width s*(N/((m:ℝ)/width s)) =
       N*(2:ℝ)^i/(m:ℝ) := by
-    field_simp [ne_of_gt hmR,ne_of_gt hw] <;> ring
+    field_simp [ne_of_gt hmR,ne_of_gt hw]
   rw [he]
   ring
 
@@ -463,12 +480,16 @@ theorem actual_central_coverage (m s N : ℕ)
   have hhigh := div_le_div_of_nonneg_right hkhi (width_pos s).le
   exact central_coverage m s N hMlo hMhi y b h hy hy0 hyN hdown hstep
     hstart' htilt hend' q (k/width s) hq (by
-      rw [scaled_reference _ _ hm]
-      rw [sub_div] at hlow
-      convert hlow using 1 <;> ring) (by
-      rw [actual_center _ _ hm]
-      rw [sub_div] at hhigh
-      convert hhigh using 1 <;> field_simp [ne_of_gt (width_pos s)] <;> ring)
+      rw [scaled_reference m s hm 128]
+      have hw := width_pos s
+      have he : (5:ℝ)*((m:ℝ)/width s)/128 = (5*(m:ℝ)/128)/width s := by
+        field_simp [ne_of_gt hw]
+      rw [he, ← sub_div]
+      exact div_le_div_of_nonneg_right hklo hw.le) (by
+      rw [actual_center m s hm]
+      have hw := width_pos s
+      rw [← div_div, ← sub_div]
+      exact div_le_div_of_nonneg_right hkhi hw.le)
 
 #print axioms coarse_rational
 #print axioms actual_center
