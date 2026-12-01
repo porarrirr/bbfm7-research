@@ -32,7 +32,7 @@ theorem rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (hT : t ≤ 100)
   by_cases h : t=1
   · subst t
     simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, if_true]
-    field_simp
+    field_simp [hm0.ne']
   · have ht2 : (2:ℚ) ≤ t := by exact_mod_cast (show 2 ≤ t by omega)
     have hd : 0 < (t:ℚ)-1 := by linarith
     have he : 0 < 2*(M:ℚ)-t := by linarith
@@ -41,7 +41,7 @@ theorem rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (hT : t ≤ 100)
       nlinarith only [mul_nonneg (show 0 ≤ (M:ℚ)-2048 by linarith)
         (show 0 ≤ (t:ℚ) by positivity)]
     simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, if_neg h]
-    rw [mul_div_assoc, mul_div_assoc]
+    rw [← mul_div_assoc, ← mul_div_assoc]
     apply (div_le_div_iff₀ (mul_pos hd he) (mul_pos hd (by norm_num at hf ⊢; exact hf))).2
     norm_num
     calc
