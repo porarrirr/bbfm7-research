@@ -34,7 +34,7 @@ lemma raw_angular_damping (p x : ℝ) :
   have hs : ‖toComplex (bernoulli p x)‖^2 =
       bernRe p x^2 + bernIm p x^2 := by
     rw [Complex.sq_norm, Complex.normSq_apply]
-    rfl
+    simp only [toComplex,bernoulli,pow_two]
   by_contra! h
   have hp := mul_pos (sub_pos.mpr h)
     (show 0 < ‖toComplex (bernoulli p x)‖ +
@@ -78,7 +78,7 @@ lemma layer_rate (m l : ℕ) (z w theta r c : ℝ) (hl : l ≤ m)
   simp only [Nat.sub_zero, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_sub hl]
   have h0' := mul_le_mul_of_nonneg_left h0
     (show 0 ≤ (m:ℝ)-(l:ℝ) by exact sub_nonneg.mpr (by exact_mod_cast hl))
-  have h1' := mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg (R:=ℝ) l)
+  have h1' := mul_le_mul_of_nonneg_left h1 (Nat.cast_nonneg (α:=ℝ) l)
   nlinarith only [h0', h1']
 
 theorem path_rate (d m : ℕ) (z w theta : ℝ) (r c : ℕ → ℝ)
