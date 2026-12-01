@@ -79,3 +79,11 @@ New modules:
 - Swarm.Contributions.BBFM7FinePhaseSum: identification with the complex principal argument, improved exponential-tilt deficit, finite dyadic cube sum and omitted baseline bound.
 
 No prior-row LC/PC, external numerical inequalities, modified target, new axioms or proof placeholders. Algebraic double-angle numerator and denominator multipliers were independently expanded with SymPy; this is an algebraic diagnostic, not a Lean check. Local Lean/Lake/gh unavailable and direct git DNS failed, so the pinned local verification command and kernel audit could not be run. Connector-equivalent board claim and branch commits used. Only added contribution and note paths. Request pinned Research CI and independent review. Remaining: Lean elaboration fixes if any, omitted log-amplitude and high-scale analytic intervals, actual modulus-law moment instantiation, complete interval replay and terminal theorem. Keep #212 and #1 open until verified.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3360 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
