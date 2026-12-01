@@ -145,9 +145,9 @@ def groups (rs : List Row) (B : Option ℚ) : List Group :=
           some ⟨r,down (2*r.vl*(sinc (b*r.tu/2))^2),
             down (4*r.v2l*(sinc (b*r.tu))^2)⟩)
 
-def damp (gs : List Group) (N : ℚ) (omit : ℕ) (vu : ℚ) : ℚ :=
+def damp (gs : List Group) (N : ℚ) (omitted : ℕ) (vu : ℚ) : ℚ :=
   down ((sumQ (gs.map (fun x => down
-    (x.row.tl*min x.o x.g*(1-x.row.tu/N)/2)))-9*(omit:ℚ)/(32*N))/vu)
+    (x.row.tl*min x.o x.g*(1-x.row.tu/N)/2)))-9*(omitted:ℚ)/(32*N))/vu)
 
 def Cbound (r : Row) : ℚ :=
   min (7/4) (7/8+(45/32)*(expBox (r.tl/2)).2+(1/2)*(expBox r.tl).2)
@@ -318,8 +318,8 @@ theorem expBox_sound (x : ℚ) (hx : 0 ≤ x) :
       Real.exp (-(x:ℝ)) ≤ ((expBox x).2:ℝ) := by
   unfold expBox
   split
-  · norm_num
-    exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (by exact_mod_cast neg_nonpos.mpr hx)⟩
+  · change (0:ℝ) ≤ Real.exp (-(x:ℝ)) ∧ Real.exp (-(x:ℝ)) ≤ 1
+    exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by exact_mod_cast hx))⟩
   · rename_i h
     have hx' : x ≤ (2:ℚ)^32 := le_of_not_gt (fun hh => h (Or.inr hh))
     have hxR : (x:ℝ) ≤ (2:ℝ)^32 := by exact_mod_cast hx'
