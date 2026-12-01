@@ -58,11 +58,11 @@ theorem referenceCheck_sound (a d n B R2 xi : ℕ)
       · have hD : (D : ℤ) < i := by omega
         have h := Swarm.BBFM7.CentralExactCertificate.tiltWeight_zero (packedCoeff a d) D n 4096 i (Or.inr hD)
         change (Swarm.BBFM7.CentralExactCertificate.tiltWeight (packedCoeff a d) D n 4096 i : ℝ) = _
-        rw [h, coeffZ, if_pos hi, hsupp i.toNat (by omega)]
+        rw [h, coeffZ, ite_eq_left hi, hsupp i.toNat (by omega)]
         simp
     · have h := Swarm.BBFM7.CentralExactCertificate.tiltWeight_zero (packedCoeff a d) D n 4096 i (Or.inl (by omega))
       change (Swarm.BBFM7.CentralExactCertificate.tiltWeight (packedCoeff a d) D n 4096 i : ℝ) = _
-      rw [h, coeffZ, if_neg hi]
+      rw [h, coeffZ, ite_eq_right hi]
       simp
   have hsum : (∑ i ∈ Finset.range (D+1), A.coeff i) = polyMass A := by
     unfold polyMass
@@ -96,7 +96,15 @@ theorem referenceCheck_sound (a d n B R2 xi : ℕ)
   have hscale : 0 < (4096 : ℝ)^D * (2 : ℝ)^60 := by positivity
   apply (mul_le_mul_iff_of_pos_left hscale).mp
   unfold second
-  convert hR using 1 <;> ring
+  have hL : (4096:ℝ)^D*(2:ℝ)^60*
+        (polyMass A*((B:ℝ)/(2:ℝ)^60)*((R2:ℝ)-((j:ℝ)-(xi:ℝ))^2)) =
+      (B:ℝ)*((R2:ℝ)-((j:ℝ)-(xi:ℝ))^2)*((4096:ℝ)^D*polyMass A) := by ring
+  have hRrhs : (4096:ℝ)^D*(2:ℝ)^60*
+        (2*coeffZ A j-coeffZ A (j-1)-coeffZ A (j+1)) =
+      (2:ℝ)^60*(2*((4096:ℝ)^D*coeffZ A j)-(4096:ℝ)^D*coeffZ A (j-1)-
+        (4096:ℝ)^D*coeffZ A (j+1)) := by ring
+  rw [hL,hRrhs]
+  exact hR
 
 end
 
