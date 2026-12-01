@@ -78,7 +78,7 @@ theorem packedCoeff_eq (a d k : ℕ) :
     · intro i hi
       exact prefix_support (a+d) a i (by omega) hi
     · exact prefix_nonneg (a+d) a
-  have hval (t : ℕ) : (Nat.ofDigits t p : ℤ) = (packedPrefix a d t : ℤ) := by
+  have hval (t : ℕ) : ((Nat.ofDigits t p : ℕ) : ℤ) = (packedPrefix a d t : ℤ) := by
     rw [← listPoly_eval, hpoly]
     exact prefix_eval_packed a d t
   have hv (t : ℕ) : Nat.ofDigits t p = packedPrefix a d t := by
