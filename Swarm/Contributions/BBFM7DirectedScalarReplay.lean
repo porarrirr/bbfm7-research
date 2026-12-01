@@ -13,7 +13,7 @@ open DirectedExp
 
 def grid : ℕ := 10^20
 
-def down (x : ℚ) : ℚ := (⌊x*(grid:ℚ)⌋:ℤ)/(grid:ℚ)
+def down (x : ℚ) : ℚ := ((⌊x*(grid:ℚ)⌋:ℤ):ℚ)/(grid:ℚ)
 def up (x : ℚ) : ℚ := -down (-x)
 
 theorem down_le (x : ℚ) : down x ≤ x := by
@@ -285,6 +285,73 @@ def cellMargin (b i : ℕ) : ℚ :=
 
 def cellAccepted (b i : ℕ) : Bool :=
   decide ((9/500:ℚ)<cellMargin b i)
+
+
+theorem sqrtFloor_sound (Q a b : ℕ) (hQ : 0 < Q) (hb : 0 < b) :
+    let l := Nat.sqrt (a*Q*Q/b)
+    scaled Q l ≤ Real.sqrt ((a:ℝ)/b) ∧
+      Real.sqrt ((a:ℝ)/b) ≤ scaled Q (l+1) := by
+  dsimp
+  let n := a*Q*Q
+  let l := Nat.sqrt (n/b)
+  have hlo : l*l ≤ n/b := Nat.sqrt_le _
+  have hhi : n/b < (l+1)*(l+1) := Nat.lt_succ_sqrt _
+  have hm := Nat.mod_lt n hb
+  have he : n/b*b+n%b=n := by
+    simpa only [Nat.mul_comm] using Nat.div_add_mod n b
+  have hl := (Nat.mul_le_mul_right b hlo).trans (Nat.div_mul_le_self n b)
+  have hu0 := Nat.mul_le_mul_right b (Nat.succ_le_of_lt hhi)
+  have hu : n ≤ (l+1)*(l+1)*b := by
+    rw [Nat.succ_eq_add_one, Nat.add_mul, one_mul] at hu0
+    omega
+  exact sqrtBounds_sound Q a b l (l+1) hQ hb hl hu
+
+private theorem ratNumDen (x : ℚ) (hx : 0 ≤ x) :
+    (x:ℝ) = (x.num.toNat:ℝ)/x.den := by
+  have hn : 0 ≤ x.num := Rat.num_nonneg.mpr hx
+  have he : (x.num.toNat:ℤ)=x.num := Int.toNat_of_nonneg hn
+  have heR : (x.num.toNat:ℝ) = (x.num:ℝ) := by exact_mod_cast he
+  rw [Rat.cast_def, heR]
+
+theorem expBox_sound (x : ℚ) (hx : 0 ≤ x) :
+    ((expBox x).1:ℝ) ≤ Real.exp (-(x:ℝ)) ∧
+      Real.exp (-(x:ℝ)) ≤ ((expBox x).2:ℝ) := by
+  unfold expBox
+  split
+  · norm_num
+    exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (by exact_mod_cast neg_nonpos.mpr hx)⟩
+  · rename_i h
+    have hx' : x ≤ (2:ℚ)^32 := le_of_not_gt (fun hh => h (Or.inr hh))
+    have hxR : (x:ℝ) ≤ (2:ℝ)^32 := by exact_mod_cast hx'
+    have hdR : (0:ℝ) < x.den := by exact_mod_cast x.den_pos
+    rw [ratNumDen x hx] at hxR
+    have haR := (div_le_iff₀ hdR).1 hxR
+    have ha : x.num.toNat ≤ x.den*2^32 := by
+      exact_mod_cast (show (x.num.toNat:ℝ) ≤ (x.den:ℝ)*2^32 by
+        simpa only [mul_comm] using haR)
+    have he : -(x:ℝ) = -(x.num.toNat:ℝ)/x.den := by
+      rw [ratNumDen x hx]
+      ring
+    rw [he]
+    simpa [scaled, Rat.cast_div] using
+      expBounds_sound grid x.num.toNat x.den 32 (by norm_num [grid]) x.den_pos ha
+
+theorem sqrtRound_sound (x : ℚ) (hx : 0 ≤ x) :
+    (sqrtDown x:ℝ) ≤ Real.sqrt (x:ℝ) ∧ Real.sqrt (x:ℝ) ≤ (sqrtUp x:ℝ) := by
+  rw [ratNumDen x hx]
+  have h := sqrtFloor_sound grid x.num.toNat x.den (by norm_num [grid]) x.den_pos
+  dsimp at h
+  constructor
+  · simpa [sqrtDown, scaled, Rat.cast_div] using h.1
+  · calc
+      _ ≤ scaled grid (Nat.sqrt (x.num.toNat*grid*grid/x.den)+1) := h.2
+      _ = (sqrtUp x:ℝ) := by
+        unfold scaled sqrtUp sqrtDown
+        push_cast
+        ring
+
+#print axioms expBox_sound
+#print axioms sqrtRound_sound
 
 -- No external results occur in the acceptance predicate.
 -- Concrete kernel decisions are kept in the replay modules, not this engine.
