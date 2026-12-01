@@ -27,7 +27,7 @@ theorem geo_small_moments (K : ℕ) :
   have ht := mul_nonneg hc hp
   have hm := geoMean_closed_mul rho K
   have hs := geoSecond_closed_mul rho K
-  unfold rho at hm hs hp ht
+  unfold rho at hm hs hp ht ⊢
   constructor
   · nlinarith only [hm, hp]
   · nlinarith only [hs, ht]
@@ -228,7 +228,7 @@ theorem prefix_moment (r b : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
         have hle : X+det b g n (2*w) P ≤ A+B*e := by
           have hh := mul_le_mul_of_nonneg_left hlag (hb w)
           dsimp [X, P, e, det, A, B, c, o]
-          linarith only [hh]
+          nlinarith only [hh]
         have hnon := add_nonneg hX (det_nonneg b hb g hg n (2*w) P hP0)
         have hpow := pow_le_pow_left₀ hnon hle k
         have hnext : 0 ≤ next ((lo+j)/2) := mass_nonneg r hr _ _ _ _
@@ -296,8 +296,10 @@ theorem carry_sum (b : ℕ → ℝ) (lam beta : ℝ)
       simpa only [pow_succ, Nat.mul_assoc] using hc (i+1) (by omega)
     have h := ih (2*w) hchild
     rw [weightSum, pow_succ]
-    push_cast at h
-    linarith only [h0, h]
+    calc
+      _ ≤ 2*beta*(lam*(w:ℝ))^2 + (2*beta/3)*
+          ((lam*(2:ℝ)^n*((2*w:ℕ):ℝ))^2-(lam*((2*w:ℕ):ℝ))^2) := add_le_add h0 h
+      _ = _ := by push_cast; ring
 
 /-- Omitted positive carry RMS bound used by #160. It is stated for
 the actual path payoff, with arbitrary suffix weights. The analytic
