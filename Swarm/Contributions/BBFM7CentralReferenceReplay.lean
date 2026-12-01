@@ -17,6 +17,8 @@ open Swarm.BBFM7.CentralUnconditionalCurvature
 
 namespace Swarm.BBFM7.CentralReferenceReplay
 
+set_option maxHeartbeats 1000000
+
 noncomputable section
 
 def refMass (m : ℕ) (z : ℝ) : ℝ :=
@@ -49,7 +51,7 @@ lemma refMass_half (m : ℕ) (z : ℝ) :
   unfold refMass
   rw [tail_split m 0 (by omega)]
   simp only [Nat.sub_zero, Nat.zero_div, map_mul, map_pow, map_add, map_one,
-    mass_X, mass_comp_square]
+    SourcePathKernel.mass_X, mass_comp_square]
   have hp : (1+z^2)^m = (1+z^2)^(m%2) * (1+z^2)^(2*(m/2)) := by
     rw [← pow_add]
     congr 1
@@ -103,14 +105,14 @@ theorem scaledRow_step (m : ℕ) (z : ℝ) (hz : 0 ≤ z) :
       alpha z * (mass z (jump m))⁻¹ * (refMass m z)⁻¹ := by
     rw [refMass_step]
     unfold alpha
-    field_simp [hz1, hJ, hR] <;> ring
+    field_simp [hz1, hJ, hR]
   have hr : (refMass (m+1) z)⁻¹ =
       beta (m+1) z * ((1+z)⁻¹)^(2*(m+1)) *
         (refMass ((m+1)/2) (z^2))⁻¹ := by
     rw [refMass_half]
     unfold beta
     rw [inv_pow]
-    field_simp [hz1, hz2, hH] <;> ring
+    field_simp [hz1, hz2, hH]
   have hlC : C ((refMass (m+1) z)⁻¹) =
       C (alpha z) * C ((mass z (jump m))⁻¹) * C ((refMass m z)⁻¹) := by
     rw [← map_mul, ← map_mul, ← hl]
@@ -164,7 +166,7 @@ theorem scaledPrefix_eq (m a : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z) :
   have hR := (refMass_pos a z hz).ne'
   have h : (refMass a z * mass z (tailFactor m a))⁻¹ =
       (mass z (tailFactor m a))⁻¹ * (refMass a z)⁻¹ := by
-    field_simp [hT,hR] <;> ring
+    field_simp [hT,hR]
   unfold scaledPrefix normPoly scaledRow prefixNumerator
   rw [tiltedPoly_mul, h, map_mul]
   ring
@@ -189,11 +191,11 @@ theorem scaledPrefix_henv (M a : ℕ) (ha : a ≤ M) (z B R xi : ℝ)
   change polyMass (C c*P)*B*(R-((j:ℝ)-xi)^2) ≤ second (coeffZ (C c*P)) j at h
   rw [polyMass_mul, polyMass_C'] at h
   have he : coeffZ (C c*P) = fun i => c*coeffZ P i :=
-    funext (coeffZ_C_mul c P)
+    funext (CentralUnconditionalCurvature.coeffZ_C_mul c P)
   rw [he, second_smul] at h
   change polyMass P*B*(R-((j:ℝ)-xi)^2) ≤ second (coeffZ P) j
   apply (mul_le_mul_iff_of_pos_left hc).mp
-  convert h using 1 <;> ring
+  simpa [mul_assoc] using h
 
 /-- Signed curvature with a global upper mass deficit. Here p and l are
 in the same units; T is true mass, L the sum of lower digits, U an
@@ -293,7 +295,7 @@ decreasing_by omega
 def guardCheck (D p u xi R B : ℕ) : Bool :=
   let L := packMass p
   let E := u-L
-  let A := B*L/2^60
+  let A : ℕ := B*L/(2^60 : ℕ)
   let (g,s,t) := moments (D+3)
   let gg := guard*g
   let c : ℤ := (xi:ℤ)+1
