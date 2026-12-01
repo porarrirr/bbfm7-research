@@ -31,8 +31,7 @@ theorem unpack_eval (x : ℕ) : (unpack x).eval (base : ℤ) = (x : ℤ) := by
 theorem unpack_coeff (x k : ℕ) :
     (unpack x).coeff k = (digit width x k : ℤ) := by
   rw [unpack, listPoly_coeff, ← List.getD_eq_getElem?_getD,
-    Nat.getD_digits x k (by norm_num [base, width])]
-  rfl
+    Nat.getD_digits x k (by norm_num [base, width])] <;> rfl
 
 theorem unpack_nonneg (x k : ℕ) : 0 ≤ (unpack x).coeff k := by
   rw [unpack_coeff]
@@ -137,7 +136,9 @@ theorem lower_nonneg (x : ℕ) (P : ℝ[X]) (h : Lower x P) (k : ℕ) :
   have hx : 0 ≤ ((unpack x).coeff k : ℝ) := by
     exact_mod_cast unpack_nonneg x k
   have hp := hx.trans (h k)
-  exact nonneg_of_mul_nonneg_right hp (by positivity : 0 < (scale : ℝ))
+  by_contra! hn
+  have ht := mul_neg_of_pos_of_neg (show 0 < (scale : ℝ) by positivity) hn
+  linarith
 
 /-- The mass bound needed for the next carry-free packed multiplication
 is a consequence of coefficient lower bounds and exact probability mass. -/
@@ -167,7 +168,7 @@ theorem lower_mass (x : ℕ) (P : ℝ[X]) (h : Lower x P)
     simp
   have hP : (∑ k ∈ P.support, (scale : ℝ)*P.coeff k) =
       (scale : ℝ)*polyMass P := by
-    rw [Finset.mul_sum.symm]
+    rw [← Finset.mul_sum]
     unfold polyMass
     rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
     simp
@@ -257,8 +258,11 @@ lemma normalized_mul (P Q : ℝ[X]) (hp : 0 < polyMass P)
     (hq : 0 < polyMass Q) :
     normalize (P*Q) = normalize P * normalize Q := by
   unfold normalize
-  rw [polyMass_mul, one_div, mul_inv, ← C_mul]
-  simp only [one_div]
+  rw [polyMass_mul]
+  have he : (1 / (polyMass P * polyMass Q) : ℝ) =
+      (1 / polyMass P) * (1 / polyMass Q) := by
+    field_simp [hp.ne', hq.ne']
+  rw [he, C_mul]
   ring
 
 lemma normalized_add (P Q : ℝ[X]) (hp : 0 < polyMass P)
@@ -290,8 +294,10 @@ theorem lower_mixture (x y wx wy n : ℕ) (P Q : ℝ[X]) (a b : ℝ)
   have hx' := lower_scalar x wx n P a hx hP.le ha hwx
   have hy' := lower_scalar y wy n Q b hy hQ.le hb hwy
   apply lower_add _ _ _ _ hx' hy'
-  · simpa [polyMass_mul, polyMass, hP] using ha
-  · simpa [polyMass_mul, polyMass, hQ] using hb
+  · rw [polyMass_mul, hP, mul_one]
+    simpa [polyMass] using ha
+  · rw [polyMass_mul, hQ, mul_one]
+    simpa [polyMass] using hb
 
 #print axioms unpack_eq
 #print axioms unpack_mul
