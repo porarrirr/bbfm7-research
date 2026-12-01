@@ -132,7 +132,7 @@ theorem chunk_sound (n m : ℕ) (s : List RowState)
       by_cases hje : j = m+1
       · have h3 : 3 ≤ m+1 := by omega
         have hr := hp.1
-        rw [if_pos h3] at hr
+        rw [ite_eq_left h3] at hr
         have htne : t ≠ [] := by
           intro he
           rw [he] at htlen
