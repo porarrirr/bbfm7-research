@@ -263,7 +263,9 @@ theorem row_cost_cell (j : Fin 10) (z : ℝ)
     rw [he] at hc'
     calc
       _ = (w:ℝ)^3*(ratio z w*(z*ratio z w)/den z w) := by ring
-      _ ≤ _ := by linarith only [hq',hc']
+      _ ≤ _ := by
+        simp only [one_mul] at hq'
+        exact hq'.trans hc'
 
 /-- On the full real tilt cell, the omitted levels are paid analytically
 at every depth. The finite sums use the literal rounded evaluator rows. -/
