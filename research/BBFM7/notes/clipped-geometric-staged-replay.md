@@ -71,3 +71,26 @@ hlow_margin_small_tilt, actual_small_tilt_log_concavity and
 actual_shift4_small_tilt_lc, including their dependencies and final
 axiom audit. Do not merge or close #314 or root #1 unless the acceptance
 criterion is met.
+
+## Follow-up witness correction
+
+Independent exact rational source audit of the staged candidate at
+99fbf7f6f53f2cec3d0a560090de2214b581629c found a transcription error in
+its generated row witnesses: the ac denominator used (1+yl)*(1+yl*yh)
+instead of the original row function's (1+yl)*(1+yl*yl). The literal
+Lean evaluator was never changed. Exactly 1277 of the 2432 row entries
+had a mismatched ac field; the other twelve fields matched on every
+row. All 128 pivots were affected. The proposed equalities would not
+pass kernel checking, so the original staging head is superseded.
+
+Corrected all 1277 ac values in the eight pivot files using exact
+normalized fractions, with the source's denominator. Independently
+compared all 31616 fields (2432 rows times 13 fields) with the literal
+row formulas and found no remaining mismatches in this external audit.
+The 128 exact row-list equality checks and all 512 kernel decisions
+remain mandatory; the external audit is not a substitute. No changed
+mathematical statement, accepted-cell predicate, or protected source.
+
+The previous Research run 46656972266 was still running at the time
+of the reproducible audit; updating the PR may cancel that superseded
+run. Require a new exact-head result. No local Lean or full audit.
