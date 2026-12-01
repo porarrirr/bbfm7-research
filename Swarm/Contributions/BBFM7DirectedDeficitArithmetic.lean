@@ -43,7 +43,7 @@ theorem powLoop_encl (r : ℚ) (fuel k : ℕ) (a b : ℚ × ℚ) (x y : ℚ)
   | succ f ih =>
     by_cases h0 : k=0
     · subst k
-      simpa only [powLoop, ite_eq_left rfl, pow_zero, mul_one] using ha
+      simpa only [powLoop, if_pos rfl, pow_zero, mul_one] using ha
     · have hk' : k/2 < 2^f := by
         rw [pow_succ] at hk
         omega
@@ -77,6 +77,7 @@ theorem powBox_encl (r : ℚ) (K : ℕ) (hr : 0 ≤ r) :
 
 /-- Exact finite comparator statistics. No identification with the
 normalized truncated distribution is made here. -/
+set_option maxHeartbeats 2000000 in
 theorem geom_sound (r : ℚ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
     0 ≤ (geom r K).1 ∧
     ((geom r K).1:ℝ) ≤ clippedMean (r:ℝ) K ∧
@@ -128,8 +129,12 @@ theorem geom_sound (r : ℚ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
     exact sub_le_sub_left (mul_le_mul_of_nonneg_left hl hc) _
   have he2U : (r:ℝ)*((1+r)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*(r:ℝ))*(l:ℝ))/(1-r)^2 ≤
       (e2:ℝ) := by
-    dsimp [e2]
-    exact_mod_cast le_up (r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2)
+    let x : ℚ := r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2
+    have h : (x:ℝ) ≤ (up x:ℝ) := by exact_mod_cast le_up x
+    change _ ≤ (up x:ℝ)
+    dsimp only [x] at h
+    push_cast at h
+    exact h
   have hmlq : 0 ≤ ml := le_max_left _ _
   have hmlR : (0:ℝ) ≤ ml := by exact_mod_cast hmlq
   have hsq := pow_le_pow_left₀ hmlR hml 2
