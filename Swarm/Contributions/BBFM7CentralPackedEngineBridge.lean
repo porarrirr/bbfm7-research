@@ -151,7 +151,9 @@ lemma moment_guard_mask (f N : ℕ) (hf : N < 2^f) :
   have h := (CentralPackedGuard.moments_identity (b : ℤ) N).1
   rw [← hg] at h
   have hb : 1 ≤ b := by norm_num [CentralPackedEngine.radix]
-  have hp : 1 ≤ b^N := Nat.one_le_pow _ _ (by omega)
+  have hp : 1 ≤ b^N := by
+    have h : 0 < b^N := pow_pos (by omega) _
+    omega
   have hn : (b-1)*m.g = b^N-1 := by
     have he : (((b-1)*m.g : ℕ) : ℤ) = ((b^N-1 : ℕ) : ℤ) := by
       push_cast [Nat.cast_sub hb, Nat.cast_sub hp]
