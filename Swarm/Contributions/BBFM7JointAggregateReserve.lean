@@ -78,12 +78,12 @@ theorem expLayer_bound (r beta K : ℝ) (hr : 0 ≤ r) (hb : 0 ≤ beta)
         mul_nonneg (pow_nonneg hr _) (hn _)
       have h := mul_le_mul_of_nonneg_left hK hnon
       have he := mul_le_mul_of_nonneg_right h (Real.exp_pos (beta*(m-(a+1):ℕ))).le
-      linarith only [he]
+      simpa only [one_mul, mul_assoc, mul_comm, mul_left_comm] using he
 
 /-- For a Bernoulli parameter p, the geometric excess pays exp(2t).
 This proof uses only exp(-tp) >= 1-tp and the elementary inequality
 (1-t)(1+t)^2 >= 1 for t in [0,1/2]. -/
-theorem geometric_pay (p r t : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1/2)
+theorem geometric_pay (p r t : ℝ) (hp : 0 ≤ p)
     (hr : 0 ≤ r) (hr' : r ≤ 1-p) (ht : 0 ≤ t) (ht' : t ≤ 1/2) :
     r*(Real.exp (t*p)*Real.exp (2*t)-1) ≤ Real.exp (2*t)-1 := by
   let q := Real.exp (t*p)
@@ -96,12 +96,12 @@ theorem geometric_pay (p r t : ℝ) (hp : 0 ≤ p) (hp' : p ≤ 1/2)
     have h' := mul_le_mul_of_nonneg_left h hq.le
     change q*(-(t*p)+1) ≤ q*q⁻¹ at h'
     rw [mul_inv_cancel₀ hq.ne'] at h'
-    linarith only [h']
+    nlinarith only [h']
   have hpr : r ≤ 1-t*p := by
     nlinarith only [hr', mul_nonneg hp (show 0 ≤ 1-t by linarith)]
   have hrq : r*q ≤ 1 := (mul_le_mul_of_nonneg_right hpr hq.le).trans
-    (by linarith only [hinv])
-  have hqp : q-1 ≤ t*p*q := by linarith only [hinv]
+    (by nlinarith only [hinv])
+  have hqp : q-1 ≤ t*p*q := by nlinarith only [hinv]
   have h1 := mul_le_mul_of_nonneg_left hqp hr
   have h2 := mul_le_mul_of_nonneg_left hrq (mul_nonneg ht hp)
   have h3 := mul_le_mul_of_nonneg_left (show p ≤ 1-r by linarith) ht
@@ -195,7 +195,7 @@ theorem score_bound (r p u : ℕ → ℝ)
     have hU' : weightSum u d (2*w) ≤ 1/2 := by
       simp only [weightSum] at hU
       linarith only [hU,hu w]
-    obtain ⟨hb,hbU,_⟩ := carry_bounds u hu d (2*w)
+    obtain ⟨hb,_,_⟩ := carry_bounds u hu d (2*w)
     obtain ⟨ht,htU,_⟩ := carry_bounds u hu (d+1) w
     have ht' : t ≤ 1/2 := htU.trans hU
     have htdef : t = u w+b/2 := rfl
@@ -216,7 +216,7 @@ theorem score_bound (r p u : ℕ → ℝ)
       have hpg' := mul_le_mul_of_nonneg_left hgap (hp w)
       have hpay : p (2*w)*((m/2-(lo+j)/2:ℕ):ℝ) ≤
           p w*((m-(lo+j):ℕ):ℝ)/2+1/4 := by
-        linarith only [hpg,hpg',hp' w]
+        nlinarith only [hpg,hpg',hp' w]
       have hpay' := mul_le_mul_of_nonneg_left hpay hb
       have hExp :
           u w*p w*((m-(lo+j):ℕ):ℝ) +
@@ -246,7 +246,7 @@ theorem score_bound (r p u : ℕ → ℝ)
     rw [← mul_sum] at hsum
     have hlocal := expLayer_bound (r w) (t*p w) (Real.exp (2*t)) (hr w)
       (mul_nonneg ht (hp w)) (by simpa using Real.exp_le_exp.mpr (show 0 ≤ 2*t by linarith))
-      (geometric_pay (p w) (r w) t (hp w) (hp' w) (hr w) (hr' w) ht ht')
+      (geometric_pay (p w) (r w) t (hp w) (hr w) (hr' w) ht ht')
       Z h0 hM m lo a ha hl
     change scoreMass r p u (d+1) m lo a w ≤ _ at hsum
     change _ ≤ Real.exp ((9/4)*B)*expLayer (r w) (t*p w) Z m lo a at hsum
@@ -345,8 +345,153 @@ theorem joint_tail (r p u : ℕ → ℝ)
         (Real.exp_pos _).le
     _ = _ := by ring
 
+
+/-- Bernoulli probability of a bit at a literal dyadic stride. -/
+def refProb (z : ℝ) (w : ℕ) : ℝ := z^w/(1+z^w)
+
+theorem refProb_bounds (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (w : ℕ) :
+    0 ≤ refProb z w ∧ refProb z w ≤ 1/2 := by
+  have hx : z^w ≤ 1 := pow_le_one₀ hz hz1
+  have hx0 : 0 ≤ z^w := pow_nonneg hz _
+  unfold refProb
+  constructor
+  · positivity
+  · apply (div_le_iff₀ (by positivity : 0 < 1+z^w)).2
+    linarith
+
+theorem refProb_double (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (w : ℕ) :
+    refProb z (2*w) ≤ refProb z w := by
+  unfold refProb
+  rw [show 2*w=w*2 by omega,pow_mul]
+  have hx : z^w ≤ 1 := pow_le_one₀ hz hz1
+  have hx0 : 0 ≤ z^w := pow_nonneg hz _
+  have h := mul_nonneg hx0 (sub_nonneg.mpr hx)
+  apply (div_le_div_iff₀ (by positivity : 0 < 1+(z^w)^2)
+    (by positivity : 0 < 1+z^w)).2
+  nlinarith only [h]
+
+theorem ratio_le_one_sub (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) (w : ℕ) :
+    tiltRatio z w ≤ 1-refProb z w := by
+  unfold tiltRatio refProb
+  rw [show 2*w=w*2 by omega,pow_mul]
+  have hx : z^w ≤ 1 := pow_le_one₀ hz hz1
+  have hx0 : 0 ≤ z^w := pow_nonneg hz _
+  have hp : 0 < 1+z^w := by positivity
+  rw [show 1-z^w/(1+z^w) = 1/(1+z^w) by field_simp; ring]
+  apply (div_le_div_iff₀ (sq_pos_of_pos hp) hp).2
+  have h := mul_le_mul_of_nonneg_right
+    (show (z^w)^2 ≤ z^w by nlinarith only [mul_nonneg hx0 (sub_nonneg.mpr hx)]) hp.le
+  nlinarith only [h]
+
+def strideWeight (W : ℝ) (w : ℕ) : ℝ :=
+  if (w:ℝ) ≤ W then (w:ℝ)^2 else 0
+
+theorem weightSum_nonneg (u : ℕ → ℝ) (hu : ∀ w, 0 ≤ u w) (d w : ℕ) :
+    0 ≤ weightSum u d w := by
+  induction d generalizing w with
+  | zero => simp [weightSum]
+  | succ d ih => exact add_nonneg (hu w) (ih (2*w))
+
+theorem weightSum_scale (u : ℕ → ℝ) (a : ℝ) (d w : ℕ) :
+    weightSum (fun j => a*u j) d w = a*weightSum u d w := by
+  induction d generalizing w with
+  | zero => simp [weightSum]
+  | succ d ih => simp only [weightSum,ih]; ring
+
+theorem strideWeight_nonneg (W : ℝ) (w : ℕ) : 0 ≤ strideWeight W w := by
+  unfold strideWeight
+  split_ifs <;> positivity
+
+theorem strideSum_zero (W : ℝ) (d w : ℕ) (hw : W < (w:ℝ)) :
+    weightSum (strideWeight W) d w = 0 := by
+  induction d generalizing w with
+  | zero => rfl
+  | succ d ih =>
+    have hnext : W < ((2*w:ℕ):ℝ) := by
+      push_cast
+      linarith only [hw,show 0 ≤ (w:ℝ) by positivity]
+    simp only [weightSum,strideWeight,if_neg (not_le.mpr hw)]
+    change 0 + weightSum (strideWeight W) d (2*w) = 0
+    rw [ih (2*w) hnext,zero_add]
+
+/-- Exact finite dyadic geometric square sum, no infinite-series
+approximation and no sampled stride assumption. -/
+theorem strideSum_budget (W : ℝ) (d w : ℕ) (hw : (w:ℝ) ≤ W) :
+    3*weightSum (strideWeight W) d w+(w:ℝ)^2 ≤ 4*W^2 := by
+  induction d generalizing w with
+  | zero =>
+    have hsq := pow_le_pow_left₀ (show 0 ≤ (w:ℝ) by positivity) hw 2
+    simp only [weightSum,mul_zero,zero_add]
+    linarith only [hsq,sq_nonneg W]
+  | succ d ih =>
+    by_cases hnext : ((2*w:ℕ):ℝ) ≤ W
+    · have h := ih (2*w) hnext
+      push_cast at h
+      simp only [weightSum,strideWeight,if_pos hw]
+      change 3*((w:ℝ)^2+weightSum (strideWeight W) d (2*w))+(w:ℝ)^2 ≤ _
+      nlinarith only [h]
+    · have h := strideSum_zero W d (2*w) (lt_of_not_ge hnext)
+      simp only [weightSum]
+      rw [h,add_zero]
+      unfold strideWeight
+      rw [if_pos hw]
+      have hsq := pow_le_pow_left₀ (show 0 ≤ (w:ℝ) by positivity) hw 2
+      linarith only [hsq]
+
+/-- Actual reserve-loss event in #143 §4, with S the literal finite sum
+of retained dyadic stride squares, and threshold R >= V/8.
+The only variance premise is the separate reference bound from #234.
+The root cut covers P, (1+X)C and C by #180. -/
+theorem literal_reserve_tail (z N L V : ℝ)
+    (hz : 0 ≤ z) (hz1 : z ≤ 1) (hN : 0 ≤ N) (hL : 1 ≤ L)
+    (hV : N*L^2/2 ≤ V) (d m lo : ℕ) (hl : lo ≤ m) :
+    let S := weightSum (strideWeight (8*L)) (d+1) 1
+    let u := fun w => (1/(2*S))*strideWeight (8*L) w
+    eventScore (tiltRatio z) (refProb z) u (d+1) m lo m 1 (V/(32*S)) ≤
+      10*Real.exp (-3*N/16384)*cutMass (tiltRatio z) (d+1) m lo m 1 := by
+  dsimp only
+  let S := weightSum (strideWeight (8*L)) (d+1) 1
+  let u := fun w => (1/(2*S))*strideWeight (8*L) w
+  have h1 : (1:ℝ) ≤ 8*L := by linarith
+  have hS : 0 < S := by
+    have h := weightSum_nonneg (strideWeight (8*L)) (strideWeight_nonneg _) d 2
+    change 0 < strideWeight (8*L) 1+weightSum (strideWeight (8*L)) d (2*1)
+    simp only [strideWeight,Nat.cast_one,if_pos h1,one_pow,Nat.mul_one]
+    change 0 < 1+weightSum (strideWeight (8*L)) d 2
+    linarith only [h]
+  have hu : ∀ w, 0 ≤ u w := fun w =>
+    mul_nonneg (div_nonneg (by norm_num) (by positivity)) (strideWeight_nonneg _ _)
+  have hU : weightSum u (d+1) 1 ≤ 1/2 := by
+    change weightSum (fun w => (1/(2*S))*strideWeight (8*L) w) (d+1) 1 ≤ _
+    rw [weightSum_scale]
+    change (1/(2*S))*S ≤ _
+    have hn : S ≠ 0 := hS.ne'
+    field_simp [hn]
+    <;> linarith
+  have hSbound : 3*S ≤ 256*L^2 := by
+    have h := strideSum_budget (8*L) (d+1) 1 (by simpa using h1)
+    change 3*S+(1:ℝ)^2 ≤ 4*(8*L)^2 at h
+    nlinarith only [h]
+  have hthreshold : 3*N/16384 ≤ V/(32*S) := by
+    apply (le_div_iff₀ (by positivity : 0 < 32*S)).2
+    have h := mul_le_mul_of_nonneg_left hSbound hN
+    nlinarith only [h,hV]
+  have h := joint_tail (tiltRatio z) (refProb z) u
+    (fun w => (refProb_bounds z hz hz1 w).1)
+    (fun w => (refProb_bounds z hz hz1 w).2)
+    (refProb_double z hz hz1) (tiltRatio_nonneg z hz)
+    (ratio_le_one_sub z hz hz1) hu (d+1) m lo 1 hl hU (V/(32*S))
+  have hZ : 0 ≤ cutMass (tiltRatio z) (d+1) m lo m 1 :=
+    sum_nonneg (fun j _ => mul_nonneg (pow_nonneg (tiltRatio_nonneg z hz 1) _)
+      (mass_nonneg (tiltRatio z) (tiltRatio_nonneg z hz) d (m/2) ((lo+j)/2) 2))
+  exact h.trans (mul_le_mul_of_nonneg_right
+    (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr (by linarith only [hthreshold])) (by norm_num)) hZ)
+
+
 end Swarm.BBFM7.JointAggregateReserve
 
 #print axioms Swarm.BBFM7.JointAggregateReserve.expLayer_bound
 #print axioms Swarm.BBFM7.JointAggregateReserve.score_bound
 #print axioms Swarm.BBFM7.JointAggregateReserve.joint_tail
+
+#print axioms Swarm.BBFM7.JointAggregateReserve.literal_reserve_tail
