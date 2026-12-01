@@ -15,10 +15,10 @@ open Swarm.BBFM7.LiteralUniformClassification
 noncomputable section
 
 def HasMoments (P : ℝ[X]) (u v : ℝ) : Prop :=
-  first P = mass P*u ∧ squareMoment P u = mass P*v
+  momentOne P = mass P*u ∧ squareMoment P u = mass P*v
 
 lemma moments_one : HasMoments (1 : ℝ[X]) 0 0 := by
-  simp [HasMoments, squareMoment, second, first]
+  simp [HasMoments, squareMoment, momentTwo, momentOne]
 
 lemma moments_mul {P Q : ℝ[X]} {u v a b : ℝ}
     (hP : HasMoments P u v) (hQ : HasMoments Q a b) :
@@ -49,13 +49,13 @@ theorem bernoulli_moments (t : ℝ) (w : ℕ) (ht : 0 ≤ t) :
     HasMoments (1+C t*X^w) ((w:ℝ)*bitProb t) ((w:ℝ)^2*bitVar t) := by
   have hn : (1+t) ≠ 0 := by positivity
   have hm : mass (1+C t*X^w) = 1+t := by simp [mass_C, mass_X]
-  have hf : first (1+C t*X^w) = t*(w:ℝ) := by
+  have hf : momentOne (1+C t*X^w) = t*(w:ℝ) := by
     rw [first_add, C_mul_X_pow_eq_monomial, first_monomial]
-    simp [first]
+    simp [momentOne]
   have hs (x : ℝ) :
       squareMoment (1+C t*X^w) x = x^2+t*((w:ℝ)-x)^2 := by
     rw [square_add, C_mul_X_pow_eq_monomial, square_monomial]
-    simp [squareMoment, second, first]
+    simp [squareMoment, momentTwo, momentOne]
   constructor
   · rw [hf, hm]
     unfold bitProb
@@ -110,13 +110,7 @@ theorem fine_square (z : ℝ) (hz : 0 ≤ z) (s l : ℕ → ℕ) (n : ℕ) (x : 
   obtain ⟨h1,h2⟩ := fine_moments z hz s l n
   unfold squareMoment at h2 ⊢
   rw [h1] at h2 ⊢
-  linarith only [h2, show
-    mass (fine (C z*X) s l n) *
-        (fineVariance z s l n + (fineMean z s l n-x)^2) =
-      mass (fine (C z*X) s l n)*fineVariance z s l n +
-      mass (fine (C z*X) s l n)*(fineMean z s l n)^2 -
-      2*x*(mass (fine (C z*X) s l n)*fineMean z s l n) +
-      x^2*mass (fine (C z*X) s l n) by ring]
+  linear_combination h2
 
 /-- Main connection to #162 section 6: the good residual coefficient
 moment is paid by the actual fine polynomial's explicit mean/variance.
@@ -127,7 +121,7 @@ theorem literal_residual_payment (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
     (hp : p = 3/8 ∨ p = 9/10) (hpy : p ≤ z^(2^n))
     (hs : ∀ i < n, 131 ≤ s i) :
     ∃ G B : ℝ[X], Nonneg G ∧ Nonneg B ∧
-      fine (C z*X) s l n = pure (2^n)^3*G + tilt (2^n) z^3*B ∧
+      fine (C z*X) s l n = Swarm.BBFM7.LiteralUniformClassification.pure (2^n)^3*G + tilt (2^n) z^3*B ∧
       mass (tilt (2^n) z^3*B) ≤
         (1/(10:ℝ)^20)*mass (fine (C z*X) s l n) ∧
       ∀ x : ℝ, squareMoment G (x-3*((2^n:ℕ):ℝ)/2+3/2) ≤
