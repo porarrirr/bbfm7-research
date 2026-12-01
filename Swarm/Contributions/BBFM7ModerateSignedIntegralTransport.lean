@@ -61,7 +61,7 @@ lemma main_moment_lower (b : ℝ) (hb : 0 < b) :
     have he := intervalIntegral.integral_add_adjacent_intervals hleft hright
     change (∫ s in (0:ℝ)..B, g (1/2) 2 s) ≤ _
     rw [← he]
-    exact add_le_add_left ht' _
+    exact add_le_add (le_refl _) ht'
   linarith only [h]
 
 lemma weight_bounds (t : ℝ) (ht : 0 ≤ t) (ht1 : t ≤ 1) :
