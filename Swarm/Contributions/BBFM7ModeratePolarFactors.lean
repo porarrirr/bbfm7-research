@@ -357,7 +357,7 @@ theorem cosine_shift (a y : ℝ) (ha : 0 ≤ a) (haπ : a ≤ Real.pi)
     (hy : 0 ≤ y) : Real.cos a-adverse a y/2 ≤ Real.cos (a-y) := by
   by_cases h : y ≤ 2*a
   · have hq : y*(y-2*a) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hy (by linarith)
-    rw [adverse,max_eq_left hq,zero_div,sub_zero,← Real.cos_abs]
+    rw [adverse,max_eq_left hq,zero_div,sub_zero,← Real.cos_abs (a-y)]
     apply Real.cos_le_cos_of_nonneg_of_le_pi (abs_nonneg _) haπ
     exact abs_le.mpr ⟨by linarith,by linarith⟩
   · let b := y-a
@@ -396,7 +396,11 @@ theorem adverse_scale (S x t : ℝ) :
     adverse (S*t) (x*t)=t^2*adverse S x := by
   unfold adverse
   have h : x*t*(x*t-2*(S*t))=t^2*(x*(x-2*S)) := by ring
-  rw [h,mul_max_of_nonneg _ _ (sq_nonneg t),mul_zero]
+  rw [h]
+  by_cases h' : 0 ≤ x*(x-2*S)
+  · rw [max_eq_right h',max_eq_right (mul_nonneg (sq_nonneg t) h')]
+  · have hn : x*(x-2*S) ≤ 0 := le_of_not_ge h'
+    rw [max_eq_left hn,max_eq_left (mul_nonpos_of_nonneg_of_nonpos (sq_nonneg t) hn),mul_zero]
 
 def signedPayment (S D t T : ℝ) : ℝ :=
   t^2*adverse S D/2+t*max 0 (D-S)*T+T^2/2
@@ -410,12 +414,16 @@ theorem signed_reference_cosine (S D t T e : ℝ)
     (hS : 0 ≤ S) (hD : 0 ≤ D) (ht : 0 ≤ t)
     (hπ : S*t ≤ Real.pi) (he : -T ≤ e) (he0 : e ≤ 0) :
     Real.cos (S*t)-signedPayment S D t T ≤ Real.cos ((S-D)*t+e) := by
-  have hT : 0 ≤ T := by linarith
   have hc := cosine_shift (S*t) (D*t-e) (mul_nonneg hS ht) hπ (by positivity)
   have hq := adverse_add (S*t) (D*t) (-e) (by linarith)
-  rw [show D*t-e=D*t+(-e) by ring,adverse_scale] at hq hc
+  rw [show D*t-e=D*t+(-e) by ring] at hc
+  rw [adverse_scale S D t] at hq
   have hmax : max 0 (D*t-S*t)=t*max 0 (D-S) := by
-    rw [show D*t-S*t=t*(D-S) by ring,mul_max_of_nonneg _ _ ht,mul_zero]
+    rw [show D*t-S*t=t*(D-S) by ring]
+    by_cases h : 0 ≤ D-S
+    · rw [max_eq_right h,max_eq_right (mul_nonneg ht h)]
+    · have h' : D-S ≤ 0 := le_of_not_ge h
+      rw [max_eq_left h',max_eq_left (mul_nonpos_of_nonneg_of_nonpos ht h'),mul_zero]
   rw [hmax] at hq
   have hcross := mul_le_mul_of_nonneg_right (show -e ≤ T by linarith)
     (show 0 ≤ 2*t*max 0 (D-S) by positivity)
@@ -428,12 +436,15 @@ theorem signed_reference_cosine (S D t T e : ℝ)
 /-- Products of three nonnegative factors bounded by 1: the total
 deficit is bounded by the sum of the three individual deficits. -/
 theorem deficit_product (a b c A B C : ℝ)
-    (ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1 : b ≤ 1)
-    (hc : 0 ≤ c) (hc1 : c ≤ 1)
+    (_ha : 0 ≤ a) (ha1 : a ≤ 1) (hb : 0 ≤ b) (hb1 : b ≤ 1)
+    (_hc : 0 ≤ c) (hc1 : c ≤ 1)
     (hA : 1-A ≤ a) (hB : 1-B ≤ b) (hC : 1-C ≤ c) :
     1-A-B-C ≤ a*b*c := by
   have h1 := mul_nonneg (sub_nonneg.mpr ha1) (sub_nonneg.mpr hb1)
-  have hab : a*b ≤ 1 := by nlinarith only [mul_le_mul ha1 hb1 hb (by norm_num : (0:ℝ)≤1)]
+  have hab : a*b ≤ 1 := by
+    calc
+      a*b ≤ 1*b := mul_le_mul_of_nonneg_right ha1 hb
+      _ ≤ 1 := by simpa only [one_mul] using hb1
   have h2 := mul_nonneg (sub_nonneg.mpr hab) (sub_nonneg.mpr hc1)
   nlinarith only [h1,h2,hA,hB,hC]
 
