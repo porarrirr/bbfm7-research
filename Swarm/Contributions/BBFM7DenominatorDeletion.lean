@@ -14,6 +14,8 @@ open Swarm.BBFM7.SourcePathKernel.JointFourier.CenteredBits
 
 namespace Swarm.BBFM7.DenominatorDeletion
 
+noncomputable section
+
 def Valid : ℕ → ℕ → ℕ → (ℕ → ℕ) → Prop
   | 0, _, _, _ => True
   | d+1, m, a, l =>
@@ -195,6 +197,8 @@ theorem actual_all_digits_product (d m : ℕ) (A : ℕ → ℝ) (l : ℕ → ℕ
   (mul_le_mul_of_nonneg_left (allDigits_le_digitProd d m A hA)
     (refProd_nonneg d m A (fun i => (hA i).1))).trans
       (actual_deletion_product d m A l hm hA hl)
+
+end
 
 end Swarm.BBFM7.DenominatorDeletion
 
