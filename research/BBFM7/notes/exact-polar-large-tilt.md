@@ -288,3 +288,33 @@ after their verification), interval transport of J3/C4/G and
 breakpoint-list maximum, square-root enclosure, Gaussian integration
 and high-arc transport, then actual source LC at shift one.
 Keep #228 and #1 open.
+
+## 7. Follow-up: actual finite cost and root normalizer transport
+
+The same branch adds BBFM7ExactPolarBudget.lean. It derives the literal
+per-group maximum cubic coefficient and the zero-lag quartic coefficient,
+then reduces the pointwise lower bound to three exact moments under the
+root weight W=q^l0, q=(1-v0/16)^(-1):
+
+    A=E[W (refMean-meanLoss-k)^2],
+    B=E[W max(0,k+meanLoss-refMean)], S=E[W].
+
+For 0<=theta<=1/4, with T=J theta^3/6 and Q the exact finite
+quartic coefficient sum, the candidate literal_weighted_polar_lower is
+
+    phase >= exp(-V theta^2/2-Q theta^4)
+       - exp(-R) (theta^2 A/2+theta T B+T^2 S/2).
+
+The deterministic coefficients come from actual_bitSum, including
+all floor capacities and the two choices at each layer; no supplied
+cubic, quartic, or angular bound is needed. The signed adverse moment
+is kept rather than charging the entire absolute mean error.
+The bound actual_root_mass_le derives S<=32/31 directly from the
+verified actual_excess_mgf, not by importing the failed #453 module:
+(1-rq)S<=1-r, r=1-2v0, so S<=(32/31)(1-v0/16)<=32/31.
+The latest exact-head #450 and #453 CI runs failed (46608792488 and
+46609147221); they are not claimed as verified dependencies. The
+weighted centered second moment and all-depth recurrence are still
+needed, as are rational interval soundness and full integration.
+The new follow-up is also uncompiled locally and must pass Research
+before claiming any kernel result.
