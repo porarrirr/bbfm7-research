@@ -227,7 +227,7 @@ theorem fine_payment_of_classCosts (zl zu : ℚ) (m H tail : ℕ) (z : ℝ)
     unfold rs rows
     rw [List.take_map,List.take_range,min_eq_left (by omega : H≤9)]
     exact getD_range_map _ _ _ _ (by omega)
-  have hr (i : ℕ) (hi : i≤h) := rawRow_sound zl zu z i hl0 hl hu hu1.le
+  have hr (i : ℕ) (_hi : i≤h) := rawRow_sound zl zu z i hl0 hl hu hu1.le
   have hR : ∀ i≤h,Encl (rs.getD i default).ratio (actualRatio z i) := by
     intro i hi
     rw [hrow i hi]
@@ -251,7 +251,6 @@ theorem fine_payment_of_classCosts (zl zu : ℚ) (m H tail : ℕ) (z : ℝ)
     push_cast
     apply (div_le_div_iff₀ (by linarith) (by linarith)).2
     linarith only [hu]
-  have hA0 : 0≤(a.1:ℝ) := by exact_mod_cast ha0.1
   have hclass : ∀ j≤h,∃ ml mh V : ℚ,
       (classMoments rs par).getD j none=some (ml,mh,V) ∧
       ((V+(max 0 (mh-Slo))^2:ℚ):ℝ)≤(a.1:ℝ)^2-S^2 ∧
@@ -309,8 +308,78 @@ theorem fine_payment_of_classCosts (zl zu : ℚ) (m H tail : ℕ) (z : ℝ)
       (fun l => positivePay S (D l)) (fun l => positivePay S (E l))
       (fun l => positivePay_mono S (hDE l))).trans hf.2
 
+/-- Successful cell acceptance forces the original classCosts computation
+to have a value. No independent arithmetic or moment premise is inserted. -/
+theorem accept_costs (l u H a : ℕ)
+    (ha : classAccept l u H a=true) :
+    u≤256 ∧ ∃ out, classCosts (rows (zAt l) (zAt u)) H (zAt l) (zAt u)=some out := by
+  unfold classAccept at ha
+  split at ha
+  · rename_i hguard
+    have hu : u≤256 := hguard.2.1
+    refine ⟨hu,?_⟩
+    cases hm : classMargin (zAt l) (zAt u) H (cutoff a) with
+    | none => simp [hm] at ha
+    | some q =>
+      unfold classMargin at hm
+      cases hb : classBounds (zAt l) (zAt u) H with
+      | none => simp [hb] at hm
+      | some b =>
+        unfold classBounds at hb
+        cases hc : classCosts (rows (zAt l) (zAt u)) H (zAt l) (zAt u) with
+        | none => simp [hc] at hb
+        | some c => exact ⟨c,hc⟩
+  · contradiction
+
+/-- The actual fine-prefix bound for every accepted continuous cell.
+The only acceptance input is the original closed Boolean theorem. -/
+theorem accepted_cell_fine_payment (l u H a m tail : ℕ) (z : ℝ)
+    (haccept : classAccept l u H a=true)
+    (hl : (zAt l:ℝ)≤z) (hu : z≤(zAt u:ℝ))
+    (hm : m<2^(H+tail)) :
+    ∃ out v : ℚ×ℚ,
+      classCosts (rows (zAt l) (zAt u)) H (zAt l) (zAt u)=some out ∧
+      rawCosts (rows (zAt l) (zAt u)) H (zAt l) (zAt u)=some v ∧
+      CostLE (0,0) v ∧
+      out=(up (v.1/sl M+1/10^9+sumQ (((rows (zAt l) (zAt u)).drop H).map coarseSq)),
+           up (v.2/sl M+1/10^9+sumQ (((rows (zAt l) (zAt u)).drop H).map coarseFirst))) ∧
+      jointExpect (H+tail) m m 0 z
+        (fun ls => ((∑ i∈range H,physicalScore z i*(ls i:ℝ))-4/(1-z))^2)≤(v.1:ℝ)^2 ∧
+      jointExpect (H+tail) m m 0 z
+        (fun ls => positivePay (4/(1-z)) (∑ i∈range H,physicalScore z i*(ls i:ℝ)))≤(v.2:ℝ) := by
+  obtain ⟨hu256,out,hout⟩ := accept_costs l u H a haccept
+  have hl0 : 0≤zAt l := by unfold zAt; positivity
+  have hz : 0<z := by
+    have hp : 0<(zAt l:ℝ) := by unfold zAt; push_cast; positivity
+    exact hp.trans_le hl
+  have hu1 : zAt u<1 := by
+    unfold zAt
+    have hh : (u:ℚ)≤256 := by exact_mod_cast hu256
+    linarith
+  obtain ⟨v,hv,hv0,ho,hsq,hp⟩ :=
+    fine_payment_of_classCosts (zAt l) (zAt u) m H tail z hl0 hl hu hu1 hz hm out hout
+  exact ⟨out,v,hout,hv,hv0,ho,hsq,hp⟩
+
+/-- All 55 registered cells, not a selected successful subset. -/
+theorem registered_cell_fine_payment (c : Cell) (hc : c∈cells)
+    (m tail : ℕ) (z : ℝ) (hl : (zAt c.l:ℝ)≤z) (hu : z≤(zAt c.u:ℝ))
+    (hm : m<2^(c.h+tail)) :
+    ∃ out v : ℚ×ℚ,
+      classCosts (rows (zAt c.l) (zAt c.u)) c.h (zAt c.l) (zAt c.u)=some out ∧
+      rawCosts (rows (zAt c.l) (zAt c.u)) c.h (zAt c.l) (zAt c.u)=some v ∧
+      CostLE (0,0) v ∧
+      out=(up (v.1/sl M+1/10^9+sumQ (((rows (zAt c.l) (zAt c.u)).drop c.h).map coarseSq)),
+           up (v.2/sl M+1/10^9+sumQ (((rows (zAt c.l) (zAt c.u)).drop c.h).map coarseFirst))) ∧
+      jointExpect (c.h+tail) m m 0 z
+        (fun ls => ((∑ i∈range c.h,physicalScore z i*(ls i:ℝ))-4/(1-z))^2)≤(v.1:ℝ)^2 ∧
+      jointExpect (c.h+tail) m m 0 z
+        (fun ls => positivePay (4/(1-z)) (∑ i∈range c.h,physicalScore z i*(ls i:ℝ)))≤(v.2:ℝ) := by
+  exact accepted_cell_fine_payment c.l c.u c.h c.a m tail z
+    ((List.all_eq_true.mp all_terminal_cells_accepted) c hc) hl hu hm
+
 end
 
+#print axioms registered_cell_fine_payment
 #print axioms original_costs_extract
 #print axioms fine_payment_of_classCosts
 end Swarm.BBFM7.TerminalAcceptedFinePayment
