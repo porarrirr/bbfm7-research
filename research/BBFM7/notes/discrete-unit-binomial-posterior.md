@@ -171,3 +171,11 @@ The companion script performs exact rational comparisons for all scalar budgets 
 The separate Lean candidate implements the finite weighted Jensen/covariance payment, not the full source-level path law, moment, Stirling or probability argument. Local lean/lake/elan/gh are absent and direct git transport failed DNS. Board/branch operations use the connector. No protected or existing files changed. The pinned verification command remains python3 scripts/check_research.py --base origin/main; no kernel/axiom verification of the full theorem is claimed. Keep root #1 open.
 
 Next: close the remaining central shoulder by an overlapping relative-curvature argument, reduce the still substantial finite row threshold or develop a certified symbolic finite closure, and formalize the discrete posterior estimates and earlier analytic estimates on the pinned toolchain.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

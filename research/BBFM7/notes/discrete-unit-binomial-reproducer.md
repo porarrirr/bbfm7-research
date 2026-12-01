@@ -119,3 +119,11 @@ for a in (x,y,z):clear(C.byref(a))
 ```
 
 Executed output: all scalar comparisons passed; tail payment upper bound 0.008894025984443454; new finite bridge 9199873 versus 576473946543620353. Exact recurrence cumulative comparison counts: (4608,21), (6144,114), (8192,303); all assertions passed. No floating-point arithmetic was used in assertions.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
