@@ -342,7 +342,8 @@ theorem block_factor (m j : ℕ) (z : ℝ) (hz : 0 < z) (hj : j ≤ m) :
   have hfac := block_factor_shift m (m-j) j (by omega) z hz
   rw [show m-j+j=m by omega, Nat.sub_self, pow_zero, mul_one] at hfac
   rw [blockWeight,ite_eq_left hj,mass_block m (m-j) (by omega),sourceMass,
-    ite_eq_left hcle,hc',hfac] <;> ring
+    ite_eq_left hcle,hc',hfac]
+  ring
 
 lemma power_lr (r R : ℝ) (hr : 0 ≤ r) (hR : r ≤ R) (i j : ℕ) (hij : i ≤ j) :
     r^j*R^i ≤ r^i*R^j := by
@@ -395,12 +396,12 @@ theorem source_mass_order (K h m : ℕ) (z : ℝ) (R : ℕ → ℝ) (hm : m ≤ 
     intro lo hi hlo _
     have hc := ih (m/2) (z^2) (shift R) (by omega) (sq_pos_of_pos hz)
       (fun i => hR (i+1)) (fun i => hr (i+1))
-    have h := block_lr K h m z R hz hR (hr 0) hc
+    have hlr := block_lr K h m z R hz hR (hr 0) hc
     rw [source_total K m hi z hm, source_total K m lo z hm]
     change total K (gate hi (blockWeight m z))*total K (gate lo (freeWeight K h m R)) ≤
       total K (gate lo (blockWeight m z))*total K (gate hi (freeWeight K h m R))
     exact tail_order K lo hi _ _ hlo (blockWeight_nn m z hz.le)
-      (freeWeight_nn K h m R (fun i => (hR i).le)) h
+      (freeWeight_nn K h m R (fun i => (hR i).le)) hlr
 
 def score : ℕ → (ℕ → ℝ) → (ℕ → ℕ) → ℝ
   | 0, _, _ => 0
@@ -521,7 +522,10 @@ theorem freePay_eq (K h m : ℕ) (R B : ℕ → ℝ) (F : ℝ → ℝ)
         have hj' : j ≤ K := by have := mem_range.mp hj; omega
         rw [ih (m/2) (shift R) (shift B) (carry m j) _
           (fun i => hR (i+1)) (carry_le m j K hj')]
-        by_cases hh : lo ≤ j <;> simp [gate,hh,v,freeWeight,f] <;> ring
+        by_cases hh : lo ≤ j
+        · simp [gate,hh,v,freeWeight,f]
+          ring
+        · simp [gate,hh,v,f]
       _ = _ := by unfold avg; field_simp [hp.ne']
 
 theorem score_eq_sum (h : ℕ) (B : ℕ → ℝ) (l : ℕ → ℕ) :
