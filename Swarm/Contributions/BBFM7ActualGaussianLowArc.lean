@@ -21,6 +21,100 @@ open OuterReferenceMoments OuterDependentMoments OuterFourierDamping
 noncomputable section
 set_option maxHeartbeats 2000000
 
+-- These two private lemmas are copied from the audited #410 module.
+private lemma quad_sub_two_one_sub_cos_bounds (x : ℝ) :
+    0 ≤ x ^ 2 - 2 * (1 - Real.cos x) ∧ x ^ 2 - 2 * (1 - Real.cos x) ≤ x ^ 4 / 12 := by
+  constructor
+  · have h := Real.one_sub_sq_div_two_le_cos (x := x)
+    linarith only [h]
+  · -- Prove cos x <= 1 - x^2/2 + x^4/24 for all x (even function, sufficient for x >= 0)
+    have hcos_ub : ∀ t : ℝ, 0 ≤ t → Real.cos t ≤ 1 - t ^ 2 / 2 + t ^ 4 / 24 := by
+      intro t ht
+      -- f4(t) = 1 - t^2/2 + t^4/24 - cos t >= 0 on [0, ∞) via iterated monotonicity
+      have h1 : ∀ u : ℝ, 0 ≤ u → 0 ≤ u - Real.sin u := by
+        intro u hu
+        have hm : MonotoneOn (fun y => y - Real.sin y) (Ici 0) :=
+          monotoneOn_of_deriv_nonneg (convex_Ici 0)
+            (by fun_prop)
+            (fun y _ => ((hasDerivAt_id' y).sub (Real.hasDerivAt_sin y)).differentiableAt.differentiableWithinAt)
+            (fun y _ => by
+              have hd : HasDerivAt (fun z => z - Real.sin z) (1 - Real.cos y) y :=
+                (hasDerivAt_id' y).sub (Real.hasDerivAt_sin y)
+              rw [hd.deriv]
+              linarith [Real.cos_le_one y])
+        have := hm (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hu) hu
+        simpa using this
+      have h2 : ∀ u : ℝ, 0 ≤ u → 0 ≤ u ^ 2 / 2 - (1 - Real.cos u) := by
+        intro u hu
+        have hm : MonotoneOn (fun y => y ^ 2 / 2 - (1 - Real.cos y)) (Ici 0) :=
+          monotoneOn_of_deriv_nonneg (convex_Ici 0)
+            (by fun_prop)
+            (fun y _ => (((hasDerivAt_pow 2 y).div_const 2).sub
+              ((hasDerivAt_const y (1 : ℝ)).sub (Real.hasDerivAt_cos y))).differentiableAt.differentiableWithinAt)
+            (fun y hy => by
+              have hd : HasDerivAt (fun z => z ^ 2 / 2 - (1 - Real.cos z)) (y - Real.sin y) y := by
+                exact (((hasDerivAt_pow 2 y).div_const 2).sub
+                  ((hasDerivAt_const y (1 : ℝ)).sub (Real.hasDerivAt_cos y))).congr_deriv (by ring)
+              rw [hd.deriv]
+              exact h1 y (interior_subset hy))
+        have := hm (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hu) hu
+        simpa using this
+      have h3 : ∀ u : ℝ, 0 ≤ u → 0 ≤ u ^ 3 / 6 - (u - Real.sin u) := by
+        intro u hu
+        have hm : MonotoneOn (fun y => y ^ 3 / 6 - (y - Real.sin y)) (Ici 0) :=
+          monotoneOn_of_deriv_nonneg (convex_Ici 0)
+            (by fun_prop)
+            (fun y _ => (((hasDerivAt_pow 3 y).div_const 6).sub
+              ((hasDerivAt_id' y).sub (Real.hasDerivAt_sin y))).differentiableAt.differentiableWithinAt)
+            (fun y hy => by
+              have hd : HasDerivAt (fun z => z ^ 3 / 6 - (z - Real.sin z))
+                  (y ^ 2 / 2 - (1 - Real.cos y)) y := by
+                exact (((hasDerivAt_pow 3 y).div_const 6).sub
+                  ((hasDerivAt_id' y).sub (Real.hasDerivAt_sin y))).congr_deriv (by ring)
+              rw [hd.deriv]
+              exact h2 y (interior_subset hy))
+        have := hm (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hu) hu
+        simpa using this
+      have h4 : ∀ u : ℝ, 0 ≤ u → 0 ≤ u ^ 4 / 24 - (u ^ 2 / 2 - (1 - Real.cos u)) := by
+        intro u hu
+        have hm : MonotoneOn (fun y => y ^ 4 / 24 - (y ^ 2 / 2 - (1 - Real.cos y))) (Ici 0) :=
+          monotoneOn_of_deriv_nonneg (convex_Ici 0)
+            (by fun_prop)
+            (fun y _ => (((hasDerivAt_pow 4 y).div_const 24).sub
+              (((hasDerivAt_pow 2 y).div_const 2).sub
+                ((hasDerivAt_const y (1 : ℝ)).sub (Real.hasDerivAt_cos y)))).differentiableAt.differentiableWithinAt)
+            (fun y hy => by
+              have hd : HasDerivAt (fun z => z ^ 4 / 24 - (z ^ 2 / 2 - (1 - Real.cos z)))
+                  (y ^ 3 / 6 - (y - Real.sin y)) y := by
+                exact (((hasDerivAt_pow 4 y).div_const 24).sub
+                  (((hasDerivAt_pow 2 y).div_const 2).sub
+                    ((hasDerivAt_const y (1 : ℝ)).sub (Real.hasDerivAt_cos y)))).congr_deriv (by ring)
+              rw [hd.deriv]
+              exact h3 y (interior_subset hy))
+        have := hm (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hu) hu
+        simpa using this
+      linarith only [h4 t ht]
+    have h := hcos_ub |x| (abs_nonneg x)
+    have hx4 : |x| ^ 4 = x ^ 4 := by
+      rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, sq_abs, ← pow_mul]
+    rw [Real.cos_abs, sq_abs, hx4] at h
+    linarith only [h]
+
+
+private lemma continuous_jointExpect :
+    ∀ (d m a b : ℕ) (z : ℝ) (f : ℝ → (ℕ → ℕ) → ℝ),
+      (∀ l, Continuous (fun t => f t l)) →
+      Continuous (fun t => jointExpect d m a b z (f t)) := by
+  intro d
+  induction d with
+  | zero => intro m a b z f hf; simp only [jointExpect]; exact hf _
+  | succ d ih =>
+    intro m a b z f hf
+    simp only [jointExpect, conditional, weighted]
+    exact (continuous_finsetSum _ (fun j _ => continuous_const.mul
+      (ih _ _ _ _ (fun t tail => f t (consLag (m - a + j) tail)) (fun tail => hf _)))).div_const _
+
+
 lemma normalized_curve_eq (d m k : ℕ) (z V s : ℝ) (hz : 0 ≤ z) (hV : 0 < V) :
     normalizedCurve d m z V k s =
       s^2*mixGaussian d m z (s/Real.sqrt V) k := by
@@ -128,7 +222,7 @@ theorem actual_gaussian_low_arc (d m k : ℕ) (z a c : ℝ)
     have h := mixture_abs_reserve d m k z (s/r) hz.le
     have he : -(varianceReserve d m z*(s/r)^2/2) = -D*s^2 := by
       rw [div_pow,hr2]
-      dsimp [D,gaussianDamp,V] at *
+      dsimp [D,gaussianDamp]
       ring
     rw [he] at h
     exact h
