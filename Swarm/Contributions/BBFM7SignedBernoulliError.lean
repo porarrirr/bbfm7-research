@@ -88,18 +88,20 @@ theorem imag_cubic (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   by_cases ht : 0 ≤ t
   · have h1 := hfm ht
     have h2 := hgm ht
-    dsimp [f] at h1
-    dsimp [g] at h2
-    rw [hz] at h1 h2
+    change c*0^3/6-bernIm p 0 ≤ c*t^3/6-bernIm p t at h1
+    change c*0^3/6+bernIm p 0 ≤ c*t^3/6+bernIm p t at h2
+    norm_num [hz] at h1 h2
     rw [abs_of_nonneg ht]
     exact abs_le.mpr ⟨by linarith only [h2],by linarith only [h1]⟩
   · have ht' : t ≤ 0 := le_of_not_ge ht
     have h1 := hfm ht'
     have h2 := hgm ht'
-    dsimp [f] at h1
-    dsimp [g] at h2
-    rw [hz] at h1 h2
+    change c*t^3/6-bernIm p t ≤ c*0^3/6-bernIm p 0 at h1
+    change c*t^3/6+bernIm p t ≤ c*0^3/6+bernIm p 0 at h2
+    norm_num [hz] at h1 h2
     rw [abs_of_nonpos ht']
+    have he : c*(-t)^3/6 = -(c*t^3/6) := by ring
+    rw [he]
     exact abs_le.mpr ⟨by linarith only [h1],by linarith only [h2]⟩
 
 def fourthCost (v : ℝ) : ℝ := max (v*(1-3*v)) (3*v^2)
@@ -115,7 +117,8 @@ theorem real_fourth (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   change 1-v*t^2/2 ≤ bernRe p t at hlo
   change bernRe p t ≤ 1-v*t^2/2+v*(1-3*v)*t^4/24 at hhi
   have hg0 := Real.add_one_le_exp (-(v*t^2/2))
-  have hg1 := exp_neg_quadratic (v*t^2/2) (by positivity)
+  have hvt : 0 ≤ v*t^2/2 := div_nonneg (mul_nonneg hv (sq_nonneg t)) (by norm_num)
+  have hg1 := exp_neg_quadratic (v*t^2/2) hvt
   have hR : v*(1-3*v)*t^4/24 ≤ fourthCost v*t^4/24 := by
     unfold fourthCost
     exact div_le_div_of_nonneg_right
