@@ -16,7 +16,8 @@ open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointFourier SourcePathKernel.JointFourier.CenteredBits
 open RetainedFourier RetainedFourier.GoodPath RetainedFourier.AllPathReserve
 open RetainedFourier.SignedError
-open ReferenceVariance OuterReferenceMoments
+open ReferenceVariance ExactShiftedGaussian ActualGaussianIntegral
+open ActualSignedArc128 OuterReferenceMoments OuterDependentMoments
 
 noncomputable section
 set_option maxHeartbeats 3000000
@@ -395,7 +396,7 @@ theorem literal_high_phase (m k : ℕ) (lam theta : ℝ)
     rw [hre_eq, mul_comm (13 / 24 : ℝ) z]
     exact mul_le_mul_of_nonneg_left
       ((Real.cos_le_cos_of_nonneg_of_le_pi (by norm_num) ht_hi ht_lo).trans cos_one_bound) hz0.le
-  -- Bound ‖evalC t (numB (2*m))‖ <= 2 * exp(-m/200) * evalR z (numB (2*m))
+  -- Bound ‖evalC t (numB (2*m))‖ <= 2 * exp(-m/12) * evalR z (numB (2*m))
   have hnorm_poly : ‖SourceFourierTail.evalC t (numB (2 * m))‖ ≤
       2 * Real.exp (-(m : ℝ) / 12) * LiteralDyadicPaths.evalR z (numB (2 * m)) := by
     rw [← LiteralDyadicPaths.paths_eq_numB (d + 1) m hm_lt,
@@ -576,7 +577,7 @@ theorem exponential_tail2_interval (c a b : ℝ) (hc : 0 < c)
     have h3 := (((hasDerivAt_pow 2 s).div_const c).add
       (((hasDerivAt_id s).const_mul 2).div_const (c^2))).add
       (hasDerivAt_const s (2/c^3:ℝ))
-    exact ((h2.mul h3).neg).congr_deriv (by field_simp [hc.ne']; ring)
+    exact ((h2.mul h3).neg).congr_deriv (by field_simp [hc.ne'] <;> ring)
   have hi : IntervalIntegrable (fun s : ℝ => s^2*Real.exp (-c*s)) volume a b :=
     Continuous.intervalIntegrable (by fun_prop) _ _
   have he := intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -589,6 +590,196 @@ theorem exponential_tail2_interval (c a b : ℝ) (hc : 0 < c)
   dsimp [F]
   linarith only [hb]
 
+
+/-- Literal absolute curvature integrand after s=theta sqrt V. -/
+def normalizedTailIntegrand (m k : ℕ) (lam s : ℝ) : ℝ :=
+  2*V m lam*(1-Real.cos (s/Real.sqrt (V m lam)))*
+    |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k
+      (s/Real.sqrt (V m lam))|
+
+private lemma normalizedTail_continuous (m k : ℕ) (lam : ℝ) :
+    Continuous (normalizedTailIntegrand m k lam) := by
+  have h : Continuous (fun s : ℝ => s/Real.sqrt (V m lam)) :=
+    continuous_id.div_const _
+  have h1 := (ExactFourier.phase_continuous (numB (2*m)) (Real.exp (-lam)) k).comp h
+  unfold normalizedTailIntegrand
+  exact (continuous_const.mul
+    (continuous_const.sub (Real.continuous_cos.comp h))).mul h1.abs
+
+private lemma normalized_multiplier_le (v s : ℝ) (hv : 0 < v) :
+    2*v*(1-Real.cos (s/Real.sqrt v)) ≤ s^2 := by
+  have hcos := Real.one_sub_sq_div_two_le_cos (x := s/Real.sqrt v)
+  have hh := mul_le_mul_of_nonneg_left
+    (show 2*(1-Real.cos (s/Real.sqrt v)) ≤ (s/Real.sqrt v)^2 by
+      linarith only [hcos]) hv.le
+  have he : v*(s/Real.sqrt v)^2 = s^2 := by
+    rw [div_pow,Real.sq_sqrt hv.le]
+    field_simp [hv.ne']
+  nlinarith only [hh,he]
+
+/-- Integrate a genuine normalized source subarc using the finite
+antiderivative with an outward lower endpoint. -/
+private theorem normalized_arc_payment (m k : ℕ) (lam a l u c L : ℝ)
+    (hv : 0 < V m lam) (ha : 0 ≤ a) (hal : a ≤ l) (hlu : l ≤ u)
+    (hc : 0 < c) (hL : 0 ≤ L)
+    (hp : ∀ s ∈ Icc l u,
+      |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k
+        (s/Real.sqrt (V m lam))| ≤ L*Real.exp (-c*s)) :
+    (∫ s in l..u,normalizedTailIntegrand m k lam s) ≤ L*exponentialTail2 c a := by
+  let g : ℝ → ℝ := fun s => s^2*Real.exp (-c*s)
+  have hg : Continuous g := by dsimp [g]; fun_prop
+  have hmain : (∫ s in l..u,normalizedTailIntegrand m k lam s) ≤
+      ∫ s in l..u,L*g s := by
+    apply intervalIntegral.integral_mono_on hlu
+      ((normalizedTail_continuous m k lam).intervalIntegrable _ _)
+      ((continuous_const.mul hg).intervalIntegrable _ _)
+    intro s hs
+    have h1 := mul_le_mul_of_nonneg_right
+      (normalized_multiplier_le (V m lam) s hv)
+      (abs_nonneg (ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k
+        (s/Real.sqrt (V m lam))))
+    have h2 := mul_le_mul_of_nonneg_left (hp s hs) (sq_nonneg s)
+    dsimp [normalizedTailIntegrand,g]
+    nlinarith only [h1,h2]
+  rw [intervalIntegral.integral_const_mul] at hmain
+  have hnn : 0 ≤ ∫ s in a..l,g s :=
+    intervalIntegral.integral_nonneg hal (fun s _ => by dsimp [g]; positivity)
+  have hadj := intervalIntegral.integral_add_adjacent_intervals
+    (hg.intervalIntegrable a l) (hg.intervalIntegrable l u)
+  have htail : (∫ s in a..u,g s) ≤ exponentialTail2 c a :=
+    exponential_tail2_interval c a u hc ha (hal.trans hlu)
+  have hpay : (∫ s in l..u,g s) ≤ exponentialTail2 c a := by
+    linarith only [hnn,hadj,htail]
+  exact hmain.trans (mul_le_mul_of_nonneg_left hpay hL)
+
+private lemma variance_pos (m : ℕ) (lam : ℝ) (hl : 0 < lam)
+    (hl8 : lam ≤ 1/8) (hN : 128 ≤ (m:ℝ)*lam) : 0 < V m lam := by
+  have hm : 0 < (m:ℝ) := by
+    by_contra hn
+    push Not at hn
+    have h := mul_nonpos_of_nonpos_of_nonneg hn hl.le
+    linarith only [h,hN]
+  exact lt_of_lt_of_le (by positivity : 0 < (23/20:ℝ)*(m:ℝ)/lam)
+    (variance_small_lower_eighth m lam hl hl8 hN)
+
+/-- Both checker high-tail payments on the actual source. Only outward
+lower enclosures of lambda sqrt(V) and sqrt(N) are required. -/
+theorem normalized_high_arcs_payment (m k : ℕ) (lam A C : ℝ)
+    (hl : 0 < lam) (hl8 : lam ≤ 1/8) (hN : 128 ≤ (m:ℝ)*lam)
+    (hA0 : 0 ≤ A) (hA : A ≤ lam*Real.sqrt (V m lam))
+    (hC0 : 0 < C) (hC : C ≤ Real.sqrt ((m:ℝ)*lam)) :
+    (∫ s in (2*lam*Real.sqrt (V m lam))..(Real.sqrt (V m lam)),
+      normalizedTailIntegrand m k lam s)+
+    (∫ s in (Real.sqrt (V m lam))..(Real.pi*Real.sqrt (V m lam)),
+      normalizedTailIntegrand m k lam s) ≤
+      exponentialTail2 (C/25) (2*A)+2*exponentialTail2 (C/80) (8*A) := by
+  let R := Real.sqrt (V m lam)
+  have hv := variance_pos m lam hl hl8 hN
+  have hr : 0 < R := Real.sqrt_pos.2 hv
+  change A ≤ lam*R at hA
+  have hA2 : 2*A ≤ 2*lam*R := by linarith only [hA]
+  have hA8 : 8*A ≤ R := by
+    have h := mul_le_mul_of_nonneg_right hl8 hr.le
+    linarith only [hA,h]
+  have hmid : 2*lam*R ≤ R := by
+    have h := mul_le_mul_of_nonneg_right hl8 hr.le
+    linarith only [h,hr]
+  have hhi : R ≤ Real.pi*R := by
+    have h := mul_le_mul_of_nonneg_right
+      (show (1:ℝ) ≤ Real.pi by linarith [Real.pi_gt_three]) hr.le
+    simpa only [one_mul] using h
+  have p1 := normalized_arc_payment m k lam (2*A) (2*lam*R) R (C/25) 1
+    hv (by positivity) hA2 hmid (by positivity) (by norm_num)
+    (by
+      intro s hs
+      have hsl : 2*lam ≤ s/R := (le_div_iff₀ hr).2 hs.1
+      have hsu : s/R ≤ 1 := (div_le_iff₀ hr).2 (by simpa using hs.2)
+      have hs0 : 0 ≤ s := (show 0 ≤ 2*lam*R by positivity).trans hs.1
+      have h := normalized_middle_tail m k lam (s/R) hl hN hsl hsu
+      have he : (s/R)*Real.sqrt (V m lam) = s := by
+        change s/R*R=s
+        field_simp [hr.ne']
+      rw [he] at h
+      have hc := mul_le_mul_of_nonneg_right hC hs0
+      have h' : Real.exp (-(Real.sqrt ((m:ℝ)*lam)/25)*s) ≤
+          Real.exp (-(C/25)*s) := Real.exp_le_exp.mpr (by linarith only [hc])
+      simpa only [one_mul] using h.trans h')
+  have p2 := normalized_arc_payment m k lam (8*A) R (Real.pi*R) (C/80) 2
+    hv (by positivity) hA8 hhi (by positivity) (by norm_num)
+    (by
+      intro s hs
+      have hsl : 1 ≤ s/R := (le_div_iff₀ hr).2 (by simpa using hs.1)
+      have hsu : s/R ≤ Real.pi := (div_le_iff₀ hr).2 hs.2
+      have hs0 : 0 ≤ s := hr.le.trans hs.1
+      have h := normalized_high_tail m k lam (s/R) hl hl8 hN hsl hsu
+      have he : (s/R)*Real.sqrt (V m lam) = s := by
+        change s/R*R=s
+        field_simp [hr.ne']
+      rw [he] at h
+      have hc := mul_le_mul_of_nonneg_right hC hs0
+      exact h.trans (mul_le_mul_of_nonneg_left
+        (Real.exp_le_exp.mpr (by linarith only [hc])) (by norm_num)))
+  simpa only [R,one_mul] using add_le_add p1 p2
+
+/-- Exact change of variables for original absolute Fourier loss. -/
+theorem normalized_tail_substitution (m k : ℕ) (lam a b : ℝ)
+    (hv : 0 < V m lam) :
+    (V m lam)^((3:ℝ)/2)*
+      (∫ theta in a..b,2*(1-Real.cos theta)*
+        |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k theta|) =
+    ∫ s in (Real.sqrt (V m lam)*a)..(Real.sqrt (V m lam)*b),
+      normalizedTailIntegrand m k lam s := by
+  let R := Real.sqrt (V m lam)
+  have hr : 0 < R := Real.sqrt_pos.2 hv
+  have hcomp := intervalIntegral.integral_comp_mul_left (a := a) (b := b)
+    (c := R) (normalizedTailIntegrand m k lam)
+  have hinv : (∫ s in (R*a)..(R*b),normalizedTailIntegrand m k lam s) =
+      R*∫ theta in a..b,normalizedTailIntegrand m k lam (R*theta) := by
+    rw [hcomp hr.ne',smul_eq_mul,← mul_assoc,mul_inv_cancel₀ hr.ne',one_mul]
+  have hpow : (V m lam)^((3:ℝ)/2) = V m lam*R := by
+    dsimp [R]
+    rw [show (3:ℝ)/2=1+1/2 by norm_num,Real.rpow_add hv,Real.rpow_one,← Real.sqrt_eq_rpow]
+  change _ = ∫ s in (R*a)..(R*b),normalizedTailIntegrand m k lam s
+  rw [hinv,hpow,mul_comm (V m lam) R,mul_assoc,← intervalIntegral.integral_const_mul]
+  congr 1
+  apply intervalIntegral.integral_congr
+  intro theta _
+  have he : (R*theta)/Real.sqrt (V m lam) = theta := by
+    change R*theta/R=theta
+    field_simp [hr.ne']
+  unfold normalizedTailIntegrand
+  rw [he]
+  ring
+
+/-- Original-source high-frequency integral in the exact format
+needed by the signed curvature margin. -/
+theorem literal_high_integral_payment (m k : ℕ) (lam A C : ℝ)
+    (hl : 0 < lam) (hl8 : lam ≤ 1/8) (hN : 128 ≤ (m:ℝ)*lam)
+    (hA0 : 0 ≤ A) (hA : A ≤ lam*Real.sqrt (V m lam))
+    (hC0 : 0 < C) (hC : C ≤ Real.sqrt ((m:ℝ)*lam)) :
+    (V m lam)^((3:ℝ)/2)*
+      (∫ theta in (2*lam)..Real.pi,2*(1-Real.cos theta)*
+        |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k theta|) ≤
+      exponentialTail2 (C/25) (2*A)+2*exponentialTail2 (C/80) (8*A) := by
+  have hv := variance_pos m lam hl hl8 hN
+  let f : ℝ → ℝ := fun theta => 2*(1-Real.cos theta)*
+    |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k theta|
+  have hf : Continuous f := by
+    dsimp [f]
+    exact (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
+      (ExactFourier.phase_continuous (numB (2*m)) (Real.exp (-lam)) k).abs
+  have hs := intervalIntegral.integral_add_adjacent_intervals
+    (hf.intervalIntegrable (2*lam) 1) (hf.intervalIntegrable 1 Real.pi)
+  change (V m lam)^((3:ℝ)/2)*(∫ theta in (2*lam)..Real.pi,f theta) ≤ _
+  rw [← hs,mul_add]
+  dsimp [f]
+  rw [normalized_tail_substitution m k lam (2*lam) 1 hv,
+    normalized_tail_substitution m k lam 1 Real.pi hv,
+    mul_one,show Real.sqrt (V m lam)*(2*lam)=2*lam*Real.sqrt (V m lam) by ring,
+    mul_comm (Real.sqrt (V m lam)) Real.pi]
+  exact normalized_high_arcs_payment m k lam A C hl hl8 hN hA0 hA hC0 hC
+
+
 end
 
 #print axioms literal_middle_phase
@@ -596,5 +787,7 @@ end
 #print axioms normalized_middle_tail
 #print axioms normalized_high_tail
 #print axioms exponential_tail2_interval
+#print axioms normalized_high_arcs_payment
+#print axioms literal_high_integral_payment
 
 end Swarm.BBFM7.LiteralHighTail128
