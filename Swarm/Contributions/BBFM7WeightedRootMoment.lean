@@ -40,7 +40,7 @@ theorem pathPay_root (r : ℕ → ℝ) (d m a b w : ℕ)
   have he : a-b-j ≤ a-b := by omega
   simp only [consLag]
   rw [pathPay_const, cutMass_zero_lo,
-    show a-b+1-1-j=a-b-j by omega, modifiedExcess, if_pos he,
+    show a-b+1-1-j=a-b-j by omega, modifiedExcess, ite_eq_left he,
     show a-(a-b-j)=b+j by omega,
     show m-a+(a-b-j)=m-(b+j) by omega]
   have hp : r w^(m-(b+j)) = r w^(m-a)*r w^(a-b-j) := by
@@ -122,11 +122,13 @@ theorem ratio_inflation (r A u : ℝ) (hr0 : 0 ≤ r) (hr1 : r < 1)
     rw [← mul_div_assoc]
     exact div_le_div_of_nonneg_right hfirst hD.le
   · calc
-      A*(1+R) = A*(D+r)/D := by dsimp [R]; field_simp [hD.ne']; ring
+      A*(1+R) = A*(D+r)/D := by dsimp [R]; field_simp [hD.ne']
       _ ≤ A*(1+r)/D := div_le_div_of_nonneg_right
-        (mul_le_mul_of_nonneg_left (add_le_add_right hD1 r) hA) hD.le
+        (mul_le_mul_of_nonneg_left (by simpa [add_comm] using add_le_add_right hD1 r) hA) hD.le
       _ ≤ (2*(1-r))/D := div_le_div_of_nonneg_right hsecond hD.le
-      _ = 2*K*(1-R) := by rw [← mul_div_assoc, ← hcancel]; ring
+      _ = 2*K*(1-R) := by
+        rw [show 2*K*(1-R)=2*(K*(1-R)) by ring,hcancel]
+        ring
 
 /-- Actual root centered-square payment under arbitrary positive
 suffix reweighting, provided only its root factor is the indicated
@@ -173,7 +175,11 @@ theorem actual_weighted_root_square (d m : ℕ) (z u : ℝ)
       pathPay r (d+1) m m 0 1 (fun l => (A*(l 0:ℝ)-1)^2) at hn
   change C*jointExpect (d+1) m m 0 z (weightProd s (d+1) 1) =
     pathPay r (d+1) m m 0 1 (fun _ => 1) at hZ
-  rw [pathPay_root r d m m 0 1 le_rfl (by omega)] at hn
+  have hnpay : pathPay r (d+1) m m 0 1 (fun l => (A*(l 0:ℝ)-1)^2) =
+      r 1^(m-m)*weighted (modifiedExcess r d m m 0 1)
+        (fun e => (A*((m-m+e:ℕ):ℝ)-1)^2) (m-0+1) :=
+    pathPay_root r d m m 0 1 le_rfl (by omega) (fun x => (A*x-1)^2)
+  rw [hnpay] at hn
   have hzpay : pathPay r (d+1) m m 0 1 (fun _ => 1) =
       r 1^(m-m)*weighted (modifiedExcess r d m m 0 1) (fun _ => 1) (m-0+1) :=
     pathPay_root r d m m 0 1 le_rfl (by omega) (fun _ => 1)

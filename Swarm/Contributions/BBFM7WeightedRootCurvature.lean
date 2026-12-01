@@ -147,14 +147,14 @@ theorem modifiedExcess_step (r : ℕ → ℝ) (hr : ∀ i, 0 ≤ r i)
       r w*modifiedExcess r d m a b w e := by
   by_cases he : e+1 ≤ a-b
   · have he' : e ≤ a-b := by omega
-    simp only [modifiedExcess, if_pos he, if_pos he', pow_succ]
-    have hmono := LiteralDyadicPaths.mass_mono r hr d (2*w)
+    simp only [modifiedExcess, ite_eq_left he, ite_eq_left he', pow_succ]
+    have hmono := (LiteralDyadicPaths.mass_mono r hr d (m/2) (2*w))
       (show (a-(e+1))/2 ≤ (a-e)/2 by omega)
     calc
       _ ≤ (r w^e*r w)*LiteralDyadicPaths.mass r d (m/2) ((a-e)/2) (2*w) :=
         mul_le_mul_of_nonneg_left hmono (mul_nonneg (pow_nonneg (hr w) _) (hr w))
       _ = _ := by ring
-  · rw [modifiedExcess, if_neg he]
+  · rw [modifiedExcess, ite_eq_right he]
     exact mul_nonneg (hr w) (modifiedExcess_nonneg r hr d m a b w e)
 
 /-- Actual conditional geometric MGF at an arbitrary prefix, including
