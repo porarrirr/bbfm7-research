@@ -1,5 +1,6 @@
 import Swarm.Contributions.BBFM7AggregateLoss
 import Swarm.Contributions.BBFM7SourcePathMultiscale
+import Swarm.Contributions.BBFM7ActualSignedArc128
 
 /-!
 Literal finite carry comparison, independent of the unverified #458 modules.
@@ -55,9 +56,11 @@ lemma total_nn (K : ℕ) (u : ℕ → ℝ) (hu : ∀ j, 0 ≤ u j) :
     0 ≤ total K u := Finset.sum_nonneg (fun j _ => hu j)
 
 lemma total_pos (K : ℕ) (u : ℕ → ℝ) (hu : ∀ j, 0 ≤ u j)
-    (j : ℕ) (hj : j ≤ K) (hp : 0 < u j) : 0 < total K u :=
-  hp.trans_le (Finset.single_le_sum (fun i _ => hu i)
-    (Finset.mem_range.mpr (by omega)))
+    (j : ℕ) (hj : j ≤ K) (hp : 0 < u j) : 0 < total K u := by
+  apply hp.trans_le
+  unfold total
+  exact Finset.single_le_sum (fun i (_ : i ∈ range (K+1)) => hu i)
+    (show j ∈ range (K+1) from mem_range.mpr (by omega))
 
 private lemma separate (s : Finset ℕ) (u v : ℕ → ℝ) :
     (∑ i ∈ s, ∑ j ∈ s, u i*v j) =
@@ -244,8 +247,8 @@ def blockWeight (m : ℕ) (z : ℝ) (j : ℕ) : ℝ :=
 
 lemma sourceMass_nn (m lo : ℕ) (z : ℝ) (hz : 0 ≤ z) : 0 ≤ sourceMass m lo z := by
   unfold sourceMass
-  split_ifs with h
-  · exact (mass_prefix_positive m (m-lo) (by omega) z hz).le
+  split_ifs
+  · exact (mass_prefix_positive m (m-lo) (Nat.sub_le m lo) z hz).le
   · exact le_rfl
 
 lemma sourceMass_pos (m lo : ℕ) (z : ℝ) (hz : 0 ≤ z) (hlo : lo ≤ m) :
@@ -339,8 +342,7 @@ theorem block_factor (m j : ℕ) (z : ℝ) (hz : 0 < z) (hj : j ≤ m) :
   have hfac := block_factor_shift m (m-j) j (by omega) z hz
   rw [show m-j+j=m by omega, Nat.sub_self, pow_zero, mul_one] at hfac
   rw [blockWeight,ite_eq_left hj,mass_block m (m-j) (by omega),sourceMass,
-    ite_eq_left hcle,hc',hfac]
-  ring
+    ite_eq_left hcle,hc',hfac] <;> ring
 
 lemma power_lr (r R : ℝ) (hr : 0 ≤ r) (hR : r ≤ R) (i j : ℕ) (hij : i ≤ j) :
     r^j*R^i ≤ r^i*R^j := by
@@ -464,7 +466,7 @@ theorem actual_prefix_compare (K h t m lo : ℕ) (z : ℝ) (R B : ℕ → ℝ)
 a clipped score on all reals so the preceding theorem applies literally. -/
 def adverseSquare (S x : ℝ) : ℝ := max 0 (max 0 x*(max 0 x-2*S))
 
-lemma adverseSquare_mono (S : ℝ) (hS : 0 ≤ S) : Monotone (adverseSquare S) := by
+lemma adverseSquare_mono (S : ℝ) (_hS : 0 ≤ S) : Monotone (adverseSquare S) := by
   intro x y hxy
   have h := max_le_max (le_refl (0:ℝ)) hxy
   have hx : 0 ≤ max 0 x := le_max_left _ _
@@ -473,7 +475,8 @@ lemma adverseSquare_mono (S : ℝ) (hS : 0 ≤ S) : Monotone (adverseSquare S) :
   · rw [max_eq_left (mul_nonpos_of_nonneg_of_nonpos hx (sub_nonpos.mpr hs))]
     exact le_max_left _ _
   · apply max_le_max le_rfl
-    have hplus : 0 ≤ max 0 y+max 0 x-2*S := by linarith
+    have hlt : 2*S < max 0 x := lt_of_not_ge hs
+    have hplus : 0 ≤ max 0 y+max 0 x-2*S := by linarith only [h,hlt,hx]
     nlinarith only [mul_nonneg (sub_nonneg.mpr h) hplus]
 
 theorem literal_adverse_square (K h t m : ℕ) (z S : ℝ) (R B : ℕ → ℝ)
@@ -486,8 +489,79 @@ theorem literal_adverse_square (K h t m : ℕ) (z S : ℝ) (R B : ℕ → ℝ)
     actual_prefix_compare K h t m 0 z R B (adverseSquare S) 0 hm (Nat.zero_le m)
       hz hR hr hB (adverseSquare_mono S hS)
 
+/-- The normalized recursion is the exact finite unnormalized carry
+path sum, with no new normalization or probability premise. -/
+def freePay (K : ℕ) : ℕ → ℕ → (ℕ → ℝ) → (ℕ → ℝ) →
+    (ℝ → ℝ) → ℕ → ℝ → ℝ
+  | 0, _, _, _, F, _, x => F x
+  | h+1, m, R, B, F, lo, x =>
+    ∑ j ∈ range (K+1), gate lo (fun j => R 0^j) j *
+      freePay K h (m/2) (shift R) (shift B) F (carry m j)
+        (x+B 0*(j:ℝ))
+
+theorem freePay_eq (K h m : ℕ) (R B : ℕ → ℝ) (F : ℝ → ℝ)
+    (lo : ℕ) (x : ℝ) (hR : ∀ i, 0 < R i) (hlo : lo ≤ K) :
+    freePay K h m R B F lo x =
+      freeMass K h m R lo * freeExpect K h m R B F lo x := by
+  induction h generalizing m R B lo x with
+  | zero => simp [freePay,freeMass,freeExpect]
+  | succ h ih =>
+    let v := freeWeight K h m R
+    let f : ℕ → ℝ := fun j => freeExpect K h (m/2) (shift R) (shift B)
+      F (carry m j) (x+B 0*(j:ℝ))
+    have hp : 0 < total K (gate lo v) := freeMass_pos K (h+1) m R lo hR hlo
+    change (∑ j ∈ range (K+1), gate lo (fun j => R 0^j) j *
+      freePay K h (m/2) (shift R) (shift B) F (carry m j)
+        (x+B 0*(j:ℝ))) = total K (gate lo v)*avg K (gate lo v) f
+    calc
+      _ = payment K (gate lo v) f := by
+        unfold payment
+        apply sum_congr rfl
+        intro j hj
+        have hj' : j ≤ K := by have := mem_range.mp hj; omega
+        rw [ih (m/2) (shift R) (shift B) (carry m j) _
+          (fun i => hR (i+1)) (carry_le m j K hj')]
+        by_cases hh : lo ≤ j <;> simp [gate,hh,v,freeWeight,f] <;> ring
+      _ = _ := by unfold avg; field_simp [hp.ne']
+
+theorem score_eq_sum (h : ℕ) (B : ℕ → ℝ) (l : ℕ → ℕ) :
+    score h B l = ∑ i ∈ range h, B i*(l i:ℝ) := by
+  induction h generalizing B l with
+  | zero => simp [score]
+  | succ h ih =>
+    rw [score,ih,Finset.sum_range_succ']
+    simp [shift,add_comm]
+
+open Swarm.BBFM7.SourcePathKernel.JointFourier.CenteredBits
+open Swarm.BBFM7.RetainedFourier.GoodPath
+
+def lossCoeff (z : ℝ) (i : ℕ) : ℝ :=
+  2*(2:ℝ)^i*(probability (levelTilt i z)-probability ((levelTilt i z)^2))
+
+lemma lossCoeff_nn (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) (i : ℕ) :
+    0 ≤ lossCoeff z i := by
+  have h := levelTilt_range i z hz hz1
+  have hs : (levelTilt i z)^2 ≤ levelTilt i z := by
+    nlinarith only [mul_nonneg h.1.le (sub_nonneg.mpr h.2)]
+  unfold lossCoeff
+  exact mul_nonneg (by positivity) (sub_nonneg.mpr
+    (Swarm.BBFM7.ActualSignedArc128.prob_mono' _ _ (sq_nonneg _) hs))
+
+/-- Direct bridge for the mean-loss variable in the verified signed
+Fourier product, without a supplied actual-to-comparator identity. -/
+theorem actual_meanLoss_adverse (K h t m : ℕ) (z S : ℝ) (R : ℕ → ℝ)
+    (hm : m ≤ K) (hz : 0 < z) (hz1 : z ≤ 1) (hS : 0 ≤ S)
+    (hR : ∀ i, 0 < R i) (hr : ∀ i, rho (levelTilt i z) ≤ R i) :
+    jointExpect (h+t) m m 0 z (fun l => adverseSquare S (meanLoss h z l)) ≤
+      freeExpect K h m R (lossCoeff z) (adverseSquare S) 0 0 := by
+  have h := literal_adverse_square K h t m z S R (lossCoeff z)
+    hm hz hS hR hr (lossCoeff_nn z hz hz1)
+  simpa only [score_eq_sum,lossCoeff,meanLoss] using h
+
 end
 
+#print axioms freePay_eq
+#print axioms actual_meanLoss_adverse
 #print axioms source_conditional
 #print axioms source_mass_order
 #print axioms actual_prefix_compare
