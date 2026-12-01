@@ -60,7 +60,8 @@ lemma sum_factor (n q : ℕ) (hq : 0 < q) :
     ((n+q : ℕ):ℝ) = (q:ℝ)*(1+(n:ℝ)/(q:ℝ)) := by
   have hq' : (q:ℝ) ≠ 0 := by positivity
   push_cast
-  field_simp [hq'] <;> ring
+  field_simp [hq']
+  ring
 
 theorem carryMass_eq (t n q : ℕ) (hq : 0 < q) :
     (carryMass t n q : ℝ) =
@@ -80,7 +81,10 @@ theorem carryMass_eq (t n q : ℕ) (hq : 0 < q) :
         (q:ℝ)^(2^(t+1):ℕ)*(1+((n:ℝ)/(q:ℝ))^(2^(t+1):ℕ)) := by
       push_cast
       rw [div_pow]
-      field_simp [pow_ne_zero _ hq'] <;> ring
+      field_simp [pow_ne_zero _ hq']
+      ring
+    have hexp : 2^(t+1)=2^t*2^1 := by ring
+    rw [hexp] at he
     rw [he]
     ring
 
