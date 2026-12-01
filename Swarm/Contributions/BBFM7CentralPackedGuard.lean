@@ -96,12 +96,12 @@ lemma rangePoly_coeff (n : ℕ) (f : ℕ → ℤ) (i : ℕ) :
   classical
   rw [rangePoly, Polynomial.finsetSum_coeff]
   by_cases hi : i < n
-  · rw [if_pos hi, Finset.sum_eq_single i]
+  · rw [ite_eq_left hi, Finset.sum_eq_single i]
     · simp
     · intro j _ hj
       simp [Polynomial.coeff_monomial, hj, Ne.symm hj]
     · simp [Finset.mem_range, hi]
-  · rw [if_neg hi]
+  · rw [ite_eq_right hi]
     apply Finset.sum_eq_zero
     intro j hj
     have hji : j ≠ i := by
@@ -117,7 +117,7 @@ theorem offset_coeff (L : ℤ[X]) (D xi R A E i : ℕ) (hi : i < D+3) :
     (offsetPoly L D xi R A E).coeff i =
       (guard : ℤ)-(E : ℤ)-(A : ℤ)*((R : ℤ)-((i : ℤ)-(xi : ℤ)-1)^2)
         +2*zcoeff L ((i : ℤ)-1)-zcoeff L ((i : ℤ)-2)-zcoeff L (i : ℤ) := by
-  rw [offsetPoly, Polynomial.coeff_sub, rangePoly_coeff, if_pos hi]
+  rw [offsetPoly, Polynomial.coeff_sub, rangePoly_coeff, ite_eq_left hi]
   have h := negative_curvature_coeff L i
   linarith only [h]
 
@@ -171,6 +171,7 @@ theorem guardValue_eq (x D xi R A E : ℕ) :
     guardValue x D xi R A E =
       (offsetPoly (decode 161 x) D xi R A E).eval (radix : ℤ) := by
   unfold guardValue
+  dsimp only
   rw [fastMoments_eq _ _ (by norm_num [radix]), offset_eval]
   have h := decode_eval 161 x
   change (decode 161 x).eval (radix : ℤ) = (x : ℤ) at h
@@ -218,12 +219,12 @@ theorem offset_bounds (L : ℤ[X]) (D xi R A E : ℕ)
       (hz ((i : ℤ)-1)).1, (hz ((i : ℤ)-1)).2,
       (hz ((i : ℤ)-2)).1, (hz ((i : ℤ)-2)).2, (hz (i : ℤ)).1, (hz (i : ℤ)).2]
   · have hout (j : ℤ) (hj : (D : ℤ) < j) : zcoeff L j = 0 := by
-      rw [zcoeff, if_pos (by omega)]
+      rw [zcoeff, ite_eq_left (by omega)]
       exact hsupp _ (by omega)
     have hcurv := negative_curvature_coeff L i
     rw [hout ((i : ℤ)-1) (by omega), hout ((i : ℤ)-2) (by omega),
       hout (i : ℤ) (by omega)] at hcurv
-    rw [offsetPoly, Polynomial.coeff_sub, rangePoly_coeff, if_neg hi]
+    rw [offsetPoly, Polynomial.coeff_sub, rangePoly_coeff, ite_eq_right hi]
     have hc : ((1-X)^2*L).coeff i = 0 := by linarith only [hcurv]
     rw [hc]
     norm_num [radix]
