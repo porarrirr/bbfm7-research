@@ -32,7 +32,7 @@ theorem imag_deriv (p x : ℝ) :
 /-- Exploit the exact cancellation of the two cosine derivatives rather
 than summing their absolute errors. This bound holds at every frequency. -/
 theorem cos_gap (p x : ℝ) :
-    |Real.cos ((1-p)*x)-Real.cos (p*x)| ≤ |1-2*p|*x^2/2 := by
+    |Real.cos ((1-p)*x)-Real.cos (p*x)| ≤ |1-2*p| *x^2/2 := by
   have hA : (1-p)*x = x/2+(1-2*p)*x/2 := by ring
   have hB : p*x = x/2-(1-2*p)*x/2 := by ring
   have he : Real.cos ((1-p)*x)-Real.cos (p*x) =
@@ -47,7 +47,7 @@ theorem cos_gap (p x : ℝ) :
       · exact Real.abs_sin_le_abs (x := (1-2*p)*x/2)
       · exact abs_nonneg _
       · positivity
-    _ = |1-2*p|*|x|^2/2 := by
+    _ = |1-2*p| *|x|^2/2 := by
       simp only [abs_div, abs_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
       ring
     _ = _ := by rw [sq_abs]
@@ -55,20 +55,29 @@ theorem cos_gap (p x : ℝ) :
 /-- The signed third moment v|1-2p| replaces the absolute third moment
 v(1-2v). The estimate is global, not a small-angle asymptotic. -/
 theorem imag_cubic (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
-    |bernIm p t| ≤ variance p*|1-2*p|*|t|^3/6 := by
+    |bernIm p t| ≤ variance p*|1-2*p| *|t|^3/6 := by
   let c := variance p*|1-2*p|
   have hv : 0 ≤ variance p := mul_nonneg hp (by linarith)
   have hgap (x : ℝ) :
       |variance p*(Real.cos ((1-p)*x)-Real.cos (p*x))| ≤ c*x^2/2 := by
     rw [abs_mul,abs_of_nonneg hv]
     calc
-      _ ≤ variance p*(|1-2*p|*x^2/2) :=
+      _ ≤ variance p*(|1-2*p| *x^2/2) :=
         mul_le_mul_of_nonneg_left (cos_gap p x) hv
       _ = _ := by dsimp [c]; ring
   let f : ℝ → ℝ := fun x => c*x^3/6-bernIm p x
   let g : ℝ → ℝ := fun x => c*x^3/6+bernIm p x
   have hpow (x : ℝ) : HasDerivAt (fun y : ℝ => c*y^3/6) (c*x^2/2) x := by
-    convert (((hasDerivAt_id x).pow 3).const_mul c).div_const 6 using 1 <;> simp <;> ring
+    have hraw := ((hasDerivAt_id x).pow 3).const_mul (c/6)
+    have h : @HasDerivAt ℝ _ ℝ Real.instAddCommGroup Semiring.toModule _ _
+        (fun y : ℝ => (c/6)*(id^3) y)
+        ((c/6)*(↑3*id x^(3-1)*1)) x := hraw
+    convert h using 1
+    · funext y
+      simp [pow_succ]
+      ring
+    · simp only [id_eq]
+      ring
   have hf (x : ℝ) : HasDerivAt f
       (c*x^2/2-variance p*(Real.cos ((1-p)*x)-Real.cos (p*x))) x :=
     (hpow x).sub (imag_deriv p x)
@@ -136,7 +145,7 @@ theorem real_fourth (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
 def signedBernoulli (p t : ℝ) : Factor :=
   ⟨bernRe p t, bernIm p t, Real.exp (-(variance p*t^2/2)),
     Real.exp (-(variance p*(1-Real.cos t))),
-    variance p*|1-2*p|*|t|^3/6, fourthCost (variance p)*t^4/24⟩
+    variance p*|1-2*p| *|t|^3/6, fourthCost (variance p)*t^4/24⟩
 
 theorem valid_signedBernoulli (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     Valid (signedBernoulli p t) :=
@@ -149,7 +158,15 @@ theorem signed_retained_eq (l : List (ℝ × ℝ)) (theta : ℝ) (k : ℕ) :
   induction l generalizing k with
   | nil => simp [retained]
   | cons a as ih =>
-    cases k <;> simp [retained,signedBernoulli,bernoulli,ih]
+    cases k with
+    | zero =>
+      simp only [retained, List.map_cons]
+      rw [ih 0]
+      rfl
+    | succ k =>
+      simp only [retained, List.map_cons]
+      rw [ih k, ih (k+1)]
+      rfl
 
 /-- The verified characteristic product telescope with the improved costs.
 All source-specific damping bounds for the original factors still apply. -/
@@ -160,7 +177,7 @@ theorem signed_product_error (l : List (ℝ × ℝ)) (theta phase : ℝ)
       Real.sin phase*((fs.map toComplex).prod).im -
       Real.cos phase*(fs.map Factor.gauss).prod| ≤
     retained 1 fs*sumE fs + retained 2 fs*pairI fs +
-      |Real.sin phase|*(retained 1 fs*sumI fs) := by
+      |Real.sin phase| *(retained 1 fs*sumI fs) := by
   dsimp only
   apply rotated_product_error
   intro a ha
