@@ -67,8 +67,9 @@ theorem floor_weight_strong (m w : ℕ) (hw : 0 < w) (hm : 400*w ≤ m) :
     simpa [Nat.mul_comm] using Nat.div_add_mod m w
   have hmod := Nat.mod_lt m hw
   have hnat : 3*m ≤ 4*((m/w)*w) := by omega
-  have hreal : (3:ℝ)*(m:ℝ) ≤ 4*((m/w:ℕ):ℝ)*(w:ℝ) := by
+  have hreal : (3:ℝ)*(m:ℝ) ≤ 4*(((m/w)*w:ℕ):ℝ) := by
     exact_mod_cast hnat
+  rw [Nat.cast_mul] at hreal
   linarith
 
 /-- One scale suffices for the new, much shorter shift-5 to shift-4
@@ -99,7 +100,7 @@ theorem mean_gap_384_400 (m : ℕ) (hm : 400 ≤ m) :
     calc
       _ < 3*(w:ℝ) := by linarith only [hwlt']
       _ = (3*(m:ℝ)/2)*(2*(w:ℝ)/(m:ℝ)) := by
-        field_simp [hm0.ne'] <;> ring
+        field_simp [hm0.ne']
       _ ≤ (2*((m/w:ℕ):ℝ)*(w:ℝ))*(2*(w:ℝ)/(m:ℝ)) :=
         mul_le_mul_of_nonneg_right hweight (by positivity)
       _ ≤ _ := mul_le_mul_of_nonneg_left hd' (by positivity)
@@ -164,7 +165,7 @@ theorem old_endpoint_eq (m : ℕ) (hm : 0 < m) (N : ℝ) (hN : 0 < N) :
   unfold OuterEndpoints.smallShift saddle
   rw [meanL_at_count]
   have hm0 : (m:ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
-  field_simp [hm0,hN.ne'] <;> ring
+  field_simp [hm0,hN.ne']
 
 /-- Exactly the same finite reference sum used by the central chain. -/
 theorem central_reference_eq (m : ℕ) (N : ℝ) :
@@ -304,7 +305,7 @@ theorem saddle_at_eighth (m : ℕ) (hm : 0 < m) (c : ℝ) :
   have hm0 : (m:ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hm)
   have harg : ((m:ℝ)/8)/(m:ℝ) = 1/8 := by field_simp [hm0]
   have hshift : c*(m:ℝ)/((m:ℝ)/8) = 8*c := by
-    field_simp [hm0] <;> ring
+    field_simp [hm0]
   unfold saddle
   rw [← meanL_at_count, harg, hshift]
 
@@ -387,7 +388,7 @@ theorem lower_outer_covers (m : ℕ) (hm : 2048 ≤ m) (k : ℝ)
   have hstart4 : saddle m 4 ((m:ℝ)/8) ≤ OuterEndpoints.moderateShift m (8/9) := by
     rw [saddle_at_eighth m hm0]
     norm_num
-    exact moderate_shift_four_join m hm
+    linarith only [moderate_shift_four_join m hm]
   have hcov : LowCovers m (saddle m 4 128) := by
     by_cases hrow : m ≤ 3200
     · have hr : (m:ℝ) ≤ 3200 := by exact_mod_cast hrow
