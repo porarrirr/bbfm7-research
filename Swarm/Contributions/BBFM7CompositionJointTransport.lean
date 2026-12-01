@@ -30,10 +30,11 @@ def centerBudget (k : ℕ) : ℚ :=
     (fun l => Swarm.BBFM7.CompositionEdge.weight 2048 (k-1) l * centerTerm k l)
     (count k)
 
+/-- Division-free square-completion budget at the smallest row. -/
 def CenterCertificate (k : ℕ) : Prop :=
-  0 < Swarm.BBFM7.CompositionEdge.meanLower 2048 k ∧
-  (k:ℚ)*centerBudget k+((k:ℚ)+1)*Swarm.BBFM7.CompositionEdge.boundary 2048 k ≤
-    (4/5)*(Swarm.BBFM7.CompositionEdge.meanLower 2048 k)^2
+  ((k:ℚ)+1/2)*((k:ℚ)*centerBudget k+
+    ((k:ℚ)+1)*Swarm.BBFM7.CompositionEdge.boundary 2048 k) ≤
+      (k:ℚ)*(1/2)*(rowCenter 2048 k)^2
 
 instance (k : ℕ) : Decidable (CenterCertificate k) := by
   unfold CenterCertificate
@@ -121,7 +122,7 @@ theorem slice_centered_bound99 (M k l : ℕ) (hl : 2*l+1 ≤ k)
     rw [mul_sum, Finset.sum_div, mul_sum, ← sum_add_distrib]
     apply sum_congr rfl
     intro s _
-    ring
+    field_simp [hm.ne',hh.ne'] <;> ring
   calc
     _ ≤ ∑ s ∈ range (M+1), (T*mass w r s)*((Z0^2+(k:ℚ)^2*D s^2)/h^2) := by
       apply sum_le_sum
@@ -163,15 +164,7 @@ lemma centered_error_identity (H : ℕ → ℕ → ℚ) (M k : ℕ) :
   intro s _
   ring
 
-theorem row_centered_payment (H : ℕ → ℕ → ℚ) (M k : ℕ) :
-    coeff H M (k-1)*joint H M k 2-(joint H M k 1)^2 ≤
-      coeff H M (k-1)*centeredError H M k := by
-  rw [centered_error_identity]
-  nlinarith only [sq_nonneg (joint H M k 1-rowCenter M k*coeff H M (k-1))]
-
 local notation "S" => Swarm.BBFM7.CompositionEdge.weight
-local notation "A" => Swarm.BBFM7.CompositionEdge.meanLower
-local notation "W" => Swarm.BBFM7.CompositionEdge.varianceBudget
 local notation "B" => Swarm.BBFM7.CompositionEdge.boundary
 
 lemma H_nn (M s l : ℕ) : 0 ≤ H M s l :=
@@ -214,158 +207,6 @@ lemma rsum_eq (f : ℕ → ℚ) (n : ℕ) :
   induction n with
   | zero => simp [Swarm.BBFM7.CompositionEdge.rsum]
   | succ n ih => rw [Swarm.BBFM7.CompositionEdge.rsum, sum_range_succ, ih]
-
-lemma gap_eq (k l : ℕ) : Swarm.BBFM7.CompositionEdge.gap k l = gap k l := rfl
-
-lemma a_eq (k : ℕ) : Swarm.BBFM7.CompositionEdge.a 2048 k = a k := by
-  unfold Swarm.BBFM7.CompositionEdge.a a
-  norm_num
-
-/-- Mean deficit of one occupied slice, including all zero binomial tails. -/
-theorem actual_slice_mean (M k l : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k)
-    (hk' : k ≤ 99) (hl : 2*l+1 ≤ k) :
-    (1-a k)*slice (H M) M (k-1) l ≤
-      (∑ s ∈ range (M+1), H M s l*C (2*s) (degree k l)*u M k l s) +
-        S 2048 (k-1) l*leading w M (k-1)*((k:ℚ)/(gap k l)^2) := by
-  let r := degree k l
-  let h := gap k l
-  let D : ℕ → ℚ := fun s => ((M:ℚ)-s)/(M:ℚ)
-  let K := (k:ℚ)/h
-  let T : ℚ := M.multichoose l
-  have hMq : 0 < (M:ℚ) := by exact_mod_cast (show 0 < M by omega)
-  have hMp : (2048:ℚ) ≤ M := by exact_mod_cast hM
-  have hkq : 0 < (k:ℚ) := by exact_mod_cast (show 0 < k by omega)
-  have hh : 0 < h := gap_pos k l hl
-  have hrh : h=(r:ℚ)+1 := gap_degree k l hl
-  have hhk : h ≤ (k:ℚ) := by
-    dsimp [h,gap]
-    exact sub_le_self _ (by positivity)
-  have hK : 0 ≤ K := by dsimp [K]; positivity
-  have ht : K*((r:ℚ)/(2*(M:ℚ))) ≤ a k := by
-    dsimp [K,a]
-    have hkr : (k:ℚ)*(r:ℚ) ≤ ((k:ℚ)-1)*h := by
-      rw [show (r:ℚ)=h-1 by linarith only [hrh]]
-      nlinarith only [hhk]
-    have h1 : (k:ℚ)*(r:ℚ)/h ≤ (k:ℚ)-1 :=
-      (div_le_iff₀ hh).2 hkr
-    have h2 : ((k:ℚ)-1)/(2*(M:ℚ)) ≤ ((k:ℚ)-1)/4096 := by
-      apply (div_le_div_iff₀ (by positivity) (by norm_num)).2
-      nlinarith only [mul_nonneg (show 0 ≤ (k:ℚ)-1 by
-        have h : (1:ℚ) ≤ k := by exact_mod_cast (show 1 ≤ k by omega)
-        linarith)
-        (show 0 ≤ 2*(M:ℚ)-4096 by linarith)]
-    calc
-      _ = ((k:ℚ)*(r:ℚ)/h)/(2*(M:ℚ)) := by ring
-      _ ≤ ((k:ℚ)-1)/(2*(M:ℚ)) := div_le_div_of_nonneg_right h1 (by positivity)
-      _ ≤ _ := h2
-  have hK1 : 1 ≤ K := (le_div_iff₀ hh).2 (by simpa using hhk)
-  have hpoint (s : ℕ) : 1-a k ≤ u M k l s+K*D s := by
-    have he : u M k l s+K*D s=K-K*((r:ℚ)/(2*(M:ℚ))) := by
-      dsimp [u,K,D,h,r]
-      field_simp [hMq.ne', (gap_pos k l hl).ne'] <;> ring
-    rw [he]
-    linarith only [hK1,ht]
-  have hp : ∀ s ∈ range (M+1),
-      (1-a k)*(H M s l*C (2*s) r) ≤
-        H M s l*C (2*s) r*u M k l s +
-        H M s l*C (2*s) r*(K*D s) := by
-    intro s hs
-    calc
-      _ ≤ (H M s l*C (2*s) r)*(u M k l s+K*D s) :=
-        mul_le_mul_of_nonneg_right (hpoint s) (mul_nonneg (H_nn M s l) (C_nonneg _ _))
-      _ = _ := by ring
-  have hsum := sum_le_sum hp
-  rw [← mul_sum, sum_add_distrib] at hsum
-  have hdef : (∑ s ∈ range (M+1), H M s l*C (2*s) r*(K*D s)) ≤
-      T*leading w M r*((k:ℚ)/h^2) := by
-    have hT : 0 ≤ T := by dsimp [T]; positivity
-    have hm := first_bound w w_nonneg w_mono M r (by dsimp [r,degree]; omega)
-    have hm' : mom1 (mass w r) M/(M:ℚ) ≤ leading w M r/h := by
-      apply (div_le_div_iff₀ hMq hh).2
-      rw [hrh]
-      nlinarith only [hm]
-    calc
-      _ ≤ ∑ s ∈ range (M+1), T*mass w r s*(K*D s) := by
-        apply sum_le_sum
-        intro s hs
-        have hsM : s ≤ M := by simpa using hs
-        have hsMq : (s:ℚ) ≤ M := by exact_mod_cast hsM
-        have hD : 0 ≤ D s := by dsimp [D]; exact div_nonneg (sub_nonneg.mpr hsMq) hMq.le
-        apply mul_le_mul_of_nonneg_right _ (mul_nonneg hK hD)
-        unfold mass
-        calc
-          _ ≤ (T*w s)*C (2*s) r :=
-            mul_le_mul_of_nonneg_right (H_cap M s l hsM) (C_nonneg _ _)
-          _ = _ := by ring
-      _ = (T*K)*(mom1 (mass w r) M/(M:ℚ)) := by
-        unfold mom1
-        rw [Finset.sum_div,mul_sum]
-        apply sum_congr rfl
-        intro s _
-        dsimp [D]
-        ring
-      _ ≤ (T*K)*(leading w M r/h) :=
-        mul_le_mul_of_nonneg_left hm' (mul_nonneg hT hK)
-      _ = _ := by dsimp [K]; ring
-  have hdom := composition_slice w w_nonneg w_mono M (k-1) l hM (by omega) (by omega)
-  have hdef' : (∑ s ∈ range (M+1), H M s l*C (2*s) r*(K*D s)) ≤
-      S 2048 (k-1) l*leading w M (k-1)*((k:ℚ)/h^2) :=
-    hdef.trans (mul_le_mul_of_nonneg_right hdom (by positivity))
-  have hsum' : (1-a k)*slice (H M) M (k-1) l ≤
-      (∑ s ∈ range (M+1), H M s l*C (2*s) r*u M k l s) +
-        (∑ s ∈ range (M+1), H M s l*C (2*s) r*(K*D s)) := hsum
-  exact hsum'.trans (add_le_add_left hdef' _)
-
-/-- Charge the first-moment deficit of every occupied slice, rather than
-discarding all nonleading first moments. -/
-theorem actual_joint_mean (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
-    A 2048 k*coeff (H M) M (k-1) ≤ joint (H M) M k 1 := by
-  have hsum := sum_le_sum (fun l (hl : l ∈ range (count k)) =>
-    actual_slice_mean M k l hM hk hk' (by
-      have h := mem_range.mp hl
-      unfold count at h
-      omega))
-  rw [← mul_sum, sum_add_distrib] at hsum
-  have hleft : (∑ l ∈ range (count k), slice (H M) M (k-1) l) =
-      coeff (H M) M (k-1) := rfl
-  have hright : (∑ l ∈ range (count k), ∑ s ∈ range (M+1),
-      H M s l*C (2*s) (degree k l)*u M k l s) = joint (H M) M k 1 := by
-    simp [joint]
-  rw [hleft, hright] at hsum
-  have hpay : (∑ l ∈ range (count k),
-      S 2048 (k-1) l*leading w M (k-1)*((k:ℚ)/(gap k l)^2)) ≤
-      coeff (H M) M (k-1) * Swarm.BBFM7.CompositionEdge.rsum
-        (fun l => S 2048 (k-1) l*((k:ℚ)/(gap k l)^2)) (count k) := by
-    rw [rsum_eq, mul_sum]
-    apply sum_le_sum
-    intro l hl
-    have hl' : 2*l ≤ k-1 := by
-      have h := mem_range.mp hl
-      unfold count at h
-      omega
-    have hS := weight_nonneg (k-1) l (by omega) hl'
-    calc
-      _ ≤ S 2048 (k-1) l*coeff (H M) M (k-1)*((k:ℚ)/(gap k l)^2) :=
-        mul_le_mul_of_nonneg_right
-          (mul_le_mul_of_nonneg_left (L_le_coeff M (k-1)) hS) (by positivity)
-      _ = _ := by ring
-  have hpay' : (∑ l ∈ range (count k),
-      S 2048 (k-1) l*leading w M (k-1)*((k:ℚ)/(gap k l)^2)) ≤
-      coeff (H M) M (k-1) * Swarm.BBFM7.CompositionEdge.rsum
-        (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) (count k) := by
-    have he : (fun l => S 2048 (k-1) l*((k:ℚ)/(gap k l)^2)) =
-        (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) := by
-      funext l
-      ring
-    rw [← he]
-    exact hpay
-  unfold Swarm.BBFM7.CompositionEdge.meanLower
-  rw [a_eq]
-  simp only [gap_eq]
-  change (1-a k-Swarm.BBFM7.CompositionEdge.rsum
-    (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) (count k))*
-      coeff (H M) M (k-1) ≤ _
-  nlinarith only [hsum,hpay']
 
 theorem actual_joint_error (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
     centeredError (H M) M k ≤ coeff (H M) M (k-1)*centerBudget k := by
@@ -424,6 +265,5 @@ end Swarm.BBFM7.CompositionJointTransport
 
 #print axioms Swarm.BBFM7.CompositionJointTransport.fixed_centered
 #print axioms Swarm.BBFM7.CompositionJointTransport.centered_ratio
-#print axioms Swarm.BBFM7.CompositionJointTransport.actual_joint_mean
 #print axioms Swarm.BBFM7.CompositionJointTransport.actual_joint_error
 #print axioms Swarm.BBFM7.CompositionJointTransport.actual_boundary
