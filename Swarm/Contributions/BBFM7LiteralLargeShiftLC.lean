@@ -219,3 +219,5 @@ end
 end Swarm.BBFM7.LiteralLargeShiftLC
 
 #print axioms Swarm.BBFM7.LiteralLargeShiftLC.actual_large_shift_lc
+
+#print axioms Swarm.BBFM7.LiteralLargeShiftLC.actual_large_shift_lc
