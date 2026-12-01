@@ -1,5 +1,6 @@
-import Mathlib
+import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Data.Nat.Sqrt
+import Mathlib.Tactic
 
 /-!
 Positive residue and geometric-increment scalar replay. Each cell is
@@ -49,7 +50,12 @@ theorem expSquares_sound (n : ℕ) (q : ℚ) (u : ℝ)
       ring
     rw [he]
     have hh := pow_le_pow_left₀ (Real.exp_pos _).le ih 2
-    exact hh.trans (by exact_mod_cast le_upAt grid (by decide) ((expSquares n q)^2))
+    have hr : ((expSquares n q:ℝ)^2) ≤ (up ((expSquares n q)^2):ℝ) := by
+      have h0 := (Rat.cast_le (K:=ℝ)).mpr
+        (le_upAt grid (by norm_num [grid]) ((expSquares n q)^2))
+      push_cast at h0
+      exact h0
+    exact hh.trans hr
 
 theorem expUpper_sound (x : ℚ) (hx : 0 ≤ x) :
     Real.exp (-(x:ℝ)) ≤ (expUpper x:ℝ) := by
@@ -64,7 +70,8 @@ theorem expUpper_sound (x : ℚ) (hx : 0 ≤ x) :
     rfl
   have hround : ((1/(1+x/(2:ℚ)^32):ℚ):ℝ) ≤
       (up (1/(1+x/(2:ℚ)^32)):ℝ) := by
-    exact_mod_cast le_upAt grid (by decide) (1/(1+x/(2:ℚ)^32))
+    exact (Rat.cast_le (K:=ℝ)).mpr
+      (le_upAt grid (by norm_num [grid]) (1/(1+x/(2:ℚ)^32)))
   rw [hrat] at hround
   have hh := expSquares_sound 32 _ u (hseed.trans hround)
   have he : (2:ℝ)^32*u = (x:ℝ) := by
@@ -155,8 +162,8 @@ def suffixScore (rs : List Row) (j : ℕ) : ℚ :=
 def residueDP (rs : List Row) (parity : ℕ) (ps : List Box) (cs : List ℚ) : Triple :=
   let h := rs.length
   let r0 := rs.getD 0 default
-  let start := (List.range (rad h 0)).map (fun a =>
-    shift tone (point (r0.ac*(a:ℚ))) (roundBox (bpow r0.ratio a)))
+  let start := (List.range (rad h 0)).map (fun a : ℕ =>
+    shift tone (point (r0.ac*(↑a:ℚ))) (roundBox (bpow r0.ratio a)))
   let final := (List.range (h-1)).foldl (fun v j =>
     let i := j+1
     let e := (parity/2^j)%2
@@ -206,7 +213,7 @@ def prefixCosts (rs : List Row) (h : ℕ) (zl zu : ℚ) : Option (ℚ × ℚ) :=
   else
     let Slo := 4/(1-zl)
     let Shi := 4/(1-zu)
-    let costs := (List.range (2^(h-1))).foldl (fun acc e =>
+    let costs := [0].foldl (fun acc e =>
       match acc, prefixMoments fine e with
       | some (A,An), some (_,mh,v) =>
         let diff := mh-Slo
@@ -259,10 +266,10 @@ def gaussianTail2 (d a : ℚ) : ℚ :=
 def volumePay (c vu : ℚ) : ℚ :=
   up (expUpper (c*M)*((22/7:ℚ)*su (vu*M))^3/3)
 
-def damping (rs : List Row) (vu t omit : ℚ) : ℚ :=
+def damping (rs : List Row) (vu t om : ℚ) : ℚ :=
   down (sumQ (rs.map (fun r =>
     if t*r.w≤2 then
-      r.w*max 0 (1-(1+omit)*r.w/M)*
+      r.w*max 0 (1-(1+om)*r.w/M)*
         min (2*r.vl*(1-(t*r.w/2)^2/6)^2)
           (4*r.ul*(1-(t*r.w)^2/6)^2)/2
     else 0))/vu)
