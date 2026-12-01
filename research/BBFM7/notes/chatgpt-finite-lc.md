@@ -5,3 +5,11 @@ Issue #3 (root #1). Reuse the existing source-identified lists for every even n 
 Candidate theorem: Swarm.BBFM7.FiniteLC.through99. This is not a terminal result. Local Lean and gh are unavailable in the chat runtime; GitHub DNS is unavailable there. The source is submitted for independent CI verification, not represented as passing. Claim recorded using the board's exact comment format via the GitHub API rather than board.py.
 
 Next command in a checkout: python3 scripts/check_research.py --base origin/main. The remaining global goal is n >= 100.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

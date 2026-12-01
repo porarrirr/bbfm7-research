@@ -1,10 +1,14 @@
-import BBFM.Results
+import BBFM.Binary.Results
 
 open Polynomial BinaryCertificate
 namespace Swarm.BBFM7.FiniteLC
 
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
 
 /-- Check triples starting at index zero, with zero padding implicit. -/
 def tripleCheck : ℕ → List ℕ → Bool
@@ -31,8 +35,9 @@ lemma tripleCheck_at (t : ℕ) (p : List ℕ)
           simp only [tripleCheck, Bool.and_eq_true, decide_eq_true_eq] at h
           cases j with
           | zero => simpa using h.1
-          | succ j => simpa [Nat.succ_eq_add_one, Nat.add_assoc] using
-              ih (b :: c :: p) h.2 j (by omega)
+          | succ j =>
+            have hih := ih (b :: c :: p) h.2 j (by omega)
+            simpa [Nat.succ_eq_add_one, Nat.add_assoc] using hih
 
 theorem listPoly_lc (p : List ℕ)
     (h : tripleCheck (p.length - 2) p = true) (k : ℕ) (hk : 1 ≤ k) :
