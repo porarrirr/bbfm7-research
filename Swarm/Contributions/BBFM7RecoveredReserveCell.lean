@@ -106,11 +106,14 @@ theorem continuous_recovered_reserve (d m : ℕ) (l z Z theta : ℝ)
   have f2 := floor2048 m 2 hm (by decide)
   have f4 := floor2048 m 4 hm (by decide)
   have hr0 := mul_le_mul_of_nonneg_right h0
-    (mul_nonneg (by positivity) (by norm_num))
+    (show 0 ≤ (theta^2/2)*(1-(1/4:ℝ)^2/12) from
+      mul_nonneg (by positivity) (by norm_num))
   have hr4 := mul_le_mul_of_nonneg_right h4
-    (mul_nonneg (by positivity) (by norm_num))
+    (show 0 ≤ ((4*theta)^2/2)*(1-1^2/12:ℝ) from
+      mul_nonneg (by positivity) (by norm_num))
   have hr8 := mul_le_mul_of_nonneg_right h8
-    (mul_nonneg (by positivity) (by norm_num))
+    (show 0 ≤ ((8*theta)^2/2)*(1-2^2/12:ℝ) from
+      mul_nonneg (by positivity) (by norm_num))
   have hA0 := mul_le_mul_of_nonneg_left (hr0.trans c0)
     (show 0 ≤ 2*(m:ℝ) by positivity)
   have hA4 := mul_le_mul_of_nonneg_left (hr4.trans c4)
