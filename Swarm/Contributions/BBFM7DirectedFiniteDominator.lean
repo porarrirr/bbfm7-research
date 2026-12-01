@@ -99,12 +99,12 @@ lemma initial_nonneg (rs : List Row) (cut : ℕ) (U : ℚ) (hU : 0 ≤ U)
 
 theorem terms_valid (rs : List Row) (cut : ℕ) (U : ℚ)
     (ha : ∀ r ∈ rs, 0 ≤ r.ac)
-    (hr : ∀ r ∈ rs, 0 ≤ r.rho ∧ r.rho < 1) :
+    (hr : ∀ r ∈ selected rs cut, 0 ≤ r.rho ∧ r.rho < 1) :
     ∀ t ∈ terms rs cut U, ValidTerm t := by
   intro t ht
   unfold terms at ht
   rcases List.mem_map.mp ht with ⟨r,hm,rfl⟩
-  exact ⟨selected_ac_nonneg rs cut r ha, hr r (List.mem_filter.mp hm).1⟩
+  exact ⟨selected_ac_nonneg rs cut r ha, hr r hm⟩
 
 lemma mean_cons (t : Term) (ts : List Term) :
     totalMean (t::ts).length (R (t::ts)) (K (t::ts)) (C (t::ts)) =
@@ -195,7 +195,7 @@ The extra 1/40 is reserved, not silently spent on the comparison. -/
 theorem finite_dominator_payoffs (rs : List Row) (N U : ℚ) (cut : ℕ)
     (hU : 0 ≤ U) (ha : ∀ r ∈ rs, 0 ≤ r.ac)
     (ht : ∀ r ∈ rs, 0 < r.tl)
-    (hr : ∀ r ∈ rs, 0 ≤ r.rho ∧ r.rho < 1) :
+    (hr : ∀ r ∈ selected rs cut, 0 ≤ r.rho ∧ r.rho < 1) :
     let ts := terms rs cut U
     let x := (initial rs cut U:ℝ)
     let q := dominator rs N cut 4 (some U)
