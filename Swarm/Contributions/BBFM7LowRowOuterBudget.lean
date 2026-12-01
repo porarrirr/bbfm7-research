@@ -72,7 +72,7 @@ theorem gaussianFactor_scale (a t c : ℝ) (ha : 0 < a) (hc : 0 < c) :
 
 /-- Algebraic transfer of the #344 scalar joint bound to a different
 reference variance. The unscaled joint bound is an explicit premise,
-not an unverified axiom or an assertion about the actual source. -/
+not a global assumption or an assertion about the actual source. -/
 theorem scaled_joint_lower (a t c : ℝ) (ha : 0 < a) (hc : 0 < c)
     (hjoint : (5:ℝ)/2-(3/2)*(a/c)-(13/5)*(t/c) ≤
       gaussianFactor (a/c) (t/c)) :
