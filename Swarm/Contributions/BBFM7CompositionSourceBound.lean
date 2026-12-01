@@ -70,9 +70,13 @@ lemma partition_block (m s : ℕ) (hs : s ≤ m) (p : Nat.Partition s) (k : ℕ)
   calc
     _ = P.coeff k * Q.coeff (k-k) := by rw [Nat.sub_self, hz, mul_one]
     _ ≤ (P*Q).coeff k := by
-      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-      exact single_le_sum (fun i _ => mul_nonneg (hp i) (hq (k-i)))
-        (show k ∈ range (k+1) by simp)
+      have hdom (A B : ℤ[X]) (hA : ∀ i, 0 ≤ A.coeff i)
+          (hB : ∀ i, 0 ≤ B.coeff i) :
+          A.coeff k * B.coeff (k-k) ≤ (A*B).coeff k := by
+        rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+        exact single_le_sum (fun i _ => mul_nonneg (hA i) (hB (k-i)))
+          (show k ∈ range (k+1) by simp)
+      exact hdom P Q hp hq
     _ ≤ _ := by
       rw [he]
       exact (tail_with_columns m s (2^(s+1)) hs k).2
