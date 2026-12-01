@@ -192,7 +192,12 @@ private lemma real_exp_pow (u : ℝ) (n : ℕ) :
 private lemma complex_exp_pow (u x : ℝ) (n : ℕ) :
     (Complex.exp ⟨-u,x⟩)^n = Complex.exp ⟨-u*(n:ℝ),x*(n:ℝ)⟩ := by
   induction n with
-  | zero => simp
+  | zero =>
+    rw [pow_zero]
+    symm
+    have hz : (⟨-u*((0:ℕ):ℝ),x*((0:ℕ):ℝ)⟩ : ℂ) = 0 := by
+      apply Complex.ext <;> simp
+    rw [hz, Complex.exp_zero]
   | succ n ih =>
     rw [pow_succ, ih, ← Complex.exp_add]
     congr 1
@@ -245,7 +250,9 @@ private lemma group_decay (lam theta : ℝ) (w : ℕ) (hl : 0 ≤ lam)
     apply (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp
     calc
       _ ≤ Real.exp (-(2*x^2/5))*(1+Real.exp (-(2*u)))^2 := h2
-      _ = _ := by rw [he,mul_pow]
+      _ = _ := by
+        rw [he]
+        ring
   have h1c : (circle lam theta)^w = Complex.exp ⟨-u,x⟩ := by
     unfold circle
     rw [complex_exp_pow]
@@ -273,10 +280,10 @@ private lemma group_decay (lam theta : ℝ) (w : ℕ) (hl : 0 ≤ lam)
     rw [show 2*w=w*2 by omega, pow_mul, h1r, real_exp_pow]
     congr 1
     norm_num
-    ring
   constructor
   · rw [h1c,h1r]
-    exact h1
+    have hxp : -((theta*(w:ℝ))^2/5) = -(theta*(w:ℝ))^2/5 := by ring
+    rwa [hxp] at h1
   · rw [h2c,h2r]
     exact h2'
 
