@@ -118,7 +118,8 @@ theorem weighted_payoff_le_cap (w f T : ℕ → ℝ) (n K : ℕ)
     unfold weighted
     apply Finset.sum_congr rfl
     intro i hi
-    rw [← payoff_expansion f K i (by have := Finset.mem_range.mp hi; omega)]
+    congr 1
+    exact payoff_expansion f K i (by have := Finset.mem_range.mp hi; omega)
   have hs : weighted w (fun i => ∑ h ∈ range K,
       (f (h+1)-f h)*shifted (h+1) (fun _ => 1) i) n =
       ∑ h ∈ range K, (f (h+1)-f h)*
@@ -141,7 +142,7 @@ theorem weighted_payoff_le_cap (w f T : ℕ → ℝ) (n K : ℕ)
   rw [he, weighted_add, weighted_const, hs, capAvg_eq T hT]
   change f 0*W + _ ≤ (f 0 + _)*W
   rw [add_mul, Finset.sum_mul]
-  apply add_le_add_left
+  apply add_le_add_right
   apply Finset.sum_le_sum
   intro h _
   have hh := mul_le_mul_of_nonneg_left (htail (h+1))
@@ -158,7 +159,7 @@ theorem actual_excess_le_cap (m a K : ℕ) (ha : a ≤ m) (hK : a ≤ K)
   apply (div_le_iff₀ (normalizer_pos m a 0 ha z hz.le)).2
   apply weighted_payoff_le_cap _ _ _ _ _ (by omega)
   · intro i hi
-    simp [excessWeight, show ¬ i ≤ a-0 by omega]
+    simp [excessWeight, show ¬ i ≤ a by omega]
   · exact hf
   · exact hT
   · intro h
@@ -209,7 +210,7 @@ theorem dom_mono (d U : ℕ) (T : ℕ → ℕ → ℝ) (C : ℕ → ℝ)
     intro e
     apply ih _ _ _ _ _ _ _ _ (tailOK_shift T hT) (fun i => hC (i+1))
     · linarith
-    · exact add_le_add hx (mul_le_mul_of_nonneg_left (add_le_add_right hu _) (hC 0))
+    · exact add_le_add hx (mul_le_mul_of_nonneg_left (add_le_add_left hu _) (hC 0))
     · exact hf
 
 /-- The actual predecessor offset is at most half the lag plus one half. -/
@@ -240,7 +241,7 @@ theorem joint_payoff_le_dom (d m a U : ℕ) (z : ℝ)
       have hij' : (i:ℝ) ≤ (j:ℝ) := by exact_mod_cast hij
       apply dom_mono d (U/2) Ts Cs _ _ _ _ f (tailOK_shift T hT) (fun i => hC (i+1))
       · linarith
-      · exact add_le_add_left (mul_le_mul_of_nonneg_left (add_le_add_left hij' u) (hC 0)) x
+      · exact add_le_add_right (mul_le_mul_of_nonneg_left (add_le_add_right hij' u) (hC 0)) x
       · exact hf
     have h1 : conditional m a 0 z (fun l =>
         jointExpect d (m/2) ((m-l)/2) 0 (z^2)
@@ -267,7 +268,7 @@ theorem joint_payoff_le_dom (d m a U : ℕ) (z : ℝ)
         (x+C 0*(u+((l-(m-a):ℕ):ℝ))) f
       exact dom_mono d (U/2) Ts Cs _ _ _ _ f (tailOK_shift T hT)
         (fun i => hC (i+1)) le_rfl
-        (add_le_add_left (mul_le_mul_of_nonneg_left hl' (hC 0)) x) hf
+        (add_le_add_right (mul_le_mul_of_nonneg_left hl' (hC 0)) x) hf
     have he : conditional m a 0 z (fun l => g (l-(m-a))) =
         SmallTilt.excessAvg m a 0 z g := by
       unfold conditional SmallTilt.excessAvg
