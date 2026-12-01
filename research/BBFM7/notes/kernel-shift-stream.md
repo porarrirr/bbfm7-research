@@ -1,6 +1,6 @@
 # Source-level shift-only recurrence and directed arithmetic
 
-Refs #1, #160, #166. Status: proof candidates, not locally compiled; does not certify the completed finite bridge.
+Refs #1, #160, #166. Status: kernel-verified proof components; does not certify the completed finite bridge.
 
 ## Exact recurrence
 
@@ -42,4 +42,4 @@ All 100121 normalization and directed relative addition tests passed. These test
 
 ## Remaining
 
-To meet #166, still need to verify the new modules with the pinned Lean toolchain, implement the coefficient-array shift/dilation operations with a soundness proof, track relative error through the arithmetic DAG (including exact doubling), connect the final exact comparison with the real source coefficient inequalities, and kernel-check the entire finite certificate. The 402657275 checks from #160 are completed external evidence, not yet a kernel certificate. No native shortcuts. Local lean/lake/gh unavailable and direct git DNS failed; connector branch/commits/PR used. Run `python3 scripts/check_research.py --base origin/main` in the pinned checkout. No protected/pre-existing module changed. Keep root and #166 open.
+The shift-stream recurrence, directed rounded arithmetic, coefficient-array operations, depth accounting, comparison soundness, and conditional replay theorem are now kernel-verified. On this checkout `python3 scripts/check_research.py --base origin/main` completed successfully (3248 jobs; leanchecker and audit passed). The remaining #166 obligation is the kernel proof of the explicit Boolean equality `finiteBridgeCheck = true`; the 402657275 checks from #160 remain completed external evidence, not yet a kernel certificate. No native shortcuts or protected/pre-existing module changes. Keep root and #166 open.

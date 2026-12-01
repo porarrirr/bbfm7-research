@@ -78,4 +78,4 @@ for i in range(100000):
 assert accepted==49974
 ```
 
-No local Lean/lake/gh installation or GitHub network checkout was available; the board actions and source commits were made through the GitHub connector. Local research/axiom audit was not executed. CI, elaboration fixes, proof of the Boolean equality, and the analytic certificates are still required.
+The Lean modules now elaborate and the pinned local verification passed: `python3 scripts/check_research.py --base origin/main` completed successfully (3248 jobs; leanchecker and audit passed). Proof of the Boolean equality `finiteBridgeCheck = true` and the analytic certificates are still required.
