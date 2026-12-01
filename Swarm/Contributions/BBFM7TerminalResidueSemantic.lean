@@ -252,7 +252,6 @@ theorem bucket_step (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ
       intro x _
       by_cases hx : x i=a
       · subst a
-        simp only [hx] at ha
         simp [carryBit,ha,mul_assoc]
       · simp [hx]
     · by_cases hc : 0<cnt
@@ -296,10 +295,29 @@ theorem final_class_pay (h j : ℕ) (r B : ℕ → ℝ) (eps : ℕ → ℕ) (F :
         bucketPay (radix h) r B (suffixRatio h r) (suffixScore h B) eps h c b F := by
   classical
   unfold bucketPay
-  rw [Finset.sum_filter,Finset.sum_comm]
+  rw [Finset.sum_filter]
+  have hcomm :
+      (∑ c∈range (j+1),∑ b∈range (radix h h),∑ a∈box (h+1) (radix h),
+        if prefixCount eps a h=c ∧ a h=b then
+          prefixRWeight r (suffixRatio h r) eps a h*
+            F (prefixRScore B (suffixScore h B) eps a h) else 0)=
+      ∑ a∈box (h+1) (radix h),∑ b∈range (radix h h),∑ c∈range (j+1),
+        if prefixCount eps a h=c ∧ a h=b then
+          prefixRWeight r (suffixRatio h r) eps a h*
+            F (prefixRScore B (suffixScore h B) eps a h) else 0 := by
+    rw [Finset.sum_comm]
+    calc
+      _ = ∑ b∈range (radix h h),∑ a∈box (h+1) (radix h),∑ c∈range (j+1),
+        if prefixCount eps a h=c ∧ a h=b then
+          prefixRWeight r (suffixRatio h r) eps a h*
+            F (prefixRScore B (suffixScore h B) eps a h) else 0 := by
+        apply sum_congr rfl
+        intro b _
+        exact Finset.sum_comm
+      _ = _ := Finset.sum_comm
+  rw [hcomm]
   apply sum_congr rfl
   intro a ha
-  rw [Finset.sum_comm]
   have hb : a h<radix h h := ((mem_box_iff _ _ _).1 ha).1 h (by omega)
   rw [Finset.sum_eq_single (a h)]
   · simp only [and_true]
