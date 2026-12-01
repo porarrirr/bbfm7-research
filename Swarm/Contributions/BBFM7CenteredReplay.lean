@@ -43,7 +43,7 @@ theorem read_reflect (c : ℕ) (xs : Array Mantissa) (k : ℤ) :
   have h : (2*(c:ℤ)-k < 0 ∨ 2*(c:ℤ) < 2*(c:ℤ)-k) ↔
       (k < 0 ∨ 2*(c:ℤ) < k) := by omega
   unfold read
-  rw [h, show 2*(c:ℤ)-(2*(c:ℤ)-k) = k by ring, min_comm]
+  simp only [h, show 2*(c:ℤ)-(2*(c:ℤ)-k) = k by ring, min_comm]
 
 def build (c : ℕ) (f : ℤ → Mantissa) : Array Mantissa :=
   Array.ofFn fun k : Fin (c+1) => f (k.val:ℤ)
@@ -61,14 +61,14 @@ theorem read_build (c : ℕ) (f : ℤ → Mantissa)
     by_cases hk : k ≤ (c:ℤ)
     · have hmin : min k (2*(c:ℤ)-k) = k := min_eq_left (by omega)
       have hidx : k.toNat < c+1 := by omega
-      simp only [read, if_neg hout, hmin, build, arrRead_ofFn, dif_pos hidx]
+      simp only [read, hout, ↓reduceIte, hmin, build, arrRead_ofFn, hidx, ↓reduceDIte]
       rw [Int.toNat_of_nonneg hk0]
     · let j : ℤ := 2*(c:ℤ)-k
       have hj0 : 0 ≤ j := by dsimp [j]; omega
       have hjc : j ≤ (c:ℤ) := by dsimp [j]; omega
       have hmin : min k (2*(c:ℤ)-k) = j := min_eq_right (by omega)
       have hidx : j.toNat < c+1 := by omega
-      simp only [read, if_neg hout, hmin, build, arrRead_ofFn, dif_pos hidx]
+      simp only [read, hout, ↓reduceIte, hmin, build, arrRead_ofFn, hidx, ↓reduceDIte]
       rw [Int.toNat_of_nonneg hj0]
       exact hs k
 
@@ -89,7 +89,7 @@ theorem pairFn_reflect (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ) :
 theorem pairFn_out (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ)
     (h : k < 0 ∨ 2*((c+w:ℕ):ℤ) < k) : pairFn c xs w k = mzero := by
   unfold pairFn
-  rw [read_out c xs k (by omega), read_out c xs (k-2*(w:ℤ)) (by omega)] <;> rfl
+  rw [read_out c xs k (by omega), read_out c xs (k-2*(w:ℤ)) (by omega)]; rfl
 
 theorem squareFn_reflect (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ) :
     squareFn c xs w (2*((c+w:ℕ):ℤ)-k) = squareFn c xs w k := by
@@ -101,7 +101,7 @@ theorem squareFn_reflect (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ) :
 theorem squareFn_out (c : ℕ) (xs : Array Mantissa) (w : ℕ) (k : ℤ)
     (h : k < 0 ∨ 2*((c+w:ℕ):ℤ) < k) : squareFn c xs w k = mzero := by
   unfold squareFn
-  rw [pairFn_out c xs w k h, read_out c xs (k-(w:ℤ)) (by omega)] <;> rfl
+  rw [pairFn_out c xs w k h, read_out c xs (k-(w:ℤ)) (by omega)]; rfl
 
 def sumFn (c : ℕ) (xs ys : Array Mantissa) (k : ℤ) : Mantissa :=
   addDown (read c xs k) (read c ys k)
@@ -112,7 +112,7 @@ theorem sumFn_reflect (c : ℕ) (xs ys : Array Mantissa) (k : ℤ) :
 
 theorem sumFn_out (c : ℕ) (xs ys : Array Mantissa) (k : ℤ)
     (h : k < 0 ∨ 2*(c:ℤ) < k) : sumFn c xs ys k = mzero := by
-  simp only [sumFn, read_out c xs k h, read_out c ys k h] <;> rfl
+  simp only [sumFn, read_out c xs k h, read_out c ys k h]; rfl
 
 /-- Logical reference expansion. It is not evaluated by normal
 half-array arithmetic. -/
@@ -131,9 +131,9 @@ theorem expand_read (c : ℕ) (xs : Array Mantissa) (d k : ℕ) :
 theorem expand_shift (c : ℕ) (xs : Array Mantissa) (d w k : ℕ) :
     shiftRead (expandHalf c xs d).data w k = read c xs ((k:ℤ)-(w:ℤ)) := by
   by_cases hk : w ≤ k
-  · rw [shiftRead, if_pos hk, expand_read]
+  · simp only [shiftRead, hk, ↓reduceIte]; rw [expand_read]
     rw [show ((k-w:ℕ):ℤ) = (k:ℤ)-(w:ℤ) by omega]
-  · rw [shiftRead, if_neg hk, read_out _ _ _ (Or.inl (by omega))]
+  · simp only [shiftRead, hk, ↓reduceIte]; exact (read_out c xs ((k:ℤ)-(w:ℤ)) (Or.inl (by omega))).symm
 
 theorem rep_transfer (a b : RowState) (p : ℤ[X])
     (hd : a.depth = b.depth)
@@ -147,7 +147,7 @@ theorem halfPair_rep (c : ℕ) (xs : Array Mantissa) (d w : ℕ) (p : ℤ[X])
     (h : (expandHalf c xs d).Rep p) :
     (expandHalf (c+w) (build (c+w) (pairFn c xs w)) (d+1)).Rep
       ((1+X^(2*w))*p) := by
-  apply rep_transfer _ ((expandHalf c xs d).pair (2*w)) _ rfl
+  refine rep_transfer _ ((expandHalf c xs d).pair (2*w)) _ rfl ?_ ?_
   · intro k
     rw [expand_read, read_build (c+w) (pairFn c xs w)
       (pairFn_reflect c xs w) (pairFn_out c xs w)]
@@ -160,7 +160,7 @@ theorem halfSquare_rep (c : ℕ) (xs : Array Mantissa) (d w : ℕ) (p : ℤ[X])
     (h : (expandHalf c xs d).Rep p) :
     (expandHalf (c+w) (build (c+w) (squareFn c xs w)) (d+2)).Rep
       ((1+X^w)^2*p) := by
-  apply rep_transfer _ ((expandHalf c xs d).square w) _ rfl
+  refine rep_transfer _ ((expandHalf c xs d).square w) _ rfl ?_ ?_
   · intro k
     rw [expand_read, read_build (c+w) (squareFn c xs w)
       (squareFn_reflect c xs w) (squareFn_out c xs w)]
@@ -172,12 +172,12 @@ theorem halfSquare_rep (c : ℕ) (xs : Array Mantissa) (d w : ℕ) (p : ℤ[X])
 theorem halfSum_rep (c : ℕ) (xs ys : Array Mantissa) (d e : ℕ) (p q : ℤ[X])
     (hp : (expandHalf c xs d).Rep p) (hq : (expandHalf c ys e).Rep q) :
     (expandHalf c (build c (sumFn c xs ys)) (max d e+1)).Rep (p+q) := by
-  apply rep_transfer _ ((expandHalf c xs d).sum (expandHalf c ys e)) _ rfl
+  refine rep_transfer _ ((expandHalf c xs d).sum (expandHalf c ys e)) _ rfl ?_ ?_
   · intro k
     rw [expand_read, read_build c (sumFn c xs ys) (sumFn_reflect c xs ys) (sumFn_out c xs ys)]
     change sumFn c xs ys (k:ℤ) =
       arrRead (sumArray (expandHalf c xs d).data (expandHalf c ys e).data) k
-    rw [arrRead_sum, expand_read, expand_read] <;> rfl
+    rw [arrRead_sum, expand_read, expand_read]; rfl
   · exact (expandHalf c xs d).sum_rep (expandHalf c ys e) p q hp hq
 
 /-- Total executable representation. A non-even pair or mismatched
@@ -232,10 +232,10 @@ theorem PackedRow.pair_rep (s : PackedRow) (p : ℤ[X]) (h : s.Rep p) (w : ℕ) 
   | half c xs d =>
     by_cases hw : 2*(w/2) = w
     · have hh := halfPair_rep c xs d (w/2) p h
-      rw [PackedRow.pair, if_pos hw]
+      simp only [PackedRow.pair, hw, ↓reduceIte]
       change (expandHalf (c+w/2) (build (c+w/2) (pairFn c xs (w/2))) (d+1)).Rep _
       simpa only [hw] using hh
-    · rw [PackedRow.pair, if_neg hw]
+    · simp only [PackedRow.pair, hw, ↓reduceIte]
       exact (expandHalf c xs d).pair_rep p h w
 
 theorem PackedRow.square_rep (s : PackedRow) (p : ℤ[X]) (h : s.Rep p) (w : ℕ) :
@@ -254,9 +254,9 @@ theorem PackedRow.sum_rep (s t : PackedRow) (p q : ℤ[X])
     | half e ys f =>
       by_cases he : c = e
       · subst e
-        simpa only [PackedRow.sum, if_pos rfl, PackedRow.Rep, PackedRow.expand] using
+        simpa only [PackedRow.sum, ↓reduceIte, PackedRow.Rep, PackedRow.expand] using
           halfSum_rep c xs ys d f p q hs ht
-      · rw [PackedRow.sum, if_neg he]
+      · simp only [PackedRow.sum, he, ↓reduceIte]
         exact (expandHalf c xs d).sum_rep (expandHalf e ys f) p q hs ht
 
 def applyMask (op : MaskOp) (s : PackedRow) : PackedRow :=
@@ -454,7 +454,7 @@ theorem runCheck_sound (n m : ℕ) (state : List PackedRow)
     by_cases hje : j = m+1
     · have h3 : 3 ≤ m+1 := by omega
       have hrow := hp.1
-      rw [if_pos h3] at hrow
+      simp only [h3, ↓reduceIte] at hrow
       have hne : next ≠ [] := by
         intro hz
         rw [hz] at hnlen
