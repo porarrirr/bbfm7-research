@@ -54,6 +54,39 @@ theorem opsPoly_append (a b : List MaskOp) :
   | nil => simp [opsPoly]
   | cons op ops ih => simp [opsPoly, ih, mul_assoc]
 
+/-- Kernel-reducible binary valuation with explicit structural fuel. -/
+def v2Aux : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | fuel+1, n => if n%2=0 then 1+v2Aux fuel (n/2) else 0
+
+def v2 (n : ℕ) : ℕ := v2Aux n n
+
+theorem v2Aux_eq_padic (fuel n : ℕ) (hn : 0 < n) (hf : n ≤ fuel+1) :
+    v2Aux fuel n = padicValNat 2 n := by
+  induction fuel generalizing n with
+  | zero =>
+    have h1 : n=1 := by omega
+    subst n
+    rw [v2Aux, padicValNat_one_right]
+  | succ fuel ih =>
+    by_cases h : n%2=0
+    · have hn2 : 0 < n/2 := by omega
+      have hf2 : n/2 ≤ fuel+1 := by omega
+      have hrec := ih (n/2) hn2 hf2
+      rw [v2Aux, ite_eq_left h, hrec]
+      have he : n=2*(n/2) := by omega
+      have hp : padicValNat 2 n = 1+padicValNat 2 (n/2) := by
+        conv_lhs => rw [he]
+        rw [padicValNat.mul (by norm_num) (by omega),
+          padicValNat.self (by norm_num : 1 < 2)]
+      exact hp.symm
+    · have hnd : ¬2 ∣ n := by omega
+      rw [v2Aux, ite_eq_right h]
+      simp [padicValNat, Nat.maxPowDvdDiv_of_not_dvd hnd]
+
+theorem v2_eq_padic (n : ℕ) (hn : 0 < n) : v2 n = padicValNat 2 n :=
+  v2Aux_eq_padic n n hn (by omega)
+
 /-- Ascending shift order, matching the external positive shift stream. -/
 def jumpOps (w : ℕ) : ℕ → List MaskOp
   | 0 => []
@@ -72,7 +105,7 @@ theorem jumpOps_poly (w n : ℕ) :
 /-- Mask with stride w, using the valuation only at its final jump.
 All preceding steps follow parity and halving, as in row_step. -/
 def maskOps : ℕ → ℕ → ℕ → List MaskOp
-  | 0, m, w => jumpOps w (padicValNat 2 (m+1)+1)
+  | 0, m, w => jumpOps w (v2 (m+1)+1)
   | r+1, m, w => .square w ::
       if m%2=0 then [] else maskOps r (m/2) (2*w)
 
@@ -80,7 +113,7 @@ theorem maskOps_poly (r m w : ℕ) :
     opsPoly (maskOps r m w) = (mask r m).comp (X^w) := by
   induction r generalizing m w with
   | zero =>
-    rw [maskOps, mask, jump_carry_product, jumpOps_poly]
+    rw [maskOps, mask, jump_carry_product, jumpOps_poly, v2_eq_padic (m+1) (by omega)]
   | succ r ih =>
     by_cases he : m%2=0
     · simp [maskOps, mask, he, opsPoly, MaskOp.poly, pow_comp, add_comp, X_comp]

@@ -21,6 +21,42 @@ theorem arrRead_out (xs : Array Mantissa) (k : ℕ) (h : xs.size ≤ k) :
     arrRead xs k = mzero := by
   simp [arrRead, Array.getElem?_eq_none h]
 
+
+theorem arrRead_toList (xs : Array Mantissa) (k : ℕ) :
+    arrRead xs k = xs.toList[k]?.getD mzero := by
+  simp [arrRead]
+
+theorem zipWith_addDown_getD (as bs : List Mantissa) (hlen : as.length = bs.length) (k : ℕ) :
+    (List.zipWith addDown as bs)[k]?.getD mzero =
+      addDown (as[k]?.getD mzero) (bs[k]?.getD mzero) := by
+  induction as generalizing bs k with
+  | nil =>
+    cases bs with
+    | nil => simp; rfl
+    | cons b bs => simp at hlen
+  | cons a as ih =>
+    cases bs with
+    | nil => simp at hlen
+    | cons b bs =>
+      cases k with
+      | zero => rfl
+      | succ k => exact ih bs (by simpa using hlen) k
+
+theorem map_doubleExact_getD (as : List Mantissa) (k : ℕ) :
+    (as.map doubleExact)[k]?.getD mzero = doubleExact (as[k]?.getD mzero) := by
+  rw [List.getElem?_map]
+  cases as[k]? <;> rfl
+
+theorem list_pad_right (as : List Mantissa) (w k : ℕ) :
+    ((as ++ List.replicate w mzero)[k]?).getD mzero = as[k]?.getD mzero := by
+  rw [List.getElem?_append]
+  by_cases hk : k < as.length
+  · rw [ite_eq_left hk]
+  · rw [ite_eq_right hk]
+    have ho : as[k]? = none := List.getElem?_eq_none (by omega)
+    rw [ho, List.getElem?_replicate]
+    by_cases hr : k-as.length < w <;> simp [hr]
+
 theorem arrRead_ofFn {n : ℕ} (f : Fin n → Mantissa) (k : ℕ) :
     arrRead (Array.ofFn f) k = if h : k < n then f ⟨k,h⟩ else mzero := by
   rw [arrRead, Array.getElem?_ofFn]
@@ -29,55 +65,66 @@ theorem arrRead_ofFn {n : ℕ} (f : Fin n → Mantissa) (k : ℕ) :
 def shiftRead (xs : Array Mantissa) (w k : ℕ) : Mantissa :=
   if w ≤ k then arrRead xs (k-w) else mzero
 
+theorem list_shift (xs : Array Mantissa) (w k : ℕ) :
+    ((List.replicate w mzero ++ xs.toList)[k]?).getD mzero = shiftRead xs w k := by
+  rw [List.getElem?_append, List.getElem?_replicate, List.length_replicate]
+  unfold shiftRead
+  rw [arrRead_toList]
+  by_cases hw : w ≤ k
+  · rw [ite_eq_left hw]
+    have hkw : ¬ k < w := by omega
+    rw [ite_eq_right hkw]
+  · rw [ite_eq_right hw]
+    have hk : k < w := by omega
+    simp [hk]
+
+theorem list_shift_pad (xs : Array Mantissa) (w z k : ℕ) :
+    (((List.replicate w mzero ++ xs.toList) ++ List.replicate z mzero)[k]?).getD mzero =
+      shiftRead xs w k := by
+  rw [list_pad_right, list_shift]
+
+/-- Zero padding used by the kernel-reducible list operations. -/
+def zeros (n : ℕ) : List Mantissa := List.replicate n mzero
+
 /-- Multiply by 1 + X^w, where w is the actual exponent. -/
 def pairArray (xs : Array Mantissa) (w : ℕ) : Array Mantissa :=
-  Array.ofFn fun i : Fin (xs.size+w) =>
-    addDown (arrRead xs i) (shiftRead xs w i)
+  ⟨List.zipWith addDown (xs.toList ++ zeros w) (zeros w ++ xs.toList)⟩
 
 /-- Multiply by (1 + X^w)^2, in the same two-addition order as #160. -/
 def squareArray (xs : Array Mantissa) (w : ℕ) : Array Mantissa :=
-  Array.ofFn fun i : Fin (xs.size+2*w) =>
-    addDown (addDown (arrRead xs i) (shiftRead xs (2*w) i))
-      (doubleExact (shiftRead xs w i))
+  ⟨List.zipWith addDown
+    (List.zipWith addDown (xs.toList ++ zeros (2*w)) (zeros (2*w) ++ xs.toList))
+    ((zeros w ++ xs.toList ++ zeros w).map doubleExact)⟩
 
 def sumArray (xs ys : Array Mantissa) : Array Mantissa :=
-  Array.ofFn fun i : Fin (max xs.size ys.size) =>
-    addDown (arrRead xs i) (arrRead ys i)
+  let n := max xs.size ys.size
+  ⟨List.zipWith addDown (xs.toList ++ zeros (n-xs.size))
+    (ys.toList ++ zeros (n-ys.size))⟩
 
 theorem arrRead_pair (xs : Array Mantissa) (w k : ℕ) :
     arrRead (pairArray xs w) k =
       addDown (arrRead xs k) (shiftRead xs w k) := by
-  rw [pairArray, arrRead_ofFn]
-  split
-  · rfl
-  · rename_i h
-    rw [arrRead_out xs k (by omega), shiftRead, ite_eq_left (by omega : w ≤ k),
-      arrRead_out xs (k-w) (by omega)]
-    rfl
+  unfold pairArray zeros
+  rw [arrRead_toList]
+  rw [zipWith_addDown_getD _ _ (by simp; omega) k,
+    list_pad_right, list_shift, ← arrRead_toList]
 
 theorem arrRead_square (xs : Array Mantissa) (w k : ℕ) :
     arrRead (squareArray xs w) k =
       addDown (addDown (arrRead xs k) (shiftRead xs (2*w) k))
         (doubleExact (shiftRead xs w k)) := by
-  rw [squareArray, arrRead_ofFn]
-  split
-  · rfl
-  · rename_i h
-    rw [arrRead_out xs k (by omega), shiftRead, ite_eq_left (by omega : 2*w ≤ k),
-      arrRead_out xs (k-2*w) (by omega), shiftRead, ite_eq_left (by omega : w ≤ k),
-      arrRead_out xs (k-w) (by omega)]
-    rfl
+  unfold squareArray zeros
+  rw [arrRead_toList]
+  rw [zipWith_addDown_getD _ _ (by simp; omega) k,
+    zipWith_addDown_getD _ _ (by simp; omega) k,
+    map_doubleExact_getD, list_pad_right, list_shift, list_shift_pad, ← arrRead_toList]
 
 theorem arrRead_sum (xs ys : Array Mantissa) (k : ℕ) :
     arrRead (sumArray xs ys) k = addDown (arrRead xs k) (arrRead ys k) := by
-  rw [sumArray, arrRead_ofFn]
-  split
-  · rfl
-  · rename_i h
-    have hmax : max xs.size ys.size ≤ k := by omega
-    rw [arrRead_out xs k ((le_max_left _ _).trans hmax),
-      arrRead_out ys k ((le_max_right _ _).trans hmax)]
-    rfl
+  unfold sumArray zeros
+  rw [arrRead_toList]
+  rw [zipWith_addDown_getD _ _ (by simp) k,
+    list_pad_right, list_pad_right, ← arrRead_toList, ← arrRead_toList]
 
 structure RowState where
   data : Array Mantissa
