@@ -31,8 +31,8 @@ theorem rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (hT : t ≤ 100)
   have htq : (t:ℚ) ≤ 100 := by exact_mod_cast hT
   by_cases h : t=1
   · subst t
-    simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, if_true]
-    field_simp [hm0.ne']
+    simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, if_pos rfl]
+    field_simp [hm0.ne'] <;> norm_num
   · have ht2 : (2:ℚ) ≤ t := by exact_mod_cast (show 2 ≤ t by omega)
     have hd : 0 < (t:ℚ)-1 := by linarith
     have he : 0 < 2*(M:ℚ)-t := by linarith
@@ -42,7 +42,7 @@ theorem rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (hT : t ≤ 100)
         (show 0 ≤ (t:ℚ) by positivity)]
     simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, if_neg h]
     rw [← mul_div_assoc, ← mul_div_assoc]
-    apply (div_le_div_iff₀ (mul_pos hd he) (mul_pos hd (by norm_num at hf ⊢; exact hf))).2
+    apply (div_le_div_iff₀ (mul_pos hd he) (mul_pos hd (show 0 < 2*(2048:ℚ)-(t:ℚ) by linarith only [hf]))).2
     norm_num
     calc
       _ = ((t:ℚ)^2*((t:ℚ)-1))*((M:ℚ)*(4096-t)) := by ring
@@ -99,6 +99,7 @@ theorem reverse_at (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmw : Monotone w)
     simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, if_neg h]
     rw [div_mul_eq_mul_div]
     apply (le_div_iff₀ hd).2
+    push_cast at hf
     nlinarith only [hf]
 
 lemma multichoose_step (M l : ℕ) (hM : 2048 ≤ M) :
