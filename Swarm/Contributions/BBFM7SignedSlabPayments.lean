@@ -383,10 +383,395 @@ theorem scalar_cross_witness (Ap J K L : ℝ) (hA : 0 < Ap) (hJ : 0 < J)
     nlinarith only [hh]
   exact ⟨T,hT,by rw [h1]; linarith only [h2]⟩
 
+
+/-- Bound the actual fourth Taylor sum before taking any expectation. -/
+private theorem fourth_sum_bound (m : ℕ) (lam s b4 : ℝ)
+    (hv : 0 < V m lam)
+    (h4 : maxMoment (depth m) m (ztilt lam) fourthWeight ≤
+      24*b4*(R m lam)^4) (p : ℕ → ℕ) (hcap : CapOK (depth m) m p) :
+    sumE (factorsAt m lam s p) ≤ b4*s^4 := by
+  have hr := Real.sqrt_pos.2 hv
+  unfold factorsAt
+  rw [sumE_exact_weight]
+  have h := (actual_maxMoment (depth m) m (ztilt lam) p hcap fourthWeight).trans h4
+  have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ (s/R m lam)^4/24 by positivity)
+  have he : (s/R m lam)^4/24*(24*b4*(R m lam)^4)=b4*s^4 := by
+    field_simp [hr.ne'] <;> ring
+  rwa [he] at hh
+
+private theorem cubic_sum_bound (m : ℕ) (lam s b3 : ℝ)
+    (hv : 0 < V m lam) (hs : 0 ≤ s)
+    (h3 : maxMoment (depth m) m (ztilt lam) cubicWeight ≤
+      6*b3*(R m lam)^3) (p : ℕ → ℕ) (hcap : CapOK (depth m) m p) :
+    sumI (factorsAt m lam s p) ≤ b3*s^3 := by
+  have hr := Real.sqrt_pos.2 hv
+  unfold factorsAt
+  rw [sumI_exact_weight _ _ (div_nonneg hs hr.le)]
+  have h := (actual_maxMoment (depth m) m (ztilt lam) p hcap cubicWeight).trans h3
+  have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ (s/R m lam)^3/6 by positivity)
+  have he : (s/R m lam)^3/6*(6*b3*(R m lam)^3)=b3*s^3 := by
+    field_simp [hr.ne'] <;> ring
+  rwa [he] at hh
+
+private theorem cross_sum_bound (m : ℕ) (lam s scale bx : ℝ)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hs : 0 ≤ s) (hscale : 0 < scale)
+    (hx : scale*maxMoment (depth m) m (ztilt lam) cubicWeight ≤
+      6*bx*lam*(R m lam)^4) (p : ℕ → ℕ) (hcap : CapOK (depth m) m p) :
+    ((s/R m lam)/lam)*scale*sumI (factorsAt m lam s p) ≤ bx*s^4 := by
+  have hr := Real.sqrt_pos.2 hv
+  unfold factorsAt
+  rw [sumI_exact_weight _ _ (div_nonneg hs hr.le)]
+  have h := mul_le_mul_of_nonneg_left
+    (actual_maxMoment (depth m) m (ztilt lam) p hcap cubicWeight) hscale.le
+  have hh := mul_le_mul_of_nonneg_left (h.trans hx)
+    (show 0 ≤ ((s/R m lam)/lam)*((s/R m lam)^3/6) by positivity)
+  have he : ((s/R m lam)/lam)*((s/R m lam)^3/6)*
+      (6*bx*lam*(R m lam)^4)=bx*s^4 := by
+    field_simp [hr.ne',hl.ne'] <;> ring
+  rw [he] at hh
+  nlinarith only [hh]
+
+private theorem factor_valid (m : ℕ) (lam s : ℝ) (hl : 0 < lam)
+    (hv : 0 < V m lam) (hs : 0 ≤ s) (hcut : s/R m lam ≤ 9*lam/32)
+    (p : ℕ → ℕ) :
+    ∀ f ∈ factorsAt m lam s p, Valid f := by
+  intro f hf
+  exact (actual_valid_signed (Nat.log 2 m) m lam (s/R m lam) p hl
+    (div_nonneg hs (Real.sqrt_nonneg _)) hcut f hf).1
+
+/-- One slab's fourth term. It can choose its own minimizing layer,
+independently of the pair and mixed-error terms. -/
+theorem fourth_pointwise (m : ℕ) (lam s b4 : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 2 w)
+    (hs : 0 ≤ s) (hc : s/R m lam ≤ w.beta*lam)
+    (hsmall : s/R m lam ≤ 9*lam/32) (hb4 : 0 ≤ b4)
+    (h4 : maxMoment (depth m) m (ztilt lam) fourthWeight ≤
+      24*b4*(R m lam)^4) :
+    errorFourth m lam s ≤ b4*chord w 3 s := by
+  let F := fun p => factorsAt m lam s p
+  have hz : 0 ≤ ztilt lam := (Real.exp_pos _).le
+  have hpath (p : ℕ → ℕ) (hp : CapOK (depth m) m p) :
+      multiplier m lam s*(retained 1 (F p)*sumE (F p)) ≤
+        (b4*H w 3 s)*W m w s p := by
+    have hvalid := factor_valid m lam s hl hv hs hsmall p
+    have hd2 := angular_at m lam s 2 w hl hv hw hs hc p hp
+    have hd1 := (retained_mono (F p) hvalid 1).trans hd2
+    have hsum := fourth_sum_bound m lam s b4 hv h4 p hp
+    have hprod := mul_le_mul hd1 hsum (raw_nonneg (F p) hvalid).2.1
+      (by unfold W reward; positivity)
+    have hm := multiplier_bounds m lam s hv
+    have hnn := mul_nonneg (retained_nonneg (F p) hvalid 1) (raw_nonneg (F p) hvalid).2.1
+    have hh := mul_le_mul hm.2 hprod hnn (sq_nonneg s)
+    unfold H
+    nlinarith only [hh]
+  unfold errorFourth
+  change multiplier m lam s*E m lam (fun p => retained 1 (F p)*sumE (F p)) ≤ _
+  rw [← joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz]
+  have he := joint_mono_cap (depth m) m m 0 le_rfl (ztilt lam) hz _ _ hpath
+  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz] at he
+  have hh := mul_le_mul_of_nonneg_left (weighted_reward_chord m lam 2 w hl hw 3 s) hb4
+  nlinarith only [he,hh]
+
+/-- One slab's pair-of-cubics term, with a separately selected layer. -/
+theorem pair_pointwise (m : ℕ) (lam s b3 : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 2 w)
+    (hs : 0 ≤ s) (hc : s/R m lam ≤ w.beta*lam)
+    (hsmall : s/R m lam ≤ 9*lam/32)
+    (h3 : maxMoment (depth m) m (ztilt lam) cubicWeight ≤
+      6*b3*(R m lam)^3) :
+    errorPair m lam s ≤ (b3^2/2)*chord w 4 s := by
+  let F := fun p => factorsAt m lam s p
+  have hz : 0 ≤ ztilt lam := (Real.exp_pos _).le
+  have hpath (p : ℕ → ℕ) (hp : CapOK (depth m) m p) :
+      multiplier m lam s*(retained 2 (F p)*pairI (F p)) ≤
+        ((b3^2/2)*H w 4 s)*W m w s p := by
+    have hvalid := factor_valid m lam s hl hv hs hsmall p
+    have hd2 := angular_at m lam s 2 w hl hv hw hs hc p hp
+    have hsum := cubic_sum_bound m lam s b3 hv hs h3 p hp
+    have hpair := pairI_le_half_sumI_sq (F p) hvalid
+    have hsq := pow_le_pow_left₀ (raw_nonneg (F p) hvalid).1 hsum 2
+    have hb : pairI (F p) ≤ (b3^2/2)*s^6 := by nlinarith only [hpair,hsq]
+    have hprod := mul_le_mul hd2 hb (raw_nonneg (F p) hvalid).2.2
+      (by unfold W reward; positivity)
+    have hm := multiplier_bounds m lam s hv
+    have hnn := mul_nonneg (retained_nonneg (F p) hvalid 2) (raw_nonneg (F p) hvalid).2.2
+    have hh := mul_le_mul hm.2 hprod hnn (sq_nonneg s)
+    unfold H
+    nlinarith only [hh]
+  unfold errorPair
+  change multiplier m lam s*E m lam (fun p => retained 2 (F p)*pairI (F p)) ≤ _
+  rw [← joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz]
+  have he := joint_mono_cap (depth m) m m 0 le_rfl (ztilt lam) hz _ _ hpath
+  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz] at he
+  have hh := mul_le_mul_of_nonneg_left (weighted_reward_chord m lam 2 w hl hw 4 s)
+    (show 0 ≤ b3^2/2 by positivity)
+  nlinarith only [he,hh]
+
+/-- The actual adverse mixed term retains its correlation with the
+single-layer reward. Scale=1 in bounded N bands and sqrt(N) in the
+unbounded band, without changing the signed saddle. -/
+theorem cross_pointwise (m : ℕ) (lam s scale bx : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 2 w)
+    (hs : 0 ≤ s) (hc : s/R m lam ≤ w.beta*lam)
+    (hsmall : s/R m lam ≤ 9*lam/32) (hscale : 0 < scale)
+    (hx : scale*maxMoment (depth m) m (ztilt lam) cubicWeight ≤
+      6*bx*lam*(R m lam)^4) :
+    errorCross m lam s ≤ bx*(H w 3 s*
+      E m lam (fun p => adverse m lam scale p*W m w s p)) := by
+  let F := fun p => factorsAt m lam s p
+  let X := adverse m lam scale
+  let B := (s/R m lam)/lam
+  have hz : 0 ≤ ztilt lam := (Real.exp_pos _).le
+  have hB : 0 ≤ B := by dsimp [B]; positivity
+  have he (p : ℕ → ℕ) : max 0 (lam*meanLoss (depth m) (ztilt lam) p-4) = scale*X p := by
+    dsimp [X,adverse]
+    field_simp [hscale.ne']
+  have hpath (p : ℕ → ℕ) (hp : CapOK (depth m) m p) :
+      multiplier m lam s*(B*(scale*X p)*(retained 1 (F p)*sumI (F p))) ≤
+        (bx*H w 3 s)*(X p*W m w s p) := by
+    have hvalid := factor_valid m lam s hl hv hs hsmall p
+    have hd2 := angular_at m lam s 2 w hl hv hw hs hc p hp
+    have hd1 := (retained_mono (F p) hvalid 1).trans hd2
+    have hsum := cross_sum_bound m lam s scale bx hl hv hs hscale hx p hp
+    have hX : 0 ≤ X p := by dsimp [X,adverse]; positivity
+    have hsum0 : 0 ≤ B*scale*sumI (F p) :=
+      mul_nonneg (mul_nonneg hB hscale.le) (raw_nonneg (F p) hvalid).1
+    have hprod := mul_le_mul hd1 hsum hsum0 (by unfold W reward; positivity)
+    have hprod' := mul_le_mul_of_nonneg_right hprod hX
+    have hm := multiplier_bounds m lam s hv
+    have hnn := mul_nonneg
+      (mul_nonneg hB (mul_nonneg hscale.le hX))
+      (mul_nonneg (retained_nonneg (F p) hvalid 1) (raw_nonneg (F p) hvalid).1)
+    have hprod'' : B*(scale*X p)*(retained 1 (F p)*sumI (F p)) ≤
+      (Real.exp (-w.damp*s^2)*W m w s p*(bx*s^4))*X p := by
+      nlinarith only [hprod']
+    have hh := mul_le_mul hm.2 hprod'' hnn (sq_nonneg s)
+    unfold H
+    nlinarith only [hh]
+  unfold errorCross
+  have hf : (fun p => ((s/R m lam)/lam)*max 0
+      (lam*meanLoss (depth m) (ztilt lam) p-4)*
+      (retained 1 (F p)*sumI (F p))) =
+      (fun p => B*(scale*X p)*(retained 1 (F p)*sumI (F p))) := by
+    funext p
+    rw [he p]
+  rw [hf,← joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz]
+  have hh := joint_mono_cap (depth m) m m 0 le_rfl (ztilt lam) hz _ _ hpath
+  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz] at hh
+  nlinarith only [hh]
+
+private lemma rotated_abs_retained (bs : List (ℝ × ℝ)) (theta k : ℝ)
+    (hp : ∀ a ∈ bs, 0 ≤ a.1 ∧ a.1 ≤ 1) :
+    |rotated bs theta k| ≤ retained 0 (signedFactors bs theta) := by
+  let fs := factors bs theta
+  have hv : ∀ f ∈ fs, Valid f := by
+    intro f hf
+    dsimp [fs,factors] at hf
+    obtain ⟨a,ha,rfl⟩ := List.mem_map.mp hf
+    exact valid_bernoulli a.1 (a.2*theta) (hp a ha).1 (hp a ha).2
+  have hvf := valid_fold fs hv
+  let phi := (bitsMean bs-k)*theta
+  have hrot : |rotated bs theta k| ≤ retained 0 fs := by
+    change |Real.cos phi*((fs.map toComplex).prod).re-
+      Real.sin phi*((fs.map toComplex).prod).im| ≤ retained 0 fs
+    rw [← complex_fold,← damp_fold]
+    change |Real.cos phi*(RetainedFourier.fold fs).re-
+      Real.sin phi*(RetainedFourier.fold fs).im| ≤ (RetainedFourier.fold fs).damp
+    have hcs : (Real.cos phi*(RetainedFourier.fold fs).re-
+        Real.sin phi*(RetainedFourier.fold fs).im)^2 ≤
+        (Real.cos phi^2+Real.sin phi^2)*
+          ((RetainedFourier.fold fs).re^2+(RetainedFourier.fold fs).im^2) := by
+      nlinarith only [sq_nonneg (Real.cos phi*(RetainedFourier.fold fs).im+
+        Real.sin phi*(RetainedFourier.fold fs).re)]
+    rw [Real.cos_sq_add_sin_sq,one_mul] at hcs
+    exact abs_le_of_sq_le_sq (hcs.trans hvf.2.1) hvf.1
+  rw [signedFactors,signed_retained_eq]
+  exact hrot
+
+/-- Literal middle-arc curvature loss, with no omitted factors.
+The same chord is used, not a different complex source law. -/
+theorem middle_pointwise (m k : ℕ) (lam s : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 0 w)
+    (hs : 0 ≤ s) (hc : s/R m lam ≤ w.beta*lam) :
+    normalizedTailIntegrand m k lam s ≤ chord w 1 s := by
+  let d := Nat.log 2 m
+  let z := ztilt lam
+  let theta := s/R m lam
+  have hz : 0 < z := Real.exp_pos _
+  have hz1 := tilt_le lam hl
+  have hm_lt : m < 2^(d+1) := Nat.lt_pow_succ_log_self (by norm_num) m
+  have hphase : |ExactFourier.phase (numB (2*m)) z k theta| ≤
+      Real.exp (-w.damp*s^2)*E m lam (W m w s) := by
+    rw [← jointPhase_eq (d+1) m hm_lt z hz.le k theta,
+      jointPhase_rotated (d+1) m z theta k hz.le]
+    rw [← joint_scale (depth m) m m 0 le_rfl z hz.le]
+    apply joint_abs_cap
+    intro p hp
+    have hlag : ∀ i ≤ d, p i ≤ m/2^i := fun i hi =>
+      hp i (Nat.lt_succ_of_le hi)
+    have hbs : ∀ a ∈ actualBits (d+1) m z p, 0 ≤ a.1 ∧ a.1 ≤ 1 := by
+      rw [actualBits_dyadic]
+      exact path_probs _ (dyadic_layers_ok m d 0 z p hz.le hz1 hlag (Nat.zero_le _))
+    exact (rotated_abs_retained _ _ _ hbs).trans
+      (angular_at m lam s 0 w hl hv hw hs hc p hp)
+  have hm := multiplier_bounds m lam s hv
+  have hh := mul_le_mul hm.2 hphase (abs_nonneg _) (sq_nonneg s)
+  have h := weighted_reward_chord m lam 0 w hl hw 1 s
+  unfold normalizedTailIntegrand multiplier H at *
+  dsimp [theta,z] at *
+  nlinarith only [hh,h]
+
+private lemma fourth_cont (m : ℕ) (lam : ℝ) : Continuous (errorFourth m lam) := by
+  have hc := joint_continuous (depth m) m m 0 (ztilt lam)
+    (fun s p => retained 1 (factorsAt m lam s p)*sumE (factorsAt m lam s p))
+    (fun p => by
+      dsimp [factorsAt]
+      exact (((continuous_retained _ 1).mul (continuous_sumE _)).comp
+        (continuous_id.div_const _)))
+  exact (show Continuous (multiplier m lam) by unfold multiplier; fun_prop).mul hc
+
+private lemma pair_cont (m : ℕ) (lam : ℝ) : Continuous (errorPair m lam) := by
+  have hc := joint_continuous (depth m) m m 0 (ztilt lam)
+    (fun s p => retained 2 (factorsAt m lam s p)*pairI (factorsAt m lam s p))
+    (fun p => by
+      dsimp [factorsAt]
+      exact (((continuous_retained _ 2).mul (continuous_pairI _)).comp
+        (continuous_id.div_const _)))
+  exact (show Continuous (multiplier m lam) by unfold multiplier; fun_prop).mul hc
+
+private lemma cross_cont (m : ℕ) (lam : ℝ) : Continuous (errorCross m lam) := by
+  have hc := joint_continuous (depth m) m m 0 (ztilt lam)
+    (fun s p => ((s/R m lam)/lam)*max 0 (lam*meanLoss (depth m) (ztilt lam) p-4)*
+      (retained 1 (factorsAt m lam s p)*sumI (factorsAt m lam s p)))
+    (fun p => by
+      have h : Continuous (fun s : ℝ => (s/R m lam)/lam) := by fun_prop
+      have h' := (((continuous_retained (actualBits (depth m) m (ztilt lam) p) 1).mul
+        (continuous_sumI (actualBits (depth m) m (ztilt lam) p))).comp
+        (continuous_id.div_const (R m lam)))
+      exact (h.mul continuous_const).mul h')
+  exact (show Continuous (multiplier m lam) by unfold multiplier; fun_prop).mul hc
+
+theorem mid_cont (m k : ℕ) (lam : ℝ) : Continuous (normalizedTailIntegrand m k lam) := by
+  have h : Continuous (fun s : ℝ => s/R m lam) := continuous_id.div_const _
+  have h1 := (ExactFourier.phase_continuous (numB (2*m)) (ztilt lam) k).comp h
+  unfold normalizedTailIntegrand
+  exact (continuous_const.mul (continuous_const.sub (Real.continuous_cos.comp h))).mul h1.abs
+
+private theorem pay_chord (F : ℝ → ℝ) (hF : Continuous F)
+    (w : AngularCell) (n : ℕ) (p a l u : ℝ) (b : Option ℝ)
+    (hp : 0 ≤ p) (hd : 0 < w.damp) (hc : 0 ≤ w.extra)
+    (hf : 0 ≤ w.frac) (hf1 : w.frac ≤ 1)
+    (ha : 0 ≤ a) (hal : a ≤ l) (hlu : l ≤ u) (hb : ∀ v, b=some v → u ≤ v)
+    (h : ∀ s ∈ Icc l u, F s ≤ p*chord w n s) :
+    (∫ s in l..u,F s) ≤ p*rewardPayment w a b n := by
+  have hh := intervalIntegral.integral_mono_on hlu
+    (hF.intervalIntegrable _ _) (Continuous.intervalIntegrable (by unfold chord H; fun_prop) _ _)
+    (fun s hs => h s (by rwa [uIcc_of_le hlu] at hs))
+  rw [intervalIntegral.integral_const_mul] at hh
+  exact hh.trans (mul_le_mul_of_nonneg_left
+    (rewardPayment_sound w a l u b n hd hc hf hf1 ha hal hlu hb) hp)
+
+theorem fourth_integral_payment (m : ℕ) (lam b4 : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 2 w)
+    (hb4 : 0 ≤ b4)
+    (h4 : maxMoment (depth m) m (ztilt lam) fourthWeight ≤ 24*b4*(R m lam)^4)
+    (a l u : ℝ) (b : Option ℝ) (ha : 0 ≤ a) (hal : a ≤ l) (hlu : l ≤ u)
+    (hb : ∀ v, b=some v → u ≤ v) (hc : u/R m lam ≤ w.beta*lam)
+    (hsmall : u/R m lam ≤ 9*lam/32) :
+    (∫ s in l..u,errorFourth m lam s) ≤ b4*rewardPayment w a b 3 := by
+  apply pay_chord _ (fourth_cont m lam) w 3 b4 a l u b hb4 hw.dampPos
+    hw.extraNonneg hw.fracNonneg hw.fracLe ha hal hlu hb
+  intro s hs
+  have hle := div_le_div_of_nonneg_right hs.2 (Real.sqrt_nonneg _)
+  exact fourth_pointwise m lam s b4 w hl hv hw (ha.trans (hal.trans hs.1))
+    (hle.trans hc) (hle.trans hsmall) hb4 h4
+
+theorem pair_integral_payment (m : ℕ) (lam b3 : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 2 w)
+    (h3 : maxMoment (depth m) m (ztilt lam) cubicWeight ≤ 6*b3*(R m lam)^3)
+    (a l u : ℝ) (b : Option ℝ) (ha : 0 ≤ a) (hal : a ≤ l) (hlu : l ≤ u)
+    (hb : ∀ v, b=some v → u ≤ v) (hc : u/R m lam ≤ w.beta*lam)
+    (hsmall : u/R m lam ≤ 9*lam/32) :
+    (∫ s in l..u,errorPair m lam s) ≤ (b3^2/2)*rewardPayment w a b 4 := by
+  apply pay_chord _ (pair_cont m lam) w 4 (b3^2/2) a l u b (by positivity)
+    hw.dampPos hw.extraNonneg hw.fracNonneg hw.fracLe ha hal hlu hb
+  intro s hs
+  have hle := div_le_div_of_nonneg_right hs.2 (Real.sqrt_nonneg _)
+  exact pair_pointwise m lam s b3 w hl hv hw (ha.trans (hal.trans hs.1))
+    (hle.trans hc) (hle.trans hsmall) h3
+
+theorem actual_cross_integral_payment (m : ℕ) (lam scale bx An Ap T : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 2 w)
+    (hscale : 0 < scale) (hbx : 0 ≤ bx) (hAn0 : 0 ≤ An) (hT : 0 < T)
+    (hAn : E m lam (adverse m lam scale) ≤ An)
+    (hAp : E m lam (fun p => (adverse m lam scale p)^2) ≤ Ap^2)
+    (hx : scale*maxMoment (depth m) m (ztilt lam) cubicWeight ≤ 6*bx*lam*(R m lam)^4)
+    (a l u : ℝ) (b : Option ℝ) (ha : 0 ≤ a) (hal : a ≤ l) (hlu : l ≤ u)
+    (hb : ∀ v, b=some v → u ≤ v) (hc : u/R m lam ≤ w.beta*lam)
+    (hsmall : u/R m lam ≤ 9*lam/32) :
+    (∫ s in l..u,errorCross m lam s) ≤ bx*
+      min (An*evenMoment w.damp a b 3)
+        ((Ap^2/(2*T))*evenMoment w.damp a b 3+(T/2)*squarePayment w a b 3) := by
+  have hcont : Continuous (fun s => E m lam (fun p => adverse m lam scale p*W m w s p)) := by
+    apply joint_continuous
+    intro p
+    unfold W reward
+    fun_prop
+  have hG : Continuous (fun s => bx*(H w 3 s*
+      E m lam (fun p => adverse m lam scale p*W m w s p))) :=
+    continuous_const.mul ((show Continuous (H w 3) by unfold H; fun_prop).mul hcont)
+  have hi := intervalIntegral.integral_mono_on hlu
+    ((cross_cont m lam).intervalIntegrable _ _) (hG.intervalIntegrable _ _)
+    (fun s hs => by
+      rw [uIcc_of_le hlu] at hs
+      have hle := div_le_div_of_nonneg_right hs.2 (Real.sqrt_nonneg _)
+      exact cross_pointwise m lam s scale bx w hl hv hw (ha.trans (hal.trans hs.1))
+        (hle.trans hc) (hle.trans hsmall) hscale hx)
+  rw [intervalIntegral.integral_const_mul] at hi
+  exact hi.trans (mul_le_mul_of_nonneg_left
+    (cross_integral_payment m lam 2 w hl hw scale An Ap T hscale hT hAn0 hAn hAp
+      a l u b ha hal hlu hb) hbx)
+
+theorem middle_integral_payment (m k : ℕ) (lam : ℝ) (w : AngularCell)
+    (hl : 0 < lam) (hv : 0 < V m lam) (hw : AngularOK m lam 0 w)
+    (a l u : ℝ) (b : Option ℝ) (ha : 0 ≤ a) (hal : a ≤ l) (hlu : l ≤ u)
+    (hb : ∀ v, b=some v → u ≤ v) (hc : u/R m lam ≤ w.beta*lam) :
+    (∫ s in l..u,normalizedTailIntegrand m k lam s) ≤ rewardPayment w a b 1 := by
+  have h := pay_chord _ (mid_cont m k lam) w 1 1 a l u b (by norm_num)
+    hw.dampPos hw.extraNonneg hw.fracNonneg hw.fracLe ha hal hlu hb
+    (fun s hs => by
+      rw [one_mul]
+      exact middle_pointwise m k lam s w hl hv hw (ha.trans (hal.trans hs.1))
+        ((div_le_div_of_nonneg_right hs.2 (Real.sqrt_nonneg _)).trans hc))
+  simpa only [one_mul] using h
+
+/-- Generic fixed-normalized-slab sum. It allows zero-width clamped
+slabs, which are essential in the middle arc when the actual lower
+endpoint moves within a pivot cell. -/
+theorem slab_sum_le (F : ℝ → ℝ) (hF : Continuous F)
+    (x B : ℕ → ℝ) (n : ℕ)
+    (h : ∀ i < n, (∫ s in x i..x (i+1),F s) ≤ B i) :
+    (∫ s in x 0..x n,F s) ≤ ∑ i ∈ range n,B i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hi := ih (fun i hi => h i (Nat.lt_succ_of_lt hi))
+    have hj := h n (Nat.lt_succ_self n)
+    have he := intervalIntegral.integral_add_adjacent_intervals
+      (hF.intervalIntegrable (x 0) (x n)) (hF.intervalIntegrable (x n) (x (n+1)))
+    rw [Finset.sum_range_succ]
+    linarith only [hi,hj,he]
+
+
 end
 
 #print axioms weighted_reward_chord
 #print axioms cross_integral_payment
 #print axioms scalar_cross_witness
+#print axioms fourth_integral_payment
+#print axioms pair_integral_payment
+#print axioms actual_cross_integral_payment
+#print axioms middle_integral_payment
+#print axioms slab_sum_le
 
 end Swarm.BBFM7.SignedSlabPayments
