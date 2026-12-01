@@ -50,7 +50,7 @@ lemma meanTerm_le_upper (m i : ℕ) (hm : 0 < m) :
         unfold numerator denominator
         dsimp [x,w]
         push_cast
-        field_simp [ne_of_gt hmR, ne_of_gt hpoly, ne_of_gt hDR] <;> ring
+        field_simp [ne_of_gt hmR, ne_of_gt hpoly, ne_of_gt hDR]; ring
   have hmod := Nat.mod_lt (numerator m i) hD
   have hsplit := Nat.div_add_mod (numerator m i) (denominator m i)
   have hnat : numerator m i ≤ upperTerm m i * denominator m i := by
