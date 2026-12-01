@@ -136,62 +136,58 @@ theorem initial_rep (b d : ℕ) : CacheRep b 0 (initial d) := by
 theorem initial_length (d : ℕ) : (initial d).length=d := by
   simp [initial]
 
-/-- Balanced digit extraction. Each recursive call splits its own word;
-unlike repeated division of the original word, the total input-word
-volume at each depth is only the original word volume. -/
-def decode (b : ℕ) : ℕ → ℕ → List ℕ
-  | 0,x => [x%b]
-  | t+1,x =>
-    let B := b^(2^t)
-    decode b t (x%B) ++ decode b t (x/B)
+/-- Kernel-reducible sequential digit extraction. Division by the large
+power-of-two radix is inexpensive enough at these small digit counts, and
+this linear recursion avoids the kernel overhead of tree reconstruction. -/
+def digitsSeq (b : ℕ) : ℕ → ℕ → List ℕ
+  | 0,_ => []
+  | n+1,x => (x%b) :: digitsSeq b n (x/b)
+
+def decode (b t x : ℕ) : List ℕ := digitsSeq b (2^t) x
+
+theorem digitsSeq_length (b n x : ℕ) : (digitsSeq b n x).length=n := by
+  induction n generalizing x with
+  | zero => rfl
+  | succ n ih => simp [digitsSeq, ih]
 
 theorem decode_length (b t x : ℕ) : (decode b t x).length=2^t := by
-  induction t generalizing x with
-  | zero => rfl
-  | succ t ih =>
-    simp only [decode, List.length_append, ih, pow_succ]
-    omega
+  rw [decode, digitsSeq_length]
+
+theorem digitsSeq_bound (b n x : ℕ) (hb : 0<b) :
+    ∀ a ∈ digitsSeq b n x, a<b := by
+  induction n generalizing x with
+  | zero => intro a ha; contradiction
+  | succ n ih =>
+    intro a ha
+    simp only [digitsSeq, List.mem_cons] at ha
+    rcases ha with ha|ha
+    · subst a
+      exact Nat.mod_lt _ hb
+    · exact ih _ a ha
 
 theorem decode_bound (b t x : ℕ) (hb : 0<b) :
     ∀ a ∈ decode b t x, a<b := by
-  induction t generalizing x with
-  | zero =>
-    intro a ha
-    simp only [decode, List.mem_singleton] at ha
-    subst a
-    exact Nat.mod_lt _ hb
-  | succ t ih =>
-    intro a ha
-    simp only [decode, List.mem_append] at ha
-    rcases ha with ha|ha
-    · exact ih _ a ha
-    · exact ih _ a ha
+  rw [decode]
+  exact digitsSeq_bound b (2^t) x hb
 
-theorem ofDigits_append (b : ℕ) (xs ys : List ℕ) :
-    Nat.ofDigits b (xs++ys)=Nat.ofDigits b xs+b^xs.length*Nat.ofDigits b ys := by
-  induction xs with
-  | nil => simp [Nat.ofDigits]
-  | cons a xs ih =>
-    simp only [List.cons_append, Nat.ofDigits, Nat.cast_id, List.length_cons,
-      pow_succ, ih]
-    ring
+theorem ofDigits_digitsSeq (b n x : ℕ) (hb : 0<b) (hx : x<b^n) :
+    Nat.ofDigits b (digitsSeq b n x)=x := by
+  induction n generalizing x with
+  | zero =>
+    have hx1 : x<1 := by simpa using hx
+    have hx0 : x=0 := by omega
+    simp [digitsSeq, hx0]
+  | succ n ih =>
+    have hq : x/b<b^n := by
+      apply (Nat.div_lt_iff_lt_mul hb).2
+      rwa [pow_succ] at hx
+    rw [digitsSeq, Nat.ofDigits, ih _ hq]
+    exact Nat.mod_add_div x b
 
 theorem decode_value (b t x : ℕ) (hb : 0<b) (hx : x<b^(2^t)) :
     Nat.ofDigits b (decode b t x)=x := by
-  induction t generalizing x with
-  | zero =>
-    have hx' : x<b := by simpa using hx
-    simp [decode, Nat.mod_eq_of_lt hx']
-  | succ t ih =>
-    have hB : 0<b^(2^t) := by positivity
-    have hxx : x<b^(2^t)*b^(2^t) := by
-      have hexp : 2^(t+1)=2^t+2^t := by ring
-      rwa [hexp,pow_add] at hx
-    have hq : x/b^(2^t)<b^(2^t) :=
-      (Nat.div_lt_iff_lt_mul hB).2 hxx
-    rw [decode, ofDigits_append, decode_length,
-      ih _ (Nat.mod_lt _ hB), ih _ hq]
-    exact Nat.mod_add_div x _
+  rw [decode]
+  exact ofDigits_digitsSeq b (2^t) x hb hx
 
 /-- Check exact triples, with zero padding beyond the decoded word. -/
 def checkLC : List ℕ → Bool
