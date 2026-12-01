@@ -18,7 +18,7 @@ cancellation. No extra denominator guard is introduced. -/
 def cancel : ℕ → (ℕ → ℝ) → ℕ → ℝ
   | 0, _ => fun _ => 0
   | d+1, c => fun i => match i with
-    | 0 => max (c 0) (-(slope d (cancel d (fun j => c (j+1))))/2
+    | 0 => max (c 0) (-(slope d (cancel d (fun j => c (j+1))))/2)
     | j+1 => cancel d (fun k => c (k+1)) j
 
 def SignedGuard : ℕ → ℝ → ℝ → (ℕ → ℝ) → Prop
@@ -131,7 +131,7 @@ private theorem conditional_centered_exp_cap (m a b : ℕ) (ha : a ≤ m)
     conditional m a b z (fun l => Real.exp (t*T*((l:ℝ)-((m-a:ℕ):ℝ)))) ≤
       Real.exp (t*(rho z*T/(1-rho z-a2*T))) := by
   have he : (fun l : ℕ => Real.exp (t*T*((l:ℝ)-((m-a:ℕ):ℝ)))) =
-      fun l => Real.exp (-t*T*((m-a:ℕ):ℝ))*Real.exp (t*T*(l:ℝ)) := by
+      fun l : ℕ => Real.exp (-t*T*((m-a:ℕ):ℝ))*Real.exp (t*T*(l:ℝ)) := by
     funext l
     rw [← Real.exp_add]
     congr 1
@@ -178,9 +178,9 @@ theorem centered_joint_exp_cap (d m a b : ℕ) (ha : a ≤ m)
         Real.exp (t*(K+T/2))*Real.exp (t*U*((l:ℝ)-f)) := by
       intro l hlf hl
       let g : ℝ := ((m/2-(m-l)/2:ℕ):ℝ)
-      have hlf' : f ≤ (l:ℝ) := by exact_mod_cast hlf
+      have hlf' : f ≤ (l:ℝ) := by dsimp [f]; exact_mod_cast hlf
       have hn : 2*(m/2-(m-l)/2) ≤ l+1 := by omega
-      have hnr : 2*g ≤ (l:ℝ)+1 := by exact_mod_cast hn
+      have hnr : 2*g ≤ (l:ℝ)+1 := by dsimp [g]; exact_mod_cast hn
       have hcarry : T*g ≤ T*((l:ℝ)+1)/2 := by
         have h := mul_le_mul_of_nonneg_left hnr hT
         nlinarith only [h]
@@ -261,8 +261,8 @@ theorem signed_clipped_payment (d m : ℕ) (z t a2 R : ℝ) (c : ℕ → ℝ)
       refine (hA l hl).trans ?_
       dsimp [E, B]
       rw [← Real.exp_add]
-      exact Real.exp_le_exp.mpr (add_le_add_left
-        (mul_le_mul_of_nonneg_left (le_max_right 0 (loss d c l)) ht) _)
+      exact Real.exp_le_exp.mpr (add_le_add_right
+        (mul_le_mul_of_nonneg_left (le_max_right 0 (loss d c l)) ht) (-R*t))
     have hmin : 0 ≤ min 2 (P l) := le_min (by norm_num) (hP l hl)
     calc
       _ ≤ E*B l*min 2 (P l) := mul_le_mul_of_nonneg_right hu hmin
