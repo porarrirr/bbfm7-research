@@ -15,6 +15,7 @@ open SourcePathKernel.AllTiltDisplacement
 open SourcePathKernel.JointFourier.CenteredBits
 open OuterDependentMoments ExcessDecoder SourceDeficitPayment
 open DirectedScalarReplay NormalizedCoarseDeficit
+open DirectedFiniteDominator UnboundedSourceDeficit
 
 noncomputable section
 
@@ -238,8 +239,10 @@ lemma highWeight_start (t : ℝ) (ht : 64≤t) :
       _=_ := by rw [mul_assoc,← Real.exp_add]; congr 1; ring
   apply nonneg_le_of_sq_le (highWeight_nonneg _) (by positivity)
   unfold highWeight
-  rw [mul_pow,Real.sq_sqrt (by positivity),mul_pow,← Real.exp_nat_mul]
-  norm_num at *
+  have he : (Real.exp (-32))^2=Real.exp (-64) := by
+    rw [pow_two,← Real.exp_add]
+    norm_num
+  rw [mul_pow,Real.sq_sqrt (by positivity),mul_pow,he]
   nlinarith only [hprod]
 
 /-- Exactly the 10^-8 pad in highPay, at any finite physical depth.
@@ -303,7 +306,7 @@ theorem actual_omitted_high_payment (D m i0 h : ℕ) (lam : ℝ) (hl : 0<lam)
   calc
     _≤(∑ j∈range h, lossMoment D m z first (f j))/root :=
       div_le_div_of_nonneg_right hs (Real.sqrt_nonneg _)
-    _=∑ j∈range h, lossMoment D m z first (f j)/root := Finset.sum_div _ _ _
+    _=∑ j∈range h, lossMoment D m z first (f j)/root := by rw [Finset.sum_div]
     _≤∑ j∈range h, highWeight ((lam*(2:ℝ)^i0)*(2:ℝ)^j) := by
       apply Finset.sum_le_sum
       intro j hj
@@ -372,6 +375,43 @@ theorem actual_coarse_list_payment (D m : ℕ) (lam : ℝ) (hl : 0<lam) (hm : 0<
       _≤_ := by
         rw [add_div]
         exact add_le_add h1 h2
+
+/-- Both the mean and L² version of the actual highPay output, with
+the beyond-table sum included. Only row alignment and interval
+enclosures enter; no assumed coarse moment or tail budget remains. -/
+theorem actual_highPay_budget (D m i0 h cut : ℕ) (lam : ℝ) (hl : 0<lam) (hm : 0<m)
+    (rs : List Row) (idx : Row → ℕ) (N : ℚ) (first : Bool)
+    (hrt : 0<(sqrtDown N:ℝ)) (hroot : (sqrtDown N:ℝ)≤Real.sqrt ((m:ℝ)*lam))
+    (hdepth : i0+h≤D) (htail : 64≤lam*(2:ℝ)^i0)
+    (hrow : ∀ r∈remainder rs cut, idx r<D ∧ 0<r.tl ∧
+      (r.tl:ℝ)≤lam*(2:ℝ)^(idx r) ∧ lam*(2:ℝ)^(idx r)≤(r.tu:ℝ) ∧
+      (r.pl:ℝ)≤SmallTilt.prob (levelTilt (idx r) (Real.exp (-lam))) ∧
+      lossCoeff lam (Real.exp (-lam)) (idx r)≤(r.ac:ℝ)) :
+    lossMoment D m (Real.exp (-lam)) first (fun l =>
+      ((remainder rs cut).map (fun r =>
+        lossCoeff lam (Real.exp (-lam)) (idx r)*(l (idx r):ℝ))).sum+
+      ∑ j∈range h, lossCoeff lam (Real.exp (-lam)) (i0+j)*(l (i0+j):ℝ))/
+      Real.sqrt ((m:ℝ)*lam)≤(highPay rs N cut first:ℝ) := by
+  let z := Real.exp (-lam)
+  let root := Real.sqrt ((m:ℝ)*lam)
+  let F := fun l : ℕ → ℕ => ((remainder rs cut).map (fun r =>
+    lossCoeff lam z (idx r)*(l (idx r):ℝ))).sum
+  let H := fun l : ℕ → ℕ => ∑ j∈range h, lossCoeff lam z (i0+j)*(l (i0+j):ℝ)
+  have hF := actual_coarse_list_payment D m lam hl hm (remainder rs cut) idx N first hrt hroot hrow
+  have hH := actual_omitted_high_payment D m i0 h lam hl hm hdepth htail first
+  have hh := lossMoment_add D m z (Real.exp_pos _).le first F H
+  change lossMoment D m z first (fun l => F l+H l)/root≤_
+  calc
+    _≤(lossMoment D m z first F+lossMoment D m z first H)/root :=
+      div_le_div_of_nonneg_right hh (Real.sqrt_nonneg _)
+    _=lossMoment D m z first F/root+lossMoment D m z first H/root := add_div _ _ _
+    _≤(highPay rs N cut first:ℝ) := by
+      unfold highPay
+      push_cast
+      change lossMoment D m z first F/root+lossMoment D m z first H/root≤_
+      linarith only [hF,hH]
+
+#print axioms actual_highPay_budget
 
 #print axioms actual_coarse_list_payment
 
