@@ -152,8 +152,8 @@ theorem cut_loss (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w) (cap : ℕ)
               (mul_nonneg (pow_nonneg (hr w) _) (mass_nonneg r hr d _ _ _))
           linarith only [hn]
       _ = localBad r d m a w+((d:ℝ)*eps)*mass r (d+1) m a w := by
+        unfold localBad
         rw [sum_add_distrib, ← mul_sum, ← mass_step]
-        rfl
       _ ≤ eps*mass r (d+1) m a w+((d:ℝ)*eps)*mass r (d+1) m a w :=
         add_le_add_right hb _
       _ = _ := by push_cast; ring
@@ -331,7 +331,10 @@ lemma group_norm (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) (m j w : ℕ) :
   have h1 := pow_le_pow_left₀ (norm_nonneg _) (hf w) (2*j)
   have h2 := pow_le_pow_left₀ (norm_nonneg _) (hf (2*w)) (m-j)
   simp only [one_pow] at h1 h2
-  exact mul_le_one₀ (pow_nonneg (norm_nonneg _) _) h1 h2
+  calc
+    _ ≤ 1*‖(1+t^(2*w))/(1+(z:ℂ)^(2*w))‖^(m-j) :=
+      mul_le_mul_of_nonneg_right h1 (pow_nonneg (norm_nonneg _) _)
+    _ ≤ 1 := by simpa only [one_mul] using h2
 
 lemma literal_local (t : ℂ) (z : ℝ) (hz : 0 ≤ z) (m j w : ℕ) (hj : j ≤ m) :
     (↑((1+z^w)^(2*m)):ℂ)*cw (tiltRatio z) (group t z) m j w =
