@@ -66,7 +66,7 @@ theorem centered_prefix (a c L e : ℕ → ℝ) (n : ℕ)
       rw [hadj n (by omega)]
       ring
     rw [Finset.sum_range_succ,Finset.sum_range_succ]
-    linarith only [hh,hm,he]
+    nlinarith only [hh,hm,he]
 
 theorem adjoint_bound (a L e : ℕ → ℝ) (n : ℕ)
     (ha : ∀ i,0≤a i)
@@ -128,8 +128,7 @@ theorem actual_window_step (m s p d : ℕ) (l : ℕ → ℕ)
   by_cases hpad : j<p
   · have hs0 : s=0 := hsp.resolve_right (by omega)
     rw [window_before m s p d l j hpad]
-    simp [state,predecessor,hs0,show j+1≤p by omega,show j≤p by omega]
-    norm_num
+    simp [state,predecessor,hs0,show j+1≤p by omega,show j≤p by omega] <;> norm_num
   · let i := j-p
     have hj' : j=p+i := by dsimp [i]; omega
     have hi : i<d := by dsimp [i]; omega
@@ -141,8 +140,7 @@ theorem actual_window_step (m s p d : ℕ) (l : ℕ → ℕ)
       cases s with
       | zero =>
         rw [actual_root_excess]
-        simp [predecessor]
-        linarith
+        simp [predecessor] <;> linarith
       | succ s =>
         simpa [predecessor,Nat.succ_eq_add_one] using actual_lag_step m l s
     | succ i =>
@@ -205,10 +203,7 @@ lemma coeff_range (a b : ℚ) (n j : ℕ) :
       sumQ_append,Rat.cast_add,ih]
     by_cases hj : j≤n
     · rw [show n+1-j=(n-j)+1 by omega,Finset.sum_range_succ]
-      simp only [List.map_cons,List.map_nil,List.filter_cons,row_index,hj,
-        decide_true,if_true,sumQ_sum,List.sum_cons,List.sum_nil,add_zero]
-      push_cast
-      simp [weight,show j+(n-j)=n by omega]
+      simp [row_index,hj,sumQ_sum,weight,show j+(n-j)=n by omega]
     · rw [show n+1-j=n-j by omega]
       simp [row_index,hj,sumQ]
 
@@ -244,8 +239,7 @@ lemma prevWeight_eq (a b : ℚ) (cut : ℕ) (hcut1 : 1≤cut) (hcut4 : cut≤4) 
 lemma uinitial_eq (a b : ℚ) (cut : ℕ) (hcut1 : 1≤cut) (hcut4 : cut≤4) :
     (uinitial (table a b) cut:ℝ)=∑ j ∈ range (cut+13),weight a b j := by
   unfold uinitial
-  rw [selected_table a b cut hcut1 hcut4,List.map_map,sumQ_range]
-  rfl
+  rw [selected_table a b cut hcut1 hcut4,List.map_map,sumQ_range] <;> rfl
 
 def fineLoss (s : ℕ) (lam z : ℝ) (l : ℕ → ℕ) : ℝ :=
   ∑ i ∈ range s,lossCoeff lam z i*(l i:ℝ)
@@ -313,9 +307,17 @@ theorem actual_none_hdom (D m s p d : ℕ) (lam z : ℝ) (a b : ℚ)
     rw [C_uterms a b cut m j hcut1 hcut4 (by
       have h := Finset.mem_range.mp hj
       omega)]
-  rw [scaledLoss_eq_sum,show D=s+d+(D-(s+d)) by omega,range_split,range_split
-    (fun i => lossCoeff lam z i*(l i:ℝ)) s d]
-  unfold fineResidual fineLoss coarseLoss score at *
+  have hpartition :
+      (∑ i ∈ range D,lossCoeff lam z i*(l i:ℝ))=
+        fineLoss s lam z l+
+        (∑ i ∈ range d,lossCoeff lam z (s+i)*(l (s+i):ℝ))+
+        coarseLoss D s d lam z l := by
+    unfold fineLoss coarseLoss
+    conv_lhs =>
+      rw [show D=s+d+(D-(s+d)) by omega,range_split,
+        range_split (fun i => lossCoeff lam z i*(l i:ℝ)) s d]
+  rw [scaledLoss_eq_sum,hpartition]
+  unfold fineResidual score at *
   rw [hC]
   linarith only [hh]
 
