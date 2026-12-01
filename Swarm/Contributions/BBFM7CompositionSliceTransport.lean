@@ -31,7 +31,9 @@ theorem rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (hT : t ≤ 100)
   have htq : (t:ℚ) ≤ 100 := by exact_mod_cast hT
   by_cases h : t=1
   · subst t
-    simp [Swarm.BBFM7.CompositionEdge.reverseRatio, hm0.ne']
+    simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, ite_true]
+    field_simp [hm0.ne']
+    norm_num
   · have ht2 : (2:ℚ) ≤ t := by exact_mod_cast (show 2 ≤ t by omega)
     have hd : 0 < (t:ℚ)-1 := by linarith
     have he : 0 < 2*(M:ℚ)-t := by linarith
@@ -39,8 +41,7 @@ theorem rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (hT : t ≤ 100)
     have hcross : (M:ℚ)*(4096-t) ≤ 2048*(2*(M:ℚ)-t) := by
       nlinarith only [mul_nonneg (show 0 ≤ (M:ℚ)-2048 by linarith)
         (show 0 ≤ (t:ℚ) by positivity)]
-    simp only [Swarm.BBFM7.CompositionEdge.reverseRatio]
-    simp [h]
+    simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, ite_eq_right h]
     rw [← mul_div_assoc, ← mul_div_assoc]
     apply (div_le_div_iff₀ (mul_pos hd he) (mul_pos hd (by norm_num at hf ⊢; exact hf))).2
     norm_num
@@ -54,7 +55,7 @@ lemma rho_le (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (hT : t ≤ 100) :
     ρ M t ≤ ρ 2048 t := by
   have hm : (2048:ℚ) ≤ M := by exact_mod_cast hM
   apply (mul_le_mul_iff_right₀ (show (0:ℚ)<2048 by norm_num)).mp
-  simpa [mul_comm] using (mul_le_mul_of_nonneg_right hm (rho_nonneg M t hM ht hT)).trans
+  exact (mul_le_mul_of_nonneg_right hm (rho_nonneg M t hM ht hT)).trans
     (rho_scaled M t hM ht hT)
 
 lemma multiplier_le (M l t : ℕ) (hM : 2048 ≤ M) (ht : 2 ≤ t) (hT : t ≤ 100) :
@@ -86,23 +87,20 @@ theorem reverse_at (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmw : Monotone w)
   have hTq : (t:ℚ) ≤ 100 := by exact_mod_cast hT
   by_cases h : t=1
   · subst t
-    simp only [Nat.sub_self, Swarm.BBFM7.CompositionEdge.reverseRatio]
-    simp
+    simp only [Nat.sub_self, Swarm.BBFM7.CompositionEdge.reverseRatio, ite_true]
     apply (mul_le_mul_iff_right₀ hm0).mp
     calc
-      _ = (M:ℚ)*leading w M 0 := by ring
       _ ≤ leading w M 1 := leading_forward_zero w hmw M
-      _ = _ := by field_simp [hm0.ne']
+      _ = _ := by field_simp
   · have htq : (2:ℚ) ≤ t := by exact_mod_cast (show 2 ≤ t by omega)
     have hf := leading_forward w hw hmw M (t-1) (by omega)
     rw [show t-1+1=t by omega, Nat.cast_sub ht] at hf
     have hd : 0 < ((t:ℚ)-1)*(2*(M:ℚ)-t) := by
       exact mul_pos (by linarith) (by linarith)
-    simp only [Swarm.BBFM7.CompositionEdge.reverseRatio]
-    simp [h]
+    simp only [Swarm.BBFM7.CompositionEdge.reverseRatio, ite_eq_right h]
     rw [div_mul_eq_mul_div]
     apply (le_div_iff₀ hd).2
-    ring_nf at hf
+    ring_nf at hf ⊢
     nlinarith only [hf]
 
 lemma multichoose_step (M l : ℕ) (hM : 2048 ≤ M) :
