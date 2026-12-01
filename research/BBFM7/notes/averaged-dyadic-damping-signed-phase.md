@@ -442,3 +442,11 @@ could not be run; CI and independent mathematical review are
 required. The separate Lean module only contains scalar proof
 candidates. Keep #1 and #137 open until their acceptance
 criteria actually hold.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

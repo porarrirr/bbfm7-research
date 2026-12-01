@@ -225,3 +225,11 @@ def run(start=160,end=384,Ucells=128,ncells=32,ilo=0,ihi=None):
  return True
 if __name__=='__main__':sys.exit(not run(*map(int,sys.argv[1:])))
 ```
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
