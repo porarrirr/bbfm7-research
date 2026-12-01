@@ -125,9 +125,8 @@ theorem high_arc_payment (m k : ℕ) (z V : ℝ)
       absCurve m k z theta ≤ 8*Real.exp (-N/2) := by
     have h := source_high_large m k z theta hz hz1 ht.1 ht.2
     have hh : |ExactFourier.phase (numB (2*m)) z k theta| ≤ 2*Real.exp (-N/2) := by
-      convert h using 1
-      dsimp [N]
-      ring_nf
+      rw [show -N/2 = -(m:ℝ)*z/2 by dsimp [N]; ring]
+      exact h
     have hc : 2*(1-Real.cos theta) ≤ 4 := by linarith only [Real.neg_one_le_cos theta]
     unfold absCurve
     calc
@@ -262,8 +261,10 @@ theorem cell_outside_arc_payment (m k : ℕ) (z V N0 vl vu root d s0 : ℝ)
     have h2 := mul_le_mul_of_nonneg_right hdcell hN0'
     have heq : ((9/10)*(root-1/N0))*N = (9/10)*(root*N-N/N0) := by ring
     rw [heq] at h2
-    change root*N ≤ (m:ℝ)*unitVar z at hroot
-    nlinarith only [h1,h2,hroot,hratio]
+    have hroot' : root*N ≤ (m:ℝ)*unitVar z := calc
+      _ = (m:ℝ)*(root*z) := by dsimp [N]; ring
+      _ ≤ _ := hroot
+    nlinarith only [h1,h2,hroot',hratio]
   exact outside_arc_payment m k z V d s0 hz hz1 hN hV hv5 hd hs0 hcut hdec
 
 end
