@@ -72,7 +72,10 @@ theorem checked_range (lo len p N d : ℕ) (ms vs : Stream)
     (h : replay (2^p) N len lo ms vs=true) :
     rangeCertificate lo (lo+len) p N d=true := by
   have he : lo+len-lo=len := by omega
-  unfold rangeCertificate
+  -- Expose all four let bindings before rewriting either state.
+  change replay (2^p) N (lo+len-lo) lo
+    (advance 1 0 lo 0 (Stream.start 1 0 d))
+    (advance (2^p) ((2^p)^N) lo 0 (Stream.start (2^p) ((2^p)^N) d)) = true
   rw [he, hm, hv]
   exact h
 
