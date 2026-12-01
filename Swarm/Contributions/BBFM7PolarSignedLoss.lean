@@ -139,7 +139,7 @@ lemma loss_split (d : ℕ) (z : ℝ) (l : ℕ → ℕ) :
     meanLoss (d+1) z l = rootCoeff z*(l 0:ℝ)+tailLoss d z l := by
   unfold meanLoss tailLoss rootCoeff
   rw [Finset.sum_range_succ']
-  simp only [levelTilt,pow_zero,mul_one]
+  simp only [levelTilt,pow_zero,mul_one] <;> ring
 
 lemma tail_nonneg (d : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
     (l : ℕ → ℕ) : 0 ≤ tailLoss d z l := by
