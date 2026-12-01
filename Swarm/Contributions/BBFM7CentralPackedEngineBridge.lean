@@ -151,8 +151,7 @@ lemma moment_guard_mask (f N : ℕ) (hf : N < 2^f) :
   have h := (CentralPackedGuard.moments_identity (b : ℤ) N).1
   rw [← hg] at h
   have hb : 1 ≤ b := by norm_num [CentralPackedEngine.radix]
-  have hp : 1 ≤ b^N := by
-    exact one_le_pow₀ hb
+  have hp : 1 ≤ b^N := Nat.one_le_pow _ _ (by omega)
   have hn : (b-1)*m.g = b^N-1 := by
     have he : (((b-1)*m.g : ℕ) : ℤ) = ((b^N-1 : ℕ) : ℤ) := by
       push_cast [Nat.cast_sub hb, Nat.cast_sub hp]
@@ -186,7 +185,8 @@ theorem engine_guard_implies (D p B R xi f : ℕ)
   obtain ⟨hxi,hB,hB',hR,_,h2,hsub⟩ :=
     (of_decide_eq_true hm : xi ≤ D ∧ 0 < B ∧ B ≤ 2^60 ∧ R < 10^9 ∧
       p%(b-1) ≤ S ∧ r2 ≤ l2 ∧ rhs ≤ lhs)
-  have hmask' : ((lhs-rhs) &&& (G*m.g)) = G*m.g := beq_iff_eq.mp hmask
+  have hmask' : ((lhs-rhs) &&& (G*m.g)) = G*m.g := by
+    simpa only [beq_iff_eq] using hmask
   obtain ⟨hg,hh,ht⟩ := moments_correct f (D+3) hf
   have hv : guardValue p D xi R A e = ((lhs-rhs : ℕ) : ℤ) := by
     unfold guardValue
@@ -217,13 +217,13 @@ theorem engine_guard_implies (D p B R xi f : ℕ)
 
 /-- The extra radius checks are logically forced by the exterior guard
 digits. Thus the old accepted data need not be regenerated or strengthened. -/
-theorem engine_guard_sound (p D B R xi f : ℕ) (P : ℝ[X])
+theorem engine_guard_accepts (p D B R xi f : ℕ) (P : ℝ[X])
     (hx : Lower p P) (hm : P.eval 1 = 1)
     (hsupp : ∀ k, D < k → P.coeff k = 0)
     (hD : D ≤ 10000) (hf : D+3 < 2^f)
     (hc : CentralPackedEngine.packedGuard D p B R xi
-      (CentralPackedEngine.moments f (D+3)) = true) (j : ℤ) :
-    (B : ℝ)/2^60*((R : ℝ)-((j : ℝ)-(xi : ℝ))^2) ≤ second (coeffZ P) j := by
+      (CentralPackedEngine.moments f (D+3)) = true) :
+    sourceGuardCheck p D xi R B = true := by
   obtain ⟨hxi,hB,hB',hR,hguard⟩ := engine_guard_implies D p B R xi f hf hc
   let L := decode 161 p
   have hmass : L.eval 1 ≤ (S : ℤ) :=
@@ -281,7 +281,17 @@ theorem engine_guard_sound (p D B R xi f : ℕ) (P : ℝ[X])
     unfold sourceGuardCheck
     rw [decide_eq_true (show D ≤ 10000 ∧ xi ≤ D ∧ R ≤ 10^9 ∧ B ≤ 2^60 ∧
       R ≤ (xi+1)^2 ∧ R ≤ (D+1-xi)^2 from ⟨hD,hxi,hR.le,hB',hrl,hrr⟩),hguard] <;> rfl
-  exact sourceGuardCheck_sound p D xi R B P hx hm hsupp hcheck j
+  exact hcheck
+
+theorem engine_guard_sound (p D B R xi f : ℕ) (P : ℝ[X])
+    (hx : Lower p P) (hm : P.eval 1 = 1)
+    (hsupp : ∀ k, D < k → P.coeff k = 0)
+    (hD : D ≤ 10000) (hf : D+3 < 2^f)
+    (hc : CentralPackedEngine.packedGuard D p B R xi
+      (CentralPackedEngine.moments f (D+3)) = true) (j : ℤ) :
+    (B : ℝ)/2^60*((R : ℝ)-((j : ℝ)-(xi : ℝ))^2) ≤ second (coeffZ P) j :=
+  sourceGuardCheck_sound p D xi R B P hx hm hsupp
+    (engine_guard_accepts p D B R xi f P hx hm hsupp hD hf hc) j
 
 end Swarm.BBFM7.CentralPackedEngineBridge
 
