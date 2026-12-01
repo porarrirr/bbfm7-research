@@ -30,13 +30,13 @@ lemma nn_C {x : ℝ} (hx : 0 ≤ x) : Nonneg (C x) := by
   intro k
   by_cases h : k = 0
   · subst k; simpa using hx
-  · simp [coeff_C, h, Ne.symm h]
+  · simp [coeff_C, h]
 
 lemma nn_X : Nonneg (X : ℝ[X]) := by
   intro k
   by_cases h : k = 1
   · subst k; simp
-  · simp [coeff_X, h, Ne.symm h]
+  · simp [coeff_X, h]
 
 lemma nn_zero : Nonneg (0 : ℝ[X]) := by intro k; simp
 lemma nn_one : Nonneg (1 : ℝ[X]) := by simpa using nn_C (show (0:ℝ) ≤ 1 by norm_num)
@@ -351,8 +351,39 @@ theorem literal_fine_classification (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
     simp only [map_mul, map_pow, hmD, one_pow, one_mul, mul_one]
     simpa [mul_comm] using mul_le_mul_of_nonneg_left (bad_mass_bound A R p hp hmA hmR) hmF
 
+/-- Tilt the original (integer exponent) fine-path factor literally. -/
+theorem fine_comp (T : ℝ[X]) (s l : ℕ → ℕ) (n : ℕ) :
+    (fine X s l n).comp T = fine T s l n := by
+  induction n with
+  | zero => simp [fine]
+  | succ n ih =>
+    simp only [fine, Polynomial.mul_comp, Polynomial.pow_comp,
+      Polynomial.add_comp, Polynomial.one_comp, Polynomial.X_comp, ih]
+
+/-- The source path's actual exponents, not independent random counts.
+The two possible root deletions q=1,2 are included. -/
+theorem sufficient_source_path (z p : ℝ) (m j : ℕ → ℕ) (n q : ℕ)
+    (hz : 0 < z) (hz1 : z ≤ 1) (hp : p = 3/8 ∨ p = 9/10)
+    (hpy : p ≤ z^(2^n)) (hq : q ≤ 2)
+    (hs : ∀ i < n, 512 ≤ m i ∧ j i ≤ m i ∧ m i-j i ≤ m i/2) :
+    ∃ G B : ℝ[X], Nonneg G ∧ Nonneg B ∧
+      (fine X (fun i => 2*j i - if i=0 then q else 0)
+        (fun i => m i-j i) n).comp (C z*X) =
+        pure (2^n)^3 * G + tilt (2^n) z ^ 3 * B ∧
+      mass (tilt (2^n) z ^ 3 * B) ≤
+        (1/(10:ℝ)^20) * mass ((fine X (fun i => 2*j i - if i=0 then q else 0)
+          (fun i => m i-j i) n).comp (C z*X)) := by
+  have hc (i : ℕ) (hi : i < n) : 131 ≤ 2*j i - if i=0 then q else 0 := by
+    obtain ⟨hm, hj, hl⟩ := hs i hi
+    split_ifs <;> omega
+  simpa only [fine_comp] using
+    literal_fine_classification z p (fun i => 2*j i - if i=0 then q else 0)
+      (fun i => m i-j i) n hz hz1 hp hpy hc
+
+
 end
 
+#print axioms sufficient_source_path
 #print axioms literal_fine_classification
 #print axioms bad_mass_bound
 
