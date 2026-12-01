@@ -3,8 +3,8 @@ import Swarm.Contributions.BBFM7UncutRootDamping
 
 /-! Direct normalized absolute high-arc payment on the literal numerator.
 No exceptional-path mass or finite parameter-box certificate is required. -/
-open Polynomial Finset BinaryResearch
-open scoped BigOperators
+open Polynomial Finset BinaryResearch MeasureTheory Set
+open scoped BigOperators Interval
 open Swarm.BBFM7.LiteralDyadicPaths Swarm.BBFM7.SourceFourierTail
 open Swarm.BBFM7.UncutRootDamping Swarm.BBFM7.ReferenceVariance
 
@@ -50,7 +50,7 @@ theorem phase_high (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
   rw [← Real.exp_nat_mul] at hp
   have hp' : (1-unitVariance z*(9/10:ℝ))^m ≤
       Real.exp (-(9/10:ℝ)*(m:ℝ)*unitVariance z) := by
-    convert hp using 1 <;> ring
+    convert hp using 1 <;> congr 1 <;> ring
   have hmass_eq : ExactFourier.mass (numB (2*m)) z = evalR z (numB (2*m)) := by
     unfold ExactFourier.mass evalR
     rfl
@@ -59,7 +59,7 @@ theorem phase_high (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
       rw [prefixNumerator,tailFactor_self,one_mul]
     rw [source_mass_eq,← hP]
     exact mass_prefix_positive m m le_rfl z hz.le
-  have hR : 0 < evalR z (numB (2*m)) := hmass_eq ▸ hmass
+  have hR : 0 < evalR z (numB (2*m)) := by rw [← hmass_eq]; exact hmass
   have hscalar : (1+2*(9/10:ℝ))*(1-unitVariance z*(9/10))^m ≤
       3*Real.exp (-(9/10:ℝ)*(m:ℝ)*unitVariance z) := by
     exact mul_le_mul (by norm_num) hp' (pow_nonneg hb _) (by norm_num)
@@ -162,7 +162,7 @@ private lemma tail_budget (m k : ℕ) (z W A E : ℝ)
   have hcont := ExactFourier.phase_continuous (numB (2*m)) z k
   have hi : Continuous (fun theta : ℝ =>
       2*(1-Real.cos theta)*|ExactFourier.phase (numB (2*m)) z k theta|) :=
-    ((continuous_const.sub Real.continuous_cos).const_mul 2).mul hcont.abs
+    (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul hcont.abs
   have hbound : ∀ theta ∈ Set.Icc (1:ℝ) Real.pi,
       2*(1-Real.cos theta)*|ExactFourier.phase (numB (2*m)) z k theta| ≤ 4*E := by
     intro theta ht
@@ -207,7 +207,10 @@ theorem large_scaled_tail (m k : ℕ) (l : ℝ) (hz : Real.exp (-l) ≤ 1/3)
     (Real.exp_le_exp.mpr (by norm_num : -(1/2:ℝ)*49 ≤ -(24:ℝ))).trans (exp_neg_nat_bound 24)
   have hmul := mul_le_mul_of_nonneg_left he (show 0 ≤ (49:ℝ)^2 by norm_num)
   have hnum : (1200:ℝ)*49^2*(3/8)^24 ≤ 1/1000 := by norm_num
-  nlinarith only [h,hd,hmul,hnum,show -N/2 = -(1/2:ℝ)*N by ring]
+  rw [show -N/2 = -(1/2:ℝ)*N by ring] at h
+  change V m l*Real.sqrt (V m l)*(∫ theta in (1:ℝ)..Real.pi,
+    2*(1-Real.cos theta)*|ExactFourier.phase (numB (2*m)) z k theta|) ≤ _
+  nlinarith only [h,hd,hmul,hnum]
 
 /-- The same analytic payment covers every moderate tilt and every m≥2048. -/
 theorem moderate_scaled_tail (m k : ℕ) (l : ℝ)
@@ -230,7 +233,8 @@ theorem moderate_scaled_tail (m k : ℕ) (l : ℝ)
     (Real.exp_le_exp.mpr (by norm_num : -(1/6:ℝ)*2048 ≤ -(64:ℝ))).trans (exp_neg_nat_bound 64)
   have hmul := mul_le_mul_of_nonneg_left he (show 0 ≤ (2048:ℝ)^2 by norm_num)
   have hnum : (15552:ℝ)*2048^2*(3/8)^64 ≤ 1/1000 := by norm_num
-  nlinarith only [h,hd,hmul,hnum,show -(m:ℝ)/6 = -(1/6:ℝ)*(m:ℝ) by ring]
+  rw [show -(m:ℝ)/6 = -(1/6:ℝ)*(m:ℝ) by ring] at h
+  nlinarith only [h,hd,hmul,hnum]
 
 end
 end Swarm.BBFM7.OuterScaledTail
