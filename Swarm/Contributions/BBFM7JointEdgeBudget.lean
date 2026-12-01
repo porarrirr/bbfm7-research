@@ -83,7 +83,12 @@ lemma poly_sum_identity (n : ℕ) :
   | succ n ih =>
     rw [rsum, pow_succ, Nat.cast_succ]
     have h := congrArg (fun x : ℚ => Y^n*x) (potential_step (n : ℚ))
-    nlinarith only [ih,h]
+    have h' : Y^n*potential (n : ℚ) - Y^(n+1)*potential ((n : ℚ)+1) =
+        Y^n*(35+16*(n : ℚ)^2) := by
+      calc
+        _ = Y^n*(potential (n : ℚ)-Y*potential ((n : ℚ)+1)) := by ring
+        _ = _ := h
+    linarith only [ih,h']
 
 lemma poly_sum_bound (n : ℕ) :
     rsum (fun i => Y^i*(35+16*(i : ℚ)^2)) n ≤ 45 := by
@@ -214,8 +219,10 @@ lemma tail_power (b : ℕ) (hb : 32 ≤ b) :
           (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow (by norm_num))
             (Ypow_nonneg _)) Y_pos.le
       _ = ((5/4 : ℚ)^4*Y)*(3*(4*((b : ℚ)+1))^4*Y^(b+1)) := by ring
-      _ ≤ 1*(3*(4*((b : ℚ)+1))^4*Y^(b+1)) :=
-        mul_le_mul_of_nonneg_right hrat (by positivity)
+      _ ≤ 1*(3*(4*((b : ℚ)+1))^4*Y^(b+1)) := by
+        have hb0 : 0 ≤ 4*((b : ℚ)+1) := by positivity
+        exact mul_le_mul_of_nonneg_right hrat
+          (mul_nonneg (mul_nonneg (by norm_num) (pow_nonneg hb0 4)) (Ypow_nonneg _))
       _ ≤ 1-Y := by simpa only [one_mul] using ih
 
 lemma tail_start (k : ℕ) (hk : 128 ≤ k) :
@@ -308,7 +315,7 @@ theorem pays_large (k : ℕ) (hk : 128 ≤ k) : pays k (1/4) := by
         mul_le_mul_of_nonneg_left (boundary_large k hk) (by positivity)
       _ ≤ (2*(k : ℚ))*(1/(k : ℚ)^2) :=
         mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-      _ = _ := by field_simp [hp.ne']; ring
+      _ = _ := by field_simp [hp.ne']
   have h3 : (48:ℚ)/(k : ℚ) ≤ 3/8 := by
     apply (div_le_iff₀ hp).2
     linarith
@@ -326,14 +333,15 @@ theorem pays_large (k : ℕ) (hk : 128 ≤ k) : pays k (1/4) := by
 
 /-- Closed exact rational comparison, no external table or native shortcut. -/
 theorem pays_eleven : pays 11 (1/32) := by
-  unfold pays
-  decide
+  norm_num [pays, varianceBudget, boundary, meanLower, scaledVar, count,
+    scaledTerm, rsum, gap, Y]
 
 /-- Closed checks for the finite lower range. Ordinary kernel evaluation
 is used on each concrete natural index. -/
 theorem pays_small (k : ℕ) (hlo : 12 ≤ k) (hhi : k < 128) :
     pays k (1/4) := by
-  interval_cases k <;> (unfold pays; decide)
+  interval_cases k <;> norm_num [pays, varianceBudget, boundary, meanLower, scaledVar, count,
+    scaledTerm, rsum, gap, Y]
 
 theorem pays_from_twelve (k : ℕ) (hk : 12 ≤ k) : pays k (1/4) := by
   by_cases h : k < 128
