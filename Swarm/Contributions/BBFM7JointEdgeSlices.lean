@@ -51,7 +51,7 @@ theorem occupied_step (M k l s : ℕ) (hM : 0 < M) (hl : 2*l+1 ≤ k) :
       _ = _ := by
         unfold u
         rw [he]
-        field_simp [hMq.ne',hkq.ne'] <;> ring
+        field_simp [hMq.ne',hkq.ne']
   · rw [C_zero (2*s) (degree k l) (by omega),
         C_zero (2*s) (degree k l+1) (by omega)]
     ring
@@ -79,7 +79,7 @@ lemma choose_two_bound (n r : ℕ) :
     apply (mul_le_mul_iff_left₀ (show 0 < ((r : ℚ)+1)*((r : ℚ)+2) by positivity)).mp
     calc
       _ ≤ C n r*((n : ℚ)-r)^2 := by rw [he]; nlinarith only [hnon]
-      _ = _ := by field_simp <;> ring
+      _ = _ := by field_simp
   · rw [C_zero n (r+2) (by omega)]
     exact mul_nonneg (C_nonneg _ _) (by positivity)
 
@@ -107,7 +107,7 @@ theorem occupied_two (M k l s : ℕ) (hM : 0 < M) (hl : 2*l+1 ≤ k) :
     _ = (C (2*s) (degree k l) *
         ((2*(s : ℚ)-(degree k l : ℚ))/((degree k l : ℚ)+1))^2) *
           (((degree k l : ℚ)+1)/((degree k l : ℚ)+2)) := by
-        field_simp <;> ring
+        field_simp
     _ ≤ (C (2*s) (degree k l) *
         ((2*(s : ℚ)-(degree k l : ℚ))/((degree k l : ℚ)+1))^2) *
           ((k : ℚ)/((k : ℚ)+1)) :=
@@ -115,7 +115,7 @@ theorem occupied_two (M k l s : ℕ) (hM : 0 < M) (hl : 2*l+1 ≤ k) :
     _ = _ := by
       unfold u
       rw [hg]
-      field_simp [hMq.ne',hkq.ne'] <;> ring
+      field_simp [hMq.ne',hkq.ne']
 
 def slice (H : ℕ → ℕ → ℚ) (M r l : ℕ) : ℚ :=
   ∑ s ∈ range (M+1), H s l*C (2*s) (r-2*l)
@@ -289,7 +289,8 @@ theorem slice_error_bound (M k l : ℕ) (hk : 1 ≤ k)
       have hp := gap_pos k l hl
       unfold gap
       unfold gap at hp
-      field_simp [hMq.ne',hkq.ne',hp.ne'] <;> ring
+      field_simp [hMq.ne',hkq.ne',hp.ne']
+      ring
     have hsquare : (z-(D s+t))^2 ≤ z^2+(D s+t)^2 := by
       nlinarith only [mul_nonneg hz (add_nonneg hD ht0)]
     have hshift : (D s+t)^2 ≤ (D s+a)^2 := by
@@ -303,10 +304,11 @@ theorem slice_error_bound (M k l : ℕ) (hk : 1 ≤ k)
         (z^2+a^2)*L+mom2 (mass w r) M/(M : ℚ)^2+
           2*a*(mom1 (mass w r) M/(M : ℚ)) := by
     dsimp [L,leading,psum,mom1,mom2,D]
-    rw [mul_sum,Finset.sum_div,mul_sum,Finset.sum_div,← sum_add_distrib,← sum_add_distrib]
+    rw [mul_sum, Finset.sum_div, Finset.sum_div, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
     apply sum_congr rfl
     intro s _
-    field_simp [hMq.ne'] <;> ring
+    field_simp [hMq.ne']
+    ring
   have hsum' : (∑ s ∈ range (M+1), mass w r s*(z^2+D s^2+2*a*D s+a^2)) ≤
       L*(z^2+2/(h*(h+1))+2*a/h+a^2) := by
     rw [hsum]
@@ -318,7 +320,8 @@ theorem slice_error_bound (M k l : ℕ) (hk : 1 ≤ k)
       scaledTerm k l/(k : ℚ)^2 := by
     dsimp [K,z,a,h,scaledTerm]
     have hp := gap_pos k l hl
-    field_simp [hkq.ne',hp.ne',show gap k l+1 ≠ 0 by linarith] <;> ring
+    field_simp [hkq.ne',hp.ne',show gap k l+1 ≠ 0 by linarith]
+    ring
   calc
     _ ≤ ∑ s ∈ range (M+1), (T*mass w r s)*
         (K^2*(z^2+D s^2+2*a*D s+a^2)) := by
