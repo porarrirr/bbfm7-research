@@ -152,8 +152,7 @@ lemma uinitial_eq (a b : ℚ) (cut : ℕ) (hc : cut≤4) :
   unfold uinitial
   rw [selected_rows a b cut hc]
   unfold rows
-  rw [List.map_map,sumQ_range]
-  rfl
+  rw [List.map_map,sumQ_range] <;> rfl
 
 lemma score_congr_coeff (n : ℕ) (c c' : ℕ → ℝ) (x : ℝ) (e : ℕ → ℕ)
     (hc : ∀ i<n,c i=c' i) : score n c x e=score n c' x e := by
@@ -235,7 +234,7 @@ theorem actual_hdom_some (D m s p d : ℕ) (lam z : ℝ) (a b U : ℚ) (cut : �
         (fun r => up (r.ac*U/r.tl))):ℝ) := by
     unfold initial
     push_cast
-    rw [← uinitial_eq a b cut hc,hlen]
+    rw [hlen,← uinitial_eq a b cut hc] <;> rfl
   rw [he,hinit]
   unfold score at h ⊢
   linarith only [h,hn,hcoarse]
