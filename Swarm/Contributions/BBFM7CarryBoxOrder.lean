@@ -13,7 +13,7 @@ open Swarm.BBFM7.CarryBoxTransport
 
 noncomputable section
 
-def shift (f : ℕ → α) : ℕ → α := fun i => f (i+1)
+def shift {α : Type*} (f : ℕ → α) : ℕ → α := fun i => f (i+1)
 
 def carry (eps j : ℕ) : ℕ := (j+1-eps)/2
 
