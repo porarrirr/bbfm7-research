@@ -44,7 +44,7 @@ lemma actualNorm_add (D m : ℕ) (z : ℝ) (hz : 0≤z)
     funext l
     ring
   have hE : jointExpect D m m 0 z (fun l => (f l+g l)^2)=A+2*C+B := by
-    rw [he,joint_add D m m 0 le_rfl z hz,joint_add D m m 0 le_rfl z hz,
+    rw [he,OuterDependentMoments.joint_add D m m 0 le_rfl z hz,OuterDependentMoments.joint_add D m m 0 le_rfl z hz,
       joint_scale D m m 0 le_rfl z hz]
   have hle : jointExpect D m m 0 z (fun l => (f l+g l)^2) ≤
       (Real.sqrt A+Real.sqrt B)^2 := by
@@ -124,7 +124,7 @@ theorem actual_residual_payment (D m : ℕ) (z : ℝ) (hz : 0≤z)
   have h2 := joint_mono_cap D m m 0 le_rfl z hz
     (fun l => adverse (X l)) (fun l => adverse (Z l)+R l)
     (fun l hl => (pointwise_signed_residual _ _ _ (hX l) (hZ l) (hR l) (hdom l hl)).2.2)
-  rw [joint_add D m m 0 le_rfl z hz] at h2
+  rw [OuterDependentMoments.joint_add D m m 0 le_rfl z hz] at h2
   have h3 : actualNorm D m z (fun l => adverse (X l))≤
       actualNorm D m z (fun l => adverse (Z l)+R l) := by
     unfold actualNorm
