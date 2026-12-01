@@ -1,0 +1,8 @@
+# Central rolling SparseCarry conditional repair (2026-12-02 JST)
+
+Refs #1, #178, #367, #530, #531, #543, #545. Base #367 `0dfa7fcbfb1597a0c2a3fc692af1e21d9163e287`, predecessor #545 `b4a94e2e737e5be6fe65f98f2016d4e6c37fe2c4`.
+
+- Exact #545 Research run 46664634601, job 142703099675: CommonScaleCarry built; sole contribution error `BBFM7SparseCarry.lean:126:33: if_neg has been deprecated: Use ite_eq_right instead`. #543 run 46664579012 failed separately at the coefficient-zero goal, so retain #545's explicit calc proof.
+- Commit `827b098940a2e95c6b2f0bb2f0aff41668cbb74e` replaces only `if_neg (Nat.succ_ne_zero k)` by `ite_eq_right (Nat.succ_ne_zero k)`. Compared to #545, one Lean line changed; no executable arithmetic, certificate, statement, guard, or endpoint altered. All 32 block modules and full schedule proof remain unchanged.
+- Independent Lean 4.36.0 standard-library queue batch `cdbad2d4-bee7-481d-bac9-397d80356375` passed with warnings-as-errors: `example (k : Nat) (a : Int) : (if k+1 = 0 then a else 0) = 0 := by rw [ite_eq_right (Nat.succ_ne_zero k)]`. `#print axioms ite_eq_right` reports no axioms. This tests the exact conditional rewrite pattern, not the repository's polynomial theorem. Queue lacks Mathlib (batch `2cda9eb7-f2e4-4b9e-ac95-5b7f7b7c2d50`); repo pins Lean 4.34.0-rc2. Local Lean/Lake/gh absent, git DNS failed, mandatory local research check unavailable.
+- Next: exact-head Research CI must build SparseCarryFactors/Guard/Source and CentralRollingClosure, then every actual group decision, schedule_eq, rollingFull_true, fullReplay_true and actual_numB_central_lc; require leanchecker and axiom audit. No group acceptance or complete verification claimed. Keep #178/#1 open.
