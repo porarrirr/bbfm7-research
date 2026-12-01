@@ -65,3 +65,11 @@ print('PASS 49')
 ## Environment / verification
 
 Read AGENTS.md, registry, brief, main 076a1cd, open issues/claims and open PRs, latest main and PR CI, and the actual #160 and #211 code. Main Research verification 46404904383 succeeded but no terminal theorem exists. Local lean/lake/elan/gh absent, git DNS resolution failed. Used the connector-equivalent board claim and branch writes; the required local python3 scripts/check_research.py --base origin/main was not run. Request pinned Research CI; kernel verification and independent review are still needed. Only new module and note added; no protected edits or placeholders, native shortcuts or extra axioms. Keep #202 and #1 open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
