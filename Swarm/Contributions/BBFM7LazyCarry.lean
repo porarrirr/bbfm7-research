@@ -39,7 +39,7 @@ theorem batched_succ (r q b : ℕ) :
     rw [pow_succ,show (2:ℕ)^r*2*q=(2^r*q)*2 by ring]
     exact Nat.mul_div_cancel _ (by decide)
   have hp : 2*(2^(r+1)*q)=2^(r+2)*q := by
-    rw [show r+2=(r+1)+1 by omega,pow_succ]
+    simp only [pow_succ]
     ring
   rw [hd,hp]
 
@@ -66,23 +66,24 @@ theorem batched_step (r q b : ℕ) :
         rw [batched_succ 0,batched_base,hd]
         norm_num
         rw [show 4*(q/2+1)=2*(q+1) by omega]
-      rw [batched_base,hd,packedEven,batched_base q]
+      rw [batched_base (q+1),batched_base q]
       simp only [he,ite_false,factor,pow_zero,pow_one]
-      rw [← hd,hc,hd,hp,pow_add,
-        show 2*(q/2)+2=2*(q/2+1) by omega]
+      rw [hc,hd,packedEven]
+      simp only [hp,pow_add,show 2*(q/2)+2=2*(q/2+1) by omega]
       ring
   | succ r ih =>
     have hp : 2^(r+2)*(q+1)=2^(r+2)*q+2^(r+2) := by ring
     have hj : (b^2)^(2^(r+1))=b^(2^(r+2)) := by
-      rw [← pow_mul,show r+2=(r+1)+1 by omega,pow_succ]
+      rw [← pow_mul]
       congr 1
+      simp only [pow_succ]
       ring
     rw [batched_succ r (q+1) b,batched_succ r q b,ih q (b^2),hj]
     by_cases he : q%2=0
     · simp only [he,ite_true,mul_one,add_zero,factor,hp,pow_add]
       ring
     · have hs : 2^(r+3)*((q+1)/2)=2^(r+2)*(q+1) := by
-        rw [show r+3=(r+2)+1 by omega,pow_succ,mul_assoc,
+        rw [show r+3=(r+2)+1 by omega,pow_succ (2:ℕ) (r+2),mul_assoc,
           show 2*((q+1)/2)=q+1 by omega]
       rw [batched_succ (r+1) ((q+1)/2) b]
       simp only [he,ite_false,factor,hs]
