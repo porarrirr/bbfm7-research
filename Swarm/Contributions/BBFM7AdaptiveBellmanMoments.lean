@@ -12,6 +12,7 @@ open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointFourier.CenteredBits
 open RetainedFourier RetainedFourier.GoodPath
+open OuterDependentMoments
 noncomputable section
 
 local notation "G" => (BellmanExactBreakpoints.scale:ℝ)
@@ -76,7 +77,7 @@ theorem actual_adaptive_square (d m j : ℕ) (z : ℝ)
   change literalRows (d+6) m z 1=xs++ys at hs
   have hdom := prefix_dom 6 d m m 1 z Z (by decide) (by simp) hz hZ hZ1
   change List.Forall₂ rowLE xs cap at hdom
-  have hround := rounded_rows (BellmanExactBreakpoints.right j) N hN0.le
+  have hround := rounded_rows j hj N hN0.le
   change List.Forall₂ rowLE cap rounded at hround
   have hdom' := list_rowLE_trans hdom hround
   have hx : goodRows xs := prefix_good 6 d m 1 z hz (by linarith only [hz1])
@@ -275,8 +276,7 @@ theorem adaptive_cover (z : ℝ) (hz : 0<z) (hz1 : z≤1/3) :
       by simpa [BellmanExactBreakpoints.right,BellmanExactBreakpoints.boundaries] using h8⟩
   refine ⟨9,by decide,?_,?_⟩
   · simpa [BellmanExactBreakpoints.left,BellmanExactBreakpoints.boundaries] using (le_of_not_ge h8)
-  · have h : (96:ℝ)/288≤1/3 := by norm_num
-    have hh : (96:ℝ)/288=1/3 := by norm_num
+  · have hh : (96:ℝ)/288=1/3 := by norm_num
     rw [show BellmanExactBreakpoints.right 9=96 by decide]
     push_cast
     simpa only [hh] using hz1
