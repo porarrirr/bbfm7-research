@@ -261,9 +261,13 @@ theorem row_cost_cell (j : Fin 10) (z : ℝ)
         ((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(4*(dlow j.val w:ℝ))) =
         (w:ℝ)^3*((rhi j.val w:ℝ)*((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(dlow j.val w:ℝ)) := by ring
     rw [he] at hc'
+    change (w:ℝ)^3*((rhi j.val w:ℝ)*((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(dlow j.val w:ℝ)) ≤
+      2*(upQ x:ℝ) at hc'
     calc
       _ = (w:ℝ)^3*(ratio z w*(z*ratio z w)/den z w) := by ring
-      _ ≤ _ := by linarith only [hq',hc']
+      _ ≤ (w:ℝ)^3*((rhi j.val w:ℝ)*((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(dlow j.val w:ℝ)) := by
+        simpa only [one_mul] using hq'
+      _ ≤ _ := hc'
 
 /-- On the full real tilt cell, the omitted levels are paid analytically
 at every depth. The finite sums use the literal rounded evaluator rows. -/
