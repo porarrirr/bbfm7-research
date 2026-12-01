@@ -98,7 +98,7 @@ theorem joint_prefix_cross (d t m a w : ℕ)
     have hden := mass_prefix_positive m a ha (z^w) (pow_nonneg hz w)
     rw [hdt, jointExpect, conditional]
     unfold weighted
-    simp only [Nat.sub_zero]
+    simp only [Nat.sub_zero, mul_one]
     rw [excess_total_source m a ha (z^w)]
     calc
       _ = ∑ e ∈ range (a+1), excessWeight m a 0 (z^w) e *
