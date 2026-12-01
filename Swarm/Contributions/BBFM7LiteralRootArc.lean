@@ -34,7 +34,7 @@ lemma rho_eq (z : ℝ) (hz : 0 ≤ z) : rho z = 1-2*unitVar z := by
 
 private lemma unit_norm (z : ℝ) (hz : 0 ≤ z) :
     ‖1+(z:ℂ)‖ = 1+z := by
-  rw [show (1:ℂ)+(z:ℂ) = ((1+z:ℝ):ℂ) by push_cast; rfl]
+  rw [show (1:ℂ)+(z:ℂ) = ((1+z:ℝ):ℂ) by push_cast]
   exact Complex.norm_of_nonneg (by positivity)
 
 private lemma ratio_norm_le_one (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) :
@@ -43,7 +43,7 @@ private lemma ratio_norm_le_one (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) :
   rw [norm_div,unit_norm z hz]
   apply (div_le_iff₀ (by positivity : 0 < 1+z)).2
   have h := norm_add_le (1:ℂ) t
-  simpa only [norm_one,ht,one_mul] using h
+  simpa only [norm_one,ht] using h
 
 private lemma ratio_norm_sq (t : ℂ) (z M : ℝ) (ht : ‖t‖ = z)
     (hM : M*z ≤ 2*(z-t.re)) :
