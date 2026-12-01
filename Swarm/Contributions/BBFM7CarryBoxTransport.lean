@@ -83,7 +83,9 @@ theorem box_eq_free (r B : ℕ → ℝ) (eps : ℕ → ℕ) (F : ℝ → ℝ)
     have hl : l<K := by simp only [pow_zero,one_mul] at hK; omega
     simp only [boxPay,freePay,ite_eq_left hl]
   | succ d ih =>
-    have hp : 1 ≤ (2:ℕ)^(d+1) := Nat.one_le_pow _ _ (by decide)
+    have hp : 1 ≤ (2:ℕ)^(d+1) := by
+      have h : 0 < (2:ℕ)^(d+1) := by positivity
+      omega
     have hh : l+1 ≤ 2^(d+1)*(l+1) := by
       simpa only [one_mul] using Nat.mul_le_mul_right (l+1) hp
     have hl : l<K := by omega
@@ -108,7 +110,9 @@ theorem top_lower_box (r B : ℕ → ℝ) (eps : ℕ → ℕ) (F : ℝ → ℝ)
     (hK : 2^d*n ≤ K) :
     (∑ l ∈ range n,freePay r B eps F d l x) ≤
       ∑ l ∈ range K,boxPay r B eps F K d l x := by
-  have hp : 1 ≤ (2:ℕ)^d := Nat.one_le_pow _ _ (by decide)
+  have hp : 1 ≤ (2:ℕ)^d := by
+    have h : 0 < (2:ℕ)^d := by positivity
+    omega
   have hn : n ≤ K :=
     (by simpa only [one_mul] using Nat.mul_le_mul_right n hp : n ≤ 2^d*n).trans hK
   calc
@@ -164,7 +168,9 @@ theorem normalized_box_square_le (r B : ℕ → ℝ) (eps : ℕ → ℕ)
       (closedTotal (expansion r B eps d).mass-
         errorAt n0 (expansion r B eps d).mass) := by
   have hr0 : ∀ i, 0 ≤ r i := fun i => (hr i).1
-  have hp : 1 ≤ (2:ℕ)^d := Nat.one_le_pow _ _ (by decide)
+  have hp : 1 ≤ (2:ℕ)^d := by
+    have h : 0 < (2:ℕ)^d := by positivity
+    omega
   have hn : n0 ≤ K :=
     (by simpa only [one_mul] using Nat.mul_le_mul_right n0 hp : n0 ≤ 2^d*n0).trans hK
   have hl := top_lower_box r B eps (fun _ => 1) hr0 (fun _ => zero_le_one)
