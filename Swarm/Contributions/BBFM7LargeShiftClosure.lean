@@ -68,8 +68,6 @@ theorem actual_large_shift_lc (m k : ℕ) (z : ℝ)
   let R := TwoLayerPolarDamping.reserveCoeff m z
   let B := (m:ℝ)*LiteralRootArc.unitVar z
   have hcap := cap_match i
-  have hphys := physical_cert i
-  change CapMatch i at hcap
   have hNmin : a.n≤N := by
     rw [← hcap.count]
     exact physical_count j m z hm hz.le hl hN
@@ -114,7 +112,7 @@ theorem actual_large_shift_lc (m k : ℕ) (z : ℝ)
     dsimp [N,B]
     have h := mul_le_mul_of_nonneg_left hRoot (show 0≤(m:ℝ) by positivity)
     nlinarith only [h]
-  obtain ⟨hV,hV5,hV0,hq,hc2,hc4,hc6,hdec,hmid⟩ :=
+  obtain ⟨hV,hV5,_hV0,hq,hc2,hc4,hc6,hdec,hmid⟩ :=
     normalize_physical i N V C Q R B hNmin hVL hVU hC0 hC hQ hR hB
   obtain ⟨hcut,hscalar⟩ := physical_scalar_margin i N V hNmin hVL
   have hCert := cert_all i
