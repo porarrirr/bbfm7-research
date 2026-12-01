@@ -107,7 +107,9 @@ theorem conditional_scaled_mgf (m a b : ℕ) (ha : a ≤ m)
   rw [he,weighted_scale,mul_div_assoc]
   have hh := (div_le_iff₀ hW).2 h
   change C* (weighted w (fun i => Real.exp (prob z/2)^i) n / W) ≤ (3/2)*C
-  simpa only [mul_comm] using mul_le_mul_of_nonneg_left hh (show 0 ≤ C by dsimp [C]; positivity)
+  calc
+    _ ≤ C*(3/2) := mul_le_mul_of_nonneg_left hh (show 0 ≤ C by dsimp [C]; positivity)
+    _ = _ := by ring
 
 /-- The exact floor in a child prefix contributes at most a quarter to
 the scaled lag, hence at most 1/8 in its half-exponential. -/
@@ -137,12 +139,14 @@ theorem child_scaled_mgf (M l : ℕ) (hl : l ≤ M) (z : ℝ)
     ring
   have ht : x ≤ 7/8+(2/7)*x^2 := by nlinarith only [sq_nonneg (x-7/4)]
   have hE : Real.exp (1/8:ℝ) ≤ 8/7 := by
-    simpa using exp_upper_recip (1/8:ℝ) (by norm_num)
+    have h' := exp_upper_recip (1/8:ℝ) (by norm_num)
+    norm_num at h' ⊢
+    exact h'
   calc
     _ ≤ (3/2)*Real.exp (prob (z^2)*((M/2-(M-l)/2:ℕ):ℝ)/2) := h
     _ ≤ (3/2)*Real.exp (prob z*(l:ℝ)/4+1/8) :=
       mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr harg) (by norm_num)
-    _ = (3/2)*(x*Real.exp (1/8:ℝ)) := by rw [Real.exp_add]; rfl
+    _ = (3/2)*(x*Real.exp (1/8:ℝ)) := by rw [Real.exp_add]
     _ ≤ (12/7)*x := by nlinarith only [mul_le_mul_of_nonneg_left hE hx]
     _ ≤ 3/2+(24/49)*Real.exp (prob z*(l:ℝ)/2) := by
       rw [← hxsq]
@@ -226,7 +230,7 @@ lemma joint_mono (d m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
     simp only [jointExpect]
     apply conditional_mono m a b ha z hz
     intro l _
-    exact ih (m/2) ((m-l)/2) 0 (by omega) (z^2) (sq_nonneg z) _ _ (fun t => h _)
+    exact ih (m/2) ((m-l)/2) 0 (by omega) (z^2) (sq_nonneg z) _ _ (fun t => h (consLag l t))
 
 lemma joint_linear (d m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ z)
     (f g : (ℕ → ℕ) → ℝ) (A B C : ℝ) :
@@ -348,7 +352,9 @@ theorem actual_weighted_bad_probability (d m b : ℕ) (z T : ℝ)
         exact actual_scaled_lag_mgf i m b z hz hhi
       _ = 3 := by rw [← Finset.sum_mul,hs,one_mul]
   exact h.trans (by
-    simpa only [mul_comm] using mul_le_mul_of_nonneg_left hsum (Real.exp_pos (-T)).le)
+    calc
+      _ ≤ Real.exp (-T)*3 := mul_le_mul_of_nonneg_left hsum (Real.exp_pos (-T)).le
+      _ = _ := by ring)
 
 /-- Literal variance-loss proxy R=2 sum w_i^2 p_i l_i.
 Weights w may be zero at omitted strides. -/
@@ -389,7 +395,7 @@ theorem actual_retained_bad_probability (d m b : ℕ) (z V : ℝ)
     · have hh' := mul_le_mul_of_nonneg_right hh hS'.le
       nlinarith only [hh']
   simp_rw [htest] at h
-  rw [neg_div] at h
+  rw [← neg_div] at h
   exact h
 
 /-- The cutoff in #143 follows from the actual dyadic variance and
