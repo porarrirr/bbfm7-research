@@ -516,7 +516,10 @@ theorem single_layer_gaussian (depth m j : ℕ) (z V D C s : ℝ)
     _ ≤ _ := by
       rw [one_mul,div_pow,Real.sq_sqrt hV.le]
       apply Real.exp_le_exp.mpr
-      convert neg_le_neg h4 using 1 <;> ring
+      have he : -(bitsVariance (actualBits depth m z l)*(s^2/V)/2) =
+          -(bitsVariance (actualBits depth m z l)/2/V*s^2) := by ring
+      rw [he]
+      nlinarith only [h4]
 
 /-- This is the actual same-law angular reward mean used by #418. -/
 theorem lag_fraction_mean (depth m j : ℕ) (hj : j < depth)
