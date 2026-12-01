@@ -43,7 +43,7 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
       ((k : ℚ)+1-eta)*J^2 :=
     CompositionSquarePayment.square_payment _ _ _ _ _ _ _ _ hkq.le hc hA
       (error_identity (H M) M k) (actual_joint_error M k hM hk hk') hpay
-  have hSJ : 0 ≤ S*J := actual_scaled_first_nonneg M k (by omega)
+  have hSJ : 0 ≤ S*J := actual_scaled_first_nonneg M k (by omega) (by omega)
   have hsq : (S*J)^2 ≤ B^2 := by
     nlinarith only [mul_nonneg (sub_nonneg.mpr hmid) (add_nonneg hB hSJ)]
   have hcoef : 0 ≤ (k : ℚ)+1-eta := by dsimp [eta]; linarith

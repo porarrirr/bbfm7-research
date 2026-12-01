@@ -189,7 +189,7 @@ lemma a_eq (k : ℕ) : Swarm.BBFM7.CompositionEdge.a 2048 k = a k := by
 
 /-- The scaled first moment is nonnegative by the exact occupied
 one-step identity. No lower bound on its size is needed. -/
-lemma actual_scaled_first_nonneg (M k : ℕ) (hM : 0 < M) :
+lemma actual_scaled_first_nonneg (M k : ℕ) (hM : 0 < M) (hk : 1 ≤ k) :
     0 ≤ (2*(M:ℚ)/(k:ℚ))*joint (H M) M k 1 := by
   have he : (2*(M:ℚ)/(k:ℚ))*joint (H M) M k 1 =
       ∑ l ∈ range (count k), slice (H M) M k l := by
@@ -220,9 +220,10 @@ lemma variance_term_eq (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
   simp only [gap_eq]
   have he : 1-2*(l:ℚ)/(k:ℚ)=gap k l/(k:ℚ) := by
     unfold gap
-    ring
+    field_simp [hkq]
   rw [he]
-  field_simp [hkq,hg.ne',show gap k l+1 ≠ 0 by linarith] <;> ring
+  field_simp [hkq,hg.ne',show gap k l+1 ≠ 0 by linarith]
+  ring
 
 lemma term_nn (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
     0 ≤ term k l := by
@@ -266,7 +267,9 @@ theorem actual_boundary (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k �
   have hu := Swarm.BBFM7.DirectSourceEdgeAssembly.leading_upper_step M (k-1) w w_nonneg
   rw [show k-1+1=k by omega, Nat.cast_sub (show 1 ≤ k by omega)] at hu
   have hu' : leading w M k ≤ J*leading w M (k-1) := by
-    convert hu using 1 <;> dsimp [J] <;> ring
+    convert hu using 1
+    · dsimp [J]
+      ring
   have hv := Swarm.BBFM7.DirectSourceEdgeAssembly.leading_upper_step M k w w_nonneg
   have hc : 2*(M:ℚ)/((k:ℚ)+1) ≤ J := by
     dsimp [J]

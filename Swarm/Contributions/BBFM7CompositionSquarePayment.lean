@@ -29,14 +29,14 @@ theorem square_payment (k eta A J J2 E W Q : ℚ)
     nlinarith only [h]
   apply (mul_le_mul_iff_right₀ hc').mp
   calc
-    _ ≤ (2*k*A*J-k*A^2+(k*W+(k+1)*Q)*A^2)*c :=
-      mul_le_mul_of_nonneg_right h2 hc'.le
-    _ = (2*k*A*J-k*A^2)*c+(c*(k*W+(k+1)*Q))*A^2 := by ring
-    _ ≤ (2*k*A*J-k*A^2)*c+(k*(1-eta))*A^2 :=
-      add_le_add_left (mul_le_mul_of_nonneg_right hp (sq_nonneg A)) _
+    _ ≤ c*(2*k*A*J-k*A^2+(k*W+(k+1)*Q)*A^2) :=
+      mul_le_mul_of_nonneg_left h2 hc'.le
+    _ = c*(2*k*A*J-k*A^2)+(c*(k*W+(k+1)*Q))*A^2 := by ring
+    _ ≤ c*(2*k*A*J-k*A^2)+(k*(1-eta))*A^2 :=
+      add_le_add_right (mul_le_mul_of_nonneg_right hp (sq_nonneg A)) _
     _ = 2*c*k*A*J-(k*A)^2 := by dsimp [c]; ring
-    _ ≤ ((k+1-eta)*J^2)*c := by
-      change 2*c*k*A*J-(k*A)^2 ≤ (c*J^2)*c
+    _ ≤ c*((k+1-eta)*J^2) := by
+      change 2*c*k*A*J-(k*A)^2 ≤ c*(c*J^2)
       nlinarith only [sq_nonneg (c*J-k*A)]
 
 /-- Stronger fixed-index payment with no mean deficit sum. -/
