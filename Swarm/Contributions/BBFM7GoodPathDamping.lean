@@ -6,7 +6,7 @@ list to the verified two-omission product telescope. -/
 
 namespace Swarm.BBFM7.RetainedFourier.GoodPath
 
-open RetainedFourier
+open Swarm.BBFM7.RetainedFourier
 noncomputable section
 
 def lowWeight (L : ℝ) (a : ℝ × ℝ) : ℝ :=
@@ -140,9 +140,9 @@ theorem retained_low_variance (l : List (ℝ × ℝ)) (L theta : ℝ)
     (by positivity) (by positivity) (lowWeight L) hp
     (fun a ha => ⟨lowWeight_upper L hL a,
       by simpa only [neg_mul] using factor_low_damping L theta hL ht a (hp a ha).1 (hp a ha).2⟩) k
-  convert hh using 1
-  unfold lowVariance
-  congr 1 <;> ring
+  calc
+    _ ≤ Real.exp (-((9/20)*theta^2)*((l.map (lowWeight L)).sum-(k:ℝ)*(16*L^2))) := hh
+    _ = _ := by unfold lowVariance; congr 1 <;> ring
 
 /-! The following list describes literal bit counts, not merely a
 postulated variance bound on an arbitrary list. A level has 2(m-lag)
@@ -203,15 +203,12 @@ lemma lowVariance_replicate (L : ℝ) (n : ℕ) (a : ℝ × ℝ) :
 
 lemma eq_of_replicate_mem {α : Type*} (n : ℕ) (x y : α)
     (h : y ∈ List.replicate n x) : y = x := by
-  induction n with
-  | zero => simp at h
-  | succ n ih =>
-    rw [List.replicate_succ,List.mem_cons] at h
-    exact h.elim id ih
+  exact (List.mem_replicate.mp h).2
 
 lemma layer_probs (a : Layer) (ha : LayerOK a) :
     ∀ b ∈ layerBits a, 0 ≤ b.1 ∧ b.1 ≤ 1 := by
   intro b hb
+  unfold layerBits at hb
   rcases List.mem_append.mp hb with h | h
   · obtain rfl := eq_of_replicate_mem _ _ _ h
     exact probability_bounds a.tilt ha.2.2.1
