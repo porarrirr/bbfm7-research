@@ -30,7 +30,7 @@ lemma rho_prob (z : ℝ) (hz : 0 < z) :
     rho z = 1-2*prob z*(1-prob z) := by
   unfold rho prob
   field_simp [show 1+z ≠ 0 by positivity]
-  <;> ring
+  ring
 
 lemma exp_upper_recip (x : ℝ) (hx : x < 1) :
     Real.exp x ≤ 1/(1-x) := by
@@ -77,13 +77,13 @@ theorem excess_scaled_mgf (m a b : ℕ) (ha : a ≤ m)
     rw [hr]
     nlinarith only [mul_nonneg hp.le hsq]
   have hrv : r*v ≤ (1+2*r)/3 := by
-    apply (mul_le_mul_right₀ hden).mp
+    apply le_of_mul_le_mul_right _ hden
     nlinarith only [mul_le_mul_of_nonneg_left hb hr0,hc]
   have hD : 0 < 1-r*v := by linarith
   have hcoef : 1-r ≤ (3/2)*(1-r*v) := by linarith
   have hmgf : (1-r*v)*A ≤ (1-r)*W := actual_excess_mgf m a b ha z v hz hv
   change A ≤ (3/2)*W
-  apply (mul_le_mul_left₀ hD).mp
+  apply le_of_mul_le_mul_left _ hD
   nlinarith only [hmgf,mul_le_mul_of_nonneg_right hcoef hw.le]
 
 theorem conditional_scaled_mgf (m a b : ℕ) (ha : a ≤ m)
@@ -164,8 +164,8 @@ lemma levelTilt_range (d : ℕ) (z : ℝ) (hz : 0 < z) (hhi : z ≤ 1) :
   | zero => exact ⟨hz,hhi⟩
   | succ d ih =>
     rw [levelTilt_step]
-    exact ⟨by positivity,by nlinarith only [mul_nonneg ih.1.le
-      (sub_nonneg.mpr ih.2),ih.2]⟩
+    exact ⟨sq_pos_of_pos ih.1, by
+      nlinarith only [mul_nonneg ih.1.le (sub_nonneg.mpr ih.2), ih.2]⟩
 
 /-- All positive tilts, arbitrary depth, both source and positive core.
 No hypothesis on the preceding lag moments. -/
@@ -348,7 +348,8 @@ theorem actual_weighted_bad_probability (d m b : ℕ) (z T : ℝ)
         intro i hi
         apply mul_le_mul_of_nonneg_left _ (ha i hi)
         dsimp [x]
-        rw [joint_marginal d i m m b (Finset.mem_range.mp hi) le_rfl z hz.le]
+        rw [joint_marginal d i m m b (Finset.mem_range.mp hi) le_rfl z hz.le
+          (fun li => Real.exp (prob (levelTilt i z)*(li:ℝ)/2))]
         exact actual_scaled_lag_mgf i m b z hz hhi
       _ = 3 := by rw [← Finset.sum_mul,hs,one_mul]
   exact h.trans (by
@@ -374,23 +375,23 @@ theorem actual_retained_bad_probability (d m b : ℕ) (z V : ℝ)
     exact div_nonneg (sq_nonneg _) hS'.le
   have hs : ∑ i ∈ range d, α i = 1 := by
     dsimp [α]
-    rw [Finset.sum_div]
+    rw [← Finset.sum_div]
     exact div_self (ne_of_gt hS')
   have h := actual_weighted_bad_probability d m b z (V/(32*S)) hz hhi α ha hs
   have he (l : ℕ → ℕ) :
       (∑ i ∈ range d, α i*(prob (levelTilt i z)*(l i:ℝ)/2)) =
         (∑ i ∈ range d, w i^2*prob (levelTilt i z)*(l i:ℝ))/(2*S) := by
-    rw [← Finset.sum_div]
+    rw [Finset.sum_div]
     apply Finset.sum_congr rfl
     intro i _
     dsimp [α]
-    field_simp [ne_of_gt hS'] <;> ring
+    field_simp [ne_of_gt hS']
   have htest (l : ℕ → ℕ) :
       (V/(32*S) ≤ ∑ i ∈ range d, α i*(prob (levelTilt i z)*(l i:ℝ)/2)) ↔
       V/8 ≤ 2*∑ i ∈ range d, w i^2*prob (levelTilt i z)*(l i:ℝ) := by
     rw [he,div_le_div_iff₀ (by positivity : 0 < 32*S) (by positivity : 0 < 2*S)]
     constructor <;> intro hh
-    · apply (mul_le_mul_right₀ hS').mp
+    · apply le_of_mul_le_mul_right _ hS'
       nlinarith only [hh]
     · have hh' := mul_le_mul_of_nonneg_right hh hS'.le
       nlinarith only [hh']
