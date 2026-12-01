@@ -33,9 +33,9 @@ private lemma var_two_four (z : ℝ) (hz : 3/4 ≤ z) (hz1 : z ≤ 1) :
   have hu2 : z^2 ≤ 1 := by simpa using pow_le_pow_left₀ hz0 hz1 2
   have hu4 : z^4 ≤ 1 := by simpa using pow_le_pow_left₀ hz0 hz1 4
   constructor
-  · exact variance_interval _ (81/256) (9/50) (by norm_num at h2 ⊢ <;> linarith)
+  · exact variance_interval _ (81/256) (9/50) (by norm_num at h2 ⊢; linarith)
       hu2 (by norm_num) (by norm_num) (by norm_num)
-  · exact variance_interval _ (81/256) (9/50) (by norm_num at h4 ⊢ <;> linarith)
+  · exact variance_interval _ (81/256) (9/50) (by norm_num at h4 ⊢; linarith)
       hu4 (by norm_num) (by norm_num) (by norm_num)
 
 private lemma var_eight (z : ℝ) (hz : 3/4 ≤ z) (hz1 : z ≤ 1) :
@@ -43,7 +43,7 @@ private lemma var_eight (z : ℝ) (hz : 3/4 ≤ z) (hz1 : z ≤ 1) :
   have hz0 : 0 ≤ z := by linarith
   have h8 := pow_le_pow_left₀ (show 0 ≤ (3/4:ℝ) by norm_num) hz 8
   have hu8 : z^8 ≤ 1 := by simpa using pow_le_pow_left₀ hz0 hz1 8
-  exact variance_interval _ (1/10) (2/25) (by norm_num at h8 ⊢ <;> linarith)
+  exact variance_interval _ (1/10) (2/25) (by norm_num at h8 ⊢; linarith)
     hu8 (by norm_num) (by norm_num) (by norm_num)
 
 private lemma sin_quarter_half (x : ℝ) (hl : 1/4 ≤ x) (hu : x ≤ 1/2) :
@@ -80,7 +80,7 @@ private lemma circle_pow (lam theta : ℝ) (n : ℕ) :
     (Complex.exp ⟨-lam,theta⟩)^n =
       Complex.exp ⟨-lam*(n:ℝ),theta*(n:ℝ)⟩ := by
   induction n with
-  | zero => simp
+  | zero => simp; change (1 : ℂ) = Complex.exp 0; simp
   | succ n ih =>
     rw [pow_succ, ih, ← Complex.exp_add]
     congr 1
@@ -133,7 +133,7 @@ private lemma factor_unsquare (v y b : ℝ) (hv : 0 ≤ v) (hy : 0 ≤ y)
     _ ≤ Real.exp (-(2*b))*(1+y)^2 := h
     _ = _ := by
       rw [mul_pow, pow_two (Real.exp (-b)), ← Real.exp_add]
-      congr 1 <;> ring
+      congr 2; ring
 
 /-- Both actual group alternatives at each of the two nonroot layers.
 The doubled stride at layer 4 is allowed to have angle as large as 4. -/
