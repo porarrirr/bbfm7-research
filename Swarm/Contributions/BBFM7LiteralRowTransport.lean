@@ -32,7 +32,10 @@ lemma down_nonneg' (x : ℚ) (hx : 0 ≤ x) : 0 ≤ down x := by
 
 lemma expLo_nonneg (x : ℚ) : 0 ≤ (expBox x).1 := by
   unfold expBox
-  split <;> unfold grid <;> positivity
+  split
+  · norm_num
+  · change 0 ≤ ((DirectedExp.expBounds grid x.num.toNat x.den 32).1:ℚ)/(grid:ℚ)
+    exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
 def plow (y : ℚ) : ℚ := down (y/(1+y))
 def phigh (y : ℚ) : ℚ := up (y/(1+y))
@@ -48,7 +51,8 @@ lemma prob_bounds_from_exp (t : ℝ) (l h : ℚ)
   have h1 := ActualSignedArc128.prob_mono' (l:ℝ) (Real.exp (-t)) hLR hle
   have h2 := ActualSignedArc128.prob_mono' (Real.exp (-t)) (h:ℝ) (Real.exp_pos _).le hge
   rw [probability_exp_neg] at h1 h2
-  unfold probability at h1 h2
+  change (l:ℝ)/(1+(l:ℝ)) ≤ p t at h1
+  change p t ≤ (h:ℝ)/(1+(h:ℝ)) at h2
   refine ⟨down_nonneg' _ (by positivity), ?_, ?_⟩
   · exact (rd _).trans (by push_cast; exact h1)
   · exact (show p t ≤ ((h/(1+h):ℚ):ℝ) by push_cast; exact h2).trans (ru _)
@@ -60,7 +64,10 @@ lemma variance_bounds_from_prob (t : ℝ) (l h : ℚ) (ht : 0 ≤ t)
   have hp0 := p_nonneg t
   have hp1 := p_le_half t ht
   have hlR : (0:ℝ) ≤ l := by exact_mod_cast hl
-  have hlhalf : l ≤ 1/2 := by exact_mod_cast hle.trans hp1
+  have hlhalfR : (l:ℝ) ≤ ((1/2:ℚ):ℝ) := by
+    norm_num
+    exact hle.trans hp1
+  have hlhalf : l ≤ 1/2 := by exact_mod_cast hlhalfR
   have hl' : 0 ≤ vlow l := down_nonneg' _ (mul_nonneg hl (by linarith))
   have hv1 : (l:ℝ)*(1-(l:ℝ)) ≤ v t := by
     unfold v
@@ -77,10 +84,10 @@ lemma variance_bounds_from_prob (t : ℝ) (l h : ℚ) (ht : 0 ≤ t)
   unfold vhigh
   push_cast [Rat.cast_min]
   apply le_min (v_le_quarter t)
-  exact (by
-    change v t ≤ (((min (1/2) h*(1-min (1/2) h)):ℚ):ℝ)
+  have hmid : v t ≤ (((min (1/2) h*(1-min (1/2) h)):ℚ):ℝ) := by
     push_cast [Rat.cast_min]
-    exact hv2).trans (ru _)
+    exact hv2
+  exact hmid.trans (ru _)
 
 /-- The actual third signed Taylor coefficient, without the 1/6. -/
 def c3 (t : ℝ) : ℝ := v t*(1-2*p t)
@@ -164,9 +171,11 @@ lemma prob_diff_formula (t : ℝ) :
       Real.exp (-t)*(1-Real.exp (-t))/
         ((1+Real.exp (-t))*(1+(Real.exp (-t))^2)) := by
   rw [← probability_exp_neg, ← probability_exp_neg, exp_double_neg]
-  unfold probability
+  change Real.exp (-t)/(1+Real.exp (-t)) -
+    (Real.exp (-t))^2/(1+(Real.exp (-t))^2) = _
   field_simp [show 1+Real.exp (-t) ≠ 0 by positivity,
-    show 1+(Real.exp (-t))^2 ≠ 0 by positivity] <;> ring
+    show 1+(Real.exp (-t))^2 ≠ 0 by positivity]
+  ring
 
 lemma prob_diff_box (t : ℝ) (l h : ℚ) (ht : 0 ≤ t)
     (hl : 0 ≤ l) (hle : (l:ℝ) ≤ Real.exp (-t))
@@ -197,7 +206,8 @@ lemma rho_formula (t : ℝ) :
     SourcePathKernel.rho (Real.exp (-t)) = 1-2*v t := by
   rw [v_neg_formula]
   unfold SourcePathKernel.rho
-  field_simp [show 1+Real.exp (-t) ≠ 0 by positivity] <;> ring
+  field_simp [show 1+Real.exp (-t) ≠ 0 by positivity]
+  ring
 
 /-- All the numerical fields required by the actual-source transport,
 including the signed third/fourth weights and the excess ratio. -/
@@ -261,18 +271,23 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
   have hpl := prob_bounds_from_exp t yl yh hyl0 hyl hyh
   have hpl2 := prob_bounds_from_exp (2*t) (yl*yl) (yh*yh)
     (mul_nonneg hyl0 hyl0) (by
-      rw [exp_double_neg]; push_cast
+      rw [exp_double_neg, pow_two]; push_cast
       exact mul_le_mul hyl hyl (by exact_mod_cast hyl0) (Real.exp_pos _).le)
     (by
-      rw [exp_double_neg]; push_cast
+      rw [exp_double_neg, pow_two]; push_cast
       exact mul_le_mul hyh hyh (Real.exp_pos _).le ((Real.exp_pos _).le.trans hyh))
   have hv := variance_bounds_from_prob t pl ph ht hpl.1 hpl.2.1 hpl.2.2
   have hv2 := variance_bounds_from_prob (2*t) p2l p2h (by positivity)
     hpl2.1 hpl2.2.1 hpl2.2.2
+  have hquarter (x : ℚ) (hx : x ≤ 1/4) : (x:ℝ) ≤ 1/4 := by
+    have h : (x:ℝ) ≤ ((1/4:ℚ):ℝ) := by exact_mod_cast hx
+    norm_num at h ⊢
+    exact h
   have hcv : c3 t ≤ min ((vh:ℝ)*(1-2*(pl:ℝ))) ((vh:ℝ)*(1-2*(vh:ℝ))) :=
-    c3_bound t pl vh ht hpl.2.1 hv.2.2.1 (by exact_mod_cast hv.2.2.2)
+    c3_bound t pl vh ht hpl.2.1 hv.2.2.1 (hquarter (vhigh ph) hv.2.2.2)
   have hcv2 : c3 (2*t) ≤ min ((v2h:ℝ)*(1-2*(p2l:ℝ))) ((v2h:ℝ)*(1-2*(v2h:ℝ))) :=
-    c3_bound (2*t) p2l v2h (by positivity) hpl2.2.1 hv2.2.2.1 (by exact_mod_cast hv2.2.2.2)
+    c3_bound (2*t) p2l v2h (by positivity) hpl2.2.1 hv2.2.2.1
+      (hquarter (vhigh p2h) hv2.2.2.2)
   have hfv := c4_bound t (vl:ℝ) (vh:ℝ) ht hv.2.1 hv.2.2.1
   have hfv2 := c4_bound (2*t) (v2l:ℝ) (v2h:ℝ) (by positivity) hv2.2.1 hv2.2.2.1
   have htuR : 0 ≤ (tu:ℝ) := ht.trans htu
@@ -286,13 +301,16 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
     linarith only [h,h1,htu]
   refine ⟨htl,htu,hpl.1,hpl.2.1,hv.1,hv.2.1,hv.2.2.1,
     hv2.1,hv2.2.1,hv2.2.2.1,?_,?_,?_,?_,?_⟩
-  · change 2*t*(p t-p (2*t)) ≤
-      (max 0 (up (2*tu*min (min (ph-p2l) (yh*(1-yl)/((1+yl)*(1+yl*yl)))) (tu/4))):ℚ)
-    apply le_trans _ (by exact_mod_cast le_max_right (0:ℚ) _)
-    apply le_trans _ (ru _)
-    push_cast [Rat.cast_min] at hdrop2 ⊢
-    have hh := le_min (le_min hdrop1 hdrop2) hdrop3
-    exact mul_le_mul (by linarith only [htu] : 2*t ≤ 2*(tu:ℝ)) hh hdrop0 (by positivity)
+  · let q : ℚ := 2*tu*min (min (ph-p2l) (yh*(1-yl)/((1+yl)*(1+yl*yl)))) (tu/4)
+    change 2*t*(p t-p (2*t)) ≤ ((max 0 (up q):ℚ):ℝ)
+    have hq : 2*t*(p t-p (2*t)) ≤ (q:ℝ) := by
+      dsimp [q]
+      push_cast [Rat.cast_min] at hdrop2 ⊢
+      have hh := le_min (le_min hdrop1 hdrop2) hdrop3
+      exact mul_le_mul (by linarith only [htu] : 2*t ≤ 2*(tu:ℝ)) hh hdrop0 (by positivity)
+    have hmax : (up q:ℝ) ≤ ((max 0 (up q):ℚ):ℝ) := by
+      exact_mod_cast (le_max_right (0:ℚ) (up q))
+    exact hq.trans ((ru q).trans hmax)
   · change SourcePathKernel.rho (Real.exp (-t)) ≤ (up (1-2*vl):ℝ)
     rw [rho_formula]
     apply le_trans _ (ru _)

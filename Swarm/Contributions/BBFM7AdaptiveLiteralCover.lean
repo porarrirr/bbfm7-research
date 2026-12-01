@@ -28,13 +28,24 @@ def adaptiveAccepted (b i : ℕ) : Bool :=
     margin ((adaptiveLeft b i:ℚ)/256) ((adaptiveRight b i:ℚ)/256)
       (band b).1 (band b).2)
 
+/-- A deterministic proposed index; the three inequalities below check the
+witness directly rather than searching through the finite existential. -/
+def adaptiveIndex (b j : ℕ) : ℕ :=
+  ((adaptiveEdges b).takeWhile (fun e => decide (e ≤ 128+j))).length - 1
+
+set_option maxRecDepth 10000
+
 /-- Every original elementary closed interval is contained in one of
 the proposed coarsened intervals. This is a finite integer cover check,
 independent of any analytic estimate or scalar margin decision. -/
 theorem adaptive_cover (b : ℕ) (hb : b<4) (j : Fin 128) :
     ∃ i : Fin (adaptiveSize b), adaptiveLeft b i.val ≤ 128+j.val ∧
       129+j.val ≤ adaptiveRight b i.val := by
-  interval_cases b <;> fin_cases j <;> decide
+  have hc : adaptiveIndex b j.val < adaptiveSize b ∧
+      adaptiveLeft b (adaptiveIndex b j.val) ≤ 128+j.val ∧
+      129+j.val ≤ adaptiveRight b (adaptiveIndex b j.val) := by
+    interval_cases b <;> fin_cases j <;> decide
+  exact ⟨⟨adaptiveIndex b j.val, hc.1⟩, hc.2⟩
 
 theorem adaptive_bounds (b : ℕ) (hb : b<4) (i : Fin (adaptiveSize b)) :
     128≤adaptiveLeft b i.val ∧ adaptiveRight b i.val≤256 := by

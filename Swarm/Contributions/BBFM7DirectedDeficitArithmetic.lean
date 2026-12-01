@@ -43,7 +43,7 @@ theorem powLoop_encl (r : ℚ) (fuel k : ℕ) (a b : ℚ × ℚ) (x y : ℚ)
   | succ f ih =>
     by_cases h0 : k=0
     · subst k
-      simpa only [powLoop, ite_eq_left rfl, pow_zero, mul_one] using ha
+      simpa [powLoop] using ha
     · have hk' : k/2 < 2^f := by
         rw [pow_succ] at hk
         omega
@@ -77,6 +77,7 @@ theorem powBox_encl (r : ℚ) (K : ℕ) (hr : 0 ≤ r) :
 
 /-- Exact finite comparator statistics. No identification with the
 normalized truncated distribution is made here. -/
+set_option maxHeartbeats 4000000 in
 theorem geom_sound (r : ℚ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
     0 ≤ (geom r K).1 ∧
     ((geom r K).1:ℝ) ≤ clippedMean (r:ℝ) K ∧
