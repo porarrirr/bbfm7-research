@@ -2,7 +2,7 @@
 
 Refs #1, #86, #105, #160, #162, #165, #168. Claim 7284878702.
 Independent mathematical development and source-level Lean proof candidates.
-The Lean files have not been compiled locally. The central-certificate
+The Lean files now compile in the kernel-repair branch. The central-certificate
 application below relies on the correctness of #162's independent
 external certificate and remaining analytic argument, not on its helper CI.
 No terminal proof/refutation is asserted.

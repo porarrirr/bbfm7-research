@@ -10,6 +10,13 @@ namespace Swarm.BBFM7.SourcePathKernel
 open JointMoments SmallTilt
 namespace AllTiltDisplacement
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+set_option linter.unusedVariables false
+
 lemma prob_half (z : ℝ) (hz : 0 < z) (hhi : z ≤ 1) : prob z ≤ 1/2 := by
   unfold prob
   apply (div_le_iff₀ (show 0 < 1+z by positivity)).2
@@ -233,7 +240,10 @@ theorem actual_scaled_lag_moments (d m b : ℕ) (z : ℝ)
     rw [tilt_succ] at ht2
     have h := actual_child_payment d m b z (1/2) (1/4) hz hhi
       (by simpa using prob_child_le (levelTilt d z) ht.1 ht.2)
-      (by simpa using prob_half ((levelTilt d z)^2) ht2.1 ht2.2)
+      (by
+        have hp := prob_half ((levelTilt d z)^2) ht2.1 ht2.2
+        norm_num at hp ⊢
+        exact hp)
     constructor
     · linarith only [h.1,ih.1]
     · linarith only [h.2,ih.1,ih.2]
@@ -301,8 +311,13 @@ theorem actual_norm_budget (i m b : ℕ) (lambda : ℝ) (hl : 0 ≤ lambda) :
       calc
         _ ≤ Real.sqrt ((7/8:ℝ)^2) := Real.sqrt_le_sqrt (by linarith only [h])
         _ = _ := by rw [Real.sqrt_sq (by norm_num : 0 ≤ (7/8:ℝ))]
-    exact hs.trans (by linarith [Real.exp_pos (-lambda*(2:ℝ)^0/2),
-      Real.exp_pos (-lambda*(2:ℝ)^0)])
+    exact hs.trans (by
+      have hpos1 := Real.exp_pos (-lambda*(2:ℝ)^0/2)
+      have hpos2 := Real.exp_pos (-lambda*(2:ℝ)^0)
+      have hnon : 0 ≤ (45/32)*Real.exp (-lambda*(2:ℝ)^0/2) +
+        (1/2)*Real.exp (-lambda*(2:ℝ)^0) :=
+        add_nonneg (mul_nonneg (by norm_num) hpos1.le) (mul_nonneg (by norm_num) hpos2.le)
+      linarith)
   | succ i =>
     have h := actual_large_stride_square i m b (Real.exp (-lambda)) hz hhi
     rw [tilt_exp i lambda] at h
@@ -332,13 +347,18 @@ theorem exp_dyadic_sum (d : ℕ) (a : ℝ) (ha : 0 < a) :
     induction n with
     | zero => simp
     | succ n ih =>
-      rw [Finset.sum_range_succ,pow_succ]
+      rw [Finset.sum_range_succ]
+      have hnext : -a*(2:ℝ)^(n+1)/2 = -(a*(2:ℝ)^n) := by
+        rw [pow_succ]
+        ring
+      have he2 : -(a*(2:ℝ)^n) = -a*(2:ℝ)^n := by ring
+      rw [hnext, he2]
+      have hterm : a*((2:ℝ)^n*Real.exp (-a*(2:ℝ)^n)) =
+          a*(2:ℝ)^n*Real.exp (-a*(2:ℝ)^n) := by ring
+      rw [hterm]
       have ht := exp_tangent_step (a*(2:ℝ)^n)
-      have harg : -a*((2:ℝ)^n*2)/2 = -(a*(2:ℝ)^n) := by ring
-      rw [harg]
-      have harg2 : -(a*(2:ℝ)^n)/2 = -a*(2:ℝ)^n/2 := by ring
-      have harg3 : -(a*(2:ℝ)^n) = -a*(2:ℝ)^n := by ring
-      rw [harg2,harg3] at ht
+      have he1 : (-(a*(2:ℝ)^n))/2 = -a*(2:ℝ)^n/2 := by ring
+      rw [he1, he2] at ht
       nlinarith only [ih,ht]
   have hle : Real.exp (-a/2) ≤ 1 := by
     rw [← Real.exp_zero]
@@ -472,7 +492,6 @@ theorem exp_high_sum (h : ℕ) (a : ℝ) (hcut : Real.exp (-a) ≤ 1/4) :
   have hsum := finite_decay_sum (fun i => Real.exp (-a*(2:ℝ)^i)) h
     (fun _ => (Real.exp_pos _).le) (by
       intro i
-      dsimp
       rw [dyadic_exp_succ]
       have hc := exp_cut_all i a hcut
       have hp := Real.exp_pos (-a*(2:ℝ)^i)
@@ -484,7 +503,6 @@ theorem exp_high_weighted_sum (h : ℕ) (a : ℝ) (hcut : Real.exp (-a) ≤ 1/4)
   have hsum := finite_decay_sum (fun i => (2:ℝ)^i*Real.exp (-a*(2:ℝ)^i)) h
     (fun _ => by positivity) (by
       intro i
-      dsimp
       rw [dyadic_exp_succ,pow_succ]
       have hc := exp_cut_all i a hcut
       have hp := Real.exp_pos (-a*(2:ℝ)^i)

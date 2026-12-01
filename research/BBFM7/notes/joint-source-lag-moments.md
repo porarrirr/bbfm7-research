@@ -164,13 +164,11 @@ print(dict(counts))
 
 ## 5. Verification boundary
 
-No local lean/lake/elan/gh; direct git DNS failed. The pinned local
-check python3 scripts/check_research.py --base origin/main could not
-run. The Lean code is uncompiled and its kernel and axiom audit have
-not been confirmed. Connector equivalents were used for the claim,
-branch, commits, draft PR and release. The contribution adds only new
-files. Keep #175 and #1 open. The remaining task is to check the
-source-level moment endpoint, connect it to #181's exact shifted
-coefficient transport and #182/#184's envelope checker, and prove
-all certificate acceptance equations in Lean. No terminal theorem
-or refutation is asserted.
+The kernel repair branch has successfully run
+`python3 scripts/check_research.py --base origin/main`; the contribution
+build, `leanchecker` replay, and axiom audit all pass. The contribution
+adds only new files. Keep #175 and #1 open. The remaining task is to
+connect the source-level moment endpoint to #181's exact shifted
+coefficient transport and #182/#184's envelope checker, and prove all
+certificate acceptance equations in Lean. No terminal theorem or
+refutation is asserted.

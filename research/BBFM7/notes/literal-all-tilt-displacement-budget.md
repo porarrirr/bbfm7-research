@@ -122,10 +122,10 @@ expectation/marginal interface, so do not duplicate that implementation.
 The mathematical argument in section 4 is not an assertion that its
 entire source-level theorem has been kernel-checked.
 
-Local lean/lake/gh absent and git DNS failed. The mandatory
-python3 scripts/check_research.py --base origin/main could not run.
-Connector-equivalent claim/branch/commit operations; draft until
-pinned Research verification and independent review. Only new module
-and note relative to #207; no protected/preexisting source modification,
-additional axiom or unchecked proof shortcut. No merge, no closing
-#263 or #1 until actual acceptance criteria are verified.
+On this checkout `python3 scripts/check_research.py --base origin/main`
+completed successfully: 3248 build jobs passed, `leanchecker` replayed
+all contributions, and the audit found only the standard axioms in the
+new endpoints. Only new modules and notes are present relative to main;
+no protected/preexisting source modification, additional axiom or
+unchecked proof shortcut. Do not close #263 or #1 until the remaining
+joint-payoff and Fourier-integration acceptance criteria are verified.
