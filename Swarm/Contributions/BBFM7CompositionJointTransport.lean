@@ -48,7 +48,7 @@ theorem slice_error_bound99 (M k l : ℕ) (hk : 1 ≤ k)
       (show 0 ≤ 2*(M : ℚ)-4096 by linarith)]
   have ht0 : 0 ≤ t := by dsimp [t]; positivity
   have ha0 : 0 ≤ a := a_nonneg k hk
-  have hK : 0 ≤ K := by dsimp [K]; positivity
+  have hK : 0 ≤ K := div_nonneg hkq.le hh.le
   have hz : 0 ≤ z := by dsimp [z]; positivity
   have hL : 0 ≤ L := leading_nonneg w hw M r
   have hrM : r ≤ 2*M := by omega
@@ -147,7 +147,7 @@ lemma H_cap (M s l : ℕ) (hs : s ≤ M) :
     H M s l ≤ (M.multichoose l:ℚ)*w s := by
   unfold H w
   have hh := halfBlock_multichoose M s l hs
-  have hq : (((tailHalf M s * BinaryResearch.numB s).coeff l : ℤ):ℚ) ≤
+  have hq : (((tailHalf M s * numB s).coeff l : ℤ):ℚ) ≤
       (BinaryResearch.b s:ℚ)*(M.multichoose l:ℚ) := by exact_mod_cast hh
   simpa only [mul_comm] using hq
 
@@ -228,7 +228,7 @@ theorem actual_slice_mean (M k l : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k)
   have hpoint (s : ℕ) : 1-a k ≤ u M k l s+K*D s := by
     have he : u M k l s+K*D s=K-K*((r:ℚ)/(2*(M:ℚ))) := by
       dsimp [u,K,D,h,r]
-      field_simp [hMq.ne'] <;> ring
+      field_simp [hMq.ne', (gap_pos k l hl).ne'] <;> ring
     rw [he]
     linarith only [hK1,ht]
   have hp : ∀ s ∈ range (M+1),
@@ -326,7 +326,7 @@ theorem actual_joint_mean (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k 
 lemma variance_term_eq (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
     Swarm.BBFM7.CompositionEdge.varianceTerm 2048 k l =
       S 2048 (k-1) l*term k l := by
-  have hkq : (k:ℚ) ≠ 0 := by positivity
+  have hkq : (k:ℚ) ≠ 0 := ne_of_gt (by exact_mod_cast (show 0 < k by omega))
   have hg := gap_pos k l hl
   unfold Swarm.BBFM7.CompositionEdge.varianceTerm term
   rw [a_eq]
@@ -373,7 +373,7 @@ theorem actual_boundary (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k �
       (2*(M:ℚ)/(k:ℚ))^2*coeff (H M) M (k-1)*B 2048 k := by
   let J := 2*(M:ℚ)/(k:ℚ)
   have hj : 0 ≤ J := by dsimp [J]; positivity
-  have hkq : 0 < (k:ℚ) := by positivity
+  have hkq : 0 < (k:ℚ) := by exact_mod_cast (show 0 < k by omega)
   have he : count k=(k+1)/2 := by unfold count; omega
   have hS := actual_slice M (k+1) (count k) hM (by omega) (by rw [he]; omega)
   have hu := Swarm.BBFM7.DirectSourceEdgeAssembly.leading_upper_step M (k-1) w w_nonneg
