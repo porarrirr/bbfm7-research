@@ -24,7 +24,7 @@ def rsum (f : ℕ → ℚ) : ℕ → ℚ
 def W (k : ℕ) : ℚ := rsum (term k) ((k-1)/2+1)
 
 /-- Each of fifty closed budgets has strictly positive remaining margin.
-No external numerical sign comparison is an axiom. -/
+No external numerical sign comparison is assumed. -/
 theorem fixed_budgets (k : ℕ) (hk : 4 ≤ k) (hK : k ≤ 53) :
     0 < Y k ∧ Y k < 1 ∧ 0 < A k ∧
       (k : ℚ)*W k+((k : ℚ)+1)*B k ≤ (31/32)*(A k)^2 := by

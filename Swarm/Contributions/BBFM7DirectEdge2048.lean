@@ -38,7 +38,7 @@ lemma complete (n : ℕ) (p : Nat.Partition n) :
       have hi : n/2^i ≤ n := Nat.div_le_self _ _
       congr 1
       omega
-    _ = _ := by first | rw [Finset.prod_pow] | rw [← Finset.prod_pow]
+    _ = _ := by rw [Finset.prod_pow]
 
 lemma complement_zero (n : ℕ) (p : Nat.Partition n) :
     (complementBits n p).coeff 0 = 1 := by
