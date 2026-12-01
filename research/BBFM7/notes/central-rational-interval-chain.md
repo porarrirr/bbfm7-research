@@ -3,7 +3,7 @@
 Root #1, issue #189; distinct from #187/#188 (overlap of independent
 saddle families) and #177/#178 (fixed-point and envelope arithmetic).
 Base main at 076a1cd75734ec8b7b2f9411fd373035d2ce6d27.
-Status: new mathematical proof and Lean candidate, not yet kernel-verified.
+Status: kernel-verified locally (3243 jobs; leanchecker and axiom audit passed).
 
 ## What is discharged mathematically
 
@@ -76,8 +76,9 @@ source_certificate_covers. The last two use the protected center_double
 and center_even_part lemmas to identify the reference center at tilt 1
 with BinaryResearch.center (2*m) when the depth includes all scales.
 
-These are proof candidates written using ordinary kernel-checked
-tactics, no placeholders or added axioms. The mathematical proof
+These are kernel-verified proofs using ordinary kernel-checked
+tactics, no placeholders or added axioms; endpoints audit to only
+`propext`, `Classical.choice`, and `Quot.sound`. The mathematical proof
 above establishes the fine-mean drift/coverage implication; it does
 not claim that the actual certificate sequence has been replayed.
 The final tilt comparison z_last<=exp(-128/m) (obtained in #162 by
@@ -91,10 +92,11 @@ and chain proof and a final-tilt power test. Issue #190 is also parallel.
 The direct protected-center endpoint identification is included here;
 compare the checked results before integrating to avoid duplication.
 
-Local lean/lake/gh absent and git DNS fails. The repository board CLI
-and pinned local check could not run; connector-equivalent claim,
-branch and PR used. Await Research verification for the actual
-Lean proof terms. Do not close #189 or root #1 until criteria pass.
+Local verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and the audit reported no added axioms).
+Do not close #189 or root #1 until the full certificate chain replay
+criteria pass.
 
 ## Independent exact rational diagnostic
 

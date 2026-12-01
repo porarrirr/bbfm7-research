@@ -14,6 +14,10 @@ open scoped BigOperators
 
 namespace Swarm.BBFM7.CentralIntervalChain
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+
 noncomputable def probability (a : ℝ) : ℝ := a / (1+a)
 
 lemma probability_sub (a b : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) :
@@ -148,7 +152,7 @@ theorem fine_mean_drift_ordered (m s W M : ℕ) (hW : W = 2^s)
         _ ≤ _ := hg
         _ = _ := by
           dsimp [D]
-          field_simp [hLr.ne', (pow_pos hz W).ne'] <;> ring
+          field_simp [hLr.ne', (pow_pos hz W).ne']
     have hweight : ((m/w : ℕ) : ℝ)*(w : ℝ) ≤ (m : ℝ) := by
       exact_mod_cast Nat.div_mul_le_self m w
     change fineTerm m i z' - fineTerm m i z ≤ ((M : ℝ)+1)*(D/2)*(w : ℝ)
@@ -238,7 +242,7 @@ theorem adjacent_overlap (m s W M : ℕ) (hW : W = 2^s)
     _ ≤ ((M : ℝ)+1)*(W : ℝ)/2*(|z'^W-z^W|/min (z'^W) (z^W)) +
         (W : ℝ)*|shift'-shift| := by
       rw [abs_mul, abs_of_nonneg (show 0 ≤ (W : ℝ) by positivity)]
-      exact add_le_add_right hd _
+      exact add_le_add hd le_rfl
     _ = (W : ℝ)*(|shift'-shift| +
         ((M : ℝ)+1)/2*(|z'^W-z^W|/min (z'^W) (z^W))) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hcheck (by positivity)
@@ -303,7 +307,7 @@ theorem final_endpoint (m s t W M : ℕ) (hW : W = 2^s) (hM : M = m/W)
   calc
     _ = fineMean m s z+(W : ℝ)*(shift-h) := by unfold intervalCenter; ring
     _ ≤ fineMean m s z+(W : ℝ)*(fineMean M t (z^W)-5*((M : ℝ)+1)/128) :=
-      add_le_add_left (mul_le_mul_of_nonneg_left hcert (by positivity)) _
+      add_le_add le_rfl (mul_le_mul_of_nonneg_left hcert (Nat.cast_nonneg W))
     _ = fineMean m (s+t) z-5*((M : ℝ)+1)*(W : ℝ)/128 := by rw [hsplit]; ring
     _ ≤ _ := by nlinarith only [hmR, hmono]
 
@@ -383,6 +387,7 @@ theorem reference_at_one_eq_center (m t : ℕ) (ht : m < 2^t) :
       _ = _ := by
         rw [BinaryResearch.center_double m, BinaryResearch.center_even_part m]
         push_cast
+        ring
 
 /-- Coverage stated using the literal protected centers on both the
 original and coarse rows, with no assumption identifying those centers
