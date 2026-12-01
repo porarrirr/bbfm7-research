@@ -271,19 +271,21 @@ theorem score_monotone_all (K : ℕ) (rs : List (ℝ × ℝ)) (hr : Good rs)
   | cons r rs ih =>
     exact score_monotone r.1 r.2 hr.1 hr.2.1 K _ (ih hr.2.2.2)
 
+theorem oneCount_nonneg (p : ℝ) (hp : 0 ≤ p) (ht : p < 1)
+    (K : ℕ) (g : ℕ → ℝ) (hg : ∀ i, 0 ≤ g i) (c : ℕ) :
+    0 ≤ oneCount p K g c := by
+  induction K generalizing c with
+  | zero => exact hg c
+  | succ K ih =>
+    exact add_nonneg (mul_nonneg (by linarith) (hg c)) (mul_nonneg hp (ih (c+1)))
+
 theorem count_nonneg (K : ℕ) (rs : List (ℝ × ℝ)) (hr : Good rs)
     (g : ℕ → ℝ) (hg : ∀ i, 0 ≤ g i) (c : ℕ) :
     0 ≤ count K rs g c := by
   induction rs generalizing c with
   | nil => exact hg c
   | cons r rs ih =>
-    rw [count]
-    have H : ∀ i, 0 ≤ count K rs g i := fun i => ih hr.2.2.2 i
-    induction K generalizing c with
-    | zero => exact H c
-    | succ K hk =>
-      exact add_nonneg (mul_nonneg (by linarith [hr.2.1]) (H c))
-        (mul_nonneg hr.1 (hk (by omega : 0 ≤ c+1)))
+    exact oneCount_nonneg r.1 hr.1 hr.2.1 K _ (ih hr.2.2.2) c
 
 theorem product_assoc (K : ℕ) (rs : List (ℝ × ℝ)) (hr : Good rs)
     (g : ℕ → ℝ) (f : ℝ → ℝ) (hg : Antitone g) (hf : Monotone f)
