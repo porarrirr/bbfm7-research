@@ -256,7 +256,9 @@ theorem lossBox_sound (z x : Box) (Z X : ℝ)
   have hl : (0:ℝ) ≤ (z.lo:ℝ) := by exact_mod_cast h.1
   have hu : (z.hi:ℝ) ≤ 1 := by exact_mod_cast h.2.1
   have ha : (0:ℝ) ≤ (x.lo:ℝ) := by exact_mod_cast h.2.2.1
-  have hb : (x.hi:ℝ) ≤ 1/2 := by exact_mod_cast h.2.2.2
+  have hb : (x.hi:ℝ) ≤ 1/2 := by
+    have h' : (x.hi:ℝ) ≤ ((1/2 : ℚ) : ℝ) := by exact_mod_cast h.2.2.2
+    norm_num at h'; exact h'
   have hs := loss_bounds hl hz.1 hz.2 hu ha hx.1 hx.2 hb
   simp only [Contains,lossBox,v,sinLo,sinHi] at *
   push_cast
@@ -269,12 +271,14 @@ theorem logBox_sound (b : Box) (Y : ℝ) (h : Contains b Y)
     (hc : lossCheck b = true) : Contains (logBox b) (Real.log (1-Y)) := by
   obtain ⟨hl,hu⟩ := of_decide_eq_true hc
   have hl' : (0:ℝ) ≤ (b.lo:ℝ) := by exact_mod_cast hl
-  have hu' : (b.hi:ℝ) ≤ 1/2 := by exact_mod_cast hu
+  have hu' : (b.hi:ℝ) ≤ 1/2 := by
+    have h' : (b.hi:ℝ) ≤ ((1/2 : ℚ) : ℝ) := by exact_mod_cast hu
+    norm_num at h'; exact h'
   have hhi0 := hl'.trans (h.1.trans h.2)
   have hlo1 : (b.lo:ℝ) < 1 := by linarith [h.1,h.2]
   have hhi1 : (b.hi:ℝ) < 1 := by linarith
   have h₁ := (log_loss_bounds hhi0 hhi1).1.trans
-    (Real.log_le_log (show 0 < 1-(b.hi:ℝ) by linarith) (by linarith [h.2]))
+    (Real.log_le_log (show 0 < 1-(b.hi:ℝ) by linarith) (show 1-(b.hi:ℝ) ≤ 1-Y by linarith [h.2]))
   have h₂ := (Real.log_le_log (show 0 < 1-Y by linarith [h.2])
     (show 1-Y ≤ 1-(b.lo:ℝ) by linarith [h.1])).trans
       (log_loss_bounds hl' hlo1).2
@@ -287,7 +291,9 @@ theorem sqrtBox_sound (b : Box) (Y : ℝ) (h : Contains b Y)
     0 ≤ ((sqrtBox b).lo:ℝ) ∧ Contains (sqrtBox b) (Real.sqrt (1-Y)) := by
   obtain ⟨hl,hu⟩ := of_decide_eq_true hc
   have hl' : (0:ℝ) ≤ (b.lo:ℝ) := by exact_mod_cast hl
-  have hu' : (b.hi:ℝ) ≤ 1/2 := by exact_mod_cast hu
+  have hu' : (b.hi:ℝ) ≤ 1/2 := by
+    have h' : (b.hi:ℝ) ≤ ((1/2 : ℚ) : ℝ) := by exact_mod_cast hu
+    norm_num at h'; exact h'
   have hhi0 := hl'.trans (h.1.trans h.2)
   have hlo1 := h.1.trans (h.2.trans hu')
   have hs₁ := sqrt_loss_bounds hhi0 hu'
@@ -362,7 +368,9 @@ theorem amplitudeBoxes_sound (z x : Box) (Z X : ℝ)
     unfold modulusSq W loss
     rw [show 2*X/2 = X by ring]
   have hav := of_decide_eq_true hcheck1
-  have ah : (a.hi:ℝ) ≤ 1/2 := by exact_mod_cast hav.2
+  have ah : (a.hi:ℝ) ≤ 1/2 := by
+    have h' : (a.hi:ℝ) ≤ ((1/2 : ℚ) : ℝ) := by exact_mod_cast hav.2
+    norm_num at h'; exact h'
   have hvlo := variance_mono hzl' hz.1 hZ1
   have hvhi := variance_mono hZ hz.2 hzu'
   have hu0 := hZ.trans hz.2
@@ -389,17 +397,20 @@ theorem amplitudeBoxes_sound (z x : Box) (Z X : ℝ)
     simp only [Contains,ratioBox]
     change (( (1-2*v z.hi)*(sqrtBox b).lo/(1-a.lo) : ℚ):ℝ) ≤ _ ∧
       _ ≤ (((1-2*v z.lo)*(sqrtBox b).hi/(1-a.hi) : ℚ):ℝ)
-    push_cast
     unfold v
+    push_cast
     rw [← variance_eq _ hu0,← variance_eq _ hzl']
     exact ⟨hL,hU⟩
 
 def sampleZ : Box := ⟨999/1000,9999/10000⟩
 def sampleX : Box := ⟨1/8192,1/1024⟩
 
-theorem sample_checked : amplitudeCheck sampleZ sampleX = true := by decide
-theorem sample_ratio : (ratioBox sampleZ sampleX).hi < 501/1000 := by decide
-theorem sample_log : -1/1000000 < (logOne sampleZ sampleX).lo := by decide
+theorem sample_checked : amplitudeCheck sampleZ sampleX = true := by
+  norm_num [amplitudeCheck, lossCheck, lossBox, halfAngle, squaredTilt, v, sinLo, sinHi, sampleZ, sampleX]
+theorem sample_ratio : (ratioBox sampleZ sampleX).hi < 501/1000 := by
+  norm_num [ratioBox, lossBox, halfAngle, squaredTilt, sqrtBox, sqrtLo, sqrtHi, v, sinLo, sinHi, sampleZ, sampleX]
+theorem sample_log : -1/1000000 < (logOne sampleZ sampleX).lo := by
+  norm_num [logOne, logBox, logLo, logHi, logPoly, lossBox, halfAngle, v, sinLo, sinHi, sampleZ, sampleX]
 
 end Swarm.BBFM7.StableAmplitude
 
