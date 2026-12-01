@@ -26,7 +26,7 @@ lemma gauss_linear_tendsto_zero (d : ℝ) (hd : 0 < d) :
   rw [Real.norm_of_nonneg (by positivity)]
   calc
     _ ≤ s*(1/(d*s^2)) := mul_le_mul_of_nonneg_left hrec hs0.le
-    _ = _ := by field_simp [hd.ne',hs0.ne']
+    _ = _ := by field_simp [hd.ne',hs0.ne'] <;> ring
 
 lemma gauss_zero_tendsto_zero (d : ℝ) (hd : 0 < d) :
     Tendsto (fun s : ℝ => Real.exp (-d*s^2)) atTop (nhds 0) := by
