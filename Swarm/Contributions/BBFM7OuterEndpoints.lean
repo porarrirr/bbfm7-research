@@ -44,7 +44,8 @@ private lemma p_diff (x y : ℝ) (hx : 0 ≤ x) (hy : 0 ≤ y) :
 private lemma p_mono {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
     p x ≤ p y := by
   apply sub_nonneg.mp
-  rw [p_diff x y hx (hx.trans hxy)]
+  have hy : 0 ≤ y := hx.trans hxy
+  rw [p_diff x y hx hy]
   exact div_nonneg (sub_nonneg.mpr hxy) (by positivity)
 
 private lemma term_mono (m i : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
@@ -249,8 +250,8 @@ private lemma continuousOn_mean (m : ℕ) (a b : ℝ) (ha : 0 ≤ a) :
   apply continuousOn_const.mul
   apply hf.continuousOn.div (continuous_const.add hf).continuousOn
   intro z hz
-  have hz0 := ha.trans hz.1
-  exact ne_of_gt (by positivity)
+  have hz0 : 0 ≤ z := ha.trans hz.1
+  exact ne_of_gt (add_pos_of_pos_of_nonneg zero_lt_one (pow_nonneg hz0 _))
 
 private lemma continuous_meanL (m : ℕ) : Continuous (meanL m) := by
   unfold meanL mean term p
@@ -382,6 +383,7 @@ private lemma moderate_cover (m : ℕ) (hm : 8192 ≤ m) (hm' : m ≤ 1048576) :
     (large_cover m hm).1
   · unfold moderateShift largeShift
     norm_num
+    linarith
   · intro t ht
     exact @Admissible.moderate m t hm' ht.1 ht.2
 
