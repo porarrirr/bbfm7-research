@@ -121,7 +121,7 @@ theorem weight_accuracy (s : RowState) (p : ℤ[X]) (h : s.Rep p)
   · have hh := coeff_accuracy s p h j.toNat
     have hn : 0 ≤ (n : ℝ)^j.toNat := by positivity
     have hq : 0 ≤ (q : ℝ)^(D-j.toNat) := by positivity
-    simp only [approxWeight, exactWeight, if_pos hj, Nat.cast_mul, Nat.cast_pow]
+    simp only [approxWeight, exactWeight, ite_eq_left hj, Nat.cast_mul, Nat.cast_pow]
     refine ⟨mul_nonneg (mul_nonneg hh.1 hn) hq,
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hh.2.1 hn) hq, ?_⟩
     calc
@@ -188,14 +188,18 @@ theorem weight_le_mass (s : RowState) (p : ℤ[X]) (h : s.Rep p)
       omega
     have he : (j.toNat : ℤ) = j := Int.toNat_of_nonneg hj.1
     constructor
-    · have hn : approxWeight s D n q (j.toNat : ℤ) ≤ approxMass s D n q :=
-        Finset.single_le_sum (fun i _ => Nat.zero_le (approxWeight s D n q (i : ℤ))) hk
+    · have hn : approxWeight s D n q (j.toNat : ℤ) ≤ approxMass s D n q := by
+        unfold approxMass
+        exact Finset.single_le_sum (s := Finset.range (D+1)) (a := j.toNat)
+          (fun i _ => Nat.zero_le (approxWeight s D n q (i : ℤ))) hk
       rw [he] at hn
       exact_mod_cast hn
-    · have hr : exactWeight p D n q (j.toNat : ℤ) ≤ exactMass p D n q :=
-        Finset.single_le_sum (fun i _ => (weight_accuracy s p h D n q (i : ℤ)).1) hk
+    · have hr : exactWeight p D n q (j.toNat : ℤ) ≤ exactMass p D n q := by
+        unfold exactMass
+        exact Finset.single_le_sum (s := Finset.range (D+1)) (a := j.toNat)
+          (fun i _ => (weight_accuracy s p h D n q (i : ℤ)).1) hk
       rwa [he] at hr
-  · simp only [approxWeight, exactWeight, if_neg hj, Nat.cast_zero]
+  · simp only [approxWeight, exactWeight, ite_eq_right hj, Nat.cast_zero]
     exact ⟨by positivity, Finset.sum_nonneg
       (fun i _ => (weight_accuracy s p h D n q (i : ℤ)).1)⟩
 
