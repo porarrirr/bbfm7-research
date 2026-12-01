@@ -9,7 +9,7 @@ partition, not a substituted free distribution. All intermediate caps
 disappear in reverse coordinates by binary carry arithmetic.
 -/
 
-open Finset Polynomial BinaryResearch
+open Finset BinaryResearch
 open Swarm.BBFM7.SourcePathKernel
 open Swarm.BBFM7.SourcePathKernel.JointMoments
 open Swarm.BBFM7.SourcePathKernel.JointMoments.AggregateLoss
@@ -32,7 +32,7 @@ theorem conditional_raw (K m a : ℕ) (ha : a ≤ m) (hK : m ≤ K)
     unfold conditional weighted
     simp only [Nat.sub_zero,mul_one]
     rw [excess_total_source m a ha z]
-    field_simp [hn.ne'] <;> ring
+    field_simp [hn.ne']
   rw [hc]
   symm
   let g : ℕ → ℝ := fun j => if m-a ≤ j ∧ j ≤ m then
@@ -50,7 +50,8 @@ theorem conditional_raw (K m a : ℕ) (ha : a ≤ m) (hK : m ≤ K)
     apply Finset.sum_eq_zero
     intro j hj
     have hn' : ¬ m-a ≤ j := by have := mem_range.mp hj; omega
-    simp [g,hn']
+    dsimp [g]
+    exact ite_eq_right (fun hc => hn' hc.1)
   rw [htrim, show m+1=(m-a)+(a+1) by omega, Finset.sum_range_add,
     hzero, zero_add]
   apply Finset.sum_congr rfl
@@ -58,7 +59,8 @@ theorem conditional_raw (K m a : ℕ) (ha : a ≤ m) (hK : m ≤ K)
   have he' : e ≤ a := by have := mem_range.mp he; omega
   have hle : m-a+e ≤ m := by omega
   have hidx : m-(m-a+e)=a-e := by omega
-  simp [g,excessWeight,he',hle,hidx]
+  dsimp [g,excessWeight]
+  rw [ite_eq_left ⟨by omega,hle⟩,ite_eq_left he',hidx]
 
 lemma row_end (i m : ℕ) : levelRow (i+1) m = levelRow i m/2 := by
   induction i generalizing m with
@@ -115,7 +117,8 @@ theorem literal_block_factor (m : ℕ) (z : ℝ) (hz : 0 < z) (i j : ℕ)
   have hf := block_factor_shift (levelRow i m) (levelRow i m-j) j
     (by omega) (levelTilt i z) (tilt_pos i z hz)
   rw [show levelRow i m-j+j=levelRow i m by omega,
-    Nat.sub_self,pow_zero,mul_one] at hf
+    Nat.sub_self,pow_zero,mul_one,
+    show levelRow i m-(levelRow i m-j)=j by omega] at hf
   rw [h,hf]
   simp only [rowConstant,ratio,suffixMass,row_end i m,levelTilt_step i z]
   ring
@@ -193,7 +196,7 @@ theorem walk_source (K m : ℕ) (z : ℝ) (hz : 0 < z) (hK : m ≤ K)
       ring
     · have he : ¬ (k ≤ levelRow (t+1) m ∧ j ≤ 2*k+levelRow t m%2) :=
         fun h' => h (hgate.mpr h')
-      simp [rawEdge,ratioEdge,h,he]
+      rw [rawEdge,ratioEdge,ite_eq_right he,mul_zero,ite_eq_right h,zero_mul]
 
 theorem root_source (K m : ℕ) (z : ℝ) (hz : 0 < z) (hK : m ≤ K)
     (B : ℕ → ℝ) (F : ℝ → ℝ) (n : ℕ) (x : ℝ) :
