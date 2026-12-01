@@ -27,14 +27,14 @@ def centerTerm (k l : ℕ) : ℚ :=
 
 def centerBudget (k : ℕ) : ℚ :=
   Swarm.BBFM7.CompositionEdge.rsum
-    (fun l => Swarm.BBFM7.CompositionEdge.weight 2048 (k-1) l * centerTerm k l)
+    (fun l => Swarm.BBFM7.CompositionSliceTransport.weight (k-1) l * centerTerm k l)
     (count k)
 
 /-- Division-free square-completion budget at the smallest row. -/
 def CenterCertificate (k : ℕ) : Prop :=
-  ((k:ℚ)+1/2)*((k:ℚ)*centerBudget k+
-    ((k:ℚ)+1)*Swarm.BBFM7.CompositionEdge.boundary 2048 k) ≤
-      (k:ℚ)*(1/2)*(rowCenter 2048 k)^2
+  ((k:ℚ)+3/5)*((k:ℚ)*centerBudget k+
+    ((k:ℚ)+1)*Swarm.BBFM7.CompositionSliceTransport.boundary k) ≤
+      (k:ℚ)*(3/5)*(rowCenter 2048 k)^2
 
 instance (k : ℕ) : Decidable (CenterCertificate k) := by
   unfold CenterCertificate
@@ -164,8 +164,8 @@ lemma centered_error_identity (H : ℕ → ℕ → ℚ) (M k : ℕ) :
   intro s _
   ring
 
-local notation "S" => Swarm.BBFM7.CompositionEdge.weight
-local notation "B" => Swarm.BBFM7.CompositionEdge.boundary
+local notation "S" => Swarm.BBFM7.CompositionSliceTransport.weight
+local notation "B" => Swarm.BBFM7.CompositionSliceTransport.boundary
 
 lemma H_nn (M s l : ℕ) : 0 ≤ H M s l :=
   (Swarm.BBFM7.DirectSourceEdge.envelope M).nonneg s l
@@ -189,7 +189,7 @@ lemma coeff_nn (M r : ℕ) : 0 ≤ coeff (H M) M r :=
   (leading_nonneg w w_nonneg M r).trans (L_le_coeff M r)
 
 lemma actual_slice (M r l : ℕ) (hM : 2048 ≤ M) (hr : r ≤ 100) (hl : 2*l ≤ r) :
-    slice (H M) M r l ≤ S 2048 r l*leading w M r := by
+    slice (H M) M r l ≤ S r l*leading w M r := by
   calc
     _ ≤ (M.multichoose l:ℚ)*leading w M (r-2*l) := by
       unfold slice leading psum
@@ -224,16 +224,16 @@ theorem actual_joint_error (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k
   have hd := composition_slice w w_nonneg w_mono M (k-1) l hM (by omega) (by omega)
   calc
     _ ≤ (M.multichoose l:ℚ)*leading w M (degree k l)*centerTerm k l := hs
-    _ ≤ S 2048 (k-1) l*leading w M (k-1)*centerTerm k l :=
+    _ ≤ S (k-1) l*leading w M (k-1)*centerTerm k l :=
       mul_le_mul_of_nonneg_right hd (centerTerm_nonneg k l hl')
-    _ ≤ S 2048 (k-1) l*coeff (H M) M (k-1)*centerTerm k l :=
+    _ ≤ S (k-1) l*coeff (H M) M (k-1)*centerTerm k l :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (L_le_coeff M (k-1))
         (weight_nonneg (k-1) l (by omega) (by omega))) (centerTerm_nonneg k l hl')
     _ = _ := by ring
 
 theorem actual_boundary (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
     slice (H M) M (k+1) (count k) ≤
-      (2*(M:ℚ)/(k:ℚ))^2*coeff (H M) M (k-1)*B 2048 k := by
+      (2*(M:ℚ)/(k:ℚ))^2*coeff (H M) M (k-1)*B k := by
   let J := 2*(M:ℚ)/(k:ℚ)
   have hj : 0 ≤ J := by dsimp [J]; positivity
   have hkq : 0 < (k:ℚ) := by exact_mod_cast (show 0 < k by omega)
@@ -256,10 +256,10 @@ theorem actual_boundary (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k �
       _ = J^2*leading w M (k-1) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left (L_le_coeff M (k-1)) (sq_nonneg _)
   calc
-    _ ≤ S 2048 (k+1) (count k)*leading w M (k+1) := hS
-    _ ≤ S 2048 (k+1) (count k)*(J^2*coeff (H M) M (k-1)) :=
+    _ ≤ S (k+1) (count k)*leading w M (k+1) := hS
+    _ ≤ S (k+1) (count k)*(J^2*coeff (H M) M (k-1)) :=
       mul_le_mul_of_nonneg_left hnext (weight_nonneg _ _ (by omega) (by rw [he]; omega))
-    _ = _ := by unfold Swarm.BBFM7.CompositionEdge.boundary; rw [he]; ring
+    _ = _ := by unfold Swarm.BBFM7.CompositionSliceTransport.boundary; rw [he]; ring
 
 end Swarm.BBFM7.CompositionJointTransport
 

@@ -34,7 +34,7 @@ theorem centered_square_payment (t d c A J J2 W Q : ℚ)
 
 theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
     ((k:ℚ)+1)*coeff (H M) M (k-1)*coeff (H M) M (k+1) ≤
-      ((k:ℚ)+1/2)*(coeff (H M) M k)^2 := by
+      ((k:ℚ)+3/5)*(coeff (H M) M k)^2 := by
   let A := coeff (H M) M (k-1)
   let B := coeff (H M) M k
   let D := coeff (H M) M (k+1)
@@ -42,8 +42,8 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
   let J2 := joint (H M) M k 2
   let S := 2*(M : ℚ)/(k : ℚ)
   let W := centerBudget k
-  let Q := Swarm.BBFM7.CompositionEdge.boundary 2048 k
-  let d : ℚ := (k:ℚ)+1/2
+  let Q := Swarm.BBFM7.CompositionSliceTransport.boundary k
+  let d : ℚ := (k:ℚ)+3/5
   let c := rowCenter M k
   have hA : 0 ≤ A := coeff_nn M (k-1)
   have hB : 0 ≤ B := coeff_nn M k
@@ -68,8 +68,8 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
       (add_nonneg (hc0.trans hc) hc0)]
   have hbudget : d*((k:ℚ)*W+((k:ℚ)+1)*Q) ≤ (k:ℚ)*(d-(k:ℚ))*c^2 := by
     calc
-      _ ≤ (k:ℚ)*(1/2)*(rowCenter 2048 k)^2 := fixed_centered k hk hk'
-      _ ≤ (k:ℚ)*(1/2)*c^2 := mul_le_mul_of_nonneg_left hcSq (by positivity)
+      _ ≤ (k:ℚ)*(3/5)*(rowCenter 2048 k)^2 := fixed_centered k hk hk'
+      _ ≤ (k:ℚ)*(3/5)*c^2 := mul_le_mul_of_nonneg_left hcSq (by positivity)
       _ = _ := by dsimp [d]; ring
   have hJ : 0 ≤ S*J := by
     change 0 ≤ (2*(M:ℚ)/(k:ℚ))*joint (H M) M k 1
@@ -102,12 +102,12 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
 /-- Quantitative direct-source edge: no envelope, coefficient table,
 previous-row LC, or unverified scalar comparison in the statement. -/
 theorem source_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
-    ((numB (2*M)).coeff k)^2 ≤ 2*((k : ℤ)+1)*
+    2*((numB (2*M)).coeff k)^2 ≤ 5*((k : ℤ)+1)*
       (((numB (2*M)).coeff k)^2 -
         (numB (2*M)).coeff (k-1)*(numB (2*M)).coeff (k+1)) := by
   have h := actual_margin M k hM hk hk'
   simp only [source_coeff] at h
-  have hq : (((numB (2*M)).coeff k : ℚ))^2 ≤ 2*((k : ℚ)+1)*
+  have hq : 2*(((numB (2*M)).coeff k : ℚ))^2 ≤ 5*((k : ℚ)+1)*
       ((((numB (2*M)).coeff k : ℚ))^2 -
         ((numB (2*M)).coeff (k-1) : ℚ)*((numB (2*M)).coeff (k+1) : ℚ)) := by
     nlinarith only [h]
@@ -121,8 +121,8 @@ theorem source_edge (M k : ℕ) (hM : 2048 ≤ M) (hk : 1 ≤ k) (hk' : k ≤ 99
   · have h := source_margin M k hM (by omega) hk'
     by_contra! hn
     have hneg := mul_neg_of_pos_of_neg
-      (show 0 < 2*((k : ℤ)+1) by positivity) (sub_neg.mpr hn)
-    exact (not_lt_of_ge ((sq_nonneg _).trans h)) hneg
+      (show 0 < 5*((k : ℤ)+1) by positivity) (sub_neg.mpr hn)
+    exact (not_lt_of_ge ((mul_nonneg (by norm_num : (0:ℤ) ≤ 2) (sq_nonneg _)).trans h)) hneg
 
 end Swarm.BBFM7.CompositionActualEdge
 
