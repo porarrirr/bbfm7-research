@@ -379,6 +379,145 @@ theorem literal_phase_loss (z theta : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
   rw [show ((2*w : ℕ) : ℝ)*theta = 2*((w : ℝ)*theta) by push_cast; ring]
   ring
 
+/-- The exact squared normalized modulus evaluated by the continuous
+interval certificate. The identity holds at aliases as well. -/
+def modulusSq (z x : ℝ) : ℝ :=
+  1-4*(z/(1+z))*(1-z/(1+z))*Real.sin (x/2)^2
+
+theorem literal_modulusSq (z theta : ℝ) (hz : 0 ≤ z) (w : ℕ) :
+    (complexA (point z theta) w/(1+z^w))^2 =
+      modulusSq (z^w) ((w : ℝ)*theta) := by
+  have hn : ‖point z theta ^ w‖ = z^w := by
+    rw [point_pow, norm_mul, Complex.norm_of_nonneg (pow_nonneg hz _),
+      unit, Complex.norm_exp_ofReal_mul_I, mul_one]
+  have hre : (point z theta ^ w).re = z^w*Real.cos ((w : ℝ)*theta) := by
+    rw [point_pow]
+    simp only [Complex.re_ofReal_mul, unit, Complex.exp_ofReal_mul_I_re]
+  have hc := Real.cos_two_mul (((w : ℝ)*theta)/2)
+  have hs := Real.sin_sq_add_cos_sq (((w : ℝ)*theta)/2)
+  rw [show 2*(((w : ℝ)*theta)/2) = (w : ℝ)*theta by ring] at hc
+  have hcos : Real.cos ((w : ℝ)*theta) =
+      1-2*Real.sin (((w : ℝ)*theta)/2)^2 := by linarith only [hc, hs]
+  unfold complexA modulusSq
+  rw [div_pow, norm_add_one_sq _ _ hn, hre, hcos]
+  field_simp [show 1+z^w ≠ 0 by positivity] <;> ring
+
+theorem actual_ratio_cos_lower (z theta k : ℝ) (d m lo q : ℕ)
+    (hz : 0 ≤ z) (hz1 : z < 1) (hq : q ≤ 2*lo) :
+    rootModBase (point z theta) d m q *
+      (rootPay (reference z theta) (point z theta) (ratioWeight (point z theta))
+          (fun _ => 1) d m lo q (theta*(referenceMean z (d+1) m-k)) -
+       rootPay (reference z theta) (point z theta) (ratioWeight (point z theta))
+          (fun x => x^2) d m lo q (theta*(referenceMean z (d+1) m-k))/2) ≤
+      (unit (-k*theta)*evalC (point z theta) (family d m lo q)).re := by
+  let p := reference z theta
+  let t := point z theta
+  let h := theta*(referenceMean z (d+1) m-k)
+  have hA : ∀ w, complexA t w ≠ 0 := literal_nonzero z theta hz hz1
+  have hc := root_cos_lower p t d m lo q h hq
+  rw [root_payoff_factor p t (fun _ => 1) d m lo q h hq hA,
+    root_payoff_factor p t (fun x => x^2) d m lo q h hq hA] at hc
+  have hr : referenceTotal p (d+1) m 1 = theta*referenceMean z (d+1) m :=
+    referenceTotal_scale _ theta (d+1) m 1
+  have he : h-referenceTotal p (d+1) m 1 = -k*theta := by
+    rw [hr]
+    dsimp [h]
+    ring
+  rw [he] at hc
+  change rootModBase t d m q *
+    (rootPay p t (ratioWeight t) (fun _ => 1) d m lo q h -
+      rootPay p t (ratioWeight t) (fun x => x^2) d m lo q h/2) ≤ _
+  linarith only [hc]
+
+theorem payoff_positive (p : ℕ → ℝ) (t : ℂ) (W : ℕ → ℕ → ℕ → ℕ → ℝ)
+    (hW : ∀ m j w q, 0 < W m j w q) (d m a w : ℕ) (h : ℝ) :
+    0 < payoff p t W (fun _ => 1) d m a w h := by
+  induction d generalizing m a w h with
+  | zero => norm_num [payoff]
+  | succ d ih =>
+    rw [payoff]
+    apply Finset.sum_pos
+    · intro j _
+      exact mul_pos (hW m j w 0)
+        (ih (m/2) (j/2) (2*w) (h-phaseLoss p t m j w 0))
+    · exact ⟨0, mem_range.mpr (by omega)⟩
+
+theorem root_positive (p : ℕ → ℝ) (t : ℂ) (W : ℕ → ℕ → ℕ → ℕ → ℝ)
+    (hW : ∀ m j w q, 0 < W m j w q) (d m lo q : ℕ) (h : ℝ)
+    (hlo : lo ≤ m) : 0 < rootPay p t W (fun _ => 1) d m lo q h := by
+  unfold rootPay
+  apply Finset.sum_pos
+  · intro i _
+    exact mul_pos (hW m (lo+i) 1 q)
+      (payoff_positive p t W hW d (m/2) ((lo+i)/2) 2
+        (h-phaseLoss p t m (lo+i) 1 q))
+  · exact ⟨0, mem_range.mpr (by omega)⟩
+
+theorem ratioWeight_pos (z theta : ℝ) (hz : 0 ≤ z) (hz1 : z < 1)
+    (m j w q : ℕ) : 0 < ratioWeight (point z theta) m j w q := by
+  have hA (v : ℕ) : 0 < complexA (point z theta) v :=
+    lt_of_le_of_ne (norm_nonneg _) (Ne.symm (literal_nonzero z theta hz hz1 v))
+  have hB : 0 < complexB (point z theta) w := hA (2*w)
+  unfold ratioWeight factorRatio
+  exact pow_pos (div_pos hB (pow_pos (hA w) 2)) _
+
+private lemma evalR_X_here (z : ℝ) : evalR z X = z :=
+  Polynomial.eval₂_X _ _
+
+theorem real_suffix_pos (z : ℝ) (hz : 0 ≤ z) (d m a w : ℕ) :
+    0 < evalR z (paths d m a w) := by
+  induction d generalizing m a w with
+  | zero => simp [paths]
+  | succ d ih =>
+    simp only [paths, map_sum, map_mul, map_pow, map_add, map_one, evalR_X_here]
+    apply Finset.sum_pos
+    · intro j _
+      exact mul_pos (mul_pos (by positivity) (by positivity))
+        (ih (m/2) (j/2) (2*w))
+    · exact ⟨0, mem_range.mpr (by omega)⟩
+
+theorem real_root_pos (z : ℝ) (hz : 0 ≤ z) (d m lo q : ℕ) (hlo : lo ≤ m) :
+    0 < evalR z (family d m lo q) := by
+  rw [eval_family_R]
+  apply Finset.sum_pos
+  · intro i _
+    unfold realTerm
+    exact mul_pos (mul_pos (by positivity) (by positivity))
+      (real_suffix_pos z hz d (m/2) ((lo+i)/2) 2)
+  · exact ⟨0, mem_range.mpr (by omega)⟩
+
+/-- Fully normalized source-level bridge: the curvature certificate can
+bound the second moment of exactly the ratio-weighted law, not an
+assumed independent collection of lags. -/
+theorem normalized_ratio_cos_lower (z theta k : ℝ) (d m lo q : ℕ)
+    (hz : 0 ≤ z) (hz1 : z < 1) (hlo : lo ≤ m) (hq : q ≤ 2*lo) :
+    let t := point z theta
+    let p := reference z theta
+    let h := theta*(referenceMean z (d+1) m-k)
+    let D := evalR z (family d m lo q)
+    let H := rootPay p t (ratioWeight t) (fun _ => 1) d m lo q h
+    let S := rootPay p t (ratioWeight t) (fun x => x^2) d m lo q h
+    (rootModBase t d m q*H/D)*(1-S/H/2) ≤
+      (unit (-k*theta)*evalC t (family d m lo q)).re/D := by
+  dsimp only
+  let t := point z theta
+  let p := reference z theta
+  let h := theta*(referenceMean z (d+1) m-k)
+  let D := evalR z (family d m lo q)
+  let H := rootPay p t (ratioWeight t) (fun _ => 1) d m lo q h
+  let S := rootPay p t (ratioWeight t) (fun x => x^2) d m lo q h
+  let B := rootModBase t d m q
+  have hD : 0 < D := real_root_pos z hz d m lo q hlo
+  have hH : 0 < H := root_positive p t (ratioWeight t)
+    (ratioWeight_pos z theta hz hz1) d m lo q h hlo
+  have hc : B*(H-S/2) ≤ (unit (-k*theta)*evalC t (family d m lo q)).re :=
+    actual_ratio_cos_lower z theta k d m lo q hz hz1 hq
+  change (B*H/D)*(1-S/H/2) ≤ (unit (-k*theta)*evalC t (family d m lo q)).re/D
+  apply (le_div_iff₀ hD).2
+  calc
+    _ = B*(H-S/2) := by field_simp [hD.ne', hH.ne'] <;> ring
+    _ ≤ _ := hc
+
 end
 
 end Swarm.BBFM7.LiteralPolarPayoff
