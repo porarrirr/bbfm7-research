@@ -142,3 +142,11 @@ All exact checks passed.
 mean upper 19192/22553 second moment upper 1002232504/508637809 invariant fixed point 6248916529/508637809
 All multiscale checks passed.
 ```
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3246 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
