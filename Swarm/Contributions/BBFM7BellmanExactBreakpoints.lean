@@ -117,17 +117,19 @@ private lemma scaled_max (q x : ℝ) (hq : 0≤q) :
     rw [max_eq_left h',max_eq_left (mul_nonpos_of_nonneg_of_nonpos hq h'),mul_zero]
 private lemma scaled_div (a p q : ℝ) (hq : q≠0) :
     q*(a*(p/q))=a*p := by
-  field_simp
+  calc
+    q*(a*(p/q))=a*((p/q)*q) := by ring
+    _=a*p := by rw [div_mul_cancel₀ _ hq]
 
 private lemma u_cast (r : Row) (p q : ℕ) (hq : 0<q) :
     (uNum r p q:ℝ)=(q:ℝ)*u r ((p:ℝ)/q) := by
-  have hq' : (q:ℝ)≠0 := by exact_mod_cast (Nat.ne_of_gt hq)
+  have hq' : (q:ℝ)≠0 := by exact_mod_cast (ne_of_gt hq)
   simp only [uNum,u,Nat.cast_add,Nat.cast_mul,cast_min]
   rw [mul_add,←scaled_min _ _ _ (Nat.cast_nonneg q),
     scaled_div _ _ _ hq',mul_comm (q:ℝ) (r.s:ℝ),mul_comm (q:ℝ) (r.b:ℝ)]
 private lemma v_cast (r : Row) (p q : ℕ) (hq : 0<q) :
     (vNum r p q:ℝ)=(q:ℝ)*v r ((p:ℝ)/q) := by
-  have hq' : (q:ℝ)≠0 := by exact_mod_cast (Nat.ne_of_gt hq)
+  have hq' : (q:ℝ)≠0 := by exact_mod_cast (ne_of_gt hq)
   simp only [vNum,v,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,cast_min]
   rw [mul_add,←scaled_min _ _ _ (Nat.cast_nonneg q),
     scaled_div _ _ _ hq',mul_comm (q:ℝ) (r.v:ℝ)]
@@ -251,9 +253,9 @@ theorem total_chord (rs : List Row) (L U t : ℝ) (hL : 0≤L) (hLU : L≤U)
         linarith only [v_mono r hLU,sumU_mono rs hLU]
       have hp := product_chord (u r L) (u r U) _ _ t (u_nonneg r hL) (u_mono r hLU) hy ht0 ht1
       simp only [score,u_chord r L U t hLU ht0 ht1 hr,he]
-      linarith only [hp,ih hrest]
+      nlinarith only [hp,ih hrest]
   unfold total
-  linarith only [hs]
+  nlinarith only [hs]
 
 private lemma score_sat (rs : List Row) (L N : ℝ) (hLN : L≤N)
     (h : ∀ r∈rs,(r.s:ℝ)≤(r.c:ℝ)*L ∧ (r.v:ℝ)≤(r.c:ℝ)*L) :
@@ -305,7 +307,7 @@ theorem endpoint_bound (rs : List Row) (B : Finset ℝ) (base H N : ℝ)
     have hU : U∈B ∧ N≤U := Finset.mem_filter.mp hUmem
     have hLU : L≤U := hL.2.2.trans hU.2
     by_cases he : L=U
-    · have hNL : N=L := le_antisymm (he ▸ hU.2) hL.2.2
+    · have hNL : N=L := le_antisymm (by simpa only [← he] using hU.2) hL.2.2
       rw [hNL]
       exact hcheck L hL.1 hL.2.1
     · have hlt : L<U := lt_of_le_of_ne hLU he
@@ -389,7 +391,9 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
       apply (mul_le_mul_left (show 0<(p.2:ℝ)^2 by positivity)).mp
       calc
         _ ≤ (slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ) := hh
-        _ = _ := by field_simp; ring
+        _ = _ := by
+          field_simp [ne_of_gt hqR]
+          all_goals ring
 
 end
 end Swarm.BBFM7.BellmanExactBreakpoints
