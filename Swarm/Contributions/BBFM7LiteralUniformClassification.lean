@@ -30,13 +30,13 @@ lemma nn_C {x : ℝ} (hx : 0 ≤ x) : Nonneg (C x) := by
   intro k
   by_cases h : k = 0
   · subst k; simpa using hx
-  · simp [coeff_C, h]
+  · simp [coeff_C, h, Ne.symm h]
 
 lemma nn_X : Nonneg (X : ℝ[X]) := by
   intro k
   by_cases h : k = 1
   · subst k; simp
-  · simp [coeff_X, h]
+  · simp [coeff_X, h, Ne.symm h]
 
 lemma nn_zero : Nonneg (0 : ℝ[X]) := by intro k; simp
 lemma nn_one : Nonneg (1 : ℝ[X]) := by simpa using nn_C (show (0:ℝ) ≤ 1 by norm_num)
@@ -93,17 +93,24 @@ def residual (W : ℕ) (z p : ℝ) : ℝ[X] :=
 lemma norm_bounds (W : ℕ) (z : ℝ) (hW : 0 < W) (hz : 0 < z) (hz1 : z ≤ 1) :
     0 < norm W z ∧ norm W z ≤ W := by
   have hp (j : ℕ) : 0 ≤ z^j := pow_nonneg hz.le j
+  have hp1 (j : ℕ) : z^j ≤ 1 := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      rw [pow_succ]
+      exact (mul_le_mul_of_nonneg_right ih hz.le).trans (by simpa using hz1)
   constructor
   · exact sum_pos' (fun j _ => hp j) ⟨0, mem_range.mpr hW, by simp⟩
   · calc
       norm W z ≤ ∑ _j ∈ range W, (1:ℝ) :=
-        sum_le_sum (fun j _ => pow_le_one₀ hz.le hz1)
+        sum_le_sum (fun j _ => hp1 j)
       _ = W := by simp
 
 lemma mass_pure (W : ℕ) (hW : 0 < W) : mass (pure W) = 1 := by
   have hw : (W:ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hW)
   rw [pure, mass_weighted]
-  simp [hw]
+  simp only [sum_const, card_range, nsmul_eq_mul]
+  field_simp [hw]
 
 lemma mass_tilt (W : ℕ) (z : ℝ) (hn : 0 < norm W z) :
     mass (tilt W z) = 1 := by
@@ -122,13 +129,25 @@ lemma residual_nn (W : ℕ) (z p : ℝ) (hW : 0 < W) (hz : 0 < z)
     (hz1 : z ≤ 1) (hp : p ≤ z^W) : Nonneg (residual W z p) := by
   have hw : 0 < (W:ℝ) := by exact_mod_cast hW
   obtain ⟨hn, hnW⟩ := norm_bounds W z hW hz hz1
+  have hpw (i j : ℕ) (hij : i ≤ j) : z^j ≤ z^i := by
+    have hpow (d : ℕ) : z^d ≤ 1 := by
+      induction d with
+      | zero => simp
+      | succ d ih =>
+        rw [pow_succ]
+        exact (mul_le_mul_of_nonneg_right ih hz.le).trans (by simpa using hz1)
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hij
+    rw [pow_add]
+    calc
+      z^i * z^d ≤ z^i * 1 := mul_le_mul_of_nonneg_left (hpow d) (pow_nonneg hz.le i)
+      _ = z^i := mul_one _
   apply nn_weighted
   intro j hj
   apply sub_nonneg.mpr
   calc
     p/(W:ℝ) ≤ z^W/(W:ℝ) := div_le_div_of_nonneg_right hp hw.le
     _ ≤ z^j/(W:ℝ) := div_le_div_of_nonneg_right
-      (pow_le_pow_of_le_one' hz.le hz1 (Nat.le_of_lt hj)) hw.le
+      (hpw j W (Nat.le_of_lt hj)) hw.le
     _ ≤ z^j/norm W z := div_le_div_of_nonneg_left (pow_nonneg hz.le j) hn hnW
 
 /-- Polynomial encoding of the three low-label buckets after n+2 trials. -/
@@ -174,12 +193,17 @@ theorem classify (A R : ℝ[X]) (n : ℕ) :
     (A+R)^(n+2) = A^3 * good A R n + bad A R n := by
   induction n with
   | zero =>
-    simp [good, bad, quad]
-    linear_combination (A^2) * half_two
+    have hq : quad 0 = 1 := by simp [quad, half_two]
+    simp only [good, bad, hq, Nat.cast_zero, map_zero, zero_add, pow_zero,
+      mul_zero, add_zero, one_mul, mul_one, pow_one]
+    ring
   | succ n ih =>
     have hq : quad (n+1) = quad n + C (n:ℝ)+2 := by
-      simp only [quad, Nat.cast_succ, map_add, map_one]
-      linear_combination (C (n:ℝ)+2) * half_two
+      calc
+        quad (n+1) = quad n + (C (n:ℝ)+2)*(2*C (1/2:ℝ)) := by
+          simp only [quad, Nat.cast_succ, map_add, map_one]
+          ring
+        _ = _ := by rw [half_two]; ring
     rw [show n+1+2 = (n+2)+1 by omega, pow_succ, ih]
     simp only [good, bad, Nat.cast_succ, map_add, map_one, hq, pow_succ]
     ring
