@@ -53,7 +53,8 @@ theorem conditional_tail_le (m a : ℕ) (ha : a ≤ m) (z : ℝ)
   let w := excessWeight m a 0 z
   let h := n-(m-a)
   have hzero (i : ℕ) (hi : a-0+1 ≤ i) : w i = 0 := by
-    simp [w, excessWeight, show ¬ i ≤ a-0 by omega]
+    unfold w excessWeight
+    exact ite_eq_right (by omega)
   have hshift := shift_test w (a-0+1) hzero h (fun _ => 1)
   have hnum :
       weighted w (fun i => tailTest n (m-a+i)) (a-0+1) =
@@ -169,8 +170,12 @@ lemma path_qTest_le (d m : ℕ) (z : ℝ) (hz : 0 ≤ z)
     (n : ℕ) : pathExpect d m m 0 z (qTest n) ≤ stationaryRec n := by
   induction n with
   | zero =>
-    simpa only [qTest, Nat.zero_sub, pow_zero, stationaryRec,
-      path_const d m m 0 le_rfl z hz 1] using (le_rfl : (1:ℝ) ≤ 1)
+    have hq : qTest 0 = fun _ => (1:ℝ) := by
+      funext p
+      unfold qTest
+      rw [show 0-(p+1)/2 = 0 by omega]
+      simp
+    rw [hq, stationaryRec, path_const d m m 0 le_rfl z hz 1]
   | succ n ih =>
     have he : qTest (n+1) = (fun p =>
       (8/15:ℝ)*qTest n p+(1-8/15)*tailTest (2*n+1) p) := funext (qTest_rec n)

@@ -68,6 +68,7 @@ lemma conditional_congr_support (m a : ℕ) (z : ℝ)
     apply Finset.sum_congr rfl
     intro i hi
     have hii := Finset.mem_range.mp hi
+    dsimp
     rw [h (m-a+i) (by omega) (by omega)]
   rw [hnum]
 
