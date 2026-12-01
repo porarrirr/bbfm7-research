@@ -66,14 +66,18 @@ theorem actual_cell_low_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     intervalIntegral.integral_add ((fourth_cont c.m c.lam).intervalIntegrable _ _)
       ((pair_cont c.m c.lam).intervalIntegrable _ _)]
   apply h.trans
-  rw [r.pair_eq,ledger_err]
-  have hr := le_up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
+  rw [r.pair_eq]
+  let q : ℚ := (L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
       (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
-      (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U))
-  have hr' : (((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
-      (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
-      (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U):ℚ):ℝ)≤_ := by exact_mod_cast hr
-  convert hr' using 1 <;> unfold b4 bx <;> push_cast <;> ring
+      (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U)
+  have hq : (q:ℝ)≤((L c U).err:ℝ) := by
+    rw [ledger_err]
+    exact_mod_cast le_up q
+  apply le_trans _ hq
+  apply le_of_eq
+  dsimp [q, b4, bx]
+  push_cast
+  ring
 
 theorem actual_cell_tail_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     (r : Rates c U) (k : ℕ) (hl8 : c.lam≤1/8) :
