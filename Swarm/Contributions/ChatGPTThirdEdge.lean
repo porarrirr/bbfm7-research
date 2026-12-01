@@ -6,6 +6,10 @@ namespace Swarm.ChatGPTThirdEdge
 noncomputable section
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
 
 abbrev A (m k : ℕ) : ℤ := (numB (2 * m)).coeff k
 
@@ -141,7 +145,16 @@ lemma choose_four_budget (t : ℕ) (ht : 1 ≤ t) :
   have h := Nat.choose_succ_right_eq (2*t+2) 3
   have h' := congrArg (fun x : ℕ => (x : ℤ)) h
   push_cast [Nat.cast_sub (by omega : 3 ≤ 2*t+2)] at h'
-  nlinarith only [h', choose_three_formula t]
+  have h3 := choose_three_formula t
+  have hcast : ((2*t - 1 : ℕ) : ℤ) = 2*(t:ℤ) - 1 := by
+    rw [Nat.cast_sub (by omega : 1 ≤ 2*t)]
+    push_cast
+    ring
+  rw [hcast] at h'
+  have key : 2*(((t:ℤ)+1)*((2*t+2).choose 3:ℤ) - 2*((2*t+2).choose 4:ℤ)) =
+      2*(((t:ℤ)+1)*t*(2*(t:ℤ)+1)) := by
+    linear_combination h3 - h'
+  linarith [key]
 
 lemma half_first_bound (t : ℕ) (ht : 1 ≤ t) :
     (numB (t+1)).coeff 1 ≤ (t : ℤ) * b (t+1) := by

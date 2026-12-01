@@ -41,3 +41,11 @@ The two ratios hold for 4<=m<=48 by direct finite certificates; m=3 satisfies th
 An independent exact truncated recurrence scan of the ratios through m=10000 found no failure for m>=4. This is a sanity check, not a proof of the infinite range. The mathematical induction is implemented in candidate module Swarm.Contributions.ChatGPTThirdEdge. Local Lean/Lake/gh are absent and git access fails DNS; no kernel verification claimed. The current baseline Research verification also has blocker #17.
 
 Next: run python3 scripts/check_research.py --base origin/main after baseline repair, fix any elaboration errors, and peer-review. The unrestricted interior k>=4 remains open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
