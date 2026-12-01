@@ -261,7 +261,7 @@ theorem root_cos_lower (p : ℕ → ℝ) (t : ℂ) (d m lo q : ℕ) (h : ℝ)
   rw [root_cos p t d m lo q h hq]
   have hl := root_mono p t (normWeight t) (normWeight_nonneg t)
     (fun x => (1 : ℝ)*1+(-1/2)*x^2) Real.cos
-    (fun x => by linarith [Real.one_sub_sq_div_two_le_cos x]) d m lo q h
+    (fun x => by linarith [Real.one_sub_sq_div_two_le_cos (x := x)]) d m lo q h
   have he := root_linear p t (normWeight t) (fun _ => 1) (fun x => x^2)
     1 (-1/2) d m lo q h
   linarith only [hl, he]
@@ -306,7 +306,7 @@ theorem shifted_centered_cos (z lam beta k : ℝ) (d m lo q : ℕ)
   have he : lam*beta*(referenceMean z (d+1) m-k) = 3*beta := by
     rw [hk]
     field_simp [hlam]
-    <;> ring
+    ring
   rw [he]
 
 /-- Branch-correct identification of the arctangent used in the
@@ -400,7 +400,8 @@ theorem literal_modulusSq (z theta : ℝ) (hz : 0 ≤ z) (w : ℕ) :
       1-2*Real.sin (((w : ℝ)*theta)/2)^2 := by linarith only [hc, hs]
   unfold complexA modulusSq
   rw [div_pow, norm_add_one_sq _ _ hn, hre, hcos]
-  field_simp [show 1+z^w ≠ 0 by positivity] <;> ring
+  field_simp [show 1+z^w ≠ 0 by positivity]
+  ring
 
 theorem actual_ratio_cos_lower (z theta k : ℝ) (d m lo q : ℕ)
     (hz : 0 ≤ z) (hz1 : z < 1) (hq : q ≤ 2*lo) :
@@ -515,7 +516,7 @@ theorem normalized_ratio_cos_lower (z theta k : ℝ) (d m lo q : ℕ)
   change (B*H/D)*(1-S/H/2) ≤ (unit (-k*theta)*evalC t (family d m lo q)).re/D
   apply (le_div_iff₀ hD).2
   calc
-    _ = B*(H-S/2) := by field_simp [hD.ne', hH.ne'] <;> ring
+    _ = B*(H-S/2) := by field_simp [hD.ne', hH.ne']
     _ ≤ _ := hc
 
 /-- The actual modulus-reweighted continuation ratio in the interval
@@ -532,7 +533,7 @@ theorem literal_ratio_formula (z theta : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) (w : 
   unfold factorRatio tiltRatio complexA complexB
   have hA : ‖1+point z theta ^ w‖ ≠ 0 := literal_nonzero z theta hz hz1 w
   field_simp [hA, show 1+z^w ≠ 0 by positivity,
-    show 1+z^(2*w) ≠ 0 by positivity] <;> ring
+    show 1+z^(2*w) ≠ 0 by positivity]
 
 end
 
