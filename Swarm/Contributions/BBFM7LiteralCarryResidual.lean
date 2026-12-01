@@ -65,31 +65,22 @@ theorem exact_logistic_adjoint (lam : ℝ) (s n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ,ih,literal_loss_formula]
+    rw [Finset.sum_range_succ,ih]
     have he : scaleAt lam (s+n)=scaleAt lam s*(2:ℝ)^n := by
       unfold scaleAt
       rw [pow_add]
       ring
-    rw [he]
-    have hpow : (2:ℝ)^n≠0 := by positivity
-    have hlast : (2*(scaleAt lam s*(2:ℝ)^n)*
-          (p (scaleAt lam (s+n))-p (scaleAt lam (s+n+1))))/(2:ℝ)^n =
+    have hscale : scaleAt lam (s+n)/(2:ℝ)^n=scaleAt lam s := by
+      rw [he]
+      field_simp
+    have hlast : lossCoeff lam (Real.exp (-lam)) (s+n)/(2:ℝ)^n =
         2*scaleAt lam s*(p (scaleAt lam (s+n))-p (scaleAt lam (s+n+1))) := by
-      field_simp [hpow] <;> ring
-    -- Keep the probabilities at their original arguments when cancelling.
-    rw [←he] at hlast
-    have hlast' : lossCoeff lam (Real.exp (-lam)) (s+n)/(2:ℝ)^n =
-        2*scaleAt lam s*(p (scaleAt lam (s+n))-p (scaleAt lam (s+n+1))) := by
-      rw [literal_loss_formula,he]
-      field_simp [hpow] <;> ring
-    -- Use the original last summand to avoid rewriting inside p.
-    rw [←he]
-    have hcancel : (2*scaleAt lam (s+n)*
-          (p (scaleAt lam (s+n))-p (scaleAt lam (s+n+1))))/(2:ℝ)^n =
-        2*scaleAt lam s*(p (scaleAt lam (s+n))-p (scaleAt lam (s+n+1))) := by
-      rw [←literal_loss_formula]
-      exact hlast'
-    rw [hcancel,show s+(n+1)=s+n+1 by omega]
+      rw [literal_loss_formula]
+      calc
+        _=2*(scaleAt lam (s+n)/(2:ℝ)^n)*
+            (p (scaleAt lam (s+n))-p (scaleAt lam (s+n+1))) := by ring
+        _=_ := by rw [hscale]
+    rw [hlast,show s+(n+1)=s+n+1 by omega]
     ring
 
 lemma cap_scaled (D m i : ℕ) (lam : ℝ) (hl : 0<lam)
@@ -286,7 +277,7 @@ lemma actual_fine_coeff_sum (lam : ℝ) (hl : 0≤lam) (s : ℕ)
     (hs : s=0 ∨ scaleAt lam s≤1/4096) :
     (∑ i ∈ range s,lossCoeff lam (Real.exp (-lam)) i)≤1/(6*(4096:ℝ)^2) := by
   rcases hs with rfl | hs
-  · simp; norm_num
+  · norm_num
   have h := Finset.sum_le_sum (s:=range s) (fun i _ => fine_coeff_le lam hl i)
   rw [←Finset.sum_div,fine_square_sum] at h
   have ht := scale_nonneg lam hl s
@@ -342,6 +333,151 @@ theorem actual_fine_residual_payment (D m s : ℕ) (lam : ℝ) (hl : 0<lam)
     hp (fun i _ => lossCoeff_nonneg lam z hl.le hz hz1 i)
     (actual_fine_coeff_sum lam hl.le s hs) (predecessor s)
     (predecessor_norm D m s lam hl hsD hs) (prevWeight a b cut) hc rfl
+
+/-- Upper-rounding error is less than one grid unit, with the same
+rounding primitive used by the executable checker. -/
+lemma up_le_grid (x : ℚ) : up x≤x+1/(grid:ℚ) := by
+  have hg : 0<(grid:ℚ) := by norm_num [grid]
+  have hf : (-x)*(grid:ℚ)<
+      ((⌊(-x)*(grid:ℚ)⌋:ℤ):ℚ)+1 := Int.lt_floor_add_one _
+  calc
+    up x= -((⌊(-x)*(grid:ℚ)⌋:ℤ):ℚ)/(grid:ℚ) := by
+      unfold up down
+      ring
+    _≤x+1/(grid:ℚ) := by
+      apply (div_le_iff₀ hg).2
+      have he : (x+1/(grid:ℚ))*(grid:ℚ)=x*(grid:ℚ)+1 := by
+        field_simp [ne_of_gt hg]
+      rw [he]
+      linarith only [hf]
+
+/-- The last argument of the min in row.ac is precisely tu/4.
+It gives a uniform analytic carry bound without evaluating expBox. -/
+lemma row_ac_upper (a b : ℚ) (j : ℕ) (hb0 : 0≤b) (hb1 : b≤1) :
+    weight a b j≤((2:ℝ)^j/4096)^2/2+1/10^20 := by
+  let w : ℚ := (2:ℚ)^j/4096
+  let tu : ℚ := b*w
+  have hw : 0≤w := by dsimp [w]; positivity
+  have ht0 : 0≤tu := mul_nonneg hb0 hw
+  have htw : tu≤w := by
+    simpa [tu] using mul_le_mul_of_nonneg_right hb1 hw
+  have hrow : (row a b j).ac≤tu^2/2+1/(grid:ℚ) := by
+    unfold row
+    dsimp only
+    apply max_le
+    · change 0≤tu^2/2+1/(grid:ℚ)
+      positivity
+    · refine (up_le_grid _).trans ?_
+      apply add_le_add_right
+      calc
+        _≤2*tu*(tu/4) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
+        _=tu^2/2 := by ring
+  have hs : tu^2≤w^2 := pow_le_pow_left₀ ht0 htw 2
+  have hq : (row a b j).ac≤w^2/2+1/(grid:ℚ) := by
+    linarith only [hrow,hs]
+  unfold weight
+  have hh : ((row a b j).ac:ℝ)≤((w^2/2+1/(grid:ℚ)):ℝ) := by exact_mod_cast hq
+  simpa [w,grid] using hh
+
+theorem prevWeight_uniform (a b : ℚ) (cut : ℕ) (hcut1 : 1≤cut) (hcut4 : cut≤4)
+    (hb0 : 0≤b) (hb1 : b≤1) :
+    prevWeight a b cut≤1/512+1/10^20 := by
+  unfold prevWeight
+  rw [selected_table a b cut hcut1 hcut4,List.map_map,sumQ_range]
+  simp only [Function.comp_apply,row_index]
+  calc
+    _≤∑ j ∈ range (cut+13),(((2:ℝ)^j/4096)^2/2+1/10^20)/(2:ℝ)^(j+1) := by
+      apply Finset.sum_le_sum
+      intro j _
+      push_cast
+      exact div_le_div_of_nonneg_right (row_ac_upper a b j hb0 hb1) (by positivity)
+    _≤_ := by
+      interval_cases cut <;> norm_num [Finset.sum_range_succ]
+
+/-- The literal finite residual is below 1/40 for every pivot box
+with 0 <= b <= 1. No accepted-cell premise or floating-point check. -/
+theorem actual_finite_residual_payment (D m s : ℕ) (lam : ℝ) (hl : 0<lam)
+    (a b : ℚ) (cut : ℕ) (hcut1 : 1≤cut) (hcut4 : cut≤4)
+    (hb0 : 0≤b) (hb1 : b≤1)
+    (hsD : s≤D) (hs : s=0 ∨ scaleAt lam s≤1/4096) :
+    actualNorm D m (Real.exp (-lam))
+      (fineResidual a b cut s lam (Real.exp (-lam)))≤1/40 := by
+  have hh := actual_fine_residual_payment D m s lam hl a b cut hcut1 hcut4 hsD hs
+  have hp := prevWeight_uniform a b cut hcut1 hcut4 hb0 hb1
+  have hf : (finePay (table a b) cut:ℝ)≤1/40 := by
+    unfold finePay
+    push_cast
+    change (4/(3*(4096:ℝ)^2))+8*prevWeight a b cut≤1/40
+    linarith only [hp]
+  exact hh.trans hf
+
+lemma fineResidual_nonneg (a b : ℚ) (cut s : ℕ) (lam : ℝ) (hl : 0<lam)
+    (hcut1 : 1≤cut) (hcut4 : cut≤4) (l : ℕ → ℕ) :
+    0≤fineResidual a b cut s lam (Real.exp (-lam)) l := by
+  have hz := Real.exp_pos (-lam)
+  have hz1 : Real.exp (-lam)≤1 := Real.exp_le_one_iff.mpr (by linarith)
+  have hc : 0≤prevWeight a b cut := by
+    rw [prevWeight_eq a b cut hcut1 hcut4]
+    exact div_nonneg (adj_nonneg _ _ _ (weight_nonneg a b)) (by norm_num)
+  unfold fineResidual fineLoss
+  exact add_nonneg (Finset.sum_nonneg (fun i _ =>
+      mul_nonneg (lossCoeff_nonneg lam _ hl.le hz hz1 i) (Nat.cast_nonneg _)))
+    (mul_nonneg hc (predecessor_nonneg s l))
+
+/-- The actual finite comparison endpoint with both hdom and hres
+removed. Only deterministic table interval/index witnesses remain,
+to be provided by the row_sound and pivot-depth work of #428. -/
+theorem actual_finite_dominator_with_carry (D m s p d : ℕ) (lam : ℝ)
+    (hl : 0<lam) (a b N U : ℚ) (cut : ℕ)
+    (hcut1 : 1≤cut) (hcut4 : cut≤4)
+    (ha0 : 0<a) (hb0 : 0≤b) (hb1 : b≤1)
+    (hsp : s=0 ∨ p=0) (hlen : p+d=cut+13)
+    (hdepth : s+d+(19-(cut+13))≤D)
+    (hs : s=0 ∨ scaleAt lam s≤1/4096)
+    (htail : 64≤scaleAt lam (s+d+(19-(cut+13))))
+    (hU : (m:ℝ)*lam≤(U:ℝ)) (hU4 : (U:ℝ)≤400)
+    (hr : ∀ r∈selected (table a b) cut,0≤r.rho ∧ r.rho<1)
+    (hK : ∀ i<d,levelRow (s+i) m≤K (terms (table a b) cut U) (p+i))
+    (hR : ∀ i<d,rho (levelTilt (s+i) (Real.exp (-lam)))≤
+      R (terms (table a b) cut U) (p+i))
+    (hrow : ∀ i<d,lossCoeff lam (Real.exp (-lam)) (s+i)≤weight a b (p+i))
+    (hcoarseRow : ∀ j<19-(cut+13),
+      0<(row a b (cut+13+j)).tl ∧
+      ((row a b (cut+13+j)).tl:ℝ)≤scaleAt lam (s+d+j) ∧
+      lossCoeff lam (Real.exp (-lam)) (s+d+j)≤weight a b (cut+13+j)) :
+    let z := Real.exp (-lam)
+    let q := dominator (table a b) N cut 4 (some U)
+    actualNorm D m z (fun l => lam*meanLoss D z l-4)≤(q.1:ℝ) ∧
+    jointExpect D m m 0 z (fun l => max 0 (lam*meanLoss D z l-4))≤(q.2.1:ℝ) ∧
+    actualNorm D m z (fun l => max 0 (lam*meanLoss D z l-4))≤(q.2.2:ℝ) := by
+  let z := Real.exp (-lam)
+  have hz : 0<z := Real.exp_pos _
+  have hz1 : z≤1 := Real.exp_le_one_iff.mpr (by linarith)
+  have hU0 : 0≤U := by
+    exact_mod_cast (show (0:ℝ)≤(U:ℝ) from (by positivity : 0≤(m:ℝ)*lam).trans hU)
+  have ha : ∀ r∈table a b,0≤r.ac := by
+    intro r h
+    rcases List.mem_map.mp h with ⟨j,_,rfl⟩
+    exact_mod_cast weight_nonneg a b j
+  have ht : ∀ r∈table a b,0<r.tl := by
+    intro r h
+    rcases List.mem_map.mp h with ⟨j,_,rfl⟩
+    change 0<a*((2:ℚ)^j/4096)
+    positivity
+  have hlen' : p+d=(terms (table a b) cut U).length := by
+    unfold terms
+    rw [List.length_map,selected_table a b cut hcut1 hcut4,List.length_map,List.length_range,hlen]
+  exact actual_finite_dominator_budget D m s p d lam z hl.le hz hz1
+    (by omega) (table a b) N U cut hU0 ha ht hr hlen' hK hR
+    (fineResidual a b cut s lam z)
+    (fineResidual_nonneg a b cut s lam hl hcut1 hcut4)
+    (fun l hcap => actual_finite_hdom_from_rows D m s p d lam hl a b U cut
+      hcut1 hcut4 hsp hlen hdepth htail hU hU4 hrow hcoarseRow l hcap)
+    (actual_finite_residual_payment D m s lam hl a b cut hcut1 hcut4 hb0 hb1
+      (by omega) hs)
+
+#print axioms actual_finite_residual_payment
+#print axioms actual_finite_dominator_with_carry
 
 #print axioms exact_logistic_adjoint
 #print axioms actual_tail_telescope
