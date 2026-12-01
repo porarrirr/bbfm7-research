@@ -26,6 +26,7 @@ theorem le_ceil_div (a b : ℕ) (hb : 0 < b) :
     simpa only [Nat.mul_comm] using Nat.div_add_mod (a+b-1) b
   have h : a ≤ (a+b-1)/b*b := by omega
   apply (div_le_iff₀ hbR).2
+  unfold ceilDiv
   exact_mod_cast h
 
 def squareStep (Q : ℕ) (p : ℕ × ℕ) : ℕ × ℕ :=
@@ -84,8 +85,6 @@ theorem expSeed_sound (Q a d : ℕ) (hQ : 0 < Q) (hd : 0 < d)
       Real.exp (-(a:ℝ)/d) ≤ scaled Q (expSeed Q a d).2 := by
   have hQR : (0:ℝ) < Q := by exact_mod_cast hQ
   have hdR : (0:ℝ) < d := by exact_mod_cast hd
-  have haR : (a:ℝ) ≤ d := by exact_mod_cast ha
-  have ha0 : (0:ℝ) ≤ a := by positivity
   have hx : 0 ≤ (a:ℝ)/d := by positivity
   have hL : scaled Q (expSeed Q a d).1 ≤ 1-(a:ℝ)/d := by
     calc
@@ -157,7 +156,13 @@ theorem sqrtBounds_sound (Q a b l u : ℕ) (hQ : 0 < Q) (hb : 0 < b)
   have hn := Real.sqrt_nonneg ((a:ℝ)/b)
   have hln : 0 ≤ scaled Q l := by unfold scaled; positivity
   have hun : 0 ≤ scaled Q u := by unfold scaled; positivity
-  constructor <;> nlinarith only [hL, hU, hs, hn, hln, hun]
+  constructor
+  · by_contra! hc
+    have hp := mul_pos (sub_pos.mpr hc) (show 0 < scaled Q l+Real.sqrt ((a:ℝ)/b) by linarith)
+    nlinarith only [hp, hs, hL]
+  · by_contra! hc
+    have hp := mul_pos (sub_pos.mpr hc) (show 0 < Real.sqrt ((a:ℝ)/b)+scaled Q u by linarith)
+    nlinarith only [hp, hs, hU]
 
 /-! Exact clipped-geometric first and second moments. For the variable
 min(G,K), tail probabilities are r^i for 1 <= i <= K. These definitions
@@ -192,7 +197,7 @@ theorem clippedSecond_closed (r : ℝ) (hr : r < 1) (K : ℕ) :
       r*((1+r)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*r)*r^K)/(1-r)^2 := by
   have hn : 1-r ≠ 0 := by linarith
   induction K with
-  | zero => simp [clippedSecond]
+  | zero => simp [clippedSecond] <;> ring
   | succ n ih =>
     rw [clippedSecond, ih, pow_succ]
     push_cast
