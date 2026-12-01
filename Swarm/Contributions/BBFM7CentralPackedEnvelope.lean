@@ -47,11 +47,13 @@ theorem lower_monomial (a j : ℕ) (r : ℝ) (_hr0 : 0 ≤ r) (hr1 : r ≤ 1)
     exact_mod_cast h
   have hab : a < radix := haS.trans_lt (by norm_num [scale, radix])
   have hnn (k : ℕ) : 0 ≤ (monomial j (a : ℤ)).coeff k := by
-    by_cases h : k = j <;> simp [Polynomial.coeff_monomial, h, Ne.symm h]
+    by_cases h : k = j
+    · simp [Polynomial.coeff_monomial, h]
+    · simp [Polynomial.coeff_monomial, h, Ne.symm h]
   have hbound (k : ℕ) : (monomial j (a : ℤ)).coeff k < ((2^161 : ℕ) : ℤ) := by
     have ht : (a : ℤ) < ((2^161 : ℕ) : ℤ) := by exact_mod_cast hab
     by_cases h : k = j
-    · simp [Polynomial.coeff_monomial, h, ht]
+    · simpa [Polynomial.coeff_monomial, h] using ht
     · simp [Polynomial.coeff_monomial, h, Ne.symm h]
   have he : (monomial j (a : ℤ)).eval ((2^161 : ℕ) : ℤ) =
       ((a*radix^j : ℕ) : ℤ) := by
@@ -61,11 +63,12 @@ theorem lower_monomial (a j : ℕ) (r : ℝ) (_hr0 : 0 ≤ r) (hr1 : r ≤ 1)
   have hc := congrArg (fun P : ℤ[X] => P.coeff k) hd
   rw [decode_coeff _ _ _ (by decide)] at hc
   by_cases h : k = j
-  · have hca : digit 161 (a*radix^j) k = a := by
-      simp [Polynomial.coeff_monomial, h] at hc
+  · subst k
+    have hca : digit 161 (a*radix^j) j = a := by
+      simp [Polynomial.coeff_monomial] at hc
       exact_mod_cast hc
     rw [hca]
-    simpa [Polynomial.coeff_monomial, h] using ha
+    simpa [Polynomial.coeff_monomial] using ha
   · have hcz : digit 161 (a*radix^j) k = 0 := by
       simp [Polynomial.coeff_monomial, h, Ne.symm h] at hc
       exact_mod_cast hc
@@ -86,8 +89,14 @@ theorem lower_add (x y : ℕ) (P Q : ℝ[X])
   have he := congrArg (fun R : ℤ[X] => (R.map (Int.castRingHom ℝ)).coeff k) h
   have hc : (digit 161 (x+y) k : ℝ) =
       (digit 161 x k : ℝ)+(digit 161 y k : ℝ) := by
-    simpa [Polynomial.map_add, Polynomial.coeff_add, Polynomial.coeff_map,
-      decode_coeff _ _ _ (by decide)] using he
+    have h1 := decodeReal_coeff 161 (x+y) k (by norm_num)
+    have h2 := decodeReal_coeff 161 x k (by norm_num)
+    have h3 := decodeReal_coeff 161 y k (by norm_num)
+    calc
+      _ = (decodeReal 161 (x+y)).coeff k := h1.symm
+      _ = (decodeReal 161 x).coeff k+(decodeReal 161 y).coeff k := by
+        simpa [decodeReal, Polynomial.map_add, Polynomial.coeff_add] using he
+      _ = _ := by rw [h2,h3]
   rw [hc, Polynomial.coeff_add, mul_add]
   exact add_le_add (hx k) (hy k)
 
@@ -136,7 +145,6 @@ theorem normalized_add (P Q : ℝ[X]) (hP : 0 < P.eval 1) (hQ : 0 < Q.eval 1) :
   simp only [normalized_coeff, Polynomial.eval_add, Polynomial.coeff_add,
     Polynomial.coeff_C_mul]
   field_simp [ne_of_gt hP, ne_of_gt hQ, ne_of_gt hpq]
-  <;> ring
 
 theorem normalized_mul (P Q : ℝ[X]) (hP : 0 < P.eval 1) (hQ : 0 < Q.eval 1) :
     normalizedPoly (P*Q) = normalizedPoly P*normalizedPoly Q := by
@@ -153,14 +161,14 @@ private lemma coeff_indicator (P : ℝ[X]) (j : ℤ) :
     coeffZ P j = ∑ i ∈ P.support, if (i : ℤ) = j then P.coeff i else 0 := by
   classical
   by_cases hj : 0 ≤ j
-  · rw [coeffZ, if_pos hj]
+  · rw [coeffZ, ite_eq_left hj]
     have he (i : ℕ) : ((i : ℤ) = j) ↔ i = j.toNat := by omega
     simp_rw [he]
-    rw [Finset.sum_ite_eq]
+    rw [Finset.sum_ite_eq']
     split_ifs with hm
     · rfl
     · exact Polynomial.notMem_support_iff.mp hm
-  · rw [coeffZ, if_neg hj]
+  · rw [coeffZ, ite_eq_right hj]
     symm
     apply Finset.sum_eq_zero
     intro i _
@@ -177,8 +185,11 @@ lemma pair_mass (P : ℝ[X]) (hP : ∀ k, 0 ≤ P.coeff k)
   intro k _
   by_cases hi : (k : ℤ) = i
   · have hj : (k : ℤ) ≠ j := fun h => hij (hi.symm.trans h)
-    simp [hi, hj]
-  · by_cases hj : (k : ℤ) = j <;> simp [hi, hj, hP k]
+    rw [ite_eq_left hi, ite_eq_right hj, add_zero]
+  · by_cases hj : (k : ℤ) = j
+    · rw [ite_eq_right hi, ite_eq_left hj, zero_add]
+    · rw [ite_eq_right hi, ite_eq_right hj]
+      simpa using hP k
 
 def missingMass (x : ℕ) : ℕ := scale-x%(radix-1)
 
@@ -221,7 +232,8 @@ theorem sourceGuardCheck_sound (x D xi R B : ℕ) (P : ℝ[X])
   have hE : (E : ℝ) = (scale : ℝ)-(decodeReal 161 x).eval 1 := by
     dsimp only [E, missingMass]
     rw [Nat.cast_sub hmodle, decodeReal_eval_one]
-    have he : ((x%(radix-1) : ℕ) : ℝ) = (L.eval 1 : ℝ) := by exact_mod_cast hmod
+    have he := congrArg (fun z : ℤ => (z:ℝ)) hmod
+    push_cast at he
     exact congrArg (fun r : ℝ => (scale : ℝ)-r) he
   have hV (k : ℕ) : 0 ≤ V.coeff k := by
     change 0 ≤ (C (scale : ℝ)*P-decodeReal 161 x).coeff k
@@ -265,11 +277,15 @@ theorem sourceGuardCheck_sound (x D xi R B : ℕ) (P : ℝ[X])
       unfold second
       nlinarith only [hr, hpair, hcenter]
     apply (mul_le_mul_iff_of_pos_left hs).mp
-    convert hcurv using 1
-    norm_num [scale] <;> ring
+    have hscl : (scale:ℝ)*((B:ℝ)/2^60*((R:ℝ)-((j:ℝ)-(xi:ℝ))^2)) =
+        ((B*2^20:ℕ):ℝ)*((R:ℝ)-((j:ℝ)-(xi:ℝ))^2) := by
+      norm_num [scale]
+      ring
+    rw [hscl]
+    exact hcurv
   · have hz (l : ℤ) (hl : l = j ∨ l = j-1 ∨ l = j+1) : coeffZ P l = 0 := by
       by_cases h : 0 ≤ l
-      · rw [coeffZ, if_pos h]
+      · rw [coeffZ, ite_eq_left h]
         exact hsupp _ (by omega)
       · simp [coeffZ, h]
     unfold second
@@ -317,9 +333,11 @@ theorem packed_henv (x D xi R B : ℕ) (A : ℝ[X]) (hm : 0 < polyMass A)
   rw [hcoeff, hcoeff, hcoeff] at hn
   have hp := mul_le_mul_of_nonneg_left hn hm'.le
   unfold polyMass
-  convert hp using 1
-  · ring
-  · field_simp [ne_of_gt hm'] <;> ring
+  have hden : 2*coeffZ A j-coeffZ A (j-1)-coeffZ A (j+1) =
+      A.eval 1*(2*(1/A.eval 1*coeffZ A j)-1/A.eval 1*coeffZ A (j-1)-
+        1/A.eval 1*coeffZ A (j+1)) := by
+    field_simp [hm'.ne']
+  simpa [mul_assoc] using hp.trans_eq hden.symm
 
 theorem actual_prefix_henv (x xi R B M a : ℕ) (ha : a ≤ M) (y : ℝ) (hy : 0 ≤ y)
     (hx : Lower x (normalizedPoly (tiltedPoly (prefixNumerator M a) y)))
@@ -328,7 +346,7 @@ theorem actual_prefix_henv (x xi R B M a : ℕ) (ha : a ≤ M) (y : ℝ) (hy : 0
     polyMass A*((B : ℝ)/2^60)*((R : ℝ)-((j : ℝ)-(xi : ℝ))^2) ≤
       second (coeffZ A) j := by
   have hm := polyMass_prefixFamily_pos M a 0 ha (by decide) trivial y hy
-  rw [prefixFamily, if_pos rfl] at hm
+  rw [prefixFamily, ite_eq_left rfl] at hm
   apply packed_henv x (2*center (2*M)) xi R B _ hm hx _ hc j
   intro k hk
   have hle : (prefixNumerator M a).coeff k ≤ (numB (2*M)).coeff k := by
