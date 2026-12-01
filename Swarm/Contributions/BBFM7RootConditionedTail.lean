@@ -20,7 +20,7 @@ set_option maxHeartbeats 2000000
 def geom1 (r : ℝ) : ℝ := r/(1-r)
 def geom2 (r : ℝ) : ℝ := r*(1+r)/(1-r)^2
 def mu (m : ℕ) (z : ℝ) : ℝ := min (m:ℝ) (geom1 (rho z))
-def nu (m : ℕ) (z : ℝ) : ℝ := min (m:ℝ)^2 (geom2 (rho z))
+def nu (m : ℕ) (z : ℝ) : ℝ := min ((m:ℝ)^2) (geom2 (rho z))
 
 lemma geom_nonneg (z : ℝ) (hz : 0 < z) :
     0 ≤ geom1 (rho z) ∧ (geom1 (rho z))^2 ≤ geom2 (rho z) := by
@@ -171,8 +171,7 @@ lemma loss_cons (d : ℕ) (z : ℝ) (l : ℕ) (t : ℕ → ℕ) :
     intro i _
     rw [pow_succ]
     ring
-  rw [he]
-  ring
+  rw [he] <;> ring
 
 /-- One conditional child after observing the literal parent lag.
 The mean and square remain coupled through the inherited cap. -/
