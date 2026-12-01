@@ -186,8 +186,15 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
   have hz : 0≤ztilt c.lam := (Real.exp_pos _).le
   have hs : 0<kap c U := deficitScale_pos U (count c) hn
   have hd : (0:ℝ)<countDen c U := by
-    cases U <;> simp [countDen,hN] <;> exact_mod_cast sqrtN_pos c hc
-  have hnorm : (0:ℝ)<normN c U := by cases U <;> simp [normN,hN]
+    cases U with
+    | none =>
+      change (0:ℝ)<(sqrtDown c.N:ℝ)
+      exact_mod_cast sqrtN_pos c hc
+    | some u => exact hN
+  have hnorm : (0:ℝ)<normN c U := by
+    cases U with
+    | none => norm_num [normN]
+    | some u => exact hN
   have hsr : (sqrtDown c.N:ℝ)≤Real.sqrt (count c) :=
     (sqrtRound_sound c.N (by exact_mod_cast hN.le)).1.trans (Real.sqrt_le_sqrt hc.Nlo)
   have hkd : kap c U*(countDen c U:ℝ)≤count c := by
@@ -214,17 +221,28 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
   have hT4 : c.lam^4*Q4 c≤count c*((L c U).B4:ℝ) := hT.2
   have h3nn := max3_nonneg c hc
   have h4nn := max4_nonneg c hc
-  have hB3 : 0≤((L c U).B3:ℝ) := nonneg_of_mul_nonneg_right
-    ((mul_nonneg (pow_nonneg hc.lpos.le _) h3nn).trans hT3) hn
-  have hB4 : 0≤((L c U).B4:ℝ) := nonneg_of_mul_nonneg_right
-    ((mul_nonneg (pow_nonneg hc.lpos.le _) h4nn).trans hT4) hn
-  have hB4n : 0≤b4 c U := by unfold b4; positivity
-  have hBxn : 0≤bx c U := by unfold bx; positivity
-  have hB3n : 0≤b3 c U := by unfold b3; positivity
+  have hB3 : 0≤((L c U).B3:ℝ) := by
+    by_contra! h
+    exact (not_lt_of_ge ((mul_nonneg (pow_nonneg hc.lpos.le _) h3nn).trans hT3))
+      (mul_neg_of_pos_of_neg hn h)
+  have hB4 : 0≤((L c U).B4:ℝ) := by
+    by_contra! h
+    exact (not_lt_of_ge ((mul_nonneg (pow_nonneg hc.lpos.le _) h4nn).trans hT4))
+      (mul_neg_of_pos_of_neg hn h)
+  have hB4n : 0≤b4 c U := by
+    unfold b4
+    exact div_nonneg hB4 (mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) hN.le)
+  have hBxn : 0≤bx c U := by
+    unfold bx
+    exact div_nonneg hB3 (mul_nonneg (mul_nonneg (by norm_num) (sq_nonneg _)) hd.le)
+  have hB3n : 0≤b3 c U := by
+    unfold b3
+    exact div_nonneg hB3 (mul_nonneg (by norm_num) (Real.sqrt_nonneg _))
   have hnormcost := normalize_costs (count c) (c.N:ℝ) (vl c:ℝ) W
     (c.lam^3*Q3 c) (c.lam^4*Q4 c) ((L c U).B3:ℝ) ((L c U).B4:ℝ)
     (kap c U) (countDen c U:ℝ) hN hc.Nlo hvR hW
-    (by positivity) (by positivity) hB3 hB4 hT3 hT4 hs.le hd hkd
+    (mul_nonneg (pow_nonneg hc.lpos.le _) h3nn)
+    (mul_nonneg (pow_nonneg hc.lpos.le _) h4nn) hB3 hB4 hT3 hT4 hs.le hd hkd
   have hp_eq : (b3 c U)^2/2=((L c U).B3:ℝ)^2/(72*(vl c:ℝ)^3*(c.N:ℝ)) := by
     unfold b3
     rw [div_pow,mul_pow,Real.sq_sqrt (by positivity)]
@@ -235,7 +253,8 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
       dsimp [W]; field_simp [hc.lpos.ne',hr.ne'] <;> ring
     rw [he] at hh
     have h := (div_le_iff₀ (by positivity : 0<24*(R c.m c.lam)^4)).1 hh
-    simpa [b4,mul_assoc,mul_comm,mul_left_comm] using h
+    change Q4 c≤b4 c U*(24*(R c.m c.lam)^4) at h
+    nlinarith only [h]
   have hthird : Q3 c≤6*b3 c U*(R c.m c.lam)^3 := by
     have hh := hnormcost.2.1
     have he : (c.lam^3*Q3 c)^2/(72*W^3)=
