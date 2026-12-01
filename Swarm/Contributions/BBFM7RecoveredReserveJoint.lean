@@ -58,10 +58,12 @@ theorem root_mass_formula (z : ℝ) (hz : 0 < z) (hz' : z ≤ 1/3) :
   have h3 : 1-(1-2*v z)*q z ≠ 0 := by
     have h := root_ratio_lt_one z hz hz'
     linarith
+  have h4 : v z*32-K z ≠ 0 := by linarith
+  have h5 : 16-K z ≠ 0 := by linarith
   rw [rho_eq z hz.le]
   unfold q at h3 ⊢
-  field_simp [h1,h2,h3]
-  <;> ring
+  field_simp [h1,h2,h3,h4,h5]
+  ; ring_nf
 
 /-- All nonnegative signed-error payments decrease when the recovered
 root factor replaces the old polar reweight. This applies to the
