@@ -43,10 +43,10 @@ theorem geo_affine_power (K k : ℕ) (hk : k = 1 ∨ k = 2)
     geoPay rho K (fun e => (A+B*(e:ℝ))^k) ≤ (A+B*innovation k)^k := by
   obtain ⟨hm, hs⟩ := geo_small_moments K
   rcases hk with rfl | rfl
-  · simp only [pow_one, innovation, if_pos rfl]
+  · simp [pow_one, innovation]
     rw [geoPay_add, geoPay_const, geoPay_scale]
     change A+B*geoMean rho K ≤ A+B*(3/2)
-    exact add_le_add_left (mul_le_mul_of_nonneg_left hm hB) _
+    exact add_le_add_right (mul_le_mul_of_nonneg_left hm hB) A
   · have he : geoPay rho K (fun e => (A+B*(e:ℝ))^2) =
         (A+B*geoMean rho K)^2+B^2*(geoSecond rho K-(geoMean rho K)^2) := by
       have h := geoPay_affine_square rho K 0 A B
@@ -123,8 +123,7 @@ theorem coeff_nonneg (b : ℕ → ℝ) (hb : ∀ w, 0 ≤ b w) (n w : ℕ) :
   | zero => simp [lagCoeff]
   | succ n ih =>
     rw [lagCoeff]
-    have h := ih (2*w)
-    positivity
+    exact add_nonneg (hb w) (div_nonneg (ih (2*w)) (by norm_num : (0:ℝ) ≤ 2))
 
 theorem offset_nonneg (b : ℕ → ℝ) (hb : ∀ w, 0 ≤ b w)
     (g : ℝ) (hg : 0 ≤ g) (n w : ℕ) : 0 ≤ detOffset b g n w := by
@@ -132,9 +131,11 @@ theorem offset_nonneg (b : ℕ → ℝ) (hb : ∀ w, 0 ≤ b w)
   | zero => simp [detOffset]
   | succ n ih =>
     rw [detOffset]
-    have h := ih (2*w)
-    have hc := coeff_nonneg b hb n (2*w)
-    positivity
+    exact add_nonneg
+      (add_nonneg (mul_nonneg hg (hb w)) (ih (2*w)))
+      (mul_nonneg
+        (div_nonneg (add_nonneg hg zero_le_one) (by norm_num : (0:ℝ) ≤ 2))
+        (coeff_nonneg b hb n (2*w)))
 
 theorem det_nonneg (b : ℕ → ℝ) (hb : ∀ w, 0 ≤ b w)
     (g : ℝ) (hg : 0 ≤ g) (n w : ℕ) (p : ℝ) (hp : 0 ≤ p) :
@@ -155,11 +156,16 @@ theorem det_bound (b : ℕ → ℝ) (hb : ∀ w, 0 ≤ b w)
   | zero => simp [det, detOffset, lagCoeff, weightSum]
   | succ n ih =>
     rw [det_succ, weightSum, mul_add]
-    apply add_le_add
-    · calc
+    have hfirst : b w*(p+g) ≤ (2*g+1)*b w := by
+      calc
         b w*(p+g) ≤ b w*(2*g+1) := mul_le_mul_of_nonneg_left (by linarith) (hb w)
         _ = (2*g+1)*b w := mul_comm _ _
-    · exact ih (2*w) ((p+g+1)/2) (by positivity) (by linarith)
+    have hsecond := ih (2*w) ((p+g+1)/2) (by positivity) (by linarith)
+    calc
+      b w*p+b w*g+det b g n (2*w) ((p+g+1)/2) =
+          b w*(p+g)+det b g n (2*w) ((p+g+1)/2) := by ring
+      _ ≤ (2*g+1)*b w+(2*g+1)*weightSum b n (2*w) := add_le_add hfirst hsecond
+      _ = (2*g+1)*(b w+weightSum b n (2*w)) := by ring
 
 /-- Replace each excess by a deterministic 3/2 for first moments or 2
 for second moments. The replacement is only a moment inequality for
@@ -185,7 +191,9 @@ theorem prefix_moment (r b : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
     have hc : 0 ≤ c := coeff_nonneg b hb n (2*w)
     have ho : 0 ≤ o := offset_nonneg b hb g hg n (2*w)
     have hp0 : 0 ≤ p := (Nat.cast_nonneg _).trans hp
-    have hB : 0 ≤ B := by dsimp [B]; positivity
+    have hB : 0 ≤ B := by
+      dsimp [B]
+      exact add_nonneg (hb w) (div_nonneg hc (by norm_num : (0:ℝ) ≤ 2))
     have hA : 0 ≤ A := by dsimp [A]; positivity
     have hstep : r w ≤ rho := by simpa using hs 0 (by omega)
     have hsmall : ∀ i < n, r (2^i*(2*w)) ≤ rho := by
@@ -196,7 +204,7 @@ theorem prefix_moment (r b : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
       have he' : (e:ℝ) ≤ (e':ℝ) := by exact_mod_cast he
       dsimp [f]
       exact pow_le_pow_left₀ (by positivity)
-        (add_le_add_left (mul_le_mul_of_nonneg_left he' hB) A) k
+        (add_le_add_right (mul_le_mul_of_nonneg_left he' hB) A) k
     have hmass : 0 ≤ layerMass (r w) next m lo a := by
       unfold next
       change 0 ≤ cutMass r ((n+d)+1) m lo a w
@@ -212,7 +220,7 @@ theorem prefix_moment (r b : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
         have hjm : lo+j ≤ m := by omega
         have hlag : ((m-(lo+j):ℕ):ℝ) ≤ p+((a-(lo+j):ℕ):ℝ) := by
           rw [show m-(lo+j) = (m-a)+(a-(lo+j)) by omega, Nat.cast_add]
-          exact add_le_add_right hp _
+          exact add_le_add_left hp _
         have hchild := minimum_lag_next m (lo+j) hjm
         let e : ℝ := ((a-(lo+j):ℕ):ℝ)
         let P := (p+e+1)/2
@@ -221,7 +229,9 @@ theorem prefix_moment (r b : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
           dsimp [P, e]
           linarith
         have hP0 : 0 ≤ P := (Nat.cast_nonneg _).trans hP
-        have hX : 0 ≤ X := by dsimp [X]; positivity
+        have hX : 0 ≤ X := by
+          dsimp [X]
+          exact add_nonneg hx (mul_nonneg (hb w) (Nat.cast_nonneg _))
         have hi := ih (m/2) 0 ((lo+j)/2) (2*w) P X
           (by omega) (by omega) hP hX hsmall
         rw [cutMass_zero_lo] at hi
@@ -275,7 +285,7 @@ theorem actual_fine_moments (r b : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
   have hd0 := det_nonneg b hb 2 (by norm_num) n w 0 le_rfl
   norm_num at hd1 hd2
   constructor
-  · simp only [pow_one, zero_add, innovation, if_pos rfl] at h1
+  · simp only [pow_one, zero_add, innovation] at h1
     exact h1.trans (mul_le_mul_of_nonneg_left hd1 hmass)
   · norm_num [innovation] at h2
     exact h2.trans (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hd0 hd2 2) hmass)
