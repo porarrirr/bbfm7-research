@@ -10,7 +10,7 @@ namespace Swarm.BBFM7.DirectedExp
 
 def ceilDiv (a b : ℕ) : ℕ := (a+b-1)/b
 
-def scaled (Q a : ℕ) : ℝ := (a:ℝ)/(Q:ℝ)
+noncomputable def scaled (Q a : ℕ) : ℝ := (a:ℝ)/(Q:ℝ)
 
 theorem floor_div_le (a b : ℕ) (hb : 0 < b) :
     ((a/b:ℕ):ℝ) ≤ (a:ℝ)/(b:ℝ) := by
@@ -102,7 +102,9 @@ theorem expSeed_sound (Q a d : ℕ) (hQ : 0 < Q) (hd : 0 < d)
         field_simp [hQR.ne', hdR.ne', hdaR.ne'] <;> ring
       _ ≤ _ := div_le_div_of_nonneg_right (le_ceil_div (Q*d) (d+a) hda) hQR.le
   have hE : 1-(a:ℝ)/d ≤ Real.exp (-(a:ℝ)/d) := by
-    linarith only [Real.add_one_le_exp (-(a:ℝ)/d)]
+    calc
+      _ = -(a:ℝ)/d+1 := by ring
+      _ ≤ _ := Real.add_one_le_exp _
   have hE' : Real.exp (-(a:ℝ)/d) ≤ 1/(1+(a:ℝ)/d) := by
     rw [show -(a:ℝ)/d = -((a:ℝ)/d) by ring, Real.exp_neg, inv_eq_one_div]
     exact (div_le_div_iff₀ (Real.exp_pos _) (by linarith only [hx])).2
@@ -127,7 +129,7 @@ theorem expBounds_sound (Q a b r : ℕ) (hQ : 0 < Q) (hb : 0 < b)
   have hbR : (0:ℝ) < b := by exact_mod_cast hb
   have hscale : -((2:ℝ)^r*((a:ℝ)/((b*2^r:ℕ):ℝ))) = -(a:ℝ)/b := by
     push_cast
-    field_simp [hbR.ne', show (2:ℝ)^r ≠ 0 by positivity] <;> ring
+    field_simp [hbR.ne', show (2:ℝ)^r ≠ 0 by positivity]
   rw [hscale] at h
   exact h
 
@@ -190,14 +192,15 @@ theorem clippedMean_closed (r : ℝ) (hr : r < 1) (K : ℕ) :
   | zero => simp [clippedMean]
   | succ n ih =>
     rw [clippedMean, ih, pow_succ]
-    field_simp [hn] <;> ring
+    field_simp [hn]
+    ring
 
 theorem clippedSecond_closed (r : ℝ) (hr : r < 1) (K : ℕ) :
     clippedSecond r K =
       r*((1+r)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*r)*r^K)/(1-r)^2 := by
   have hn : 1-r ≠ 0 := by linarith
   induction K with
-  | zero => simp [clippedSecond] <;> ring
+  | zero => simp [clippedSecond]
   | succ n ih =>
     rw [clippedSecond, ih, pow_succ]
     push_cast
