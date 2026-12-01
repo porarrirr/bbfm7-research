@@ -403,3 +403,11 @@ the present outer bound were integrated, it would not close #1.
 Next: independently audit these estimates and run the pinned
 python3 scripts/check_research.py --base origin/main; then attack
 the missing shoulder, not merely verify more finite edge indices.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

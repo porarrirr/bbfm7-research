@@ -34,3 +34,11 @@ that parallel result and does not rely on it.
 All analytic dependencies remain mathematical proof candidates until
 formalized and checked. Do not infer the registered target from this
 combination or from helper-only CI.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
