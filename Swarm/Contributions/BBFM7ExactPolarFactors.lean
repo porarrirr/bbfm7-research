@@ -116,8 +116,8 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
   have hd : realPart p t^2+imagPart p t^2 = 1-2*angularCost p t := by
     rw [← amplitude_sq, amplitude, Real.sq_sqrt (by positivity)]
   have hR : HasDerivAt (realPart p) (-p*Real.sin t) t := by
-    convert (hasDerivAt_const t (1-p)).add
-      ((Real.hasDerivAt_cos t).const_mul p) using 1
+    simpa [realPart, neg_mul, mul_neg] using
+      ((hasDerivAt_const t (1-p)).add ((Real.hasDerivAt_cos t).const_mul p))
   have hI : HasDerivAt (imagPart p) (p*Real.cos t) t :=
     (Real.hasDerivAt_sin t).const_mul p
   have hh := ((hI.div hR hr.ne').arctan).sub ((hasDerivAt_id t).const_mul p)
