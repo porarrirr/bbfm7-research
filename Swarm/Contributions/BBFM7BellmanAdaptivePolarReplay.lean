@@ -1,4 +1,4 @@
-import Swarm.Contributions.BBFM7BellmanExactBreakpoints
+import Swarm.Contributions.BBFM7BellmanExactIntegerReplay
 import Mathlib.Data.Nat.Sqrt
 
 /-! Closed scalar replay using the ten adaptive Bellman cells.
