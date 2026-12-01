@@ -100,10 +100,12 @@ invariant, where intermediate carries do not matter at all: only the
 final source coefficient digit identity needs a bound on the mass.
 A separate radix-one exact stream computes that mass. rowCheck_mod
 proves that once-truncated data give exactly the same source Boolean.
-BBFM7WholewordFiniteBase.lean now attempts closed acceptance96 on this
-modular stream (certificate 96 384 642 8=true, through n=193 if CI passes).
-The complete source endpoint finite_through4095 requires only
-certificate 2047 8192 20483 12=true. This equality is not established.
+BBFM7WholewordFiniteBase.lean exposes the soundness interface for a
+certificate 96 384 642 8=true hypothesis. The certificate equality itself
+is intentionally not asserted here: direct kernel replay exceeded the
+compiler memory budget, so an optimized later certificate must supply it.
+The complete source endpoint finite_through4095 likewise requires only
+certificate 2047 8192 20483 12=true. Neither equality is established.
 
 The external implementation also uses adaptive radix width and disjoint
 GMP limb blocks. Those extra execution optimizations are NOT implemented
