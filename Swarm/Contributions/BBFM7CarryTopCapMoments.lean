@@ -129,9 +129,9 @@ lemma carry_good (r : ℝ) (eps : ℕ) (ts : List Term)
   | nil => simp [carry,Good]
   | cons t ts ih =>
     rw [carry]
-    apply good_append _ _ ?_ (ih (fun u hu => h u (by simp [hu])))
+    refine good_append _ _ ?_ (ih (fun u hu => h u (by simp [hu])))
     intro u hu
-    simp only [carryOne,List.mem_cons,List.mem_singleton] at hu
+    simp only [carryOne,List.mem_cons,List.not_mem_nil,or_false] at hu
     rcases hu with rfl | rfl
     · exact hr
     · have ht := h t (by simp)
@@ -148,7 +148,7 @@ lemma carry_constant (r : ℝ) (eps : ℕ) (ts : List Term)
     intro u hu
     rw [carry] at hu
     rcases List.mem_append.mp hu with hu | hu
-    · simp only [carryOne,List.mem_cons,List.mem_singleton] at hu
+    · simp only [carryOne,List.mem_cons,List.not_mem_nil,or_false] at hu
       rcases hu with rfl | rfl
       · exact ⟨rfl,rfl⟩
       · have ht := h t (by simp)
@@ -163,7 +163,7 @@ lemma carry_linear (r : ℝ) (eps : ℕ) (ts : List Term)
     intro u hu
     rw [carry] at hu
     rcases List.mem_append.mp hu with hu | hu
-    · simp only [carryOne,List.mem_cons,List.mem_singleton] at hu
+    · simp only [carryOne,List.mem_cons,List.not_mem_nil,or_false] at hu
       rcases hu with rfl | rfl
       · rfl
       · have ht := h t (by simp)
@@ -186,7 +186,7 @@ def step (r B : ℝ) (eps : ℕ) (M : MomentExpansion) : MomentExpansion :=
   let Z := carry r eps M.mass
   let U := carry r eps M.first
   let V := carry r eps M.second
-  ⟨Z,U++timesX B Z,V++timesX (2*B) U++timesX2 (B^2) Z⟩
+  ⟨Z,U++timesX B Z,(V++timesX (2*B) U)++timesX2 (B^2) Z⟩
 
 lemma initial_valid (r B : ℝ) (hr : 0 ≤ r ∧ r < 1) : Valid (initial r B) := by
   simp [Valid,initial,ConstantTerms,LinearTerms,Good,hr]
@@ -299,16 +299,18 @@ theorem all_caps_error (r B : ℕ → ℝ) (eps : ℕ → ℕ)
   have a := density_uniform_error _ hz K n hKn
   have b := density_uniform_error _ hu K n hKn
   have c := density_uniform_error _ hv K n hKn
-  have he (l : ℕ) := expansion_exact r B eps hr d l
-  simp_rw [(fun l : ℕ => (he l).1)] at a
-  simp_rw [(fun l : ℕ => (he l).2.1)] at b
-  simp_rw [(fun l : ℕ => (he l).2.2)] at c
-  exact ⟨a,b,c⟩
+  have ha (l : ℕ) : density (expansion r B eps d).mass l=(raw r B eps d l).z :=
+    (expansion_exact r B eps hr d l).1
+  have hb (l : ℕ) : density (expansion r B eps d).first l=(raw r B eps d l).u :=
+    (expansion_exact r B eps hr d l).2.1
+  have hc (l : ℕ) : density (expansion r B eps d).second l=(raw r B eps d l).v :=
+    (expansion_exact r B eps hr d l).2.2
+  exact ⟨by simpa only [ha] using a,by simpa only [hb] using b,by simpa only [hc] using c⟩
 
 /-- Build the signed square directly before enclosing the remainder.
 This preserves cancellation in the finite moment combination. -/
 def squareTerms (M : MomentExpansion) (S : ℝ) : List Term :=
-  M.second++scaleTerms (-2*S) M.first++scaleTerms (S^2) M.mass
+  (M.second++scaleTerms (-2*S) M.first)++scaleTerms (S^2) M.mass
 
 lemma squareTerms_good (M : MomentExpansion) (S : ℝ) (h : Valid M) :
     Good (squareTerms M S) := by
