@@ -54,7 +54,8 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
   have hkq4 : (4:ℚ) ≤ k := by exact_mod_cast hk
   have hd : 0 < d := by dsimp [d]; positivity
   have hc0 : 0 ≤ rowCenter 2048 k := by
-    norm_num [rowCenter] <;> linarith
+    norm_num [rowCenter]
+    linarith
   have hc : rowCenter 2048 k ≤ c := by
     dsimp [c,rowCenter]
     have hh : ((k:ℚ)-1)/(2*(M:ℚ)) ≤ ((k:ℚ)-1)/(2*(2048:ℚ)) := by

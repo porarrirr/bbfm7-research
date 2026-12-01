@@ -57,7 +57,8 @@ theorem centered_ratio (M k l s : ℕ) (hM : 0 < M) (hl : 2*l+1 ≤ k) :
   unfold u rowCenter
   rw [hr]
   unfold gap at hg ⊢
-  field_simp [hm,hg] <;> ring
+  field_simp [hm,hg]
+  ring
 
 lemma centerTerm_nonneg (k l : ℕ) (hl : 2*l+1 ≤ k) :
     0 ≤ centerTerm k l := by
@@ -88,7 +89,7 @@ theorem slice_centered_bound99 (M k l : ℕ) (hl : 2*l+1 ≤ k)
   have hZZ : Z ≤ Z0 := by
     dsimp [Z,Z0]
     apply mul_le_mul_of_nonneg_left _ (by positivity)
-    apply add_le_add_left
+    apply add_le_add_right
     apply (div_le_div_iff₀ (show 0 < 2*(M:ℚ) by positivity)
       (show 0 < (4096:ℚ) by norm_num)).2
     linarith
@@ -143,7 +144,8 @@ theorem slice_centered_bound99 (M k l : ℕ) (hl : 2*l+1 ≤ k)
     _ = T*((Z0^2/h^2)*L+((k:ℚ)^2/h^2)*(mom2 (mass w r) M/(M:ℚ)^2)) := by rw [hsum]
     _ ≤ T*((Z0^2/h^2)*L+((k:ℚ)^2/h^2)*(2*L/(h*(h+1)))) :=
       mul_le_mul_of_nonneg_left
-        (add_le_add_left (mul_le_mul_of_nonneg_left hm2 (by positivity)) _) hT
+        (add_le_add_right (mul_le_mul_of_nonneg_left hm2
+          (show 0 ≤ (k:ℚ)^2/h^2 by positivity)) _) hT
     _ = _ := by dsimp [centerTerm,Z0,h,L]; ring
 
 def centeredError (H : ℕ → ℕ → ℚ) (M k : ℕ) : ℚ :=
@@ -242,7 +244,9 @@ theorem actual_boundary (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k �
   have hu := Swarm.BBFM7.DirectSourceEdgeAssembly.leading_upper_step M (k-1) w w_nonneg
   rw [show k-1+1=k by omega, Nat.cast_sub (show 1 ≤ k by omega)] at hu
   have hu' : leading w M k ≤ J*leading w M (k-1) := by
-    convert hu using 1 <;> dsimp [J] <;> ring
+    convert hu using 1
+    dsimp [J]
+    ring
   have hv := Swarm.BBFM7.DirectSourceEdgeAssembly.leading_upper_step M k w w_nonneg
   have hc : 2*(M:ℚ)/((k:ℚ)+1) ≤ J := by
     dsimp [J]
