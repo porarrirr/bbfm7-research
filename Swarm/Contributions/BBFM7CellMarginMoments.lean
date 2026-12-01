@@ -78,7 +78,7 @@ theorem actual_max_table (c : Cell) (hc : CellOK c) :
   have h3 := scaled_max_cost 2 (dep c) c.m cubicCost c.lam hc.lpos
     (fun t ht => mul_nonneg (v_nonneg t ht) (abs_nonneg _))
   have h4 := scaled_max_cost 3 (dep c) c.m fourthCost' c.lam hc.lpos
-    (fun t ht => c4_nonneg' t)
+    (fun t _ => c4_nonneg' t)
   have e3 : (fun a : ℝ×ℝ => cubicCost a.1*|a.2|^(2+1))=cubicWeight := rfl
   have e4 : (fun a : ℝ×ℝ => fourthCost' a.1*|a.2|^(3+1))=fourthWeight := by
     funext a
@@ -88,8 +88,16 @@ theorem actual_max_table (c : Cell) (hc : CellOK c) :
   rw [e4] at h4
   simp only [show 2+1=3 by decide] at h3
   simp only [show 3+1=4 by decide] at h4
-  simp only [cubic_kernel_eq _ (by positivity)] at h3
-  simp only [fourth_kernel_eq] at h4
+  have eK3 : (∑ i ∈ range (dep c),kernelMoment 2 cubicCost (c.lam*(2:ℝ)^i)) =
+      ∑ i ∈ range (dep c),K3 (c.lam*(2:ℝ)^i) := by
+    apply Finset.sum_congr rfl
+    intro i _
+    exact cubic_kernel_eq _ (mul_nonneg hc.lpos.le (by positivity))
+  have eK4 : (∑ i ∈ range (dep c),kernelMoment 3 fourthCost' (c.lam*(2:ℝ)^i)) =
+      ∑ i ∈ range (dep c),K4 (c.lam*(2:ℝ)^i) :=
+    Finset.sum_congr rfl (fun i _ => fourth_kernel_eq _)
+  rw [eK3] at h3
+  rw [eK4] at h4
   have hs := table_sums c.a c.b c.pivot (dep c) c.lam c.u hc.apos.le
     hc.alo hc.bhi hc.lpos hc.piv hc.ulo hc.uhi (dep_ge c hc)
   exact ⟨h3.trans (mul_le_mul_of_nonneg_left hs.2.1 (count_pos c hc).le),

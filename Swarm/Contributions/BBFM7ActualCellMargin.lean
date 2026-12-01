@@ -1,9 +1,9 @@
 import Swarm.Contributions.BBFM7ActualCellRates
-import Swarm.Contributions.BBFM7DirectedReplayAll
 import Swarm.Contributions.BBFM7IntegratedChordSource
 
-/-! Full literal-cell endpoint candidate. No externally supplied low
-margin, moment, angular, quadrature, or scalar-budget assumption. -/
+/-! Diagnostic build of the full analytic transport, independent of
+the closed cell replay. The acceptance interface is the exact original
+512 predicates. This module is not the unconditional endpoint. -/
 
 open Finset Set MeasureTheory Polynomial BinaryResearch
 open scoped BigOperators Interval
@@ -93,9 +93,9 @@ theorem actual_cell_tail_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     (sqrtDown c.N:ℝ) hc.lpos hl8 hN (by exact_mod_cast r.geom.smin0)
     r.geom.smin_le hCr hCle
   have ht1 := tailExp2_scalar_sound (sqrtDown c.N/25) (2*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht2 := tailExp2_scalar_sound (sqrtDown c.N/80) (8*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht : exponentialTail2 ((sqrtDown c.N:ℝ)/25) (2*(smin c:ℝ))+
       2*exponentialTail2 ((sqrtDown c.N:ℝ)/80) (8*(smin c:ℝ))≤(highPay c:ℝ) := by
     unfold exponentialTail2 highPay
@@ -153,7 +153,9 @@ theorem actual_cell_reference_payment (c : Cell) (hc : CellOK c) (U : Option ℚ
   rw [intervalIntegral.integral_same] at hzero
   have hprod : (1/(12*V c.m c.lam))*rewardPayment wd 0 none 2≤
       (refLattice c U:ℝ)/(768*(c.N:ℝ)*(vl c:ℝ)) := by
-    have h := mul_le_mul hcoef hpayd hzero (by positivity)
+    have hNpos := Npos c hc
+    have h := mul_le_mul hcoef hpayd hzero
+      (show 0 ≤ 1/(768*(c.N:ℝ)*(vl c:ℝ)) by positivity)
     convert h using 1 <;> ring
   have hG : ((L c U).G:ℝ)≤(1253/1000)*(1-(3/2)*D0 c U-(13/5)*(A0 c U)^2) := by
     rw [r.base_eq,ledger_G]
@@ -166,9 +168,11 @@ theorem actual_cell_reference_payment (c : Cell) (hc : CellOK c) (U : Option ℚ
     multiplier c.m c.lam s*mixAt c.m k c.lam s
   linarith only [htr,hG,hpayt,hprod,href]
 
-/-- The literal accepted-cell theorem on the whole small-tilt region.
-The only index constraint is the shift-four saddle identity. -/
-theorem actual_small_tilt_gap (m k : ℕ) (lam : ℝ) (hl : 0<lam)
+/-- Analytic soundness for the exact cell predicate. The sole
+diagnostic interface is the closed decision, supplied separately. -/
+theorem actual_small_tilt_gap_of_acceptance
+    (accepted : ∀ b : Fin 4, ∀ i : Fin 128, cellAccepted b.val i.val=true)
+    (m k : ℕ) (lam : ℝ) (hl : 0<lam)
     (hl8 : lam≤1/8) (hn : 128≤(m:ℝ)*lam)
     (hk : (k:ℝ)=refMean (Nat.log 2 m+1) m (Real.exp (-lam))-4/lam) :
     (9/500:ℝ)<actualGap m k lam := by
@@ -189,7 +193,7 @@ theorem actual_small_tilt_gap (m k : ℕ) (lam : ℝ) (hl : 0<lam)
     dsimp [c]
     interval_cases b <;> norm_num [band]
   have hc : CellOK c := ⟨hapos,hbmax,ha,hbnd,hl,hpiv3,rfl,hp0.le,hp1,hNmin,hN⟩
-  have hacc : cellAccepted b i=true := all_cells_accepted ⟨b,hb⟩ ⟨i,hi⟩
+  have hacc : cellAccepted b i=true := accepted ⟨b,hb⟩ ⟨i,hi⟩
   have hg : (L c U).guard := (accepted_ledger b i hacc).1
   have rr := actual_rates c hc U hl8 hp0 hU hg
   exact actual_gap_from_ledger m k b i lam hacc
@@ -198,7 +202,9 @@ theorem actual_small_tilt_gap (m k : ℕ) (lam : ℝ) (hl : 0<lam)
     (actual_cell_tail_payment c hc U rr k hl8)
 
 /-- Exact hlow_margin required by the already existing source theorem. -/
-theorem hlow_margin_small_tilt (m k : ℕ) (lam : ℝ) (hl : 0<lam)
+theorem hlow_margin_small_tilt_of_acceptance
+    (accepted : ∀ b : Fin 4, ∀ i : Fin 128, cellAccepted b.val i.val=true)
+    (m k : ℕ) (lam : ℝ) (hl : 0<lam)
     (hl8 : lam≤1/8) (hn : 128≤(m:ℝ)*lam)
     (hk : (k:ℝ)=refMean (Nat.log 2 m+1) m (Real.exp (-lam))-4/lam) :
     (∫ t in (0:ℝ)..(9*lam/32),2*(1-Real.cos t)*
@@ -208,7 +214,7 @@ theorem hlow_margin_small_tilt (m k : ℕ) (lam : ℝ) (hl : 0<lam)
         |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k t|)≤
     ∫ t in (0:ℝ)..(9*lam/32),2*(1-Real.cos t)*
       mixGaussian (Nat.log 2 m+1) m (Real.exp (-lam)) t k := by
-  have h := actual_small_tilt_gap m k lam hl hl8 hn hk
+  have h := actual_small_tilt_gap_of_acceptance accepted m k lam hl hl8 hn hk
   have hm : 0 < (m:ℝ) := by
     by_contra! hm
     have hh := mul_nonpos_of_nonpos_of_nonneg hm hl.le
@@ -221,21 +227,24 @@ theorem hlow_margin_small_tilt (m k : ℕ) (lam : ℝ) (hl : 0<lam)
     (Real.rpow_nonneg hV.le _)
   linarith only [hp]
 
-/-- No curvature margin or unverified moment is a theorem parameter. -/
-theorem actual_small_tilt_log_concavity (m k : ℕ) (lam : ℝ)
+/-- Diagnostic-only analytic endpoint with the original closed
+acceptance interface. The full #513 still must discharge it. -/
+theorem actual_small_tilt_log_concavity_of_acceptance
+    (accepted : ∀ b : Fin 4, ∀ i : Fin 128, cellAccepted b.val i.val=true)
+    (m k : ℕ) (lam : ℝ)
     (hl : 0<lam) (hl8 : lam≤1/8) (hn : 128≤(m:ℝ)*lam) (hk1 : 1≤k)
     (hk : (k:ℝ)=refMean (Nat.log 2 m+1) m (Real.exp (-lam))-4/lam) :
     (numB (2*m)).coeff (k-1)*(numB (2*m)).coeff (k+1)≤(numB (2*m)).coeff k^2 :=
   IntegratedChordSource.actual_finite_window_lc_of_margin m k lam hl hl8 hk1 hk
-    (hlow_margin_small_tilt m k lam hl hl8 hn hk)
+    (hlow_margin_small_tilt_of_acceptance accepted m k lam hl hl8 hn hk)
 
 end
 
 #print axioms actual_cell_low_payment
 #print axioms actual_cell_tail_payment
 #print axioms actual_cell_reference_payment
-#print axioms actual_small_tilt_gap
-#print axioms hlow_margin_small_tilt
-#print axioms actual_small_tilt_log_concavity
+#print axioms actual_small_tilt_gap_of_acceptance
+#print axioms hlow_margin_small_tilt_of_acceptance
+#print axioms actual_small_tilt_log_concavity_of_acceptance
 
 end Swarm.BBFM7.ActualCellMargin
