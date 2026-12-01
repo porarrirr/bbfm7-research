@@ -100,7 +100,7 @@ lemma leading_upper_step (M j : ℕ) (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) :
       exact_mod_cast (show s ≤ M by have := mem_range.mp hs; omega)
     exact mul_nonneg (sub_nonneg.mpr h) (mass_nonneg w hw j s)
   have h2 := mul_nonneg (show 0 ≤ (j : ℚ) by positivity) (leading_nonneg w hw M j)
-  apply (mul_le_mul_left₀ (show 0 < (j : ℚ)+1 by positivity)).mp
+  apply (mul_le_mul_iff_right₀ (show 0 < (j : ℚ)+1 by positivity)).mp
   calc
     _ ≤ 2*(M : ℚ)*leading w M j := by nlinarith only [hs,h1,h2]
     _ = _ := by field_simp <;> ring
@@ -133,7 +133,7 @@ lemma leading_middle_lower (M k : ℕ) (hk : 11 ≤ k)
       (k : ℚ)^2*leading w M k := by nlinarith only [hf]
   have hc : (2*(M : ℚ))*((k : ℚ)-9/8) ≤
       ((k : ℚ)-1)*(2*(M : ℚ)-(k : ℚ)) := by nlinarith only [hMq,hkq]
-  apply (mul_le_mul_left₀ (sq_pos_of_pos hp)).mp
+  apply (mul_le_mul_iff_right₀ (sq_pos_of_pos hp)).mp
   calc
     _ = (2*(M : ℚ))*((k : ℚ)-9/8)*leading w M (k-1) := by
       field_simp [hp.ne'] <;> ring
@@ -158,7 +158,7 @@ theorem joint_mean_lower (M k : ℕ) (hk : 11 ≤ k) (hM : 4*(k+2)^2 ≤ M)
     rw [← slice_zero M k w H env]
     exact single_le_sum (fun l _ => slice_nonneg H env.nonneg M k l)
       (show 0 ∈ range (count k) by simp [count])
-  apply (mul_le_mul_left₀ hs).mp
+  apply (mul_le_mul_iff_right₀ hs).mp
   calc
     _ = (2*(M : ℚ)/(k : ℚ))*(1-9/(8*(k : ℚ)))*
         ((1-Y)*coeff H M (k-1)) := by unfold meanLower; ring
@@ -300,12 +300,12 @@ theorem edge_margin_of_budget (M k : ℕ) (hk : 11 ≤ k) (hM : 4*(k+2)^2 ≤ M)
   have hmid : S*J ≤ B := middle_bound H env.nonneg M k (M_pos M k hM) (by omega)
   have hnext : D ≤ S^2*((k : ℚ)/((k : ℚ)+1))*J2+S^2*A*Q := by
     exact (next_bound H env.nonneg M k (M_pos M k hM) (by omega)).trans
-      (add_le_add_left (parity_boundary_bound M k hk hM w hw hmono H env) _)
+      (add_le_add_right (parity_boundary_bound M k hk hM w hw hmono H env) _)
   have hpay' : (k : ℚ)*W+((k : ℚ)+1)*Q ≤ (1-eta)*m^2 := hpay
   have hbudget : (k : ℚ)*(A*J2-J^2)+((k : ℚ)+1)*A^2*Q ≤ (1-eta)*J^2 := by
     calc
       _ ≤ (k : ℚ)*(A^2*W)+((k : ℚ)+1)*A^2*Q :=
-        add_le_add_right (mul_le_mul_of_nonneg_left hvar hkq.le) _
+        add_le_add_left (mul_le_mul_of_nonneg_left hvar hkq.le) _
       _ = A^2*((k : ℚ)*W+((k : ℚ)+1)*Q) := by ring
       _ ≤ A^2*((1-eta)*m^2) := mul_le_mul_of_nonneg_left hpay' (sq_nonneg _)
       _ = (1-eta)*(m^2*A^2) := by ring
