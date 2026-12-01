@@ -10,7 +10,7 @@ open scoped BigOperators
 namespace Swarm.BBFM7.LiteralTableMoments
 
 open ReferenceVariance
-open RetainedFourier RetainedFourier.SignedError
+open RetainedFourier RetainedFourier.SignedError RetainedFourier.GoodPath
 open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointFourier.CenteredBits
 open OuterReferenceMoments OuterUnconditionalCurvature ActualSignedArc128
@@ -63,8 +63,10 @@ lemma coarse_start_bound (t : ℝ) (ht : 64 ≤ t) (q : ℕ) (hq : q ≤ 3) :
   have hprod := mul_le_mul_of_nonneg_right hh (Real.exp_pos (-t)).le
   rw [mul_assoc,← Real.exp_add] at hprod
   have hqR : (q:ℝ) ≤ 3 := by exact_mod_cast hq
-  have hxq := mul_le_mul_of_nonneg_right hqR hx
-  have he : (q:ℝ)*x-t ≤ -64 := by dsimp [x] at hxq; linarith
+  have he : (q:ℝ)*x-t ≤ -64 := by
+    calc
+      _ ≤ 3*x-t := sub_le_sub_right (mul_le_mul_of_nonneg_right hqR hx) _
+      _ = _ := by dsimp [x]; ring
   exact hprod.trans (mul_le_mul_of_nonneg_left
     ((Real.exp_le_exp.mpr he).trans exp64_bound) (by positivity))
 
@@ -78,7 +80,7 @@ lemma coarse_ratio (t : ℝ) (ht : 64 ≤ t) (q : ℕ) (hq : q ≤ 3) :
     linarith only [h]
   rw [mul_pow,exp_double_neg]
   have hp := mul_le_mul_of_nonneg_right hb
-    (mul_nonneg (pow_nonneg (by linarith : 0≤t) q) (Real.exp_pos _).le)
+    (mul_nonneg (pow_nonneg (by linarith : 0≤t) q) (Real.exp_pos (-t)).le)
   nlinarith only [hp]
 
 lemma coarse_sum (t : ℝ) (ht : 64 ≤ t) (q d : ℕ) (hq : q ≤ 3) :
@@ -129,7 +131,7 @@ theorem pivot_exists (lam : ℝ) (hl : 0 < lam) (hl8 : lam ≤ 1/8) :
     nlinarith only [hh,h]
   let P : ℕ → Prop := fun n => (1/2:ℝ) < lam*(2:ℝ)^n
   have hex : ∃ n, P n := ⟨n,hbig⟩
-  letI : DecidablePred P := Classical.decPred P
+  classical
   let p := Nat.find hex
   have hp : P p := Nat.find_spec hex
   have hp3 : 3 ≤ p := by
@@ -292,7 +294,7 @@ lemma K4_fine (t : ℝ) (ht : 0 ≤ t) : K4 t ≤ 4*t^3 := by
 lemma K3_coarse (t : ℝ) (ht : 0 ≤ t) : K3 t ≤ 8*t^2*Real.exp (-t) := by
   have h1 := (c3_le_v t ht).trans (v_le_decay t)
   have h2 := (c3_le_v (2*t) (by positivity)).trans
-    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (by linarith)))
+    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (by linarith : -(2*t) ≤ -t)))
   have hm : max (2*c3 t) (8*c3 (2*t)) ≤ 8*Real.exp (-t) :=
     max_le (by linarith only [h1,Real.exp_pos (-t)]) (by linarith only [h2])
   unfold K3
@@ -300,7 +302,7 @@ lemma K3_coarse (t : ℝ) (ht : 0 ≤ t) : K3 t ≤ 8*t^2*Real.exp (-t) := by
 lemma K4_coarse (t : ℝ) (ht : 0 ≤ t) : K4 t ≤ 16*t^3*Real.exp (-t) := by
   have h1 := (c4_le_v t ht).trans (v_le_decay t)
   have h2 := (c4_le_v (2*t) (by positivity)).trans
-    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (by linarith)))
+    ((v_le_decay (2*t)).trans (Real.exp_le_exp.mpr (by linarith : -(2*t) ≤ -t)))
   have hm : max (2*c4 t) (16*c4 (2*t)) ≤ 16*Real.exp (-t) :=
     max_le (by linarith only [h1,Real.exp_pos (-t)]) (by linarith only [h2])
   unfold K4
