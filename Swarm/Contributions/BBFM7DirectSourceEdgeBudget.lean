@@ -43,7 +43,7 @@ lemma Y_lt_one (k : ℕ) (hk : k ≤ 31) : Y k < 1 := by
 lemma a_nonneg (k : ℕ) (hk : 1 ≤ k) : 0 ≤ a k := by
   have h : (1 : ℚ) ≤ k := by exact_mod_cast hk
   unfold a
-  positivity
+  exact div_nonneg (sub_nonneg.mpr h) (by norm_num)
 lemma mean_factor_nonneg (k : ℕ) (hk : 4 ≤ k) (hk' : k ≤ 31) :
     0 ≤ 1-1/(k : ℚ)-a k := by
   interval_cases k <;> decide +kernel
@@ -65,7 +65,7 @@ theorem scalar_payment (k : ℕ) (hk : 4 ≤ k) (hk' : k ≤ 31) :
 
 theorem geometric_ratio (M k : ℕ) (hM : 2048 ≤ M) :
     T M*(R M k)^2 ≤ Y k := by
-  have hm : 0 < (M : ℚ) := by positivity
+  have hm : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
   have hmq : (2048 : ℚ) ≤ M := by exact_mod_cast hM
   have hc : 2*(64/127 : ℚ)^2*4000 ≤ (2048 : ℚ) := by norm_num
   have hcoef : 2*(64/127 : ℚ)^2*4000 ≤ (M : ℚ) := hc.trans hmq
@@ -85,7 +85,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmw : Monotone w
     (M k j : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 31)
     (hj : j ≤ k) :
     leading w M j ≤ R M k*leading w M (j+1) := by
-  have hm : 0 < (M : ℚ) := by positivity
+  have hm : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
   have hmq : (2048 : ℚ) ≤ M := by exact_mod_cast hM
   have hkq : (4 : ℚ) ≤ k := by exact_mod_cast hk
   have hkq' : (k : ℚ) ≤ 31 := by exact_mod_cast hk'
