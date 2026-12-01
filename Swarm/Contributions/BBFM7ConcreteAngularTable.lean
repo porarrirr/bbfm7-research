@@ -357,7 +357,13 @@ theorem raw_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
           mul_le_mul_of_nonneg_right hpay hmin
         _ = _ := by dsimp [F]; rw [hO,hG]; ring
   have hsum := Finset.sum_le_sum (s:=range 10) (fun j hj => hterm j (mem_range.mp hj))
-  rw [← Finset.sum_mul,← Finset.mul_sum,← Finset.mul_sum,← raw_eq] at hsum
+  have hleft : (∑ j ∈ range 10,n*(atTerm c B delta (9+j):ℝ)*(delta:ℝ)) =
+      n*(raw c B delta:ℝ)*(delta:ℝ) := by
+    rw [← Finset.sum_mul,← Finset.mul_sum,← raw_eq]
+  have hright : (∑ j ∈ range 10,2*c.lam^2*F (c.pivot-3+j)) =
+      2*c.lam^2*(∑ j ∈ range 10,F (c.pivot-3+j)) := by
+    rw [Finset.mul_sum]
+  rw [hleft,hright] at hsum
   have hs := split_sum F (c.pivot-3) 10
   rw [show c.pivot-3+10=c.pivot+7 by have := hc.pivmin; omega] at hs
   have hpart : (∑ j ∈ range 10,F (c.pivot-3+j))≤∑ i ∈ range (c.pivot+7),F i := by
@@ -407,12 +413,12 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
   have hgoal : c.lam^2*D*V c.m c.lam+(q:ℝ)*(9/32)≤
       c.lam^2*groupBase (dep c) c.m (o c B) (g c B) := by
     nlinarith only [h2,hbase,hq,hV]
-  have hscaled := (div_le_div_iff_of_pos_right (sq_pos_of_pos hl)).2 hgoal
-  have he : (c.lam^2*D*V c.m c.lam+(q:ℝ)*(9/32))/c.lam^2 =
-      D*V c.m c.lam+(q:ℝ)*(9/32)/c.lam^2 := by
+  have he : c.lam^2*(D*V c.m c.lam+(q:ℝ)*(9/32)/c.lam^2) =
+      c.lam^2*D*V c.m c.lam+(q:ℝ)*(9/32) := by
     field_simp [hl.ne'] <;> ring
-  rw [he] at hscaled
-  exact hscaled.trans_eq (by field_simp [hl.ne'])
+  apply (mul_le_mul_iff_of_pos_left (sq_pos_of_pos hl)).mp
+  rw [he]
+  exact hgoal
 
 #print axioms raw_bound
 #print axioms damp_bound
