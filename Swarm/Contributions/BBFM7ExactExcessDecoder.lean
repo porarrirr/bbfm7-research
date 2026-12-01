@@ -317,7 +317,8 @@ theorem actual_signed_deficit_budgets (d m : ℕ) (lam z : ℝ)
   have h3 := source_score_comparison d m lam z hl hz hz1 r K c hr hK hR hc
     adverseSquare (fun x y _ h => adverseSquare_mono x y h)
   refine ⟨?_, ?_, ?_⟩
-  · exact (joint_mono d m m 0 le_rfl z hz.le _
+  · exact (joint_mono d m m 0 le_rfl z hz.le
+      (fun l => (scaledLoss d lam z l-4)^2)
       (fun l => signedEnvelope (scaledLoss d lam z l))
       (fun l => le_max_right _ _)).trans h1
   · exact h2
