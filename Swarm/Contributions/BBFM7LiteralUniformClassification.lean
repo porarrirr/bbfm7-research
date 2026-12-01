@@ -36,7 +36,7 @@ lemma nn_X : Nonneg (X : ℝ[X]) := by
   intro k
   by_cases h : k = 1
   · subst k; simp
-  · simp [coeff_X, h]
+  · simp [coeff_X, Ne.symm h]
 
 lemma nn_zero : Nonneg (0 : ℝ[X]) := by intro k; simp
 lemma nn_one : Nonneg (1 : ℝ[X]) := by simpa using nn_C (show (0:ℝ) ≤ 1 by norm_num)
@@ -163,13 +163,17 @@ def good (A R : ℝ[X]) : ℕ → ℝ[X]
 
 lemma quad_nn (n : ℕ) : Nonneg (quad n) := by
   unfold quad
-  have h2 : Nonneg (2 : ℝ[X]) := by simpa using nn_add nn_one nn_one
+  have h2 : Nonneg (2 : ℝ[X]) := by
+    rw [← one_add_one_eq_two]
+    exact nn_add nn_one nn_one
   exact nn_mul (nn_mul (nn_add (nn_C (Nat.cast_nonneg n)) h2)
     (nn_add (nn_C (Nat.cast_nonneg n)) nn_one)) (nn_C (by norm_num))
 
 lemma bad_nn {A R : ℝ[X]} (hA : Nonneg A) (hR : Nonneg R) (n : ℕ) :
     Nonneg (bad A R n) := by
-  have h2 : Nonneg (2 : ℝ[X]) := by simpa using nn_add nn_one nn_one
+  have h2 : Nonneg (2 : ℝ[X]) := by
+    rw [← one_add_one_eq_two]
+    exact nn_add nn_one nn_one
   exact nn_add (nn_add (nn_pow hR _) (nn_mul (nn_mul
     (nn_add (nn_C (Nat.cast_nonneg n)) h2) hA) (nn_pow hR _)))
     (nn_mul (nn_mul (quad_nn n) (nn_pow hA _)) (nn_pow hR _))
@@ -181,9 +185,11 @@ lemma good_nn {A R : ℝ[X]} (hA : Nonneg A) (hR : Nonneg R) (n : ℕ) :
   | succ n ih =>
     exact nn_add (nn_mul (nn_add hA hR) ih) (nn_mul (quad_nn n) (nn_pow hR _))
 
+private lemma C_two : C (2:ℝ) = (2:ℝ[X]) := by
+  rw [← one_add_one_eq_two, map_add, map_one, one_add_one_eq_two]
+
 private lemma half_two : (2 : ℝ[X]) * C (1/2 : ℝ) = 1 := by
-  have h : (2 : ℝ[X]) = C (2:ℝ) := by norm_num
-  rw [h, ← map_mul]
+  rw [← C_two, ← map_mul]
   norm_num
 
 /-- Exact finite classification, without independence of the surrounding
@@ -193,9 +199,12 @@ theorem classify (A R : ℝ[X]) (n : ℕ) :
     (A+R)^(n+2) = A^3 * good A R n + bad A R n := by
   induction n with
   | zero =>
-    have hq : quad 0 = 1 := by simp [quad, half_two]
+    have hq : quad 0 = 1 := by
+      calc
+        quad 0 = (2:ℝ[X])*C (1/2:ℝ) := by simp [quad]
+        _ = 1 := half_two
     simp only [good, bad, hq, Nat.cast_zero, map_zero, zero_add, pow_zero,
-      mul_zero, add_zero, one_mul, mul_one, pow_one]
+      mul_zero, one_mul, mul_one, pow_one]
     ring
   | succ n ih =>
     have hq : quad (n+1) = quad n + C (n:ℝ)+2 := by
@@ -211,7 +220,8 @@ theorem classify (A R : ℝ[X]) (n : ℕ) :
 lemma mass_bad (A R : ℝ[X]) (p : ℝ) (hA : mass A = p) (hR : mass R = 1-p) :
     mass (bad A R 126) =
       (1-p)^128 + 128*p*(1-p)^127 + 8128*p^2*(1-p)^126 := by
-  norm_num [bad, quad, map_add, map_mul, map_pow, hA, hR]
+  have hm2 : mass (2:ℝ[X]) = 2 := by rw [← C_two, mass_C]
+  norm_num [bad, quad, map_add, map_mul, map_pow, hA, hR, hm2]
 
 /-- Exact rational inequalities, not a numerical probability estimate. -/
 theorem bad_mass_bound (A R : ℝ[X]) (p : ℝ)
@@ -291,6 +301,22 @@ lemma fine_mass_nonneg (T : ℝ[X]) (hT : 0 ≤ mass T) (s l : ℕ → ℕ) (n :
       (pow_nonneg (add_nonneg zero_le_one (pow_nonneg hT _)) _)
       (pow_nonneg (add_nonneg zero_le_one (pow_nonneg hT _)) _))
 
+private lemma assemble_split (F D U G B : ℝ[X]) (p : ℝ)
+    (h : D^128 = (C p*U)^3*G+B) :
+    F*D^131 = U^3*(F*D^3*C (p^3)*G)+D^3*(F*B) := by
+  calc
+    F*D^131 = F*(D^3*D^128) := by rw [← pow_add]
+    _ = F*(D^3*((C p*U)^3*G+B)) := by rw [h]
+    _ = _ := by rw [mul_pow, map_pow]; ring
+
+private lemma assemble_bad (F D B : ℝ[X]) (hmD : mass D = 1)
+    (hF : 0 ≤ mass F) (hb : mass B ≤ 1/(10:ℝ)^20) :
+    mass (D^3*(F*B)) ≤ (1/(10:ℝ)^20)*mass (F*D^131) := by
+  simp only [map_mul, map_pow, hmD, one_pow, one_mul, mul_one]
+  calc
+    mass F * mass B ≤ mass F * (1/(10:ℝ)^20) := mul_le_mul_of_nonneg_left hb hF
+    _ = _ := mul_comm _ _
+
 /-- On a sufficient literal path all 131 masks are available. Three
 unbiased uniform masks occur in the good component and three untouched
 tilted masks occur in the exceptional component. The latter's mass is at
@@ -304,12 +330,12 @@ theorem literal_fine_classification (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
         pure (2^n)^3 * G + tilt (2^n) z ^ 3 * B ∧
       mass (tilt (2^n) z ^ 3 * B) ≤
         (1/(10:ℝ)^20) * mass (fine (C z*X) s l n) := by
-  let W := 2^n
+  set W := 2^n
   have hW : 0 < W := by dsimp [W]; positivity
   obtain ⟨hn, _⟩ := norm_bounds W z hW hz hz1
   have hp0 : 0 ≤ p := by rcases hp with rfl | rfl <;> norm_num
-  let U := pure W
-  let D := tilt W z
+  set U := pure W
+  set D := tilt W z
   let A := C p * U
   let R := residual W z p
   let F := C (norm W z)^131 * fine (C z*X) (fun i => s i-131) l n
@@ -338,18 +364,20 @@ theorem literal_fine_classification (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
   have hc : D^128 = A^3*good A R 126 + bad A R 126 := by
     rw [he]
     exact classify A R 126
-  refine ⟨F * D^3 * C (p^3) * good A R 126, F * bad A R 126,
-    nn_mul (nn_mul (nn_mul hF (nn_pow hD _)) (nn_C (pow_nonneg hp0 _))) (good_nn hA hR _),
-    nn_mul hF (bad_nn hA hR _), ?_, ?_⟩
-  · change fine (C z*X) s l n =
-      U^3*(F*D^3*C (p^3)*good A R 126) + D^3*(F*bad A R 126)
-    rw [hf, show (131:ℕ)=3+128 by norm_num, pow_add, hc]
-    simp only [A, mul_pow, map_pow]
+  have hGnn : Nonneg (good A R 126) := good_nn hA hR _
+  have hBnn : Nonneg (bad A R 126) := bad_nn hA hR _
+  have hBmass : mass (bad A R 126) ≤ 1/(10:ℝ)^20 := bad_mass_bound A R p hp hmA hmR
+  generalize good A R 126 = G at hc hGnn
+  generalize bad A R 126 = B at hc hBnn hBmass
+  refine ⟨F * D^3 * C (p^3) * G, F * B,
+    nn_mul (nn_mul (nn_mul hF (nn_pow hD _)) (nn_C (pow_nonneg hp0 _))) hGnn,
+    nn_mul hF hBnn, ?_, ?_⟩
+  · rw [hf, show D^131 = D^3 * D^128 by rw [← pow_add], hc]
+    dsimp only [A]
+    rw [mul_pow, map_pow]
     ring
-  · change mass (D^3*(F*bad A R 126)) ≤ _ * mass (fine (C z*X) s l n)
-    rw [hf]
-    simp only [map_mul, map_pow, hmD, one_pow, one_mul, mul_one]
-    simpa [mul_comm] using mul_le_mul_of_nonneg_left (bad_mass_bound A R p hp hmA hmR) hmF
+  · rw [hf]
+    exact assemble_bad F D B hmD hmF hBmass
 
 /-- Tilt the original (integer exponent) fine-path factor literally. -/
 theorem fine_comp (T : ℝ[X]) (s l : ℕ → ℕ) (n : ℕ) :
