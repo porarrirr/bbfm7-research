@@ -49,9 +49,9 @@ theorem sqrtDown_positive_of_half_grid (d : ℚ)
   norm_num [grid] at hdR hq
   linarith only [hdR,hq]
 
-theorem damp_positive_grid (gs : List Group) (N : ℚ) (omit : ℕ) (vu : ℚ)
-    (h : 0 < damp gs N omit vu) :
-    1/(grid:ℚ) ≤ damp gs N omit vu := by
+theorem damp_positive_grid (gs : List Group) (N : ℚ) (omitted : ℕ) (vu : ℚ)
+    (h : 0 < damp gs N omitted vu) :
+    1/(grid:ℚ) ≤ damp gs N omitted vu := by
   unfold damp at h ⊢
   exact down_positive_grid _ h
 
