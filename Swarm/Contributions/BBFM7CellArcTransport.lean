@@ -97,7 +97,9 @@ theorem low_envelope (c : Cell) (U : Option ℚ) (hg : ArcGeometry c U)
   let u := lowEdge (smin c:ℝ) (S c) (i+1)
   have p := (low_partition (smin c:ℝ) (S c) (by exact_mod_cast hg.smin0)
     hg.smin_le ((smax c U).map (fun x => (x:ℝ))) (upper_map_real c U hg)).2.2 i hi
-  have ha : 0≤lowLower c i := by unfold lowLower lowAl bcut; positivity
+  have ha : 0≤lowLower c i := by
+    unfold lowLower
+    exact mul_nonneg (by unfold lowAl bcut; positivity) hg.smin0
   have hal : (lowLower c i:ℝ)≤l := by
     unfold lowLower
     push_cast

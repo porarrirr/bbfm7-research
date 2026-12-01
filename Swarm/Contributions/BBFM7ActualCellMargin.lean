@@ -93,9 +93,9 @@ theorem actual_cell_tail_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     (sqrtDown c.N:ℝ) hc.lpos hl8 hN (by exact_mod_cast r.geom.smin0)
     r.geom.smin_le hCr hCle
   have ht1 := tailExp2_scalar_sound (sqrtDown c.N/25) (2*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht2 := tailExp2_scalar_sound (sqrtDown c.N/80) (8*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht : exponentialTail2 ((sqrtDown c.N:ℝ)/25) (2*(smin c:ℝ))+
       2*exponentialTail2 ((sqrtDown c.N:ℝ)/80) (8*(smin c:ℝ))≤(highPay c:ℝ) := by
     unfold exponentialTail2 highPay
@@ -153,7 +153,9 @@ theorem actual_cell_reference_payment (c : Cell) (hc : CellOK c) (U : Option ℚ
   rw [intervalIntegral.integral_same] at hzero
   have hprod : (1/(12*V c.m c.lam))*rewardPayment wd 0 none 2≤
       (refLattice c U:ℝ)/(768*(c.N:ℝ)*(vl c:ℝ)) := by
-    have h := mul_le_mul hcoef hpayd hzero (by positivity)
+    have hcoef0 : 0≤1/(768*(c.N:ℝ)*(vl c:ℝ)) :=
+      div_nonneg zero_le_one (mul_nonneg (mul_nonneg (by norm_num) (Npos c hc).le) hvR.le)
+    have h := mul_le_mul hcoef hpayd hzero hcoef0
     convert h using 1 <;> ring
   have hG : ((L c U).G:ℝ)≤(1253/1000)*(1-(3/2)*D0 c U-(13/5)*(A0 c U)^2) := by
     rw [r.base_eq,ledger_G]

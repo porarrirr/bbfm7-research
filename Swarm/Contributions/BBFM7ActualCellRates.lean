@@ -100,12 +100,13 @@ theorem physical_geometry (c : Cell) (hc : CellOK c) (U : Option ℚ)
     exact (not_le_of_gt (mul_pos (sq_pos_of_pos hc.lpos) hv))
       (hvup.trans (mul_nonpos_of_nonneg_of_nonpos hn.le h'))
   have hs0 : 0≤smin c := by unfold smin sqrtDown; positivity
-  have hspos : 0≤S c := by dsimp [S]; positivity
+  have hspos : 0≤S c := mul_nonneg hc.lpos.le (Real.sqrt_nonneg _)
+  have hNq : (0:ℚ)<c.N := (by norm_num : (0:ℚ)<128).trans_le hc.Nmin
   have hS2 : (S c)^2=c.lam^2*V c.m c.lam := by
     dsimp [S,R]
     rw [mul_pow,Real.sq_sqrt hv.le]
   have hsle : (smin c:ℝ)≤S c := by
-    have hh := (sqrtRound_sound (c.N*vl c) (by positivity)).1
+    have hh := (sqrtRound_sound (c.N*vl c) (mul_nonneg hNq.le hvq.le)).1
     have hb : ((c.N*vl c:ℚ):ℝ)≤(S c)^2 := by
       rw [hS2,Rat.cast_mul]
       exact (mul_le_mul_of_nonneg_right hc.Nlo hvR.le).trans hvlow
@@ -134,21 +135,24 @@ lemma max3_nonneg (c : Cell) (hc : CellOK c) : 0≤Q3 c := by
   apply le_trans _ (le_max_left _ _)
   unfold cubicWeight
   rw [(tilt_probability i c.lam).1]
-  have h := v_nonneg (c.lam*(2:ℝ)^i) (by positivity)
-  change 0≤variance (p (c.lam*(2:ℝ)^i)) at h
-  positivity
+  have ht : 0≤c.lam*(2:ℝ)^i := mul_nonneg hc.lpos.le (by positivity)
+  have hv := v_nonneg (c.lam*(2:ℝ)^i) ht
+  change 0≤variance (p (c.lam*(2:ℝ)^i)) at hv
+  exact mul_nonneg (by norm_num)
+    (mul_nonneg (mul_nonneg hv (abs_nonneg _)) (pow_nonneg (abs_nonneg _) _))
 
-lemma max4_nonneg (c : Cell) (hc : CellOK c) : 0≤Q4 c := by
+lemma max4_nonneg (c : Cell) (_hc : CellOK c) : 0≤Q4 c := by
   unfold Q4 maxMoment
   apply Finset.sum_nonneg
   intro i _
   apply mul_nonneg (Nat.cast_nonneg _)
   apply le_trans _ (le_max_left _ _)
   unfold fourthWeight
-  rw [(tilt_probability i c.lam).1]
-  have h := c4_nonneg' (c.lam*(2:ℝ)^i)
-  change 0≤fourthCost (variance (p (c.lam*(2:ℝ)^i))) at h
-  positivity
+  apply mul_nonneg (by norm_num)
+  apply mul_nonneg
+  · unfold fourthCost
+    exact (mul_nonneg (by norm_num : (0:ℝ)≤3) (sq_nonneg _)).trans (le_max_right _ _)
+  · exact pow_nonneg (by positivity) _
 
 structure Rates (c : Cell) (U : Option ℚ) : Prop where
   geom : ArcGeometry c U
@@ -324,11 +328,15 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
           (normalized_mean_square_factor (count c) (vl c:ℝ) W (kap c U) (normN c U:ℝ)
             hn hvR hnorm hW hkn) (sq_nonneg _)
       _ = _ := by ring
+  have hledgerBase : (L c U).base =
+      1-(3/2)*(L c U).D/(vl c*normN c U)-
+        (13/5)*(L c U).A*(L c U).A/(vl c*normN c U) := by
+    cases U <;> rfl
   have hbeq : 1-(3/2)*D0 c U-(13/5)*(A0 c U)^2=((L c U).base:ℝ) := by
-    rw [heA]
+    rw [heA,hledgerBase]
     unfold D0
-    cases U <;> simp [L,literalLedger,normN,vl,VlowerTable,VlowerTerm] <;>
-      push_cast <;> ring
+    push_cast
+    ring
   refine ⟨hg,hB4n,hBxn,hs,by exact_mod_cast hAn0R,by exact_mod_cast hAp0R,
     hfourth,hthird,hcross,hAn,hAp,hD,hM,?_,hp_eq,hbeq⟩
   rw [hbeq]

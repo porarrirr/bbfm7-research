@@ -101,7 +101,7 @@ or sqrtDown(N). The inequalities hold uniformly, not just at the
 lower count endpoint. -/
 theorem normalize_costs (n N v W C3 C4 B3 B4 kappa den : ℝ)
     (hN : 0<N) (hn : N≤n) (hv : 0<v) (hW : n*v≤W)
-    (h3 : 0≤C3) (h4 : 0≤C4) (hB3 : 0≤B3) (hB4 : 0≤B4)
+    (h3 : 0≤C3) (_h4 : 0≤C4) (hB3 : 0≤B3) (hB4 : 0≤B4)
     (hC3 : C3≤n*B3) (hC4 : C4≤n*B4)
     (hk : 0≤kappa) (hd : 0<den) (hkd : kappa*den≤n) :
     C4/(24*W^2)≤B4/(24*v^2*N) ∧
@@ -133,7 +133,7 @@ theorem normalize_costs (n N v W C3 C4 B3 B4 kappa den : ℝ)
   · calc
       _ ≤ kappa*(n*B3)/(6*W^2) := div_le_div_of_nonneg_right hC3k (by positivity)
       _ ≤ kappa*(n*B3)/(6*(n*v)^2) := div_le_div_of_nonneg_left
-        (by positivity) (by positivity) (mul_le_mul_of_nonneg_left hp2 (by norm_num))
+        (mul_nonneg hk (mul_nonneg hn0.le hB3)) (by positivity) (mul_le_mul_of_nonneg_left hp2 (by norm_num))
       _ = (kappa/n)*(B3/(6*v^2)) := by field_simp [hn0.ne',hv.ne'] <;> ring
       _ ≤ (1/den)*(B3/(6*v^2)) := mul_le_mul_of_nonneg_right
         ((div_le_div_iff₀ hn0 hd).2 (by simpa [one_mul] using hkd)) (by positivity)
