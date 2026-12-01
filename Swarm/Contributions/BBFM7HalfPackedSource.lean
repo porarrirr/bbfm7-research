@@ -71,8 +71,10 @@ theorem shape_mask {c : ℕ} {P : ℤ[X]} (h : SymShape c P) (w t : ℕ) :
     SymShape (c+w) (polyMask w t*P) := by
   constructor
   · intro k hk
-    rw [← intCoeff_nat,intCoeff_mask,h.zero _ (Or.inr (by omega)),
-      h.zero _ (Or.inr (by omega)),h.zero _ (Or.inr (by omega))]
+    rw [← intCoeff_nat,intCoeff_mask]
+    rw [h.zero (k:ℤ) (Or.inr (by omega)),
+      h.zero ((k:ℤ)-2*(w:ℤ)) (Or.inr (by omega)),
+      h.zero ((k:ℤ)-(w:ℤ)) (Or.inr (by omega))]
     ring
   · intro z
     have h1 : intCoeff P (2*((c+w:ℕ):ℤ)-z) =
@@ -124,8 +126,7 @@ theorem coeff_digit {c b mass v : ℕ} {P : ℤ[X]} (h : SymShape c P)
   have hbound : ∀ a ∈ q, a<b := by
     intro a ha
     exact (mem_le_ofDigits_one q ha).trans_lt (by rwa [h1])
-  rw [← hq,listPoly_coeff,getD_eq_packed_digit q b hb hbound k,hval]
-  rfl
+  simp only [digit,← hq,listPoly_coeff,getD_eq_packed_digit q b hb hbound k,hval]
 
 theorem digits_reflect {c b mass v : ℕ} {P : ℤ[X]} (h : SymShape c P)
     (hmass : mass<b) (hm : (mass:ℤ)=P.eval 1)
@@ -179,10 +180,12 @@ theorem State.mask_rep (p : ℕ) (s : State) (P : ℤ[X])
   refine ⟨shape_mask hs w t,of_decide_eq_true hp.2,?_,
     (1+(2^p)^(2*w)+t*(2^p)^w)*v,?_,?_⟩
   · change (((2+t)*s.mass:ℕ):ℤ)=(polyMask w t*P).eval 1
-    push_cast
-    simp [polyMask,← hm] <;> ring
-  · push_cast
-    simp [polyMask,← hv] <;> ring
+    rw [eval_mul,← hm,Nat.cast_mul]
+    congr 1
+    simp [polyMask] <;> ring
+  · rw [eval_mul,← hv,Nat.cast_mul]
+    congr 1
+    simp [polyMask] <;> ring
   · change fastMaskWord p s.radius w s.word t =
       ((1+(2^p)^(2*w)+t*(2^p)^w)*v)%(2^p)^(s.radius+w+1)
     rw [fastMaskWord_eq]
@@ -208,8 +211,8 @@ theorem State.sum_rep (p : ℕ) (s t : State) (P Q : ℤ[X])
   rw [← hr] at hT hz
   refine ⟨shape_add hS hT,of_decide_eq_true hc.2,?_,v+u,?_,?_⟩
   · change ((s.mass+t.mass:ℕ):ℤ)=(P+Q).eval 1
-    simp [hm,hn]
-  · simp [hv,hu]
+    rw [eval_add,← hm,← hn,Nat.cast_add]
+  · rw [eval_add,← hv,← hu,Nat.cast_add]
   · change ((s.word+t.word) &&& (2^(p*(s.radius+1))-1))=
       (v+u)%(2^p)^(s.radius+1)
     rw [Nat.and_two_pow_sub_one_eq_mod,pow_mul,hw,hz]
