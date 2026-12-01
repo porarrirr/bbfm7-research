@@ -318,14 +318,8 @@ theorem expBox_sound (x : ℚ) (hx : 0 ≤ x) :
       Real.exp (-(x:ℝ)) ≤ ((expBox x).2:ℝ) := by
   unfold expBox
   split
-  · constructor
-    · have h0 : (((0,1).1 : ℚ):ℝ) = 0 := by norm_num
-      rw [h0]
-      exact (Real.exp_pos _).le
-    · have h1 : (((0,1).2 : ℚ):ℝ) = 1 := by norm_num
-      rw [h1]
-      have hxR : (0:ℝ) ≤ x := by exact_mod_cast hx
-      exact Real.exp_le_one_iff.mpr (neg_nonpos.mpr hxR)
+  · norm_num
+    exact ⟨(Real.exp_pos _).le, hx⟩
   · rename_i h
     have hx' : x ≤ (2:ℚ)^32 := le_of_not_gt (fun hh => h (Or.inr hh))
     have hxR : (x:ℝ) ≤ (2:ℝ)^32 := by exact_mod_cast hx'

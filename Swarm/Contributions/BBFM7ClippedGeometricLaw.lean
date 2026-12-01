@@ -113,20 +113,24 @@ lemma clippedMean_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedMean]
   | succ K ih =>
-    change clippedMean r (K+1)+r^(K+2)=r*(1+(clippedMean r K+r^(K+1)))
-    rw [ih]
-    ring_nf
+    rw [clippedMean]
+    nth_rewrite 1 [ih]
+    rw [pow_succ]
+    rw [clippedMean]
+    ring
 
 lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
     clippedSecond r (K+1) = r*(1+2*clippedMean r K+clippedSecond r K) := by
   induction K with
   | zero => simp [clippedSecond, clippedMean]
   | succ K ih =>
-    change clippedSecond r (K+1)+(2*((K+1:ℕ):ℝ)+1)*r^(K+2)=
-      r*(1+2*(clippedMean r K+r^(K+1))+(clippedSecond r K+(2*(K:ℝ)+1)*r^(K+1)))
-    rw [ih]
+    rw [clippedSecond]
+    nth_rewrite 1 [ih]
+    rw [pow_succ]
+    rw [clippedMean]
+    rw [clippedSecond]
     push_cast
-    ring_nf
+    ring
 
 /-- The executable first moment in #422 is the exact mean of the
 clipped comparison law, not the mean of a normalized finite truncation. -/

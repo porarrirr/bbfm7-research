@@ -121,6 +121,11 @@ def roundedPay (ml mh v : ℚ) : ℚ × ℚ × ℚ :=
   let Ap := sqrtUp (v+max ((ml-4)^2) ((mh-4)^2))
   (sqrtUp A2,max 0 ((mh-4+Ap)/2),Ap)
 
+lemma cast_up_bound (q : ℚ) (x : ℝ) (h : x = (q:ℝ)) :
+    x ≤ (up q:ℝ) := by
+  rw [h]
+  exact Rat.cast_mono (le_up q)
+
 /-- All three exact rounded scalar outputs bound their corresponding
 comparison payoffs. No assumed upper bound on a signed moment remains:
 the sole inputs are outward mean endpoints and variance, obtained by
@@ -159,22 +164,19 @@ theorem roundedPay_sound (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
     simp only [sub_zero] at h
     rw [h]
     have hu : (v:ℝ)+(mh:ℝ)^2 ≤ (e2:ℝ) := by
-      have hcast : ((v+mh*mh:ℚ):ℝ) = (v:ℝ)+(mh:ℝ)^2 := by
-        push_cast
-        ring
-      rw [← hcast]
-      exact (Rat.cast_le (K := ℝ)).2 (le_up (v+mh*mh))
+      dsimp [e2]
+      apply cast_up_bound
+      push_cast
+      ring
     linarith only [hmu2,hvar,hu]
   have hD : clipJoint d r K (fun e => (Z e-8)^2) ≤ (d2:ℝ) := by
     rw [hs 8]
     have h := square_interval (ml:ℝ) (mh:ℝ) mu 8 hml hmh
     have hu : (v:ℝ)+max (((ml:ℝ)-8)^2) (((mh:ℝ)-8)^2) ≤ (d2:ℝ) := by
-      have hcast : ((v+max ((ml-8)^2) ((mh-8)^2):ℚ):ℝ) =
-          (v:ℝ)+max (((ml:ℝ)-8)^2) (((mh:ℝ)-8)^2) := by
-        push_cast [Rat.cast_max]
-        rfl
-      rw [← hcast]
-      exact (Rat.cast_le (K := ℝ)).2 (le_up (v+max ((ml-8)^2) ((mh-8)^2)))
+      dsimp [d2]
+      apply cast_up_bound
+      push_cast
+      ring
     linarith only [h,hvar,hu]
   have hP : clipJoint d r K (fun e => (Z e-4)^2) ≤ (P4:ℝ) := by
     rw [hs 4]

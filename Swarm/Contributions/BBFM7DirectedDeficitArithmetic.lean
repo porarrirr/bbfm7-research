@@ -43,7 +43,7 @@ theorem powLoop_encl (r : ℚ) (fuel k : ℕ) (a b : ℚ × ℚ) (x y : ℚ)
   | succ f ih =>
     by_cases h0 : k=0
     · subst k
-      simpa only [powLoop, ite_eq_left rfl, ite_true, pow_zero, mul_one] using ha
+      simpa [powLoop] using ha
     · have hk' : k/2 < 2^f := by
         rw [pow_succ] at hk
         omega
@@ -129,13 +129,14 @@ theorem geom_sound (r : ℚ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
   have he2U : (r:ℝ)*((1+r)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*(r:ℝ))*(l:ℝ))/(1-r)^2 ≤
       (e2:ℝ) := by
     dsimp [e2]
-    have hcast : ((r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2:ℚ):ℝ) =
-        (r:ℝ)*((1+(r:ℝ))-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*(r:ℝ))*(l:ℝ))/(1-(r:ℝ))^2 := by
+    let q : ℚ := r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2
+    have hcast : (q:ℝ) =
+        (r:ℝ)*((1+r)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*(r:ℝ))*(l:ℝ))/(1-r)^2 := by
+      dsimp [q]
       push_cast
-      rfl
+      ring
     rw [← hcast]
-    exact (Rat.cast_le (K := ℝ)).2
-      (le_up (r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2))
+    exact Rat.cast_mono (le_up q)
   have hmlq : 0 ≤ ml := le_max_left _ _
   have hmlR : (0:ℝ) ≤ ml := by exact_mod_cast hmlq
   have hsq := pow_le_pow_left₀ hmlR hml 2
