@@ -1,4 +1,6 @@
 import Swarm.Contributions.BBFM7AdaptiveScalarChecks
+import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.Complex.Exponential
 
 /-! Analytic soundness of the exact Taylor-six and Gaussian guards.
 The three functions below are definitionally identical to #479's

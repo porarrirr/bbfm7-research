@@ -1,4 +1,7 @@
 import Swarm.Contributions.BBFM7LargeTiltIntegerData
+import Mathlib.Data.Real.Basic
+import Mathlib.Data.Rat.Floor
+import Mathlib.Data.Rat.Cast.Order
 
 /-! Exact scalar witnesses on the original #507 cells. The real interpretation
 uses the original Taylor-6 Gaussian ledger and #508's verified two-layer reserve.
