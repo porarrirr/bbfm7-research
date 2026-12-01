@@ -55,7 +55,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmono : Monotone
       nlinarith only [mul_nonneg (show 0 ≤ (k : ℚ) by linarith)
         (sub_nonneg.mpr hj1),hkq]
     have hrat : ((j : ℚ)+1)^2 ≤ ((k : ℚ)+2+1/(k : ℚ))*(j : ℚ) := by
-      apply (mul_le_mul_right₀ hk0).mp
+      apply (mul_le_mul_iff_left₀ hk0).mp
       have he : (((k : ℚ)+2+1/(k : ℚ))*(j : ℚ))*(k : ℚ) =
           ((k : ℚ)*((k : ℚ)+2)+1)*(j : ℚ) := by
         field_simp [hk0.ne'] <;> ring
@@ -83,7 +83,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmono : Monotone
       calc
         _ ≤ R M k*((103/104)*(2*(M : ℚ))) := by
           unfold R
-          apply (mul_le_mul_right₀ hm).mp
+          apply (mul_le_mul_iff_left₀ hm).mp
           have he : ((51/100)*((k : ℚ)+2)/(M : ℚ)*
               ((103/104)*(2*(M : ℚ))))*(M : ℚ) =
               ((51/100)*(103/104)*2)*((k : ℚ)+2)*(M : ℚ) := by
@@ -100,7 +100,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmono : Monotone
         _ ≤ (101/100)*((k : ℚ)+2)*(j : ℚ) := hrat'
         _ ≤ _ := by nlinarith only [h]
     have hF := leading_forward w hw hmono M j hjM
-    apply (mul_le_mul_left₀ hD).mp
+    apply (mul_le_mul_iff_right₀ hD).mp
     calc
       _ ≤ ((j : ℚ)+1)^2*leading w M (j+1) := by nlinarith only [hF]
       _ ≤ (R M k*((j : ℚ)*(2*(M : ℚ)-(j : ℚ)-1)))*leading w M (j+1) :=
