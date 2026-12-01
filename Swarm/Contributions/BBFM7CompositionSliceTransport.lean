@@ -34,8 +34,8 @@ lemma multi_step (M l : ℕ) (hM : 0 < M) :
   have hq : multi M (l+1)*((l : ℚ)+1) = ((M : ℚ)+l)*multi M l := by
     unfold multi
     exact_mod_cast hnat
-  apply (eq_div_iff (show (l : ℚ)+1 ≠ 0 by positivity)).mp at hq
-  rw [hq]
+  have heq := (eq_div_iff (show (l : ℚ)+1 ≠ 0 by positivity)).2 hq
+  rw [heq]
   ring
 
 lemma rho_nonneg (M t : ℕ) (ht : 1 ≤ t) (h : t < 2*M) :
@@ -63,7 +63,8 @@ lemma rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (ht' : t ≤ 100) 
     <;> norm_num
   · have htq : (1 : ℚ) < t := by exact_mod_cast (show 1 < t by omega)
     simp only [reverseRatio, if_neg he, Nat.cast_ofNat]
-    have hd0 : 0 < ((t : ℚ)-1)*(4096-(t : ℚ)) := by positivity
+    have hd0 : 0 < ((t : ℚ)-1)*(4096-(t : ℚ)) :=
+      mul_pos (by linarith) (by linarith)
     have hdM : 0 < ((t : ℚ)-1)*(2*(M : ℚ)-(t : ℚ)) :=
       mul_pos (by linarith) (by linarith)
     have hlin : (M : ℚ)*(4096-(t : ℚ)) ≤ 2048*(2*(M : ℚ)-(t : ℚ)) := by
@@ -119,7 +120,7 @@ theorem leading_reverse (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmw : Monoton
   have hM : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
   by_cases he : t=1
   · subst t
-    simp only [Nat.reduceSubDiff, reverseRatio, if_pos rfl]
+    simp only [Nat.sub_self, reverseRatio, if_pos rfl]
     have h := leading_forward_zero w hmw M
     apply (mul_le_mul_iff_right₀ hM).mp
     calc
