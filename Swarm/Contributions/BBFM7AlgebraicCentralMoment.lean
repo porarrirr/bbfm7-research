@@ -25,7 +25,7 @@ lemma first_add (P Q : ℝ[X]) : momentOne (P+Q) = momentOne P + momentOne Q := 
   simp [momentOne, derivative_add]
 
 lemma second_add (P Q : ℝ[X]) : momentTwo (P+Q) = momentTwo P + momentTwo Q := by
-  simp only [momentTwo, first_add, derivative_add, map_add]
+  simp only [momentTwo, first_add, map_add]
   ring
 
 lemma square_add (P Q : ℝ[X]) (x : ℝ) :
@@ -45,7 +45,7 @@ lemma second_monomial (n : ℕ) (a : ℝ) : momentTwo (monomial n a) = a*(n:ℝ)
   | zero => simp
   | succ n =>
     simp [Nat.cast_succ]
-    <;> ring
+    ring
 
 lemma square_monomial (n : ℕ) (a x : ℝ) :
     squareMoment (monomial n a) x = a*((n:ℝ)-x)^2 := by
@@ -62,7 +62,7 @@ lemma square_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ[X]) (x : ℝ) :
 
 lemma first_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ[X]) :
     momentOne (∑ i ∈ s, f i) = ∑ i ∈ s, momentOne (f i) := by
-  simp [momentOne, Polynomial.derivative_sum, map_sum]
+  simp [momentOne, map_sum]
 
 /-- The formal derivative expression is the literal full coefficient
 second moment, with no truncation or support assumption. -/
@@ -98,7 +98,7 @@ lemma first_mul (P Q : ℝ[X]) :
 
 lemma second_mul (P Q : ℝ[X]) :
     momentTwo (P*Q) = momentTwo P*mass Q + 2*momentOne P*momentOne Q + mass P*momentTwo Q := by
-  simp only [momentTwo, momentOne, derivative_mul, derivative_add, map_add, map_mul]
+  simp only [momentTwo, momentOne, derivative_mul, map_add, map_mul]
   ring
 
 /-- Exact centered product law for arbitrary real coefficient polynomials. -/
@@ -142,7 +142,6 @@ theorem pure_mean (W : ℕ) (hW : 0 < W) :
   have hw : (W:ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hW)
   rw [Swarm.BBFM7.LiteralUniformClassification.pure, first_weighted, ← mul_sum, sum_indices]
   field_simp [hw]
-  <;> ring
 
 lemma pure_cube_mean (W : ℕ) (hW : 0 < W) :
     momentOne (Swarm.BBFM7.LiteralUniformClassification.pure W^3) = 3*((W:ℝ)-1)/2 := by
@@ -173,12 +172,14 @@ theorem literal_classification_moment (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
   refine ⟨G,B,hG,hB,he,hbad,?_⟩
   intro x
   have hh := remove_centered (Swarm.BBFM7.LiteralUniformClassification.pure (2^n)^3) G (tilt (2^n) z^3 * B)
-    (3*((((2:ℕ)^n):ℝ)-1)/2) x (nn_pow hU 3) hG
+    (3*((((2^n : ℕ) : ℝ))-1)/2) x (nn_pow hU 3) hG
     (nn_mul (nn_pow hD 3) hB)
-    (by rw [map_pow, mass_pure _ hW, one_pow])
-    (pure_cube_mean _ hW)
+    (by rw [map_pow, mass_pure (2^n) hW, one_pow])
+    (pure_cube_mean (2^n) hW)
   rw [← he] at hh
-  convert hh using 1 <;> ring
+  have harg : x - 3 * ((2 ^ n : ℕ) : ℝ) / 2 + 3 / 2 = x - 3 * (((2 ^ n : ℕ) : ℝ) - 1) / 2 := by ring
+  rw [harg]
+  exact hh
 
 /-- Actual path exponents with the allowed root deletions, not arbitrary
 independent lag coordinates. The same residual pays every center x. -/

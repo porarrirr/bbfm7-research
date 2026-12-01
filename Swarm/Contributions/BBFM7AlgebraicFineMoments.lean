@@ -60,11 +60,10 @@ theorem bernoulli_moments (t : ℝ) (w : ℕ) (ht : 0 ≤ t) :
   · rw [hf, hm]
     unfold bitProb
     field_simp [hn]
-    <;> ring
   · rw [hs, hm]
     unfold bitVar bitProb
     field_simp [hn]
-    <;> ring
+    ring
 
 lemma tilt_bit (z : ℝ) (w : ℕ) :
     1+(C z*X:ℝ[X])^w = 1+C (z^w)*X^w := by
@@ -96,10 +95,11 @@ theorem fine_moments (z : ℝ) (hz : 0 ≤ z) (s l : ℕ → ℕ) (n : ℕ) :
       (pow_nonneg hz _)) (l n)
     rw [fine, show 2*2^n=(2:ℕ)^(n+1) by rw [pow_succ, mul_comm],
       tilt_bit, tilt_bit]
-    unfold fineMean fineVariance
+    unfold fineMean fineVariance at ih ⊢
     rw [sum_range_succ, sum_range_succ]
-    convert moments_mul ih (moments_mul hs hl) using 1 <;>
-      simp only [levelMean, levelVariance, Nat.cast_pow, Nat.cast_ofNat] <;> ring
+    convert moments_mul ih (moments_mul hs hl) using 1
+    · simp only [levelMean, Nat.cast_pow, Nat.cast_ofNat]; ring
+    · simp only [levelVariance, Nat.cast_pow, Nat.cast_ofNat]; ring
 
 /-- Exact total unnormalized quadratic moment at an arbitrary center,
 computed from the explicit finite Bernoulli sums. -/

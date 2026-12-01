@@ -330,12 +330,12 @@ theorem literal_fine_classification (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
         pure (2^n)^3 * G + tilt (2^n) z ^ 3 * B ∧
       mass (tilt (2^n) z ^ 3 * B) ≤
         (1/(10:ℝ)^20) * mass (fine (C z*X) s l n) := by
-  let W := 2^n
+  set W := 2^n
   have hW : 0 < W := by dsimp [W]; positivity
   obtain ⟨hn, _⟩ := norm_bounds W z hW hz hz1
   have hp0 : 0 ≤ p := by rcases hp with rfl | rfl <;> norm_num
-  let U := pure W
-  let D := tilt W z
+  set U := pure W
+  set D := tilt W z
   let A := C p * U
   let R := residual W z p
   let F := C (norm W z)^131 * fine (C z*X) (fun i => s i-131) l n
@@ -364,16 +364,20 @@ theorem literal_fine_classification (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
   have hc : D^128 = A^3*good A R 126 + bad A R 126 := by
     rw [he]
     exact classify A R 126
-  refine ⟨F * D^3 * C (p^3) * good A R 126, F * bad A R 126,
-    nn_mul (nn_mul (nn_mul hF (nn_pow hD _)) (nn_C (pow_nonneg hp0 _))) (good_nn hA hR _),
-    nn_mul hF (bad_nn hA hR _), ?_, ?_⟩
-  · change fine (C z*X) s l n =
-      U^3*(F*D^3*C (p^3)*good A R 126) + D^3*(F*bad A R 126)
-    rw [hf]
-    exact assemble_split F D U (good A R 126) (bad A R 126) p hc
-  · change mass (D^3*(F*bad A R 126)) ≤ _ * mass (fine (C z*X) s l n)
-    rw [hf]
-    exact assemble_bad F D (bad A R 126) hmD hmF (bad_mass_bound A R p hp hmA hmR)
+  have hGnn : Nonneg (good A R 126) := good_nn hA hR _
+  have hBnn : Nonneg (bad A R 126) := bad_nn hA hR _
+  have hBmass : mass (bad A R 126) ≤ 1/(10:ℝ)^20 := bad_mass_bound A R p hp hmA hmR
+  generalize good A R 126 = G at hc hGnn
+  generalize bad A R 126 = B at hc hBnn hBmass
+  refine ⟨F * D^3 * C (p^3) * G, F * B,
+    nn_mul (nn_mul (nn_mul hF (nn_pow hD _)) (nn_C (pow_nonneg hp0 _))) hGnn,
+    nn_mul hF hBnn, ?_, ?_⟩
+  · rw [hf, show D^131 = D^3 * D^128 by rw [← pow_add], hc]
+    dsimp only [A]
+    rw [mul_pow, map_pow]
+    ring
+  · rw [hf]
+    exact assemble_bad F D B hmD hmF hBmass
 
 /-- Tilt the original (integer exponent) fine-path factor literally. -/
 theorem fine_comp (T : ℝ[X]) (s l : ℕ → ℕ) (n : ℕ) :
