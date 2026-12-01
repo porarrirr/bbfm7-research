@@ -145,9 +145,9 @@ def groups (rs : List Row) (B : Option ℚ) : List Group :=
           some ⟨r,down (2*r.vl*(sinc (b*r.tu/2))^2),
             down (4*r.v2l*(sinc (b*r.tu))^2)⟩)
 
-def damp (gs : List Group) (N : ℚ) (omit : ℕ) (vu : ℚ) : ℚ :=
+def damp (gs : List Group) (N : ℚ) (omitN : ℕ) (vu : ℚ) : ℚ :=
   down ((sumQ (gs.map (fun x => down
-    (x.row.tl*min x.o x.g*(1-x.row.tu/N)/2)))-9*(omit:ℚ)/(32*N))/vu)
+    (x.row.tl*min x.o x.g*(1-x.row.tu/N)/2)))-9*(omitN:ℚ)/(32*N))/vu)
 
 def Cbound (r : Row) : ℚ :=
   min (7/4) (7/8+(45/32)*(expBox (r.tl/2)).2+(1/2)*(expBox r.tl).2)
@@ -181,13 +181,16 @@ def dominator (rs : List Row) (N : ℚ) (cut : ℕ) (S : ℚ)
   let c0 := match U with
     | none => c0
     | some u => c0+1/10^8+sumQ (rest.map (fun r => up (r.ac*u/r.tl)))
-  let (ml,mh,var) := sel.foldl (fun (ml,mh,var) r =>
+  let p := sel.foldl (fun x r =>
     let c := sumQ ((sel.filter (fun s => r.j≤s.j)).map (fun s => s.ac/(2:ℚ)^(s.j-r.j)))
     let rho := r.rho
-    let (a,b,v) := match U with
+    let g := match U with
       | none => (rho/(1-rho),rho/(1-rho),rho/(1-rho)^2)
       | some u => geom rho (⌊u/r.tl⌋:ℤ).toNat
-    (ml+down (c*a),mh+up (c*b),var+up (c*c*v))) (c0,c0,0)
+    (x.1+down (c*g.1),x.2.1+up (c*g.2.1),x.2.2+up (c*c*g.2.2))) (c0,c0,0)
+  let ml := p.1
+  let mh := p.2.1
+  let var := p.2.2
   let e2 := up (var+mh*mh)
   let d2 := up (var+max ((ml-2*S)^2) ((mh-2*S)^2))
   let cross := up (var+max ((ml-S)^2) ((mh-S)^2)-S*S)
@@ -319,7 +322,9 @@ theorem expBox_sound (x : ℚ) (hx : 0 ≤ x) :
   unfold expBox
   split
   · norm_num
-    exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (by exact_mod_cast neg_nonpos.mpr hx)⟩
+    constructor
+    · exact Real.exp_nonneg _
+    · exact hx
   · rename_i h
     have hx' : x ≤ (2:ℚ)^32 := le_of_not_gt (fun hh => h (Or.inr hh))
     have hxR : (x:ℝ) ≤ (2:ℝ)^32 := by exact_mod_cast hx'

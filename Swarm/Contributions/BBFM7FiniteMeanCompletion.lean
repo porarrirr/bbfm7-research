@@ -36,7 +36,7 @@ theorem clipped_mean_completion (r : ℝ) (K : ℕ) (hr1 : r<1) :
   unfold missing infMean
   rw [pow_succ]
   field_simp [show 1-r≠0 by linarith]
-  <;> ring
+  ring
 
 /-- Exact variance deficit: no measure, infinite sum or limit. -/
 theorem clipped_variance_gap (r : ℝ) (K : ℕ) (hr1 : r<1) :
@@ -46,10 +46,10 @@ theorem clipped_variance_gap (r : ℝ) (K : ℕ) (hr1 : r<1) :
   unfold infVar
   rw [pow_succ]
   field_simp [show 1-r≠0 by linarith]
-  <;> ring
+  ring
 
 theorem clipped_var_le_inf (r : ℝ) (K : ℕ) (hr : 0≤r) (hr1 : r<1) :
-    clippedSecond r K-clippedMean r K^2≤infVar r := by
+    clippedSecond r K-clippedMean r K^2 ≤ infVar r := by
   have h := clipped_variance_gap r K hr1
   have hp : 0≤r^(K+1)*((2*(K:ℝ)+1)*(1-r)+r^(K+1))/(1-r)^2 := by
     apply div_nonneg _ (sq_nonneg _)
@@ -148,7 +148,7 @@ theorem completed_roundedPay (n : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : 
 /-- Unbounded branch uses arbitrary finite caps for semantics, but the
 scalar fold is independent of those caps, exactly as in #422. -/
 def uterms (rs : List Row) (cut m : ℕ) : List Term :=
-  (selected rs cut).map (fun r => ⟨coeff (selected rs cut) r,r.rho,m⟩)
+  (selected rs cut).map (fun r => ⟨coeff (rs.filter (fun r => r.j≤cut+12)) r,r.rho,m⟩)
 
 def uinitial (rs : List Row) (cut : ℕ) : ℚ :=
   sumQ ((selected rs cut).map Row.ac)
@@ -158,9 +158,14 @@ def ustep (p : ℚ × ℚ × ℚ) (t : Term) : ℚ × ℚ × ℚ :=
   let v := t.ratio/(1-t.ratio)^2
   (p.1+down (t.coeff*a),p.2.1+up (t.coeff*a),p.2.2+up (t.coeff*t.coeff*v))
 
-def ustats (rs : List Row) (cut m : ℕ) : ℚ × ℚ × ℚ :=
+def ustats (rs : List Row) (cut _m : ℕ) : ℚ × ℚ × ℚ :=
+  let sel := selected rs cut
   let x := uinitial rs cut
-  (uterms rs cut m).foldl ustep (x,x,0)
+  sel.foldl (fun x r =>
+    let c := coeff sel r
+    let rho := r.rho
+    let g := (rho/(1-rho),rho/(1-rho),rho/(1-rho)^2)
+    (x.1+down (c*g.1),x.2.1+up (c*g.2.1),x.2.2+up (c*c*g.2.2))) (x,x,0)
 
 theorem uterms_valid (rs : List Row) (cut m : ℕ)
     (ha : ∀ r ∈ rs, 0≤r.ac)
@@ -170,15 +175,29 @@ theorem uterms_valid (rs : List Row) (cut m : ℕ)
   rcases List.mem_map.mp ht with ⟨r,hm,rfl⟩
   exact ⟨selected_ac_nonneg rs cut r ha,hr r hm⟩
 
+lemma R_tail (t : Term) (ts : List Term) :
+    (fun i => R (t::ts) (i+1))=R ts := by
+  funext i
+  rfl
+
+lemma C_tail (t : Term) (ts : List Term) :
+    (fun i => C (t::ts) (i+1))=C ts := by
+  funext i
+  rfl
+
 lemma meanTotal_cons (t : Term) (ts : List Term) :
     meanTotal (t::ts).length (R (t::ts)) (C (t::ts)) =
       (t.coeff:ℝ)*infMean (t.ratio:ℝ)+meanTotal ts.length (R ts) (C ts) := by
-  simp only [List.length_cons,meanTotal,R,C,List.getD_cons_zero,List.getD_cons_succ]
+  simp only [List.length_cons,meanTotal]
+  rw [R_tail t ts,C_tail t ts]
+  simp [R,C]
 
 lemma varTotal_cons (t : Term) (ts : List Term) :
     varTotal (t::ts).length (R (t::ts)) (C (t::ts)) =
       (t.coeff:ℝ)^2*infVar (t.ratio:ℝ)+varTotal ts.length (R ts) (C ts) := by
-  simp only [List.length_cons,varTotal,R,C,List.getD_cons_zero,List.getD_cons_succ]
+  simp only [List.length_cons,varTotal]
+  rw [R_tail t ts,C_tail t ts]
+  simp [R,C]
 
 theorem ufold_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     (hv : ∀ t ∈ ts, ValidTerm t) (hp0 : 0≤p.1) (hpV : 0≤p.2.2)
@@ -210,17 +229,17 @@ theorem ufold_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     have h2 : 0≤(ustep p t).2.2 := add_nonneg hpV
       ((mul_nonneg (mul_nonneg hc hc) hv0).trans (le_up _))
     have h3 : ((ustep p t).1:ℝ)≤x+(t.coeff:ℝ)*infMean (t.ratio:ℝ) := by
-      change ((p.1+down (t.coeff*a)):ℝ)≤_
+      dsimp [ustep]
       push_cast
       rw [←haR]
       linarith only [hl,hlow]
     have h4 : x+(t.coeff:ℝ)*infMean (t.ratio:ℝ)≤((ustep p t).2.1:ℝ) := by
-      change _≤((p.2.1+up (t.coeff*a)):ℝ)
+      dsimp [ustep]
       push_cast
       rw [←haR]
       linarith only [hu,hhigh]
     have h5 : y+(t.coeff:ℝ)^2*infVar (t.ratio:ℝ)≤((ustep p t).2.2:ℝ) := by
-      change _≤((p.2.2+up (t.coeff*t.coeff*v)):ℝ)
+      dsimp [ustep]
       push_cast
       rw [←hvR]
       linarith only [hV,hvar]
@@ -228,6 +247,21 @@ theorem ufold_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     dsimp only at hh ⊢
     rw [List.foldl_cons,meanTotal_cons,varTotal_cons]
     simpa only [add_assoc] using hh
+
+theorem ustats_eq_uterm_fold (rs : List Row) (cut m : ℕ) :
+    ustats rs cut m = (uterms rs cut m).foldl ustep (uinitial rs cut,uinitial rs cut,0) := by
+  unfold ustats uterms selected uinitial
+  rw [List.foldl_map]
+  have hfun : (fun x r =>
+      let c := coeff (rs.filter (fun r => r.j≤cut+12)) r
+      let rho := r.rho
+      let g := (rho/(1-rho),rho/(1-rho),rho/(1-rho)^2)
+      (x.1+down (c*g.1),x.2.1+up (c*g.2.1),x.2.2+up (c*c*g.2.2))) =
+      (fun x r => ustep x ⟨coeff (rs.filter (fun r => r.j≤cut+12)) r,r.rho,m⟩) := by
+    funext x r
+    rfl
+  dsimp only
+  rw [hfun]
 
 /-- Exact pre-normalization payment of the U=none branch, on the
 actual source window (not on an abstract independent actual lag law).
@@ -255,10 +289,17 @@ theorem actual_window_unbounded_pay (D m s p d : ℕ) (z : ℝ) (hz : 0<z)
     rcases List.mem_map.mp h with ⟨r,hm,rfl⟩
     exact ha r (List.mem_filter.mp hm).1)
   have hv := uterms_valid rs cut m ha hr
-  have hr0 (i : ℕ) : 0≤R ts i := by exact_mod_cast (valid_getD ts hv i).2.1
-  have hr1 (i : ℕ) : R ts i<1 := by exact_mod_cast (valid_getD ts hv i).2.2
-  have hc (i : ℕ) : 0≤C ts i := by exact_mod_cast (valid_getD ts hv i).1
+  have hr0 (i : ℕ) : 0≤R ts i := by
+    dsimp [R]
+    exact_mod_cast (valid_getD ts hv i).2.1
+  have hr1 (i : ℕ) : R ts i<1 := by
+    dsimp [R]
+    exact_mod_cast (valid_getD ts hv i).2.2
+  have hc (i : ℕ) : 0≤C ts i := by
+    dsimp [C]
+    exact_mod_cast (valid_getD ts hv i).1
   have hs := ufold_sound ts (x,x,0) (x:ℝ) 0 hv hx le_rfl le_rfl le_rfl (by norm_num)
+  rw [← ustats_eq_uterm_fold rs cut m] at hs
   dsimp only at hs
   simp only [zero_add] at hs
   have hpay := completed_roundedPay ts.length (R ts) (K ts) (C ts) (x:ℝ)

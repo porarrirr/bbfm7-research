@@ -10,11 +10,16 @@ open DirectedExp DirectedScalarReplay ClippedGeometricLaw
 
 noncomputable section
 
+set_option maxHeartbeats 2000000
+
 lemma down_nonneg (x : ℚ) (hx : 0 ≤ x) : 0 ≤ down x := by
   unfold down
   have hn : 0 ≤ ⌊x*(grid:ℚ)⌋ :=
     Int.floor_nonneg.mpr (mul_nonneg hx (Nat.cast_nonneg _))
   exact div_nonneg (by exact_mod_cast hn) (Nat.cast_nonneg _)
+
+lemma le_up_real (x : ℚ) : (x:ℝ) ≤ (up x:ℝ) := by
+  exact_mod_cast le_up x
 
 def Encl (p : ℚ × ℚ) (x : ℚ) : Prop :=
   0 ≤ p.1 ∧ p.1 ≤ x ∧ x ≤ p.2
@@ -39,11 +44,11 @@ theorem powLoop_encl (r : ℚ) (fuel k : ℕ) (a b : ℚ × ℚ) (x y : ℚ)
   | zero =>
     have h0 : k=0 := by simp only [pow_zero] at hk; omega
     subst k
-    simpa only [powLoop, pow_zero, mul_one] using ha
+    simpa [powLoop, pow_zero, mul_one] using ha
   | succ f ih =>
     by_cases h0 : k=0
     · subst k
-      simpa only [powLoop, ite_eq_left rfl, pow_zero, mul_one] using ha
+      simpa [powLoop, pow_zero, mul_one] using ha
     · have hk' : k/2 < 2^f := by
         rw [pow_succ] at hk
         omega
@@ -129,7 +134,9 @@ theorem geom_sound (r : ℚ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
   have he2U : (r:ℝ)*((1+r)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*(r:ℝ))*(l:ℝ))/(1-r)^2 ≤
       (e2:ℝ) := by
     dsimp [e2]
-    exact_mod_cast le_up (r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2)
+    have hx := le_up_real (r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2)
+    push_cast at hx
+    exact hx
   have hmlq : 0 ≤ ml := le_max_left _ _
   have hmlR : (0:ℝ) ≤ ml := by exact_mod_cast hmlq
   have hsq := pow_le_pow_left₀ hmlR hml 2

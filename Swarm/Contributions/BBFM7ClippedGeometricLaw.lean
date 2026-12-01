@@ -81,7 +81,7 @@ theorem clip_mono (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
 
 /-- Likelihood-ratio ordering: the last bin absorbs the whole
 remaining geometric tail. In particular the two laws are not identified. -/
-theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (_hr1 : r ≤ 1)
     (f : ℕ → ℝ) (hf : Monotone f) :
     geomExpect r K f ≤ clipExpect r K f := by
   have hfac (i j : ℕ) (hij : i ≤ j) :
@@ -113,20 +113,20 @@ lemma clippedMean_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedMean]
   | succ K ih =>
-    rw [clippedMean, ih]
-    rw [pow_succ]
-    rw [clippedMean]
-    ring
+    have hm1 := Swarm.BBFM7.DirectedExp.clippedMean.eq_2 r K
+    have hm2 := Swarm.BBFM7.DirectedExp.clippedMean.eq_2 r (K+1)
+    linear_combination hm2 - r*hm1 + ih
 
 lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
     clippedSecond r (K+1) = r*(1+2*clippedMean r K+clippedSecond r K) := by
   induction K with
   | zero => simp [clippedSecond, clippedMean]
   | succ K ih =>
-    rw [clippedSecond, ih, pow_succ]
-    rw [clippedMean, clippedSecond]
-    push_cast
-    ring
+    have hm := Swarm.BBFM7.DirectedExp.clippedMean.eq_2 r K
+    have hs1 := Swarm.BBFM7.DirectedExp.clippedSecond.eq_2 r K
+    have hs2 := Swarm.BBFM7.DirectedExp.clippedSecond.eq_2 r (K+1)
+    push_cast at hs1 hs2
+    linear_combination hs2 - r*hs1 - 2*r*hm + ih
 
 /-- The executable first moment in #422 is the exact mean of the
 clipped comparison law, not the mean of a normalized finite truncation. -/
