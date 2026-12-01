@@ -100,10 +100,9 @@ lemma ratio_identity (z : ℝ) (hz : 0 ≤ z) : tiltRatio z 1 = 1-2*unitVariance
   unfold tiltRatio unitVariance
   simp only [pow_one, Nat.mul_one]
   have h : (1+z)^2 ≠ 0 := by positivity
-  field_simp
-  <;> ring
+  field_simp [h] <;> ring
 
-lemma prefix_payment (v M : ℝ) (hv : 0 ≤ v) (hv1 : v ≤ 1/4)
+lemma prefix_payment (v M : ℝ) (hv : 0 ≤ v)
     (hM : 0 ≤ M) (hM1 : M ≤ 3/2) :
     (1-v*M)+((1+2*M)-(1-v*M))*(1-2*v) ≤ (1+2*M)*(1-v*M) := by
   have h : 0 ≤ v*M*(3-2*M+2*v) :=
@@ -134,7 +133,7 @@ theorem family_uncut (d m lo q : ℕ) (hlo : lo ≤ m) (hq : q ≤ 2*lo)
   have hr : r = 1-2*v := ratio_identity z hz
   have hpay : b+(C-b)*r ≤ C*b := by
     rw [hr]
-    exact prefix_payment v M hv hv1 hM hM1
+    exact prefix_payment v M hv hM hM1
   have hsquare : ‖1+t‖^2 ≤ b*(1+z)^2 := by
     have hvz : v*(1+z)^2 = z := variance_identity z hz
     have he : b*(1+z)^2 = (1+z)^2-M*z := by
@@ -244,6 +243,96 @@ theorem source_upper_arc (d m : ℕ) (hm : 2048 ≤ m) (hd : m < 2^(d+1))
   have h := family_upper_arc d m 0 0 hm (by decide) (by decide) t z ht hz hz1 hre
   rwa [family_source, paths_eq_numB (d+1) m hd] at h
 
+lemma upper_arc_cos (theta : ℝ) (hlo : 1/2 ≤ theta) (hhi : theta ≤ Real.pi) :
+    Real.cos theta ≤ 8/9 := by
+  have hs := Real.sin_ge_sub_cube (show 0 ≤ (1:ℝ)/4 by norm_num)
+  have hs' : (95:ℝ)/384 ≤ Real.sin (1/4) := by
+    norm_num at hs ⊢
+    linarith
+  have hc := Real.cos_two_mul_eq_one_sub (1/4:ℝ)
+  have hsq : (95/384:ℝ)^2 ≤ Real.sin (1/4)^2 :=
+    pow_le_pow_left₀ (by norm_num) hs' 2
+  have h0 : Real.cos (1/2:ℝ) ≤ 8/9 := by
+    norm_num at hc
+    nlinarith only [hc, hsq]
+  exact (Real.cos_le_cos_of_nonneg_of_le_pi (by norm_num) hhi hlo).trans h0
+
+theorem family_upper_frequency (d m lo q : ℕ) (hm : 2048 ≤ m)
+    (hlo : lo ≤ 1) (hq : q ≤ 2*lo) (lam theta : ℝ)
+    (hlam : 0 ≤ lam) (hlam' : lam ≤ 1/4)
+    (htheta : 1/2 ≤ theta) (htheta' : theta ≤ Real.pi) :
+    ‖evalC (Complex.exp ⟨-lam, theta⟩) (family d m lo q)‖ ≤
+      Real.exp (-(m:ℝ)/20)*evalR (Real.exp (-lam)) (family d m lo q) := by
+  let t : ℂ := Complex.exp ⟨-lam, theta⟩
+  let z : ℝ := Real.exp (-lam)
+  have ht : ‖t‖ = z := by dsimp [t, z]; exact Complex.norm_exp _
+  have hz : 3/4 ≤ z := by
+    dsimp [z]
+    linarith only [hlam', Real.add_one_le_exp (-lam)]
+  have hz1 : z ≤ 1 := by
+    dsimp [z]
+    simpa using Real.exp_le_exp.mpr (show -lam ≤ 0 by linarith)
+  have hre : t.re ≤ (8/9)*z := by
+    change (Complex.exp ⟨-lam,theta⟩).re ≤ _
+    rw [Complex.exp_re]
+    change z * Real.cos theta ≤ _
+    simpa only [mul_comm] using
+      (mul_le_mul_of_nonneg_left (upper_arc_cos theta htheta htheta')
+        (Real.exp_pos (-lam)).le)
+  exact family_upper_arc d m lo q hm hlo hq t z ht hz hz1 hre
+
+lemma quadratic_cos (theta : ℝ) (h0 : 0 ≤ theta) (h2 : theta^2 ≤ 10) :
+    (3/20:ℝ)*theta^2 ≤ 2*(1-Real.cos theta) := by
+  have hs := Real.sin_ge_sub_cube (show 0 ≤ theta/2 by linarith)
+  have ht : 0 ≤ theta*(3-theta^2/4) :=
+    mul_nonneg h0 (by nlinarith only [h2])
+  have hs' : theta/4 ≤ Real.sin (theta/2) := by nlinarith only [hs, ht]
+  have hsq := pow_le_pow_left₀ (show 0 ≤ theta/4 by positivity) hs' 2
+  have hc := Real.cos_two_mul_eq_one_sub (theta/2)
+  rw [show 2*(theta/2)=theta by ring] at hc
+  nlinarith only [hsq, hc, sq_nonneg theta]
+
+lemma variance_ge_half (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 3/8) :
+    z/2 ≤ unitVariance z := by
+  unfold unitVariance
+  apply (le_div_iff₀ (show 0 < (1+z)^2 by positivity)).2
+  have h := pow_le_pow_left₀ (show 0 ≤ 1+z by positivity)
+    (show 1+z ≤ (11:ℝ)/8 by linarith) 2
+  have h' : (1+z)^2 ≤ 2 := h.trans (by norm_num)
+  have h'' := mul_le_mul_of_nonneg_left h' (show 0 ≤ z/2 by positivity)
+  linarith only [h'']
+
+/-- For large tilts with N=m*z>=72, a Gaussian envelope over the
+whole lattice arc (theta^2<=10), without an additive rare-path floor.
+The actual reference variance V<=5N converts this into exp(-s^2/80). -/
+theorem family_quadratic_decay (d m lo q : ℕ) (hlo : lo ≤ m) (hlo1 : lo ≤ 1)
+    (hq : q ≤ 2*lo) (t : ℂ) (z theta : ℝ) (ht : ‖t‖ = z)
+    (hz1 : z ≤ 3/8) (hN : 72 ≤ (m:ℝ)*z)
+    (h0 : 0 ≤ theta) (h2 : theta^2 ≤ 10)
+    (hre : t.re = z*Real.cos theta) :
+    ‖evalC t (family d m lo q)‖ ≤
+      Real.exp (-(m:ℝ)*z*theta^2/16)*evalR z (family d m lo q) := by
+  have hz : 0 ≤ z := ht ▸ norm_nonneg t
+  have hm0 : (0:ℝ) ≤ m := by positivity
+  have hv := variance_ge_half z hz hz1
+  have hmv := mul_le_mul_of_nonneg_left hv hm0
+  have hN' : 36 ≤ (m:ℝ)*unitVariance z := by linarith only [hN, hmv]
+  have hM : (3/20:ℝ)*theta^2*z ≤ 2*(z-t.re) := by
+    have h := mul_le_mul_of_nonneg_right (quadratic_cos theta h0 h2) hz
+    rw [hre]
+    nlinarith only [h]
+  have h := family_uncut_exp d m lo q hlo hlo1 hq t z ((3/20)*theta^2) ht
+    (by positivity) (by nlinarith only [h2]) hM hN'
+  have hf : 0 ≤ evalR z (family d m lo q) := by
+    rw [eval_family_R]
+    exact sum_nonneg (fun i _ => (norm_nonneg _).trans (term_plain t z ht d m lo q i))
+  apply h.trans
+  apply mul_le_mul_of_nonneg_right _ hf
+  apply Real.exp_le_exp.mpr
+  have hprod := mul_le_mul_of_nonneg_right hmv (sq_nonneg theta)
+  have hnonneg := mul_nonneg (mul_nonneg hm0 hz) (sq_nonneg theta)
+  nlinarith only [hprod, hnonneg]
+
 end
 
 #print axioms weighted_prefix
@@ -251,5 +340,7 @@ end
 #print axioms family_uncut
 #print axioms family_uncut_exp
 #print axioms source_upper_arc
+#print axioms family_upper_frequency
+#print axioms family_quadratic_decay
 
 end Swarm.BBFM7.UncutRootDamping
