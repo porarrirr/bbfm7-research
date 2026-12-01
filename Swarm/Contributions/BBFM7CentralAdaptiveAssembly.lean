@@ -48,6 +48,24 @@ theorem cutoffFor_range (b : ℕ) : 16 ≤ cutoffFor b ∧ cutoffFor b ≤ 24 :=
   unfold cutoffFor
   split_ifs <;> norm_num
 
+
+lemma badBudget_upper (c : ℕ) :
+    badBudget c ≤ 63*(4/9:ℝ)^(2*c+1)+1/(10:ℝ)^20+1/(10:ℝ)^40 := by
+  have h140 : (4/9:ℝ)^257 ≤ (4/9)^140 :=
+    pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
+  have hp257 : 1008*(4/9:ℝ)^257 ≤ 1/(10:ℝ)^40 := by
+    calc
+      1008*(4/9:ℝ)^257 ≤ 1008*(4/9)^140 :=
+        mul_le_mul_of_nonneg_left h140 (by norm_num)
+      _ ≤ 1/(10:ℝ)^40 := by norm_num
+  unfold badBudget
+  generalize hX : (4/9:ℝ)^257 = X
+  have hpX : 16*63*X ≤ 1/(10:ℝ)^40 := by
+    rw [← hX]
+    rw [show (16:ℝ)*63 = 1008 by norm_num]
+    exact hp257
+  nlinarith only [hpX]
+
 /-- These are closed rational payments, not coefficient comparisons.
 The threshold is rounded up strictly to preserve the original margin. -/
 theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
@@ -60,10 +78,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 16 ≤ (10^9 : ℝ) * badBudget 16 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*16+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 16) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 16 < ((26309547305 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 16 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*16+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 16) (by norm_num)
+        _ < ((26309547305 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (26309547305 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h16
           linarith
@@ -71,10 +93,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 17 ≤ (10^9 : ℝ) * badBudget 17 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*17+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 17) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 17 < ((5196947618 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 17 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*17+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 17) (by norm_num)
+        _ < ((5196947618 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (5196947618 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h17
           linarith
@@ -82,10 +108,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 18 ≤ (10^9 : ℝ) * badBudget 18 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*18+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 18) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 18 < ((1026557556 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 18 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*18+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 18) (by norm_num)
+        _ < ((1026557556 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (1026557556 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h18
           linarith
@@ -93,10 +123,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 19 ≤ (10^9 : ℝ) * badBudget 19 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*19+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 19) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 19 < ((202776803 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 19 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*19+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 19) (by norm_num)
+        _ < ((202776803 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (202776803 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h19
           linarith
@@ -104,10 +138,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 20 ≤ (10^9 : ℝ) * badBudget 20 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*20+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 20) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 20 < ((40054679 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 20 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*20+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 20) (by norm_num)
+        _ < ((40054679 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (40054679 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h20
           linarith
@@ -115,10 +153,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 21 ≤ (10^9 : ℝ) * badBudget 21 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*21+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 21) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 21 < ((7912037 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 21 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*21+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 21) (by norm_num)
+        _ < ((7912037 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (7912037 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h21
           linarith
@@ -126,10 +168,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 22 ≤ (10^9 : ℝ) * badBudget 22 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*22+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 22) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 22 < ((1562873 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 22 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*22+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 22) (by norm_num)
+        _ < ((1562873 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (1562873 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h22
           linarith
@@ -137,10 +183,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 23 ≤ (10^9 : ℝ) * badBudget 23 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*23+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 23) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 23 < ((308718 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 23 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*23+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 23) (by norm_num)
+        _ < ((308718 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (308718 : ℝ) ≤ (b : ℝ) := by exact_mod_cast h23
           linarith
@@ -148,10 +198,14 @@ theorem cutoffFor_budget (b r : ℕ) (hb : 65536 ≤ b) (hr : r < 10^9) :
     · calc
         (r : ℝ) * badBudget 24 ≤ (10^9 : ℝ) * badBudget 24 :=
           mul_le_mul_of_nonneg_right hr' (by unfold badBudget; positivity)
-        _ < 1/2 := by norm_num [badBudget]
+        _ ≤ (10^9 : ℝ) * (63*(4/9:ℝ)^(2*24+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 24) (by norm_num)
+        _ < 1/2 := by norm_num
     · calc
-        (4/(3/8 : ℝ)^3) * badBudget 24 < ((65536 : ℝ)/2^60)/2 := by
-          norm_num [badBudget]
+        (4/(3/8 : ℝ)^3) * badBudget 24 ≤ (4/(3/8 : ℝ)^3) *
+          (63*(4/9:ℝ)^(2*24+1)+1/(10:ℝ)^20+1/(10:ℝ)^40) :=
+          mul_le_mul_of_nonneg_left (badBudget_upper 24) (by norm_num)
+        _ < ((65536 : ℝ)/2^60)/2 := by norm_num
         _ ≤ ((b : ℝ)/2^60)/2 := by
           have h : (65536 : ℝ) ≤ (b : ℝ) := by exact_mod_cast hb
           linarith

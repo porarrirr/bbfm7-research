@@ -295,7 +295,7 @@ private lemma per_path_curv_bound (s m q : ℕ) (hM : 256 ≤ levelRow s m)
           fun t => coeffZ (LiteralUniformClassification.pure (2 ^ s) ^ 3 * goodG * Q.comp (X ^ (2 ^ s))) t +
             coeffZ (tilt (2 ^ s) z ^ 3 * (goodB * Q.comp (X ^ (2 ^ s)))) t :=
         funext (fun t => coeffZ_add _ _ t)
-      rw [hc, second_add]
+      rw [hc, CentralUnconditionalCurvature.second_add]
     have hgood_part :
         env.B * (env.R2 * wGood - goodSqErr) ≤
           ((2 : ℝ) ^ s) ^ 3 *
@@ -636,7 +636,7 @@ private lemma bad_mass_and_charge_bounds (s m q c : ℕ) (hs : 1 ≤ s) (hM : 25
             apply mul_le_mul_of_nonneg_left _ (by norm_num)
             exact add_le_add (add_le_add hcut hfc) le_rfl
 
-set_option maxHeartbeats 600000 in
+set_option maxHeartbeats 1200000 in
 /-- Step D (part 1): Unrounded shifted quadratic moment bound `≤ (sqrt Snew + h)^2`. -/
 private lemma good_unrounded_sq_err_bound (s m q : ℕ) (hs : 1 ≤ s)
     (hq : q ≤ 2) (hb : if q = 0 then True else 1 ≤ m)

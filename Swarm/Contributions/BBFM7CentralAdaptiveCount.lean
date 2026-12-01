@@ -22,7 +22,6 @@ theorem adaptiveGuards_eq : adaptiveGuards = 133927 := by decide +kernel
 
 theorem removedGuards_eq : originalGuards - adaptiveGuards = 79550 := by
   rw [originalGuards_eq, adaptiveGuards_eq]
-  decide
 
 theorem adaptive_of_original (M : ℕ) (w : Witness)
     (h : WitnessReplay M w) : AdaptiveWitnessReplay M w := by
