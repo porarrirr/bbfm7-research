@@ -14,6 +14,8 @@ namespace Swarm.BBFM7.LiteralUniformClassification
 
 noncomputable section
 
+set_option maxRecDepth 20000
+
 def Nonneg (P : ℝ[X]) : Prop := ∀ k : ℕ, 0 ≤ P.coeff k
 
 def mass : ℝ[X] →+* ℝ := Polynomial.eval₂RingHom (RingHom.id ℝ) 1
@@ -34,12 +36,23 @@ lemma nn_C {x : ℝ} (hx : 0 ≤ x) : Nonneg (C x) := by
 
 lemma nn_X : Nonneg (X : ℝ[X]) := by
   intro k
-  by_cases h : k = 1
-  · subst k; simp
-  · simp [coeff_X, h]
+  rw [coeff_X]
+  split_ifs <;> norm_num
 
 lemma nn_zero : Nonneg (0 : ℝ[X]) := by intro k; simp
 lemma nn_one : Nonneg (1 : ℝ[X]) := by simpa using nn_C (show (0:ℝ) ≤ 1 by norm_num)
+
+lemma poly_two_eq_C : (2 : ℝ[X]) = C (2:ℝ) := by
+  change ((2:ℕ):ℝ[X]) = C ((2:ℕ):ℝ)
+  rw [Polynomial.C_eq_natCast]
+
+lemma nn_two : Nonneg (2 : ℝ[X]) := by
+  rw [poly_two_eq_C]
+  exact nn_C (by norm_num)
+
+lemma mass_two : mass (2 : ℝ[X]) = 2 := by
+  rw [poly_two_eq_C]
+  exact mass_C 2
 
 lemma nn_add {P Q : ℝ[X]} (hP : Nonneg P) (hQ : Nonneg Q) : Nonneg (P+Q) := by
   intro k
@@ -163,15 +176,13 @@ def good (A R : ℝ[X]) : ℕ → ℝ[X]
 
 lemma quad_nn (n : ℕ) : Nonneg (quad n) := by
   unfold quad
-  have h2 : Nonneg (2 : ℝ[X]) := by simpa using nn_add nn_one nn_one
-  exact nn_mul (nn_mul (nn_add (nn_C (Nat.cast_nonneg n)) h2)
+  exact nn_mul (nn_mul (nn_add (nn_C (Nat.cast_nonneg n)) nn_two)
     (nn_add (nn_C (Nat.cast_nonneg n)) nn_one)) (nn_C (by norm_num))
 
 lemma bad_nn {A R : ℝ[X]} (hA : Nonneg A) (hR : Nonneg R) (n : ℕ) :
     Nonneg (bad A R n) := by
-  have h2 : Nonneg (2 : ℝ[X]) := by simpa using nn_add nn_one nn_one
   exact nn_add (nn_add (nn_pow hR _) (nn_mul (nn_mul
-    (nn_add (nn_C (Nat.cast_nonneg n)) h2) hA) (nn_pow hR _)))
+    (nn_add (nn_C (Nat.cast_nonneg n)) nn_two) hA) (nn_pow hR _)))
     (nn_mul (nn_mul (quad_nn n) (nn_pow hA _)) (nn_pow hR _))
 
 lemma good_nn {A R : ℝ[X]} (hA : Nonneg A) (hR : Nonneg R) (n : ℕ) :
@@ -182,8 +193,7 @@ lemma good_nn {A R : ℝ[X]} (hA : Nonneg A) (hR : Nonneg R) (n : ℕ) :
     exact nn_add (nn_mul (nn_add hA hR) ih) (nn_mul (quad_nn n) (nn_pow hR _))
 
 private lemma half_two : (2 : ℝ[X]) * C (1/2 : ℝ) = 1 := by
-  have h : (2 : ℝ[X]) = C (2:ℝ) := by norm_num
-  rw [h, ← map_mul]
+  rw [poly_two_eq_C, ← map_mul]
   norm_num
 
 /-- Exact finite classification, without independence of the surrounding
@@ -193,9 +203,12 @@ theorem classify (A R : ℝ[X]) (n : ℕ) :
     (A+R)^(n+2) = A^3 * good A R n + bad A R n := by
   induction n with
   | zero =>
-    have hq : quad 0 = 1 := by simp [quad, half_two]
+    have hq : quad 0 = 1 := by
+      unfold quad
+      rw [Nat.cast_zero, map_zero, zero_add, zero_add, mul_one]
+      exact half_two
     simp only [good, bad, hq, Nat.cast_zero, map_zero, zero_add, pow_zero,
-      mul_zero, add_zero, one_mul, mul_one, pow_one]
+      mul_zero, one_mul, mul_one, pow_one]
     ring
   | succ n ih =>
     have hq : quad (n+1) = quad n + C (n:ℝ)+2 := by
@@ -211,7 +224,8 @@ theorem classify (A R : ℝ[X]) (n : ℕ) :
 lemma mass_bad (A R : ℝ[X]) (p : ℝ) (hA : mass A = p) (hR : mass R = 1-p) :
     mass (bad A R 126) =
       (1-p)^128 + 128*p*(1-p)^127 + 8128*p^2*(1-p)^126 := by
-  norm_num [bad, quad, map_add, map_mul, map_pow, hA, hR]
+  simp only [bad, quad, map_add, map_mul, map_pow, hA, hR, mass_two, mass_C, map_one]
+  ring
 
 /-- Exact rational inequalities, not a numerical probability estimate. -/
 theorem bad_mass_bound (A R : ℝ[X]) (p : ℝ)

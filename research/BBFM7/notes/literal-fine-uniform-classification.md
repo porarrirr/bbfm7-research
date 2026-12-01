@@ -76,10 +76,11 @@ New module BBFM7LiteralUniformClassification, key statements:
 No protected source was changed. Independent local Fraction diagnostics
 checked 270 small polynomial identities, 5 dyadic identities, and both
 exact rational 128-label inequalities. These are diagnostics, not kernel
-evidence. Local lean/lake/gh are absent and direct git DNS fails, so the
-mandatory pinned local check could not run. Request pinned Research CI
-and inspect its elaboration and axiom audit before integration. Use
-python3 scripts/check_research.py --base origin/main on a pinned checkout.
-Do not close task #258 or root #1 before verification. The actual coarse
-certificate replay, full moment/curvature assembly, finite-row bridge,
-and outer saddle certificates remain unresolved.
+evidence. On this checkout the kernel evidence is the successful command
+`python3 scripts/check_research.py --base origin/main`: all 3243 build
+jobs completed, `leanchecker` replayed every contribution, and the audit
+reported only the standard axioms propext, Classical.choice, and
+Quot.sound for the new endpoints. Task #258 supplies the classification
+component only; do not close root #1. The actual coarse certificate
+replay, full moment/curvature assembly, finite-row bridge, and outer
+saddle certificates remain unresolved.
