@@ -104,9 +104,9 @@ PASS 256/256 endpoint inequalities (minimum slack >0.0079 at
 M=507, numerator 3157), 5376 exact scale/center checks.
 The diagnostics do not replay the actual full central certificate.
 
-Local environment has no lean, lake, elan or gh; git ls-remote failed
-DNS resolution. Required pinned check_research.py could not be executed
-locally. Connector-equivalent claim/branch/commit/PR used; await pinned
-Research CI, then use the accepted module to compose the certificate
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3348 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). Remaining: compose the certificate
 checker and path moment theorem. No protected files modified, no new
 axiom, proof placeholder, native shortcut, or terminal theorem.
