@@ -103,3 +103,11 @@ for _ in range(50000):
     h=rng.randrange(100); r=rng.randrange(320)
     assert comb(a,r)*comb(b0+h,r)<=comb(a+h,r)*comb(b0,r)
 ```
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
