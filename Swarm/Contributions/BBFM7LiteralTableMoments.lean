@@ -138,7 +138,7 @@ theorem pivot_exists (lam : ℝ) (hl : 0 < lam) (hl8 : lam ≤ 1/8) :
     have hlt := mul_le_mul_of_nonneg_left ht hl.le
     dsimp [P] at hp
     linarith only [hp,hlt,hl8]
-  have hm : ¬ P (p-1) := Nat.find_min hex (by omega : p-1 < Nat.find hex)
+  have hm : ¬ P (p-1) := Nat.find_min hex (show p-1 < p by omega)
   have hm' : lam*(2:ℝ)^(p-1) ≤ 1/2 := le_of_not_gt hm
   have he : p=(p-1)+1 := by omega
   refine ⟨p,hp3,hp,?_⟩
@@ -151,7 +151,9 @@ lemma pivot_depth (m p : ℕ) (lam u : ℝ) (hl : 0 < lam)
   have h : lam*(2:ℝ)^(p+6)=64*u := by
     rw [pow_add,← mul_assoc,hpiv]; norm_num; ring
   have hh : lam*(2:ℝ)^(p+6) ≤ lam*m := by linarith only [hN,h,hu]
-  have hmR := (mul_le_mul_left₀ hl).1 hh
+  have hmR : (2:ℝ)^(p+6)≤(m:ℝ) := by
+    by_contra! hbad
+    exact (not_lt_of_ge hh) (mul_lt_mul_of_pos_left hbad hl)
   have hm : (2:ℕ)^(p+6) ≤ m := by exact_mod_cast hmR
   exact Nat.succ_le_succ (Nat.le_log_of_pow_le (by decide) hm)
 
@@ -242,7 +244,8 @@ theorem dyadic_table_upper (F G : ℕ → ℝ) (K : ℝ → ℝ)
       apply Finset.sum_le_sum
       intro i _
       rw [hF,pow_add,← mul_assoc]
-      have hpow : 1 ≤ (2:ℝ)^i := one_le_pow₀ (by norm_num)
+      have hpow : 1 ≤ (2:ℝ)^i := by
+        simpa using (pow_le_pow_right₀ (by norm_num : (1:ℝ)≤2) (Nat.zero_le i))
       have hpos : 64 ≤ t*(2:ℝ)^i := by
         have h := mul_le_mul_of_nonneg_left hpow (show 0≤t by dsimp [t]; positivity)
         dsimp [t] at h
