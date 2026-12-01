@@ -23,7 +23,7 @@ lemma unitV_mono {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
   apply (div_le_div_iff₀ (by positivity : 0 < (1+x)^2)
     (by positivity : 0 < (1+y)^2)).2
   have hy0 : 0 ≤ y := hx.trans hxy
-  have hprod : x*y ≤ 1 := (mul_le_mul hxy hy hx hy0).trans (by simpa using hy)
+  have hprod : x*y ≤ 1 := (mul_le_mul hxy hy hy0 hy0).trans (by simpa using hy)
   nlinarith only [mul_nonneg (sub_nonneg.mpr hxy) (sub_nonneg.mpr hprod)]
 
 lemma unitV_le {x : ℝ} (hx : 0 ≤ x) : unitV x ≤ x := by
