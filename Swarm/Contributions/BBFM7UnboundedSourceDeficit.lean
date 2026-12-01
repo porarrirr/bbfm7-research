@@ -6,6 +6,9 @@ jointExpect measure. Use separate first/second moment payments for the
 coarse remainder: spending the L² payment on the one-sided first moment
 would not justify the actual checker. -/
 
+open Finset
+open scoped BigOperators
+
 namespace Swarm.BBFM7.UnboundedSourceDeficit
 
 open SourcePathKernel SourcePathKernel.JointMoments
@@ -151,6 +154,32 @@ theorem actual_unbounded_dominator_budget (D m s p d : ℕ) (lam z n : ℝ)
       (by exact_mod_cast le_up ((Q.2.1+finePay rs cut)/sqrtDown N+highPay rs N cut true)),
     (normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqAp hf0) hAp').trans
       (by exact_mod_cast le_up ((Q.2.2+finePay rs cut)/sqrtDown N+highPay rs N cut false))⟩
+
+/-- Exact unbounded fine payment, rather than the finite band's fixed
+1/40. The remaining scalar sum is the geometric fine-level sum and
+the actual predecessor is covered by its existing marginal norm. -/
+theorem actual_finePay_budget (D m : ℕ) (z : ℝ) (hz : 0<z) (hz1 : z≤1)
+    (rs : List Row) (cut : ℕ) (F : Finset ℕ) (a : ℕ → ℝ)
+    (hi : ∀ i∈F, i<D)
+    (hp : ∀ i∈F, (1/3:ℝ)≤SmallTilt.prob (levelTilt i z))
+    (ha : ∀ i∈F, 0≤a i)
+    (hs : ∑ i∈F,a i≤1/(6*(4096:ℝ)^2))
+    (P : (ℕ → ℕ) → ℝ) (hP : actualNorm D m z P≤8)
+    (c : ℝ) (hc : 0≤c)
+    (hceq : c=(sumQ ((selected rs cut).map (fun r => r.ac/(2:ℚ)^(r.j+1))):ℝ)) :
+    actualNorm D m z (fun l => (∑ i∈F,a i*(l i:ℝ))+c*P l)≤(finePay rs cut:ℝ) := by
+  have hh := actualNorm_add D m z hz.le
+    (fun l => ∑ i∈F,a i*(l i:ℝ)) (fun l => c*P l)
+  rw [actualNorm_scale D m z hz.le c hc P] at hh
+  have h1 := (fine_sum_norm D m z hz hz1 F a hi hp ha).trans
+    (mul_le_mul_of_nonneg_left hs (by norm_num : (0:ℝ)≤8))
+  have h2 := mul_le_mul_of_nonneg_left hP hc
+  unfold finePay
+  push_cast
+  rw [← hceq]
+  linarith only [hh,h1,h2]
+
+#print axioms actual_finePay_budget
 
 #print axioms dominator_none_eq
 #print axioms actual_unbounded_dominator_budget
