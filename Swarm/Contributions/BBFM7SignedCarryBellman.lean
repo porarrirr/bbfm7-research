@@ -210,7 +210,7 @@ lemma meanLoss_cons (d : ℕ) (z : ℝ) (l : ℕ) (t : ℕ → ℕ) :
 
 /-- Actual carry innovation identity; the two remainders must be retained. -/
 theorem shiftedLoss_cons (d m a : ℕ) (z : ℝ) (l : ℕ) (t : ℕ → ℕ)
-    (ha : a ≤ m) (hl : l ≤ m) (hlo : m-a ≤ l) :
+    (_ha : a ≤ m) (hl : l ≤ m) (hlo : m-a ≤ l) :
     shiftedLoss (d+1) m a z (consLag l t) =
       innovation d m a z l+2*shiftedLoss d (m/2) ((m-l)/2) (z^2) t := by
   have hnat : 2*(m/2-(m-l)/2)+(m%2) = l+(m-l)%2 := by omega
