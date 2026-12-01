@@ -33,7 +33,6 @@ theorem lagPay_sum (h : ℕ) (C : ℕ → ℝ) (l : ℕ → ℕ) :
   | zero => simp [lagPay]
   | succ h ih =>
     rw [lagPay, ih, Finset.sum_range_succ']
-    simp only [Nat.add_zero]
     ring
 
 /-- Prefix payoffs have exactly the same marginal distribution at every
