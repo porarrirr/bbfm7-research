@@ -96,7 +96,7 @@ private lemma layer_groups_nonneg (d m : ℕ) (z w theta B : ℝ)
     exact add_nonneg (mul_nonneg (Nat.cast_nonneg m) (group_nonneg theta B hB _ hz))
       (ih _ _ _ (sq_nonneg z) _)
 
-private lemma angular_no_clip (z x : ℝ) (hz : 0 ≤ z) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+private lemma angular_no_clip (z x : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     variance (probability z)*(1-Real.cos x) ≤ 1/6 := by
   have hv := variance_quarter' (probability z)
   have hcos : 0 ≤ 1-Real.cos x := sub_nonneg.mpr (Real.cos_le_one _)
@@ -118,11 +118,11 @@ theorem moderate_retained (d m : ℕ) (z theta : ℝ) (hz : 1/3 ≤ z) (hz1 : z 
       variance (probability z)*(1-Real.cos theta) := by
     unfold clipped angular
     simp only [mul_one,one_mul]
-    exact min_eq_left (angular_no_clip z theta hz0 ht0 (by linarith))
+    exact min_eq_left (angular_no_clip z theta ht0 (by linarith))
   have hcl2 : clipped theta (1/6) (probability (z^2),2) =
       variance (probability (z^2))*(1-Real.cos (2*theta)) := by
     unfold clipped angular
-    exact min_eq_left (angular_no_clip (z^2) (2*theta) (sq_nonneg z) (by linarith) (by linarith))
+    exact min_eq_left (angular_no_clip (z^2) (2*theta) (by linarith) (by linarith))
   have hc1 := cosine_low theta (by rw [abs_of_nonneg ht0]; linarith)
   have hc2 := cosine_low (2*theta) (by rw [abs_of_nonneg (by linarith : 0 ≤ 2*theta)]; linarith)
   have h1 := mul_le_mul (moderate_v0 z hz hz1) hc1 (by positivity)
@@ -153,12 +153,6 @@ theorem moderate_retained (d m : ℕ) (z theta : ℝ) (hz : 1/3 ≤ z) (hz1 : z 
     rw [mul_comm]
     exact mul_le_mul_of_nonneg_right he (Real.exp_pos _).le))
 
-private lemma exp_one_upper : Real.exp 1 ≤ 11/4 := by
-  have h := Real.exp_bound' (x := (1:ℝ)) (by norm_num) (by norm_num)
-    (n := 4) (by decide)
-  norm_num [Finset.sum_range_succ,Nat.factorial] at h
-  linarith
-
 lemma moderate_lambda (l : ℝ) (hz : 1/3 ≤ Real.exp (-l)) (hz' : Real.exp (-l) ≤ 8/9) :
     1/9 ≤ l ∧ l ≤ 2 := by
   constructor
@@ -178,7 +172,7 @@ private lemma log_2m_bound (m : ℝ) (hm : 10^12 ≤ m) :
   have hr2 : r^2=m := Real.sq_sqrt hm0.le
   have hrM : 1000000 ≤ r := by
     have h := Real.sqrt_le_sqrt hm
-    norm_num at h
+    rw [show (10^12:ℝ) = (1000000:ℝ)^2 by norm_num,Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 1000000)] at h
     exact h
   have hE1 : (8/3:ℝ) ≤ Real.exp 1 := by
     have h := mul_le_mul_of_nonneg_right exp_neg_one_upper (Real.exp_pos 1).le
@@ -232,14 +226,13 @@ lemma moderate_phase_L2 (d m k : ℕ) (l : ℝ) (hm : (10^12:ℝ) ≤ m)
     linarith only [hloss,h1,hlog,hlog2]
   have hrM : 1000000 ≤ r := by
     have h := Real.sqrt_le_sqrt hm
-    norm_num at h
+    rw [show (10^12:ℝ) = (1000000:ℝ)^2 by norm_num,Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 1000000)] at h
     exact h
   have hS : 0 ≤ S ∧ S ≤ 36 := by
     dsimp [S,z]
     have hpos : 0 < 1-Real.exp (-l) := by linarith only [hz']
     exact ⟨by positivity,(div_le_iff₀ hpos).2 (by linarith only [hz'])⟩
   have hS' : S ≤ (36/1000000:ℝ)*r := by linarith only [hS.2,hrM]
-  have hL0 : 0 ≤ L := by dsimp [L,r]; positivity
   have hsq : E (fun a => (meanLoss (d+1) z a)^2) ≤ L^2 := by
     have hn := joint_nonneg_all (d+1) m m 0 le_rfl z hz0.le _ (fun a => sq_nonneg (meanLoss (d+1) z a))
     have hh := pow_le_pow_left₀ (Real.sqrt_nonneg _) hL 2
@@ -362,7 +355,7 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
   have hr2 : r^2=(m:ℝ) := Real.sq_sqrt (Nat.cast_nonneg m)
   have hrM : 1000000 ≤ r := by
     have h := Real.sqrt_le_sqrt hm
-    norm_num at h
+    rw [show (10^12:ℝ) = (1000000:ℝ)^2 by norm_num,Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 1000000)] at h
     exact h
   have ht0 : 0 ≤ t := div_nonneg hs0 hr.le
   have ht1 : t ≤ 1/2 := (div_le_iff₀ hr).2 (by linarith only [hs1])
@@ -383,7 +376,8 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
     change t^2*E (fun a => (bitsMean (actualBits (d+1) m z a)-(k:ℝ))^2) ≤
       t^2*((1536/1000000:ℝ)*r)^2 at h
     have hrew : t^2*((1536/1000000:ℝ)*r)^2 = A^2 := by dsimp [A]; rw [← mul_pow]; congr 1; nlinarith only [hts]
-    exact h.trans_eq hrew
+    rw [← hrew]
+    exact h
   have hcost := small_tilt_costs m d l t hl.le
   rw [abs_of_nonneg ht0] at hcost
   have h3 : cubicBudget m d z t ≤ 66*(m:ℝ)*t^3 := by
@@ -401,11 +395,11 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
     have hh := mul_le_mul_of_nonneg_left hrM (show 0 ≤ s/1000000 by positivity)
     linarith only [hh]
   have hT : cubicBudget m d z t ≤ T := h3.trans (by
-    rw [show (m:ℝ)*t^3=(m:ℝ)*t^2*t by ring,hmts]
+    rw [show 66*(m:ℝ)*t^3=66*((m:ℝ)*t^2)*t by ring,hmts]
     dsimp [T]
     nlinarith only [mul_le_mul_of_nonneg_left htbound (sq_nonneg s)])
   have hU : fourthBudget m d z t ≤ U := h4.trans (by
-    rw [show (m:ℝ)*t^4=(m:ℝ)*t^2*t^2 by ring,hmts]
+    rw [show 330*(m:ℝ)*t^4=330*((m:ℝ)*t^2)*t^2 by ring,hmts]
     dsimp [U]
     have hh := pow_le_pow_left₀ ht0 htbound 2
     nlinarith only [mul_le_mul_of_nonneg_left hh (sq_nonneg s)])
@@ -417,8 +411,7 @@ theorem moderate_phase_lower_scaled (m k : ℕ) (l s : ℝ)
     rw [show -(m:ℝ)*t^2/7=-(s^2)/7 by linarith only [hmts]] at hh
     have hc := literal_costs m d 0 z t a hz0.le hz1
       (fun i hi => ha i (by omega)) (Nat.zero_le _)
-    rw [factors,actualBits_dyadic]
-    rw [factors,actualBits_dyadic] at hh
+    simp only [factors,actualBits_dyadic] at hh ⊢
     exact ⟨hh,hc.2.trans hU,hc.1.trans hT⟩
   have herr := actual_mixture_error d m z t k hz0.le hz1 ((7/5:ℝ)*C) U T A
     (by dsimp [C]; positivity) (by dsimp [T]; positivity) (by dsimp [A]; positivity) hL' hpay
