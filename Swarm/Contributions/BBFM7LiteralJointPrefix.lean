@@ -27,7 +27,7 @@ theorem cut_cons (d j : ℕ) (l : ℕ → ℕ) :
   funext i
   cases i with
   | zero => simp [cutLag, consLag]
-  | succ i => simp [cutLag, consLag, Nat.succ_lt_succ_iff]
+  | succ i => simp [cutLag, consLag]
 
 /-- Raw tilted prefix payoff; at the cut, the actual remaining partition
 function appears, not an artificially independent suffix. -/
@@ -61,7 +61,7 @@ theorem scaled_prefix_mass (z : ℝ) (hz : 0 ≤ z) (d m a w : ℕ)
       LiteralDyadicPaths.evalR z ((prefixNumerator m a).comp (X^w)) := by
     change (prefixNumerator m a).eval₂ (Int.castRingHom ℝ) (z^w) =
       ((prefixNumerator m a).comp (X^w)).eval₂ (Int.castRingHom ℝ) z
-    rw [Polynomial.eval₂_comp', Polynomial.eval₂_pow', Polynomial.eval₂_X]
+    rw [Polynomial.eval₂_comp, Polynomial.eval₂_pow, Polynomial.eval₂_X]
   rw [he, LiteralDyadicPaths.eval_source_prefix z hz d m a w hm ha]
 
 lemma literal_local_factor (z : ℝ) (hz : 0 ≤ z) (m j w : ℕ)

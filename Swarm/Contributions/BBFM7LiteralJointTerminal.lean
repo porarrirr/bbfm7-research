@@ -21,7 +21,7 @@ theorem rawOne_sum (p b : ℝ) (K : ℕ) (F : ℕ → ℝ → ℝ) (c : ℕ) (x 
   | succ K ih =>
     rw [rawOne,ih,Finset.mul_sum,
       Finset.sum_range_succ' (fun j => p^j*F (c+j) (x+b*(j:ℝ))) K]
-    simp only [pow_zero,Nat.add_zero,Nat.cast_zero,mul_zero,add_zero,one_mul]
+    simp only [pow_zero,Nat.cast_zero,mul_zero,add_zero,one_mul]
     have hs : (∑ j ∈ range K, p*(p^j*F (c+1+j) (x+b+b*(j:ℝ)))) =
         ∑ j ∈ range K, p^(j+1)*F (c+(j+1)) (x+b*((j+1:ℕ):ℝ)) := by
       apply sum_congr rfl
@@ -31,7 +31,8 @@ theorem rawOne_sum (p b : ℝ) (K : ℕ) (F : ℕ → ℝ → ℝ) (c : ℕ) (x 
       have hx : x+b+b*(j:ℝ)=x+b*((j+1:ℕ):ℝ) := by push_cast; ring
       rw [hc,hx]
       ring
-    rw [hs] <;> ring
+    rw [hs]
+    ring
 
 /-- A total indexer on the finite list of pairs, used only in its actual
 length. It avoids any assumption about the list order in the product. -/
@@ -104,7 +105,8 @@ theorem raw_box_sum (K : ℕ) (rs : List (ℝ×ℝ))
         c+(j+∑ i ∈ range rs.length,g i) := by omega
     have hscore : x+p.2*(j:ℝ)+(∑ i ∈ range rs.length,(pairAt rs i).2*(g i:ℝ))=
         x+(p.2*(j:ℝ)+∑ i ∈ range rs.length,(pairAt rs i).2*(g i:ℝ)) := by ring
-    rw [hcount,hscore] <;> ring
+    rw [hcount,hscore]
+    ring
 
 theorem raw_literal_sum (z : ℝ) (h K : ℕ) (B : ℕ → ℝ)
     (F : ℕ → ℝ → ℝ) (c : ℕ) (x : ℝ) :
@@ -165,9 +167,9 @@ theorem residue_sum_raw (z : ℝ) (m h t : ℕ) (B : ℕ → ℝ) (F : ℝ → �
         change literalSuffix (LiteralDyadicPaths.tiltRatio z) t (m/2^h)
           (2^(h+1)) (accum (parity m) ag.1 ag.2 h)=0
         rw [literalSuffix,ite_eq_right hc]
-      simp only [hc,if_false,f,hz,zero_mul,mul_zero]
+      simp only [hc,ite_false,f,hz,zero_mul,mul_zero]
   simp_rw [hf]
-  rw [Finset.sum_product]
+  rw [Finset.sum_product (box (h+1) (radix h)) (box (h+1) (fun _ => m/2^h+1)) f]
   apply sum_congr rfl
   intro a _
   rw [raw_literal_sum,Finset.mul_sum]
@@ -216,7 +218,7 @@ theorem actual_joint_terminal_payment (z : ℝ) (hz : 0<z) (m h t : ℕ)
   let W := LiteralDyadicPaths.mass (LiteralDyadicPaths.tiltRatio z) (h+1+t) m m 1
   have hW : 0<W := raw_mass_positive (h+1+t) m m 1 hm le_rfl z hz.le
   have hpay := literal_terminal_payment s (fun a => a) m h t z hz B hB F hF A
-  have h := hpay hpre
+  have hpayment := hpay hpre
   have hn := actual_joint_raw_payment z hz.le m h t hm B F
   have hd := actual_joint_raw_payment z hz.le m h t hm B (fun _ => 1)
   dsimp only at hn hd
@@ -225,10 +227,15 @@ theorem actual_joint_terminal_payment (z : ℝ) (hz : 0<z) (m h t : ℕ)
   change W*jointExpect (h+1+t) m m 0 z
     (fun l => F (∑ i ∈ range (h+1),B i*(l i:ℝ)))=_ at hn
   change W=_ at hd
-  rw [← hn,← hd] at h
+  have hpayment' : W*jointExpect (h+1+t) m m 0 z
+      (fun l => F (∑ i ∈ range (h+1),B i*(l i:ℝ))) ≤ A*W := by
+    rw [hn,hd]
+    have hparity : (fun i : ℕ => m/2^i%2)=parity m := rfl
+    rw [hparity] at hpayment
+    simpa [s] using hpayment
   apply (mul_le_mul_iff_of_pos_left hW).mp
   calc
-    _ ≤ A*W := h
+    _ ≤ A*W := hpayment'
     _ = _ := by ring
 
 end
