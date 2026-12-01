@@ -35,8 +35,7 @@ private lemma shifted_head (f : ℕ → ℝ) (h t : ℕ) :
     apply Finset.sum_congr rfl
     intro j _
     rw [show h+(j+1)=h+1+j by omega]
-  rw [he]
-  ring
+  rw [he] <;> ring
 
 private lemma loss_head (p y : ℕ → ℝ) (h t : ℕ) :
     loss p y h (t+1) = 2*(p h-p (h+1))*y h + loss p y (h+1) t := by
@@ -57,9 +56,8 @@ theorem capacity_square_ledger (p y : ℕ → ℝ) (M : ℝ) (h t : ℕ)
       (loss p y h t)^2 ≤ 4*M*ledger p y h t := by
   induction t generalizing h with
   | zero =>
-    simp only [loss, ledger, range_zero, sum_empty, zero_pow (by decide : 2 ≠ 0), mul_zero,
-      le_refl, true_and]
-    positivity
+    simp only [loss, ledger, range_zero, sum_empty, zero_pow (by decide : 2 ≠ 0), mul_zero]
+    exact ⟨le_rfl, mul_nonneg (mul_nonneg (by norm_num) hM) (hp h), le_rfl⟩
   | succ t ih =>
     obtain ⟨ht0, htcap, htsq⟩ := ih (h+1) (fun i hi1 hi2 => hy i (by omega) (by omega))
     obtain ⟨hy0, hyM⟩ := hy h le_rfl (by omega)
