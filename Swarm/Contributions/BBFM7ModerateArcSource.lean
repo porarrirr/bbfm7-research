@@ -51,7 +51,7 @@ private theorem phase_high (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
   rw [← Real.exp_nat_mul] at hp
   have hp' : (1-unitVariance z*(9/10:ℝ))^m ≤
       Real.exp (-(9/10:ℝ)*(m:ℝ)*unitVariance z) := by
-    convert hp using 1 <;> congr 1 <;> ring
+    convert hp using 1; congr 1; ring
   have hmass_eq : ExactFourier.mass (numB (2*m)) z = evalR z (numB (2*m)) := by
     unfold ExactFourier.mass evalR
     rfl
@@ -59,7 +59,7 @@ private theorem phase_high (m k : ℕ) (z theta : ℝ) (hz : 0 < z)
     have hP : prefixNumerator m m = numB (2*m) := by
       rw [prefixNumerator,tailFactor_self,one_mul]
     rw [Swarm.BBFM7.SourcePathKernel.JointFourier.source_mass_eq,← hP]
-    exact mass_prefix_positive m m le_rfl z hz.le
+    exact Swarm.BBFM7.SourcePathKernel.mass_prefix_positive m m le_rfl z hz.le
   have hR : 0 < evalR z (numB (2*m)) := by rw [← hmass_eq]; exact hmass
   have hscalar : (1+2*(9/10:ℝ))*(1-unitVariance z*(9/10))^m ≤
       3*Real.exp (-(9/10:ℝ)*(m:ℝ)*unitVariance z) := by
@@ -117,8 +117,11 @@ lemma majorTail_nonneg (i : ℕ) : 0 ≤ majorTail i := by
 lemma majorTail_step (i : ℕ) (hi : 9 ≤ i) :
     majorTail (i+1) ≤ (1/2)*majorTail i := by
   have hw : 512 ≤ (2:ℕ)^i := by
-    have h : (2:ℝ)^9 ≤ (2:ℝ)^i := pow_le_pow_right₀ (by norm_num) hi
-    exact_mod_cast (by norm_num at h; exact h)
+    have h : (2:ℕ)^9 ≤ (2:ℕ)^i := Nat.pow_le_pow_right (by norm_num) hi
+    norm_num at h
+    exact h
+  have hp512 : (8/9:ℝ)^512 = ((8/9:ℝ)^8)^64 := by
+    rw [show 512=8*64 by norm_num,pow_mul]
   have hp : (8/9:ℝ)^((2:ℕ)^i) ≤ (1/2:ℝ)^64 := by
     calc
       _ = (8/9:ℝ)^512*(8/9:ℝ)^((2:ℕ)^i-512) := by
@@ -126,8 +129,8 @@ lemma majorTail_step (i : ℕ) (hi : 9 ≤ i) :
       _ ≤ (8/9:ℝ)^512*1 := mul_le_mul_of_nonneg_left
         (pow_le_one₀ (by norm_num) (by norm_num)) (by positivity)
       _ ≤ (1/2:ℝ)^64 := by
-        rw [mul_one, show (8/9:ℝ)^512 = ((8/9:ℝ)^8)^64 by rw [← pow_mul]]
-        exact pow_le_pow_left₀ (by positivity) (by norm_num) _
+        rw [mul_one,hp512]
+        exact pow_le_pow_left₀ (by norm_num) (by norm_num) _
   have hp' : (8/9:ℝ)^((2:ℕ)^i) ≤ 1/4 := hp.trans (by norm_num)
   unfold majorTail strideR
   rw [pow_succ (2:ℝ), pow_succ (2:ℕ), pow_mul]
@@ -157,12 +160,14 @@ lemma finite_major_tail (n i : ℕ) (hi : 9 ≤ i) :
 lemma majorTail_pad : 4*majorTail 9 ≤ 1/10^12 := by
   unfold majorTail strideR
   norm_num only [show (2:ℕ)^9=512 by norm_num,show (2:ℝ)^9=512 by norm_num]
+  have hp512 : (8/9:ℝ)^512 = ((8/9:ℝ)^8)^64 := by
+    rw [show 512=8*64 by norm_num,pow_mul]
   have hp : (8/9:ℝ)^512 ≤ (1/2:ℝ)^64 := by
-    rw [show (8/9:ℝ)^512 = ((8/9:ℝ)^8)^64 by rw [← pow_mul]]
-    exact pow_le_pow_left₀ (by positivity) (by norm_num) _
-  calc
-    _ ≤ 4*512*(1/2:ℝ)^64 := mul_le_mul_of_nonneg_left hp (by norm_num)
-    _ ≤ _ := by norm_num
+    rw [hp512]
+    exact pow_le_pow_left₀ (by norm_num) (by norm_num) _
+  exact (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left hp (by norm_num : (0:ℝ)≤512)) (by norm_num)).trans
+    (by norm_num)
 
 lemma ref_var_formula (d m : ℕ) (z : ℝ) (hz : 0 ≤ z) :
     refVariance d m z =
