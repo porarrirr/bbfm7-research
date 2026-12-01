@@ -80,8 +80,7 @@ lemma marginalTerm_root (s m a b : ℕ) (z : ℝ) :
     marginalTerm (s+1) m a b z s =
       (8:ℝ)^(s+1)*conditional m a b z (badIndicator m) := by
   unfold marginalTerm
-  rw [show s+1-1-s=0 by omega]
-  rfl
+  rw [show s+1-1-s=0 by omega] <;> rfl
 
 lemma marginalTerm_child (s m a b u : ℕ) (hu : u < s) (ha : a ≤ m)
     (z : ℝ) (hz : 0 ≤ z) :
@@ -215,8 +214,7 @@ theorem actual_first_deficiency_budget (s m b M : ℕ) (hM : 256 ≤ M)
         by_cases h1 : levelRow d m / 2 < l
         · have h2 : 2^u*M+1 ≤ l := by omega
           simp [h1, h2]
-        · simp [h1]
-          split <;> norm_num)
+        · by_cases h2 : 2^u*M+1 ≤ l <;> simp [h1, h2])
   change (8:ℝ)^(u+1)*pathExpect d m m b z (badIndicator (levelRow d m)) ≤ _
   unfold deficiencyTerm
   simpa only [mul_assoc] using
