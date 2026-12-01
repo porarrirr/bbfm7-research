@@ -126,11 +126,11 @@ theorem actual_path_signed_lower (d m : ℕ) (lam theta : ℝ) (k : ℕ)
   have hphase : phase = (4-X)*(theta/lam) := by
     dsimp [phase,X,bs]
     rw [actual_mean (d+1) m z l hcap]
-    change (refMean (d+1) m z-meanLoss (d+1) z l-(k:ℝ))*theta = _
     rw [hk]
-    fold z
+    change (refMean (d+1) m z-meanLoss (d+1) z l-
+        (refMean (d+1) m z-4/lam))*theta = _
     field_simp [hlam.ne']
-    <;> ring
+    ring
   have hb : 0 ≤ theta/lam := div_nonneg ht hlam.le
   have hb1 : theta/lam ≤ 9/32 := (div_le_iff₀ hlam).2 (by linarith)
   have hupper : (4-X)*(theta/lam) ≤ Real.pi := by

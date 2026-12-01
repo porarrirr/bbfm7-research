@@ -74,7 +74,8 @@ theorem full_zero {d : ℝ} (hd : 0 < d) (b : ℝ) :
         ((b*x:ℝ):ℂ)*Complex.I := by push_cast; ring
     have h2 : -(d:ℂ)*(x:ℂ)^2 = ((-d*x^2:ℝ):ℂ) := by push_cast; ring
     rw [h1,h2,← Complex.ofReal_exp,Complex.mul_re,
-      Complex.exp_ofReal_mul_I_re]
+      Complex.exp_ofReal_mul_I_re,Complex.exp_ofReal_mul_I_im,
+      Complex.ofReal_re,Complex.ofReal_im]
     simp
     ring
   have hR : (Real.pi/(d:ℂ))^(1/2:ℂ) *
@@ -98,11 +99,14 @@ lemma deriv_sin_zero (d b s : ℝ) :
   have h1 := (h0.const_mul (-d)).exp
   have h2 := ((hasDerivAt_id s).const_mul b).sin
   have h := h1.mul h2
-  convert h using 1
-  · ext x
+  have hf : gs d b 0 = (fun x => Real.exp (-d*(id^2) x)) * fun x =>
+      Real.sin (b*id x) := by
+    funext x
     simp [gs]
-  · simp [gc,gs]
-    ring
+  rw [hf]
+  apply h.congr_deriv
+  simp [gc,gs]
+  ring
 
 lemma deriv_cos_one (d b s : ℝ) :
     HasDerivAt (gc d b 1)
@@ -111,11 +115,14 @@ lemma deriv_cos_one (d b s : ℝ) :
   have h1 := (h0.const_mul (-d)).exp
   have h2 := ((hasDerivAt_id s).const_mul b).cos
   have h := ((hasDerivAt_id s).mul h1).mul h2
-  convert h using 1
-  · ext x
+  have hf : gc d b 1 = (id * fun x => Real.exp (-d*(id^2) x)) * fun x =>
+      Real.cos (b*id x) := by
+    funext x
     simp [gc]
-  · simp [gc,gs]
-    ring
+  rw [hf]
+  apply h.congr_deriv
+  simp [gc,gs]
+  ring
 
 /-- Integration by parts gives the first signed moment, with no
 assumption on boundary values: the Mathlib FTC proves their limits
@@ -138,7 +145,12 @@ lemma full_cos_two {d : ℝ} (hd : 0 < d) (b : ℝ) :
   have h := integral_eq_zero_of_hasDerivAt_of_integrable
     (fun x => deriv_cos_one d b x) ((h1.sub h2).sub h3)
     (gc_integrable hd b 1)
-  rw [integral_sub (h1.sub h2) h3, integral_sub h1 h2,
+  change (∫ x, (gc d b 0 - fun x => b*gs d b 1 x) x -
+      2*d*gc d b 2 x) = 0 at h
+  rw [integral_sub (h1.sub h2) h3] at h
+  change (∫ x, gc d b 0 x - b*gs d b 1 x) -
+      (∫ x, 2*d*gc d b 2 x) = 0 at h
+  rw [integral_sub h1 h2,
     integral_const_mul, integral_const_mul] at h
   linarith only [h]
 
@@ -159,7 +171,7 @@ theorem half_curvature {a : ℝ} (ha : 0 < a) (b : ℝ) :
         ∫ s : ℝ in Ioi 0, gc d b 2 s := by
       calc
         _ = ∫ s : ℝ in Ioi 0, gc d b 2 (-s) := by
-          simpa using (integral_comp_neg_Ioi 0 (gc d b 2)).symm
+          simpa only [neg_zero] using (integral_comp_neg_Ioi 0 (gc d b 2)).symm
         _ = _ := by
           refine setIntegral_congr_fun measurableSet_Ioi (fun x _ => ?_)
           simp [gc, mul_neg, Real.cos_neg]
@@ -178,9 +190,21 @@ theorem half_curvature {a : ℝ} (ha : 0 < a) (b : ℝ) :
   rw [hs] at h2
   have hex : -b^2/(4*(a/2)) = -b^2/(2*a) := by ring
   rw [hex] at h2
-  apply (eq_of_sub_eq_zero)
-  field_simp [hA]
-  nlinarith only [h2]
+  have hsqrt : Real.sqrt (Real.pi/(a/2)) = Real.sqrt (2*Real.pi/a) := by
+    congr 1
+    ring
+  rw [hsqrt] at h2
+  rw [hsqrt]
+  field_simp [hA] at h2
+  have hexp : -(b^2/(2*a)) = -b^2/(2*a) := by ring
+  rw [hexp] at h2
+  have hfactor : Real.sqrt (2*Real.pi/a)/(2*a)*(1-b^2/a)*
+      Real.exp (-b^2/(2*a)) =
+      (Real.sqrt (2*Real.pi/a)*Real.exp (-b^2/(2*a))*(a-b^2))/(2*a^2) := by
+    field_simp [hA]
+  rw [hfactor]
+  apply (eq_div_iff (show 2*a^2 ≠ 0 by positivity)).2
+  linear_combination h2
 
 /-- Rewrite the exact half-line identity in the elementary r-form
 that avoids real powers in the scalar Bernstein argument. -/
@@ -193,16 +217,13 @@ theorem half_curvature_r (r b : ℝ) (hr : 0 < r) :
   have hs : Real.sqrt (Real.pi/(1/r^2/2)) = 2*r*Real.sqrt (Real.pi/2) := by
     have hsq : Real.pi/(1/r^2/2) = (2*r)^2*(Real.pi/2) := by
       field_simp [hr.ne']
-      <;> ring
     rw [hsq,Real.sqrt_mul (sq_nonneg _),Real.sqrt_sq (by positivity)]
   rw [hs] at h
   rw [h]
   have he : -b^2/(2*(1/r^2)) = -(b^2*r^2)/2 := by
     field_simp [hr.ne']
-    <;> ring
   rw [he]
   field_simp [hr.ne']
-  <;> ring
 
 /-- The scalar #344 supporting plane now applies to the ACTUAL
 Gaussian integral, without any premise about a Fourier identity. -/
@@ -226,21 +247,20 @@ theorem integral_supporting_plane (a b : ℝ) (ha : 16/25 ≤ a) :
     (by positivity)
   have hmul := (mul_le_mul_of_nonneg_right h
     (show 0 ≤ 1/r^2 by positivity))
-  have haeq : a = 1/r^2 := by rw [hr2]; simp [ha0.ne']
+  have haeq : a = 1/r^2 := by rw [hr2]; simp
   have hl : ((5/2)*r^2-3/2-(13/5)*(b^2*r^2))*(1/r^2) =
       1-(3/2)*(a-1)-(13/5)*b^2 := by
     rw [haeq]
     field_simp [hr.ne']
-    <;> ring
+    ring
   have hh : r^5*(1-b^2*r^2)*Real.exp (-(b^2*r^2)/2)*(1/r^2) =
       r^3*(1-b^2*r^2)*Real.exp (-(b^2*r^2)/2) := by
     field_simp [hr.ne']
-    <;> ring
   rw [hl,hh] at hmul
   have hfinal := mul_le_mul_of_nonneg_left hmul (Real.sqrt_nonneg (Real.pi/2))
   rw [haeq,half_curvature_r r b hr]
   rw [← haeq]
-  convert hfinal using 1 <;> ring
+  simpa only [mul_assoc] using hfinal
 
 end
 end Swarm.BBFM7.ExactShiftedGaussian

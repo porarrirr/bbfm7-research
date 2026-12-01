@@ -159,7 +159,7 @@ theorem actual_gaussian_integral_lower (d m : ℕ) (z V : ℝ) (k : ℕ)
     have hA : A l-1 = varShift d z l/V := by
       rw [hcap l hl,normalizedA,actual_variance d m z l hl,← hVref]
       field_simp [hV.ne']
-      <;> ring
+      ring
     have hB : B l = (refMean d m z-(k:ℝ)-meanLoss d z l)/Real.sqrt V := by
       unfold B normalizedB
       rw [actual_mean d m z l hl]
