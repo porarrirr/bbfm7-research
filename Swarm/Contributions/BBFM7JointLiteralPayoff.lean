@@ -292,7 +292,12 @@ def deficitCoeff (z lam : ℝ) (w : ℕ) : ℝ :=
 theorem deficitCoeff_nonneg (z lam : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
     (hlam : 0 ≤ lam) (w : ℕ) :
     0 ≤ deficitCoeff z lam w := by
-  have hw : z^w ≤ 1 := pow_le_one₀ hz.le hz1
+  have hw : z^w ≤ 1 := by
+    induction w with
+    | zero => simp
+    | succ w ih =>
+      rw [pow_succ]
+      exact (mul_le_mul_of_nonneg_right ih hz.le).trans (by simpa using hz1)
   unfold deficitCoeff
   exact mul_nonneg (by positivity)
     (sub_nonneg.mpr (prob_square_le (z^w) (pow_pos hz _) hw))
@@ -312,6 +317,79 @@ theorem source_adverse_deficit (z lam S t : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
     (fun _ => Or.inl le_rfl) (deficitCoeff_nonneg z lam hz hz1 hlam)
     (fun _ _ => le_rfl) d m m 0 1 hd le_rfl (Nat.zero_le m)
     0 0 S t (by simp) le_rfl ht
+  simp only [pow_one, lagTotal_sum, zero_add, one_mul, mul_zero, add_zero] at h
+  convert h using 1 <;> ring
+
+/-- Direct interval-compatible transport: only the reference coefficients
+are enlarged, never the nonmonotone actual payoff itself. -/
+theorem joint_lag_compare_upper (z : ℝ) (hz : 0 ≤ z)
+    (ρ A B : ℕ → ℝ) (K : ℕ → ℕ → ℕ) (F : ℝ → ℝ)
+    (hρ : ∀ w, 0 ≤ ρ w) (hρ' : ∀ w, ρ w ≤ 1)
+    (hdom : ∀ w, tiltRatio z w ≤ ρ w ∨ ρ w = 1)
+    (hAB : ∀ w, A w ≤ B w) (hB : ∀ w, 0 ≤ B w)
+    (hK : ∀ n w, n ≤ K n w) (hF : Monotone F)
+    (d m a b w : ℕ) (hd : m < 2^d) (ha : a ≤ m) (hb : b ≤ a)
+    (p x X : ℝ) (hp : ((m-a:ℕ):ℝ) ≤ p) (hx : x ≤ X) :
+    jointExpect d m a b (z^w) (fun l => F (lagTotal A d w l x)) ≤
+      refLagPay ρ B K F d m w p X := by
+  apply le_of_mul_le_mul_left _ (literal_cut_pos (tiltRatio z)
+    (tilt_ratio_pos z hz) d m b a w hb)
+  rw [jointExpect_mul_eq z hz d m a b w hd ha hb A F x]
+  exact (actualLagPay_weights_le (tiltRatio z) A B F (tiltRatio_nonneg z hz)
+    hAB hF d m b a w x X hx).trans
+      (actual_lag_compare (tiltRatio z) ρ B K F (tiltRatio_nonneg z hz)
+        hρ hρ' hdom hB hK hF d m b a w p X ha hb hp)
+
+theorem joint_signed_square_upper (z : ℝ) (hz : 0 ≤ z)
+    (ρ A B : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
+    (hρ : ∀ w, 0 ≤ ρ w) (hρ' : ∀ w, ρ w ≤ 1)
+    (hdom : ∀ w, tiltRatio z w ≤ ρ w ∨ ρ w = 1)
+    (hA : ∀ w, 0 ≤ A w) (hAB : ∀ w, A w ≤ B w)
+    (hK : ∀ n w, n ≤ K n w)
+    (d m a b w : ℕ) (hd : m < 2^d) (ha : a ≤ m) (hb : b ≤ a)
+    (p x X S : ℝ) (hp : ((m-a:ℕ):ℝ) ≤ p) (hx : 0 ≤ x) (hX : x ≤ X) :
+    jointExpect d m a b (z^w) (fun l => (S-lagTotal A d w l x)^2) ≤
+      S^2+(X-S+lagCoeff B d w*p+refOffset ρ B K d m w)^2+
+        refVariance ρ B K d m w := by
+  apply le_of_mul_le_mul_left _ (literal_cut_pos (tiltRatio z)
+    (tilt_ratio_pos z hz) d m b a w hb)
+  rw [jointExpect_mul_eq z hz d m a b w hd ha hb A (fun y => (S-y)^2) x]
+  exact actual_signed_square_upper (tiltRatio z) ρ A B K
+    (tiltRatio_nonneg z hz) hρ hρ' hdom hA hAB hK
+    d m b a w p x X S ha hb hp hx hX
+
+/-- Exact deficit formula in the same levelTilt indexing as #325. -/
+theorem levelTilt_pow_eq (i : ℕ) (z : ℝ) : levelTilt i z = z^(2^i:ℕ) := by
+  induction i with
+  | zero => simp [levelTilt]
+  | succ i ih =>
+    rw [levelTilt_step, ih, ← pow_mul, pow_succ]
+
+theorem deficit_sum_eq (d : ℕ) (z lam : ℝ) (l : ℕ → ℕ) :
+    (∑ i ∈ range d, deficitCoeff z lam (2^i)*(l i:ℝ)) =
+      lam * ∑ i ∈ range d, 2*(2:ℝ)^i*
+        (prob (levelTilt i z)-prob ((levelTilt i z)^2))*(l i:ℝ) := by
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [levelTilt_pow_eq]
+  unfold deficitCoeff
+  push_cast
+  ring
+
+/-- Signed Gaussian second-moment payment with all stochastic
+domination hypotheses instantiated at the actual original source. -/
+theorem source_signed_deficit (z lam S : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
+    (hlam : 0 ≤ lam) (d m : ℕ) (hd : m < 2^d) :
+    jointExpect d m m 0 z (fun l =>
+      (S-(∑ i ∈ range d, deficitCoeff z lam (2^i)*(l i:ℝ)))^2) ≤
+      S^2+(refOffset (tiltRatio z) (deficitCoeff z lam) (fun n _ => n) d m 1-S)^2+
+        refVariance (tiltRatio z) (deficitCoeff z lam) (fun n _ => n) d m 1 := by
+  have h := joint_signed_square z hz.le (tiltRatio z) (deficitCoeff z lam)
+    (fun n _ => n) (tiltRatio_nonneg z hz.le) (tilt_ratio_le_one z hz.le)
+    (fun _ => Or.inl le_rfl) (deficitCoeff_nonneg z lam hz hz1 hlam)
+    (fun _ _ => le_rfl) d m m 0 1 hd le_rfl (Nat.zero_le m)
+    0 0 S (by simp) le_rfl
   simp only [pow_one, lagTotal_sum, zero_add, one_mul, mul_zero, add_zero] at h
   convert h using 1 <;> ring
 
