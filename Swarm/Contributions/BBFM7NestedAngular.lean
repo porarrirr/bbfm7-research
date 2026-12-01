@@ -183,8 +183,9 @@ theorem payoff_integral (xs : List Layer) (D p : ℝ) (r : ℕ) (μ : Measure �
     have h0 := (hI D le_rfl).const_mul (x.f-p)
     simp only [payoff]
     refine ⟨h0.add hi.1,?_⟩
+    change (∫ s, (x.f-p)*weight D r s + payoff (fun t => weight t r s) (D+x.c) x.f xs ∂μ) =
+      (x.f-p)*(∫ s, weight D r s ∂μ)+payoff (fun t => moment t r μ) (D+x.c) x.f xs
     rw [integral_add h0 hi.1,integral_const_mul,hi.2]
-    rfl
 
 private lemma joint_continuous_nested :
     ∀ (d m a b : ℕ) (z : ℝ) (f : ℝ → (ℕ → ℕ) → ℝ),
@@ -330,7 +331,9 @@ lemma pathReward_exp (m : ℕ) (s : ℝ) (l : ℕ → ℕ) (xs : List Layer) :
   | nil => simp [pathReward]
   | cons x xs ih =>
     simp only [pathReward,List.map_cons,List.sum_cons,ih,reward,layerCost]
-    rw [neg_add,Real.exp_add]
+    rw [← Real.exp_add]
+    congr 1
+    ring
 
 /-- Distinct selected physical rows are charged only once, including
 when their order is changed to sort the marginal caps. -/
