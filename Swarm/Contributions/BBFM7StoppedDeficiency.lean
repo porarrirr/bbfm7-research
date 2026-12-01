@@ -190,29 +190,33 @@ theorem actual_first_deficiency_budget (s m b M : ℕ) (hM : 256 ≤ M)
     (hy : 3/8 ≤ z^((2:ℕ)^s)) :
     firstCost s m m b z ≤ 16*63*(4/9:ℝ)^257 := by
   apply (firstCost_le_marginals s m m b le_rfl z hz.le).trans
-  apply le_trans _ (deficiency_budget M s hM)
+  refine le_trans ?_ (deficiency_budget M s hM)
   unfold marginalScore
   apply Finset.sum_le_sum
   intro u hu
   have hus := Finset.mem_range.mp hu
   let d := s-1-u
-  have hds : d+1+u=s := by dsimp [d]; omega
+  have hds : d+(u+1)=s := by dsimp [d]; omega
   have hcap : 2^(u+1)*M ≤ levelRow d m := by
     apply capacity_lower
-    rw [show d+(u+1)=s by omega]
+    rw [hds]
     exact hm
   rw [pow_succ, show 2^u*2*M=2*(2^u*M) by ring] at hcap
   have hhalf : 2^u*M ≤ levelRow d m/2 := by omega
   have hf : ∀ i ≤ d, 3/5 ≤ levelTilt i z ∧ levelTilt i z ≤ 1 ∧
       3/8 ≤ (levelTilt i z)^2 := by
     intro i hi
-    exact fine_tilt_range s z hz hz1 hy i (by omega)
+    exact fine_tilt_range s z hz hz1 hy i (by dsimp [d] at hi; omega)
   have htail := tail_probability_le d m b (2^u*M+1) z hf
   have hmono := path_mono d m m b le_rfl z hz.le
       (badIndicator (levelRow d m)) (fun l => if 2^u*M+1 ≤ l then 1 else 0) (by
         intro l _
         unfold badIndicator
-        split_ifs with h1 h2 h2 <;> norm_num <;> omega)
+        by_cases h1 : levelRow d m / 2 < l
+        · have h2 : 2^u*M+1 ≤ l := by omega
+          simp [h1, h2]
+        · simp [h1]
+          split <;> norm_num)
   change (8:ℝ)^(u+1)*pathExpect d m m b z (badIndicator (levelRow d m)) ≤ _
   unfold deficiencyTerm
   simpa only [mul_assoc] using
