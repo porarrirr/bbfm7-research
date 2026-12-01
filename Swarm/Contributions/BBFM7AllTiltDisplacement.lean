@@ -126,7 +126,7 @@ theorem conditional_scaled_all (m a b : ℕ) (ha : a ≤ m) (z : ℝ)
 /-- Child cap payment with an arbitrary proved deterministic contraction.
 This permits the improved exponentially small contraction at large strides. -/
 theorem child_payment (M l : ℕ) (hl : l ≤ M) (z A B : ℝ)
-    (hz : 0 < z) (hhi : z ≤ 1) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hz : 0 < z) (hhi : z ≤ 1)
     (hr : prob (z^2) ≤ 2*A*prob z) (hb : prob (z^2) ≤ 2*B) :
     let y := prob z*(l:ℝ)
     conditional (M/2) ((M-l)/2) 0 (z^2) (fun j => prob (z^2)*(j:ℝ))
@@ -147,7 +147,6 @@ theorem child_payment (M l : ℕ) (hl : l ≤ M) (z A B : ℝ)
   have hc : 2*((M/2-(M-l)/2:ℕ):ℝ) ≤ (l:ℝ)+1 := by exact_mod_cast hnat
   have hcap : ((M/2-(M-l)/2:ℕ):ℝ) ≤ ((l:ℝ)+1)/2 := by linarith
   have hx : 0 ≤ x := by dsimp [x]; exact mul_nonneg (prob_nonneg _ hz2.le) (by positivity)
-  have hy : 0 ≤ y := by dsimp [y]; exact mul_nonneg (prob_nonneg _ hz.le) (by positivity)
   have hxy : x ≤ A*y+B := by
     calc
       x ≤ prob (z^2)*(((l:ℝ)+1)/2) :=
@@ -176,7 +175,7 @@ lemma tilt_all (d : ℕ) (z : ℝ) (hz : 0 < z) (hhi : z ≤ 1) :
 /-- Actual marginal first and second moments at a child, not a free
 geometric random variable. All dependence on earlier levels is retained. -/
 theorem actual_child_payment (d m b : ℕ) (z A B : ℝ)
-    (hz : 0 < z) (hhi : z ≤ 1) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hz : 0 < z) (hhi : z ≤ 1)
     (hr : prob ((levelTilt d z)^2) ≤ 2*A*prob (levelTilt d z))
     (hb : prob ((levelTilt d z)^2) ≤ 2*B) :
     pathExpect (d+1) m m b z (fun l => prob (levelTilt (d+1) z)*(l:ℝ)) ≤
@@ -195,7 +194,7 @@ theorem actual_child_payment (d m b : ℕ) (z A B : ℝ)
       (fun l => 0*(prob (levelTilt d z)*(l:ℝ))^2+
         A*(prob (levelTilt d z)*(l:ℝ))+(B+1/2)) (by
         intro l hl
-        have hh := (child_payment (levelRow d m) l hl _ A B ht.1 ht.2 hA hB hr hb).1
+        have hh := (child_payment (levelRow d m) l hl _ A B ht.1 ht.2 hr hb).1
         linarith only [hh])
     rw [path_linear d m m b le_rfl z hz.le
       (fun l => (prob (levelTilt d z)*(l:ℝ))^2)
@@ -208,7 +207,7 @@ theorem actual_child_payment (d m b : ℕ) (z A B : ℝ)
       (fun l => A^2*(prob (levelTilt d z)*(l:ℝ))^2+
         (2*A*B+A)*(prob (levelTilt d z)*(l:ℝ))+(B^2+B+3/4)) (by
         intro l hl
-        have hh := (child_payment (levelRow d m) l hl _ A B ht.1 ht.2 hA hB hr hb).2
+        have hh := (child_payment (levelRow d m) l hl _ A B ht.1 ht.2 hr hb).2
         linarith only [hh])
     rw [path_linear d m m b le_rfl z hz.le
       (fun l => (prob (levelTilt d z)*(l:ℝ))^2)
@@ -232,7 +231,7 @@ theorem actual_scaled_lag_moments (d m b : ℕ) (z : ℝ)
     have ht := tilt_all d z hz hhi
     have ht2 := tilt_all (d+1) z hz hhi
     rw [tilt_succ] at ht2
-    have h := actual_child_payment d m b z (1/2) (1/4) hz hhi (by norm_num) (by norm_num)
+    have h := actual_child_payment d m b z (1/2) (1/4) hz hhi
       (by simpa using prob_child_le (levelTilt d z) ht.1 ht.2)
       (by simpa using prob_half ((levelTilt d z)^2) ht2.1 ht2.2)
     constructor
@@ -258,7 +257,7 @@ theorem actual_large_stride_square (d m b : ℕ) (z : ℝ)
   have hb : prob (t^2) ≤ 2*B := by
     dsimp [B]
     linarith only [prob_child_square t]
-  have h := (actual_child_payment d m b z A B hz hhi hA hB hr hb).2
+  have h := (actual_child_payment d m b z A B hz hhi hr hb).2
   have hm := actual_scaled_lag_moments d m b z hz hhi
   have h1 := mul_le_mul_of_nonneg_left hm.1 (show 0 ≤ 2*A*B+A by positivity)
   have h2 := mul_le_mul_of_nonneg_left hm.2 (sq_nonneg A)
@@ -302,7 +301,8 @@ theorem actual_norm_budget (i m b : ℕ) (lambda : ℝ) (hl : 0 ≤ lambda) :
       calc
         _ ≤ Real.sqrt ((7/8:ℝ)^2) := Real.sqrt_le_sqrt (by linarith only [h])
         _ = _ := by rw [Real.sqrt_sq (by norm_num : 0 ≤ (7/8:ℝ))]
-    exact hs.trans (by positivity)
+    exact hs.trans (by linarith [Real.exp_pos (-lambda*(2:ℝ)^0/2),
+      Real.exp_pos (-lambda*(2:ℝ)^0)])
   | succ i =>
     have h := actual_large_stride_square i m b (Real.exp (-lambda)) hz hhi
     rw [tilt_exp i lambda] at h
@@ -322,7 +322,7 @@ lemma exp_tangent_step (t : ℝ) :
     t*Real.exp (-t) ≤ 2*(Real.exp (-t/2)-Real.exp (-t)) := by
   have h := mul_le_mul_of_nonneg_right (Real.add_one_le_exp (t/2)) (Real.exp_pos (-t)).le
   rw [← Real.exp_add,show t/2+ -t = -t/2 by ring] at h
-  linarith only [h]
+  nlinarith only [h]
 
 theorem exp_dyadic_sum (d : ℕ) (a : ℝ) (ha : 0 < a) :
     (∑ i ∈ range d, (2:ℝ)^i*Real.exp (-a*(2:ℝ)^i)) ≤ 2/a := by
@@ -339,7 +339,7 @@ theorem exp_dyadic_sum (d : ℕ) (a : ℝ) (ha : 0 < a) :
       have harg2 : -(a*(2:ℝ)^n)/2 = -a*(2:ℝ)^n/2 := by ring
       have harg3 : -(a*(2:ℝ)^n) = -a*(2:ℝ)^n := by ring
       rw [harg2,harg3] at ht
-      linarith only [ih,ht]
+      nlinarith only [ih,ht]
   have hle : Real.exp (-a/2) ≤ 1 := by
     rw [← Real.exp_zero]
     exact Real.exp_le_exp.mpr (by linarith)
@@ -374,7 +374,7 @@ theorem actual_low_mean_budget (d m b : ℕ) (lambda : ℝ) (hl : 0 < lambda) :
   rw [he] at h
   have h1 := exp_dyadic_sum d (lambda/2) (by positivity)
   have h2 := exp_dyadic_sum d lambda hl
-  have h3 : 2/(lambda/2) = 4/lambda := by ring
+  have h3 : 2/(lambda/2) = 4/lambda := by field_simp [ne_of_gt hl] <;> ring
   rw [h3] at h1
   linarith only [h,h1,h2,show (53/4:ℝ)/lambda = (45/16)*(4/lambda)+2/lambda by ring]
 
