@@ -49,8 +49,10 @@ Use the Research verification of the new exact head; check all three
 modules before claiming even actual_large_shift_moments or
 actual_large_shift_low_phase. The main branch at inspection was
 076a1cd75734ec8b7b2f9411fd373035d2ce6d27. All patched files are additions
-relative to main; no protected sources are changed. The PR is stacked
-on the unmerged #512 branch so the diff is only the repairs.
+relative to main; no protected sources are changed. The first PR base was the unmerged #512 branch. Research run 46656424414
+failed the source-scope check because the checker prohibits modifying modules
+relative to the PR base. PR #517 was retargeted to main; every contribution
+is an addition relative to main, and the branch still derives from pinned #512.
 
 Remaining after this repair candidate: deterministic same-cell variance,
 cubic, quartic and reserve transport; rational-to-real scalar soundness
