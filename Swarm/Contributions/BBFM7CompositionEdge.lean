@@ -48,7 +48,9 @@ theorem columns_bound (ps : List ℤ[X])
   induction ps with
   | nil =>
     intro k
-    cases k <;> simp [Nat.multichoose_zero_succ]
+    cases k with
+    | zero => simp
+    | succ n => simp [coeff_one]
   | cons P ps ih =>
     rw [List.prod_cons, List.length_cons, mul_comm P]
     exact append_column ps.prod P ps.length
