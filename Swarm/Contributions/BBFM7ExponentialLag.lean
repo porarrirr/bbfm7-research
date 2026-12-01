@@ -35,7 +35,7 @@ lemma power_test (v : ℝ) (i : ℕ) :
   · have h1 : 1 ≤ i := by omega
     have h2 : 2 ≤ i := by omega
     have he : i-2+2 = i := by omega
-    simp only [shifted, if_pos h1, if_pos h2]
+    simp only [shifted, ite_eq_left h1, ite_eq_left h2]
     have hp : v^i = v^(i-2)*v^2 := by rw [← pow_add, he]
     rw [hp]
     ring
@@ -88,8 +88,10 @@ lemma conditional_mgf_bound (m a b : ℕ) (ha : a ≤ m) (z v G : ℝ)
   have hp : 0 < z := by linarith
   have hW : 0 < W := normalizer_pos m a b ha z hp.le
   have hraw := two_step_mgf w n (17/32) (4672/27225) v hv
-    (by intro i hi; simp [w, excessWeight, n, show ¬ i ≤ a-b by omega])
-    (by intro i; exact (excessWeight_step m a b ha z hp i).trans
+    (by intro i hi; simp [w, excessWeight, show ¬ i ≤ a-b by omega])
+    (by
+      intro i
+      exact (excessWeight_step m a b ha z hp i).trans
         (mul_le_mul_of_nonneg_right (rho_sharp z hlo hhi)
           (excessWeight_nonneg m a b z hp.le i)))
     (fun i => actual_fine_two_step m a b i ha z hlo hhi hc)
@@ -283,7 +285,7 @@ lemma deficiency_nonneg (M u : ℕ) : 0 ≤ deficiencyTerm M u := by
 
 lemma deficiency_decay (M u : ℕ) (hM : 256 ≤ M) :
     deficiencyTerm M (u+1) ≤ deficiencyTerm M u / 2 := by
-  have hp : 1 ≤ (2:ℕ)^u := by positivity
+  have hp : 1 ≤ (2:ℕ)^u := Nat.one_le_pow u 2 (by decide)
   have hcap : 256 ≤ 2^u*M := by
     calc
       256 ≤ M := hM
@@ -327,7 +329,17 @@ theorem deficiency_budget (M n : ℕ) (hM : 256 ≤ M) :
     exact mul_le_mul_of_nonneg_left
       (pow_index_antitone _ (by norm_num) (by norm_num) (show 257 ≤ M+1 by omega))
       (by norm_num)
-  linarith only [hsum, h0, deficiency_nonneg M n]
+  calc
+    _ ≤ 2*deficiencyTerm M 0-2*deficiencyTerm M n := hsum
+    _ ≤ 2*deficiencyTerm M 0 := by
+      have hh : 0 ≤ 2*deficiencyTerm M n :=
+        mul_nonneg (by norm_num) (deficiency_nonneg M n)
+      linarith only [hh]
+    _ ≤ 2*(8*63*(4/9:ℝ)^257) :=
+      mul_le_mul_of_nonneg_left h0 (by norm_num)
+    _ = 16*63*(4/9:ℝ)^257 := by
+      rw [← mul_assoc]
+      norm_num
 
 #print axioms tail_probability_le
 #print axioms deficiency_budget
