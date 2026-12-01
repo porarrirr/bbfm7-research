@@ -159,3 +159,11 @@ This also overlaps the #160 candidate at N=128 (that candidate uses the smaller 
 ## 8. Verification boundary
 
 The companion reproducer uses the exact source recurrence, GMP carry-free integer packing, rigorously truncated 62-bit mantissas, fixed-point integer lower bounds on second differences, and exact overlap comparisons. It is not finite checking of the infinitely many target rows. The mathematical proof is not yet Lean-formalized; in particular the path law, conditional independence construction, moment estimates and integer certificate are not kernel checked as an end-to-end theorem. Local lean/lake/elan/gh are absent and direct git DNS failed, so connector equivalents were used for claim/branch/commits/PR. The target and protected files are untouched. Do not close #1 or treat helper-only/note-only CI as a terminal proof. Request pinned Research verification and independent mathematical review.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
