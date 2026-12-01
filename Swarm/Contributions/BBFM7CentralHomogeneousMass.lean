@@ -119,9 +119,8 @@ theorem actual_mass_step (m : ℕ) (z : ℝ) :
       mass z (jump m)*mass z (numB (2*m))+
         (1+z)^(2*(m+1))*mass (z^2) (numB (2*((m+1)/2))) := by
   rw [show 2*(m+1)=2*m+2 by omega, numB_even_recurrence]
-  simp only [map_add, map_mul, map_pow, map_one, mass_X, mass_comp_square]
-  rw [BinaryCertificate.numB_reduce_half (m+1)]
-  rw [show 2*m+2=2*(m+1) by omega]
+  simp only [map_add, map_mul, map_pow, map_one, mass_X, mass_comp_square,
+    BinaryCertificate.numB_reduce_half (m+1), show 2*m+2=2*(m+1) by omega]
 
 noncomputable def homMass (m n q : ℕ) : ℝ :=
   (q:ℝ)^rowDegree m*mass ((n:ℝ)/(q:ℝ)) (numB (2*m))
@@ -182,8 +181,7 @@ def rightMass (m n q : ℕ) : ℕ :=
 
 lemma homogeneous_sum (m n q : ℕ) :
     homEven (m+1) n q = leftMass m n q+rightMass m n q := by
-  rw [homEven]
-  rfl
+  simp only [homEven, leftMass, rightMass]
 
 noncomputable def leftPoly (m : ℕ) : ℤ[X] :=
   jump m*numB (2*m)
@@ -194,13 +192,12 @@ noncomputable def rightPoly (m : ℕ) : ℤ[X] :=
 lemma source_split (m : ℕ) :
     numB (2*(m+1)) = leftPoly m+rightPoly m := by
   unfold leftPoly rightPoly
-  rw [show 2*(m+1)=2*m+2 by omega, numB_even_recurrence]
-  rw [show 2*m+2=2*(m+1) by omega]
+  simpa only [show 2*(m+1)=2*m+2 by omega] using numB_even_recurrence m
 
 theorem leftMass_scaled (m n q : ℕ) (hq : 0 < q) :
     (leftMass m n q : ℝ) =
       (q:ℝ)^rowDegree (m+1)*mass ((n:ℝ)/(q:ℝ)) (leftPoly m) := by
-  unfold leftMass homMass leftPoly
+  unfold leftMass leftPoly
   rw [Nat.cast_mul, homEven_eq _ _ _ hq, carryMass_jump _ _ _ hq]
   unfold homMass
   rw [degree_step, pow_add, map_mul]
