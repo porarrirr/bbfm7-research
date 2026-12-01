@@ -68,7 +68,7 @@ theorem coefficient_envelope (M k r : ℕ) (hk : 4 ≤ k)
       _ ≤ (1-Y k)*(leading w M r*rsum (fun l => (Y k)^l) (r/2+1)) :=
         mul_le_mul_of_nonneg_left hsum (sub_nonneg.mpr (Y_lt_one k hk').le)
       _ = leading w M r*((1-Y k)*rsum (fun l => (Y k)^l) (r/2+1)) := by ring
-      _ = leading w M r*(1-Y k^(r/2+1)) := by rw [geom k]
+      _ = leading w M r*(1-(Y k)^(r/2+1)) := by rw [geom k]
       _ ≤ leading w M r*1 := mul_le_mul_of_nonneg_left
         (sub_le_self _ (pow_nonneg (Y_nonneg k) _)) (leading_nonneg w hw M r)
       _ = _ := by ring
@@ -247,7 +247,7 @@ theorem parity_boundary_bound (M k : ℕ) (hk : 4 ≤ k) (hM : 2048 ≤ M) (hk' 
     rw [he]
     unfold boundary
     apply (le_div_iff₀ (sub_pos.mpr (Y_lt_one k hk'))).2
-    nlinarith only [mul_nonneg (pow_nonneg (Y_nonneg k) ((k+1)/2)) Y_nonneg k]
+    nlinarith only [mul_nonneg (pow_nonneg (Y_nonneg k) ((k+1)/2)) (Y_nonneg k)]
   calc
     _ ≤ (T M)^(count k)*leading w M (k+1-2*count k) :=
       slice_upper M (k+1) (count k) w H env
