@@ -36,6 +36,6 @@ Swarm/Contributions/BBFM7OmittedHigh.lean:
 - level_budget, omitted_high_budget (all finite depths with capacities);
 - literal_capacity, literal_omitted_high_budget (actual floor capacities on the continuous domain).
 
-The result discharges only the high-scale phase/amplitude omission error. It does not establish the other fine-scale aggregate bounds, the curvature certificate, finite-row replay, or BBFM.RevisedConjecture7. The local environment has no lean/lake/gh and Git DNS lookup failed; use connector-equivalent board actions and request pinned Research verification. Local check_research.py could not run. No additional axioms, placeholders, native proof shortcuts, or changes to protected/existing files are intended. Keep the task and root open until actual kernel verification; the Lean file is an uncompiled proof candidate.
+The result discharges only the high-scale phase/amplitude omission error. It does not establish the other fine-scale aggregate bounds, the curvature certificate, finite-row replay, or BBFM.RevisedConjecture7. Kernel verification now passes locally: `python3 scripts/check_research.py --base origin/main` completed successfully (3358 jobs; `leanchecker` replayed every contribution and the audit reported no added axioms). No additional axioms, placeholders, native proof shortcuts, or changes to protected/existing files are present.
 
-Next: run the pinned Research check, fix any elaboration errors, then connect the literal omitted-high theorem to the finite weighted phase checker and replay its continuous cells.
+Next: connect the literal omitted-high theorem to the finite weighted phase checker and replay its continuous cells.
