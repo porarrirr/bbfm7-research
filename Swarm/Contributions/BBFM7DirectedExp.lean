@@ -92,19 +92,19 @@ theorem expSeed_sound (Q a d : ℕ) (hQ : 0 < Q) (hd : 0 < d)
         div_le_div_of_nonneg_right (floor_div_le (Q*(d-a)) d hd) hQR.le
       _ = _ := by
         push_cast [Nat.cast_sub ha]
-        field_simp [hQR.ne', hdR.ne'] <;> ring
+        field_simp [hQR.ne', hdR.ne']
   have hU : 1/(1+(a:ℝ)/d) ≤ scaled Q (expSeed Q a d).2 := by
     have hda : 0 < d+a := by omega
     have hdaR : (0:ℝ) < (d:ℝ)+a := by positivity
     calc
       _ = (((Q*d:ℕ):ℝ)/((d+a:ℕ):ℝ))/(Q:ℝ) := by
         push_cast
-        field_simp [hQR.ne', hdR.ne', hdaR.ne'] <;> ring
+        field_simp [hQR.ne', hdR.ne', hdaR.ne']
       _ ≤ _ := div_le_div_of_nonneg_right (le_ceil_div (Q*d) (d+a) hda) hQR.le
   have hE : 1-(a:ℝ)/d ≤ Real.exp (-(a:ℝ)/d) := by
-    calc
-      _ = -(a:ℝ)/d+1 := by ring
-      _ ≤ _ := Real.add_one_le_exp _
+    have h := Real.add_one_le_exp (-((a:ℝ)/d))
+    ring_nf at h ⊢
+    exact h
   have hE' : Real.exp (-(a:ℝ)/d) ≤ 1/(1+(a:ℝ)/d) := by
     rw [show -(a:ℝ)/d = -((a:ℝ)/d) by ring, Real.exp_neg, inv_eq_one_div]
     exact (div_le_div_iff₀ (Real.exp_pos _) (by linarith only [hx])).2
@@ -204,7 +204,8 @@ theorem clippedSecond_closed (r : ℝ) (hr : r < 1) (K : ℕ) :
   | succ n ih =>
     rw [clippedSecond, ih, pow_succ]
     push_cast
-    field_simp [hn] <;> ring
+    field_simp [hn]
+    ring
 
 /-- Safe finite clipping, including K>=4096. A lower bound for the
 finite mean must never be replaced by the infinite mean. -/
