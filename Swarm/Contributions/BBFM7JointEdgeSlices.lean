@@ -76,7 +76,7 @@ lemma choose_two_bound (n r : ℕ) :
         _ = _ := by rw [h1]
     have hn : (r : ℚ) ≤ (n : ℚ) := by exact_mod_cast (show r ≤ n by omega)
     have hnon : 0 ≤ C n r*((n : ℚ)-r) := mul_nonneg (C_nonneg _ _) (by linarith)
-    apply (mul_le_mul_right₀ (show 0 < ((r : ℚ)+1)*((r : ℚ)+2) by positivity)).mp
+    apply (mul_le_mul_iff_left₀ (show 0 < ((r : ℚ)+1)*((r : ℚ)+2) by positivity)).mp
     calc
       _ ≤ C n r*((n : ℚ)-r)^2 := by rw [he]; nlinarith only [hnon]
       _ = _ := by field_simp <;> ring
@@ -182,7 +182,7 @@ theorem next_bound (H : ℕ → ℕ → ℚ) (hH : ∀ s l, 0 ≤ H s l)
       (2*(M : ℚ)/(k : ℚ))^2*((k : ℚ)/((k : ℚ)+1))*joint H M k 2 +
         slice H M (k+1) (count k) := by
   rw [next_split H M k hk]
-  apply add_le_add_right
+  apply add_le_add_left
   unfold joint
   rw [mul_sum]
   apply sum_le_sum
