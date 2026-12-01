@@ -4,7 +4,7 @@ import Swarm.Contributions.BBFM7RetainedBernoulli
 /-! Signed low-arc transport for the actual tilted polynomial. A lower
 bound on the phase, not an absolute approximation error, suffices. -/
 
-open MeasureTheory
+open MeasureTheory Polynomial
 open scoped Interval
 
 namespace Swarm.BBFM7.SignedSourceArc
