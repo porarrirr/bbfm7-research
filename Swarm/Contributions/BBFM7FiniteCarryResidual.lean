@@ -29,11 +29,13 @@ theorem excessOf_succ_formula (m a : ℕ) (l : ℕ → ℕ) (i : ℕ) :
 
 theorem actual_lag_step (m : ℕ) (l : ℕ → ℕ) (i : ℕ) :
     (l (i+1):ℝ) ≤ (l i:ℝ)/2+1/2+(excessOf m m l (i+1):ℝ) := by
-  have h := excessOf_succ_formula m m l i
   have hrow : levelRow (i+1) m=levelRow i m/2 := by
     induction i generalizing m with
     | zero => rfl
-    | succ i ih => exact ih (m/2)
+    | succ i ih =>
+      change levelRow (i+1) (m/2)=levelRow i (m/2)/2
+      exact ih (m/2)
+  have h := excessOf_succ_formula m m l i
   rw [hrow] at h
   have hnat : l (i+1)≤(l i+1)/2+excessOf m m l (i+1) := by omega
   have hreal : (l (i+1):ℝ) ≤ (((l i+1)/2:ℕ):ℝ)+(excessOf m m l (i+1):ℝ) := by
