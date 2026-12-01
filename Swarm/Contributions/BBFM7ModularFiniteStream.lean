@@ -50,7 +50,7 @@ theorem value_step (r m b : ℕ) :
     rw [opsVal_eval,maskOps_poly,pow_one,comp_X]
   have hc : ((if carry r m then value (r+1) (m+1) b else 0 : ℕ):ℤ) =
       (if carry r m then row (r+1) (m+1) else 0).eval (b:ℤ) := by
-    cases h : carry r m <;> simp [h,value_eval]
+    cases h : carry r m <;> simp [value_eval]
   have he : (value r (m+1) b:ℤ)=
       ((opsVal b (maskOps r m 1)*value r m b+
         (if carry r m then value (r+1) (m+1) b else 0):ℕ):ℤ) := by
@@ -78,7 +78,7 @@ arithmetic in Nat). No rounded or unchecked intermediate digits. -/
 theorem pairWord_spec (p c w x : ℕ) :
     pairWord p c w (x%c) = ((1+(2^p)^w)*x)%c := by
   unfold pairWord
-  rw [Nat.shiftLeft_eq,←pow_mul]
+  rw [Nat.shiftLeft_eq,pow_mul]
   calc
     _ = (x%c%c+(x%c*(2^p)^w)%c)%c := Nat.add_mod _ _ _
     _ = (x%c+(x*(2^p)^w)%c)%c := by rw [Nat.mod_mod,mul_mod_left']
@@ -153,7 +153,8 @@ theorem next_rep (m p c r : ℕ) (xs : List ℕ)
       have htop : m+1<2^r := by simpa using hcap
       have hc := carry_false_of_lt r m htop
       have he : applyWords p c (maskOps r m 1) x=value r (m+1) (2^p)%c := by
-        rw [ha,hrec,hc] <;> simp
+        rw [ha,hrec,hc]
+        simp
       exact ⟨by simpa [nextWords,hc] using he,trivial⟩
     | cons y ys =>
       have hcap' : m+1<2^((r+1)+(y::ys).length-1) := by
@@ -172,11 +173,13 @@ theorem next_rep (m p c r : ℕ) (xs : List ℕ)
       by_cases hc : carry r m=true
       · have he : (applyWords p c (maskOps r m 1) x+tail.headD (1%c))%c =
             value r (m+1) (2^p)%c := by
-          rw [ha,hb,←Nat.add_mod,hrec,hc] <;> simp
+          rw [ha,hb,←Nat.add_mod,hrec,hc]
+          simp
         exact ⟨by simpa [nextWords,hc,tail] using he,htnew⟩
       · have hc' : carry r m=false := by cases hh : carry r m <;> simp_all
         have he : applyWords p c (maskOps r m 1) x=value r (m+1) (2^p)%c := by
-          rw [ha,hrec,hc'] <;> simp
+          rw [ha,hrec,hc']
+          simp
         exact ⟨by simpa [nextWords,hc'] using he,htnew⟩
 
 def init (d c : ℕ) : List ℕ := List.replicate d (1%c)
@@ -195,9 +198,10 @@ theorem rowCheck_mod (m b N mass x : ℕ) (h : center (2*m)+2≤N) :
     WholewordFinite.rowCheck m b mass (x%b^N) =
       WholewordFinite.rowCheck m b mass x := by
   unfold WholewordFinite.rowCheck
+  dsimp only
   have hd : b^(center (2*m)+2) ∣ b^N :=
     ⟨b^(N-(center (2*m)+2)),by rw [←pow_add,Nat.add_sub_of_le h]⟩
-  rw [Nat.mod_mod_of_dvd' hd]
+  rw [Nat.mod_mod_of_dvd x hd]
 
 /-- Fixed digit budget N throughout. Parallel p=0,c=0 stream computes
 the exact mass, so the source-digit guard is independently certified. -/
@@ -246,7 +250,7 @@ theorem replay_sound (p N n m : ℕ) (ms vs : List ℕ)
       have hvhead : vs'.headD (1%c)=packedEven (m+1) (2^p)%c := by
         simpa [value] using head_rep (m+1) p c 0 vs' hvn hv'
       have hr := hp.1
-      rw [if_pos h3,hmhead,hvhead] at hr
+      rw [ite_eq_left h3,hmhead,hvhead] at hr
       have hq := Bool.and_eq_true_iff.mp hr
       have hcN : center (2*(m+1))+2≤N := of_decide_eq_true hq.1
       have hs := hq.2
