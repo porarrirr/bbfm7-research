@@ -47,7 +47,10 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
   have hnext : D ≤ S^2*((k : ℚ)/((k : ℚ)+1))*J2+S^2*A*Q := by
     exact (next_bound (H M) (H_nn M) M k ((show 0 < M by omega)) (by omega)).trans
       (add_le_add_right (actual_boundary M k hM hk hk') _)
-  have hpay' : (k : ℚ)*W+((k : ℚ)+1)*Q ≤ (1-eta)*m^2 := (Swarm.BBFM7.CompositionEdge.fixed2048 k hk hk').2
+  have hpay' : (k : ℚ)*W+((k : ℚ)+1)*Q ≤ (1-eta)*m^2 := by
+    convert (Swarm.BBFM7.CompositionEdge.fixed2048 k hk hk').2 using 1
+    dsimp [eta]
+    ring
   have hbudget : (k : ℚ)*(A*J2-J^2)+((k : ℚ)+1)*A^2*Q ≤ (1-eta)*J^2 := by
     calc
       _ ≤ (k : ℚ)*(A^2*W)+((k : ℚ)+1)*A^2*Q :=

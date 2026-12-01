@@ -16,6 +16,7 @@ set_option linter.unusedTactic false
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 set_option linter.unreachableTactic false
+set_option linter.unnecessarySeqFocus false
 
 
 theorem slice_error_bound99 (M k l : ℕ) (hk : 1 ≤ k)
@@ -237,7 +238,7 @@ theorem actual_slice_mean (M k l : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k)
         H M s l*C (2*s) r*(K*D s) := by
     intro s hs
     calc
-      _ ≤ (H M s l*C (2*s) r)*(u M k l s+K*D s) :=
+      _ ≤ (u M k l s+K*D s)*(H M s l*C (2*s) r) :=
         mul_le_mul_of_nonneg_right (hpoint s) (mul_nonneg (H_nn M s l) (C_nonneg _ _))
       _ = _ := by ring
   have hsum := sum_le_sum hp
@@ -280,7 +281,7 @@ theorem actual_slice_mean (M k l : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k)
   have hsum' : (1-a k)*slice (H M) M (k-1) l ≤
       (∑ s ∈ range (M+1), H M s l*C (2*s) r*u M k l s) +
         (∑ s ∈ range (M+1), H M s l*C (2*s) r*(K*D s)) := hsum
-  exact hsum'.trans (add_le_add_left hdef' _)
+  exact hsum'.trans (add_le_add_right hdef' _)
 
 /-- Charge the first-moment deficit of every occupied slice, rather than
 discarding all nonleading first moments. -/
@@ -321,6 +322,12 @@ theorem actual_joint_mean (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k 
   change (1-a k-Swarm.BBFM7.CompositionEdge.rsum
     (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) (count k))*
       coeff (H M) M (k-1) ≤ _
+  have htermassoc :
+      (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) =
+        (fun l => S 2048 (k-1) l*((k:ℚ)/(gap k l)^2)) := by
+    funext l
+    ring
+  rw [htermassoc]
   nlinarith only [hsum,hpay]
 
 lemma variance_term_eq (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
@@ -333,7 +340,7 @@ lemma variance_term_eq (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
   simp only [gap_eq]
   have he : 1-2*(l:ℚ)/(k:ℚ)=gap k l/(k:ℚ) := by
     unfold gap
-    ring
+    field_simp [hkq]
   rw [he]
   field_simp [hkq,hg.ne',show gap k l+1 ≠ 0 by linarith] <;> ring
 
