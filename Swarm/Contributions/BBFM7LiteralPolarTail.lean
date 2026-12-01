@@ -64,7 +64,9 @@ theorem source_high_large (m k : ℕ) (z theta : ℝ)
   calc
     _ ≤ b^m*(2*b/(2-(9/10:ℝ))) := h
     _ ≤ Real.exp (-(m:ℝ)*z/2)*2 :=
-      mul_le_mul (hp.trans he) hpre (by positivity) (Real.exp_pos _).le
+      mul_le_mul (by
+        rw [show ↑m*(-v*(9/10)) = -v*(9/10)*↑m by ring] at hp
+        exact hp.trans he) hpre (by positivity) (Real.exp_pos _).le
     _ = _ := by ring
 
 private lemma square_decay (N : ℝ) (hN : 49 ≤ N) :
@@ -75,11 +77,13 @@ private lemma square_decay (N : ℝ) (hN : 49 ≤ N) :
     linarith only [Real.add_one_le_exp ((N-49)/49)]
   have h2 := pow_le_pow_left₀ h0 h1 2
   rw [← Real.exp_nat_mul] at h2
+  rw [show ((2:ℕ):ℝ)*((N-49)/49) = ((N-49)/49)*((2:ℕ):ℝ) by ring] at h2
+  have h2' : (N/49)^2 ≤ Real.exp (((N-49)/49)*(2:ℕ)) := h2
   have h3 : Real.exp (((N-49)/49)*(2:ℕ)) ≤ Real.exp ((N-49)/2) := by
     apply Real.exp_le_exp.mpr
     norm_num
     linarith only [hd]
-  have hp := mul_le_mul_of_nonneg_right (h2.trans h3) (Real.exp_pos (-N/2)).le
+  have hp := mul_le_mul_of_nonneg_right (h2'.trans h3) (Real.exp_pos (-N/2)).le
   rw [← Real.exp_add,show (N-49)/2+ -N/2= -49/2 by ring] at hp
   have hrew : N^2*Real.exp (-N/2) =
       (49:ℝ)^2*((N/49)^2*Real.exp (-N/2)) := by ring
@@ -91,7 +95,7 @@ private lemma exp_neg_24 :
   have h := pow_le_pow_left₀ (Real.exp_pos (-1)).le
     ReferenceVariance.exp_neg_one_upper 24
   rw [← Real.exp_nat_mul] at h
-  norm_num at h
+  rw [show ((24:ℕ):ℝ)*-1 = (-24:ℝ) by norm_num] at h
   exact (Real.exp_le_exp.mpr (by norm_num : (-49/2:ℝ) ≤ -24)).trans h
 
 def absCurve (m k : ℕ) (z theta : ℝ) : ℝ :=
@@ -126,11 +130,12 @@ theorem high_arc_payment (m k : ℕ) (z V : ℝ)
     unfold absCurve
     calc
       _ ≤ 4*(2*Real.exp (-N/2)) :=
-        mul_le_mul hc h (abs_nonneg _) (by norm_num)
+        mul_le_mul hc (by simpa [N] using h) (abs_nonneg _) (by norm_num)
       _ = _ := by ring
+  have hconst : Continuous fun _ : ℝ => 8*Real.exp (-N/2) := continuous_const
   have hi := intervalIntegral.integral_mono_on hab
-    ((absCurve_continuous m k z).intervalIntegrable _ _)
-    (continuous_const.intervalIntegrable _ _) hp
+    ((absCurve_continuous m k z).intervalIntegrable (μ:=volume) _ _)
+    (hconst.intervalIntegrable (μ:=volume) _ _) hp
   rw [intervalIntegral.integral_const,smul_eq_mul] at hi
   have hiv : (∫ theta in (1:ℝ)..Real.pi,absCurve m k z theta) ≤
       24*Real.exp (-N/2) := by
@@ -194,8 +199,9 @@ theorem middle_arc_payment (m k : ℕ) (z V d s0 : ℝ)
     unfold absCurve
     exact mul_le_mul hc (h.trans he) (abs_nonneg _) (sq_nonneg _)
   have hi := intervalIntegral.integral_mono_on (by norm_num : (1/4:ℝ) ≤ 1)
-    ((absCurve_continuous m k z).intervalIntegrable _ _)
-    (Continuous.intervalIntegrable (by dsimp [g]; fun_prop) _ _) hp
+    ((absCurve_continuous m k z).intervalIntegrable (μ:=volume) _ _)
+    ((by dsimp [g]; fun_prop :
+      Continuous fun theta => theta^2*g (Real.sqrt V*theta)).intervalIntegrable (μ:=volume) _ _) hp
   have hscaled := mul_le_mul_of_nonneg_left hi (by positivity : 0 ≤ V*Real.sqrt V)
   rw [scale_quad V (1/4) 1 hV g] at hscaled
   apply hscaled.trans
@@ -255,7 +261,6 @@ theorem cell_outside_arc_payment (m k : ℕ) (z V N0 vl vu root d s0 : ℝ)
     have h2 := mul_le_mul_of_nonneg_right hdcell hN0'
     have heq : ((9/10)*(root-1/N0))*N = (9/10)*(root*N-N/N0) := by ring
     rw [heq] at h2
-    dsimp [N] at hroot
     nlinarith only [h1,h2,hroot,hratio]
   exact outside_arc_payment m k z V d s0 hz hz1 hN hV hv5 hd hs0 hcut hdec
 
