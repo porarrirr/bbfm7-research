@@ -81,3 +81,29 @@ python3 scripts/check_research.py --base origin/main could not run.
 Connector-equivalent board claim and independent branch used.
 The real-valued statements in the new module are proof candidates
 until exact-head Research verification and the axiom audit succeed.
+
+
+## Additional deterministic high-level polar remainder
+
+New module BBFM7ModerateHighPolarTail.lean independently proves candidate
+bounds for the three exact unrounded high-row coefficient expressions
+used in the ledger: V=2*w*v, Q=w^3*v^2/den, and
+J=w^2*max(2*v*(1-2*p)/den1,8*u*(1-2*q)/den2).
+
+For i=9+j, let w=2^i and t=levelTilt i z. The verified #556 decay gives
+w*t <= (512/10^25)*(1/4)^j; multiplying by w=512*2^j yields
+w^2*t <= (262144/10^25)*(1/2)^j. In particular t<=1/8 and w*t<=1.
+Both p=t/(1+t) and q=t^2/(1+t^2) lie in [0,t]. Their variances lie
+in [0,t], and their angular denominators 1-v*min(4,A^2) are >=1/2
+for every A, not just a small-arc argument. Consequently each of V,Q,J
+is bounded above by 16*w^2*t (for Q use w*t<=1).
+Summing any finite high suffix gives <=8388608/10^25 = 8.388608e-19
+for each rate, strictly below the existing 10^-12 pad.
+This is uniform in m and all angular arguments; the finite capacity
+w*floor(m/w)<=m permits the actual reference/phase cost reduction.
+
+The omitted high-depth row-rate issue is thereby reduced to a finite
+nine-row real/rounded transport plus identifying these formulas with
+the actual reference/phase cost lists. This new module is a Mathlib
+proof candidate pending exact-head CI, not a completed proof of the
+full coefficient budgets, integral, or final LC.
