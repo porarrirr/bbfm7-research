@@ -503,11 +503,11 @@ lemma low_mean_point_capacity (i m b : ℕ) (lambda : ℝ) (hl : 0 < lambda) :
     rw [← Real.exp_zero]
     exact Real.exp_le_exp.mpr (by linarith)
   have h := (capacity_moments i m b _ hz hhi).2
-  rw [tilt_exp i lambda] at h
+  have h' := h.trans_eq (congrArg (fun t : ℝ => t*(levelRow i m:ℝ)) (tilt_exp i lambda))
   have hc : (levelRow i m:ℝ)*(2:ℝ)^i ≤ m := by exact_mod_cast level_capacity i m
   calc
     _ ≤ 2*(2:ℝ)^i*(Real.exp (-lambda*(2:ℝ)^i)*(levelRow i m:ℝ)) :=
-      mul_le_mul_of_nonneg_left h (by positivity)
+      mul_le_mul_of_nonneg_left h' (by positivity)
     _ = (2*Real.exp (-lambda*(2:ℝ)^i))*((levelRow i m:ℝ)*(2:ℝ)^i) := by ring
     _ ≤ (2*Real.exp (-lambda*(2:ℝ)^i))*(m:ℝ) := mul_le_mul_of_nonneg_left hc (by positivity)
     _ = _ := by ring
@@ -521,11 +521,11 @@ lemma low_variance_point_capacity (i m b : ℕ) (lambda : ℝ) (hl : 0 < lambda)
     rw [← Real.exp_zero]
     exact Real.exp_le_exp.mpr (by linarith)
   have h := (capacity_moments i m b _ hz hhi).1
-  rw [tilt_exp i lambda] at h
+  have h' := h.trans_eq (congrArg (fun t : ℝ => t*(levelRow i m:ℝ)) (tilt_exp i lambda))
   have hc : (levelRow i m:ℝ)*(2:ℝ)^i ≤ m := by exact_mod_cast level_capacity i m
   calc
     _ ≤ 4*((2:ℝ)^i)^2*(Real.exp (-lambda*(2:ℝ)^i)*(levelRow i m:ℝ)) :=
-      mul_le_mul_of_nonneg_left h (by positivity)
+      mul_le_mul_of_nonneg_left h' (by positivity)
     _ = (4*(2:ℝ)^i*Real.exp (-lambda*(2:ℝ)^i))*((levelRow i m:ℝ)*(2:ℝ)^i) := by ring
     _ ≤ (4*(2:ℝ)^i*Real.exp (-lambda*(2:ℝ)^i))*(m:ℝ) :=
       mul_le_mul_of_nonneg_left hc (by positivity)
