@@ -32,7 +32,9 @@ private lemma angular_sum_lower (bs : List (ℝ × ℝ)) (theta : ℝ)
       (show 0 ≤ b.2 ^ 4 * theta ^ 4 / 24 by positivity)
     have ht := ih (fun a ha => hp a (by simp [ha]))
     simp only [bitsVariance, payoff, List.map_cons, List.sum_cons] at ht ⊢
-    rw [angular, pow_abs]
+    have habs : |b.2| ^ 4 = b.2 ^ 4 := by
+      rw [show (4 : ℕ) = 2 * 2 by rfl, pow_mul, sq_abs, ← pow_mul]
+    rw [angular, habs]
     nlinarith only [hcos, h4, ht]
 
 private lemma square_exp_decay (t : ℝ) (ht : 0 ≤ t) :
