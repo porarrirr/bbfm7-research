@@ -22,8 +22,7 @@ def centered (p x : ℝ) : ℂ := toComplex (bernoulli p x)
 lemma centered_norm_le_one (p x : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     ‖centered p x‖ ≤ 1 := by
   have hs : ‖centered p x‖^2 = bernRe p x^2 + bernIm p x^2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply]
-    rfl
+    rw [Complex.sq_norm, Complex.normSq_apply] <;> rfl
   rw [bernoulli_modulus_sq] at hs
   have hv := mul_nonneg (variance_nonneg' p hp hp1)
     (sub_nonneg.mpr (Real.cos_le_one x))
@@ -149,7 +148,7 @@ theorem centered_merge_cost (p q t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1)
   calc
     _ = ‖(centered q (2*t)-1)+(1-centered p t^2)‖ := by congr 1; ring
     _ ≤ ‖centered q (2*t)-1‖+‖1-centered p t^2‖ := norm_add_le _ _
-    _ ≤ _ := by rw [norm_sub_rev (1:ℂ)]; linarith only [h3,h4]
+    _ ≤ _ := by rw [norm_sub_rev (1:ℂ) (centered p t^2)]; linarith only [h3,h4]
 
 lemma probability_child_le (z : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1) :
     probability (z^2) ≤ probability z := by
@@ -199,14 +198,15 @@ lemma pathC_norm_le_one (d m : ℕ) (z w theta : ℝ) (lag : ℕ → ℕ) (hz : 
 
 /-- One exact retained-root telescope step; the tail cost can be arbitrary. -/
 lemma root_step (a b u v : ℂ) (m l : ℕ) (hl : l ≤ m)
-    (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (hu : ‖u‖ ≤ 1) (hv : ‖v‖ ≤ 1)
+    (ha : ‖a‖ ≤ 1) (hb : ‖b‖ ≤ 1) (hv : ‖v‖ ≤ 1)
     (C T : ℝ) (hC : ‖b-a^2‖ ≤ C) (hT : ‖u-v‖ ≤ T) :
     ‖a^(2*(m-l))*b^l*u-a^(2*m)*v‖ ≤
       ‖a‖^(2*(m-l))*((l:ℝ)*C+T) := by
   have hh : 2*m = 2*(m-l)+2*l := by omega
   have he : a^(2*(m-l))*b^l*u-a^(2*m)*v =
       a^(2*(m-l))*(b^l*u-(a^2)^l*v) := by
-    conv_lhs => rw [hh, pow_add, pow_mul]
+    rw [show a^(2*m) = a^(2*(m-l))*(a^2)^l by
+      rw [← pow_mul, ← pow_add, ← hh]]
     ring
   rw [he, norm_mul, norm_pow]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -217,7 +217,8 @@ lemma root_step (a b u v : ℂ) (m l : ℕ) (hl : l ≤ m)
     _ ≤ ‖b^l‖*‖u-v‖+‖b^l-(a^2)^l‖*‖v‖ := mul_diff _ _ _ _
     _ ≤ 1*T+((l:ℝ)*C)*1 := add_le_add
       (mul_le_mul (norm_pow_le_one b hb l) hT (norm_nonneg _) (by norm_num))
-      (mul_le_mul hpow' hv (norm_nonneg _) (by positivity : 0 ≤ (l:ℝ)*C))
+      (mul_le_mul hpow' hv (norm_nonneg _)
+        (mul_nonneg (Nat.cast_nonneg _) ((norm_nonneg _).trans hC)))
     _ = _ := by ring
 
 theorem path_comparison (d m : ℕ) (z w theta : ℝ) (lag : ℕ → ℕ)
@@ -242,7 +243,6 @@ theorem path_comparison (d m : ℕ) (z w theta : ℝ) (lag : ℕ → ℕ)
     have ht := ih (m/2) (z^2) (2*w) (fun i => lag (i+1))
       (sq_nonneg z) hz2 (cap_tail d m lag hcap)
     have hs := root_step a b _ _ m (lag 0) hl ha hb
-      (pathC_norm_le_one d (m/2) (z^2) (2*w) theta _ (sq_nonneg z))
       (pathC_norm_le_one d (m/2) (z^2) (2*w) theta (fun _ => 0) (sq_nonneg z))
       _ _ hmerge ht
     have hs' : ‖pathC (d+1) m z w theta lag-pathC (d+1) m z w theta (fun _ => 0)‖ ≤
@@ -283,7 +283,6 @@ theorem retained_root_comparison (d m : ℕ) (z w theta : ℝ) (lag : ℕ → �
   have ht := path_comparison d (m/2) (z^2) (2*w) theta (fun i => lag (i+1))
     (sq_nonneg z) hz2 (cap_tail d m lag hcap)
   have hs := root_step a b _ _ m (lag 0) hl ha hb
-    (pathC_norm_le_one d (m/2) (z^2) (2*w) theta _ (sq_nonneg z))
     (pathC_norm_le_one d (m/2) (z^2) (2*w) theta (fun _ => 0) (sq_nonneg z))
     _ _ hmerge ht
   simpa only [pathC, Nat.sub_zero, pow_zero, mul_one, mergeWeight,
