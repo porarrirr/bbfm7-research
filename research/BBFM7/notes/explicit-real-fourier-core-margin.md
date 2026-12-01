@@ -549,3 +549,11 @@ connector equivalents were used for board and commits.
 No protected sources changed. The pinned
 python3 scripts/check_research.py --base origin/main
 is required before merging. Root #1 stays open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
