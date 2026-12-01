@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7CompositionJointTransport
+import Swarm.Contributions.BBFM7CompositionSquarePayment
 
 open Polynomial BinaryResearch
 open Swarm.BBFM7.DirectSourceEdgeSlices
@@ -15,8 +16,8 @@ set_option linter.unusedVariables false
 /-- Actual joint Turán margin from the fixed rational budget. -/
 theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
     ((k:ℚ)+1)*coeff (H M) M (k-1)*coeff (H M) M (k+1) ≤
-      ((k:ℚ)+1-1/32)*(coeff (H M) M k)^2 := by
-  let eta : ℚ := 1/32
+      ((k:ℚ)+1-3/20)*(coeff (H M) M k)^2 := by
+  let eta : ℚ := 3/20
   let A := coeff (H M) M (k-1)
   let B := coeff (H M) M k
   let D := coeff (H M) M (k+1)
@@ -25,42 +26,26 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
   let S := 2*(M : ℚ)/(k : ℚ)
   let W := Swarm.BBFM7.CompositionEdge.varianceBudget 2048 k
   let Q := Swarm.BBFM7.CompositionEdge.boundary 2048 k
-  let m := Swarm.BBFM7.CompositionEdge.meanLower 2048 k
   have hA : 0 ≤ A := coeff_nn M (k-1)
   have hB : 0 ≤ B := coeff_nn M k
   have hMq : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
   have hkq : 0 < (k : ℚ) := by exact_mod_cast (show 0 < k by omega)
   have hS : 0 ≤ S := by dsimp [S]; positivity
-  have hm : 0 ≤ m := (Swarm.BBFM7.CompositionEdge.fixed2048 k hk hk').1.le
-  have hmean : m*A ≤ J := actual_joint_mean M k hM hk hk'
-  have hJ : 0 ≤ J := (mul_nonneg hm hA).trans hmean
-  have hJsq : m^2*A^2 ≤ J^2 := by
-    nlinarith only [mul_nonneg (sub_nonneg.mpr hmean)
-      (show 0 ≤ J+m*A from add_nonneg hJ (mul_nonneg hm hA))]
-  have hvar : A*J2-J^2 ≤ A^2*W := by
-    calc
-      _ ≤ A*error (H M) M k := centered_payment (H M) M k
-      _ ≤ A*(A*W) := mul_le_mul_of_nonneg_left
-        (actual_joint_error M k hM hk hk') hA
-      _ = _ := by ring
   have hmid : S*J ≤ B := middle_bound (H M) (H_nn M) M k ((show 0 < M by omega)) (by omega)
   have hnext : D ≤ S^2*((k : ℚ)/((k : ℚ)+1))*J2+S^2*A*Q := by
     exact (next_bound (H M) (H_nn M) M k ((show 0 < M by omega)) (by omega)).trans
       (add_le_add_right (actual_boundary M k hM hk hk') _)
-  have hpay' : (k : ℚ)*W+((k : ℚ)+1)*Q ≤ (1-eta)*m^2 := (Swarm.BBFM7.CompositionEdge.fixed2048 k hk hk').2
-  have hbudget : (k : ℚ)*(A*J2-J^2)+((k : ℚ)+1)*A^2*Q ≤ (1-eta)*J^2 := by
-    calc
-      _ ≤ (k : ℚ)*(A^2*W)+((k : ℚ)+1)*A^2*Q :=
-        add_le_add_left (mul_le_mul_of_nonneg_left hvar hkq.le) _
-      _ = A^2*((k : ℚ)*W+((k : ℚ)+1)*Q) := by ring
-      _ ≤ A^2*((1-eta)*m^2) := mul_le_mul_of_nonneg_left hpay' (sq_nonneg _)
-      _ = (1-eta)*(m^2*A^2) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left hJsq ((show 0 ≤ 1-eta by dsimp [eta]; norm_num))
+  have hpay : ((k : ℚ)+1-eta)*((k : ℚ)*W+((k : ℚ)+1)*Q) ≤
+      (k : ℚ)*(1-eta) :=
+    CompositionSquarePayment.fixed2048 k hk hk'
+  have hc : 0 < (k : ℚ)+1-eta := by dsimp [eta]; linarith
   have hmain : (k : ℚ)*A*J2+((k : ℚ)+1)*A^2*Q ≤
-      ((k : ℚ)+1-eta)*J^2 := by nlinarith only [hbudget]
+      ((k : ℚ)+1-eta)*J^2 :=
+    CompositionSquarePayment.square_payment _ _ _ _ _ _ _ _ hkq.le hc hA
+      (error_identity (H M) M k) (actual_joint_error M k hM hk hk') hpay
+  have hSJ : 0 ≤ S*J := actual_scaled_first_nonneg M k (by omega)
   have hsq : (S*J)^2 ≤ B^2 := by
-    nlinarith only [mul_nonneg (sub_nonneg.mpr hmid)
-      (add_nonneg hB (mul_nonneg hS hJ))]
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hmid) (add_nonneg hB hSJ)]
   have hcoef : 0 ≤ (k : ℚ)+1-eta := by dsimp [eta]; linarith
   change ((k : ℚ)+1)*A*D ≤ ((k : ℚ)+1-eta)*B^2
   calc
@@ -70,6 +55,19 @@ theorem actual_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
     _ ≤ S^2*(((k : ℚ)+1-eta)*J^2) := mul_le_mul_of_nonneg_left hmain (sq_nonneg _)
     _ = ((k : ℚ)+1-eta)*(S*J)^2 := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hsq hcoef
+
+/-- Stronger quantitative direct-source margin from the exact square payment. -/
+theorem source_margin_strong (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99) :
+    3*((numB (2*M)).coeff k)^2 ≤ 20*((k : ℤ)+1)*
+      (((numB (2*M)).coeff k)^2 -
+        (numB (2*M)).coeff (k-1)*(numB (2*M)).coeff (k+1)) := by
+  have h := actual_margin M k hM hk hk'
+  simp only [source_coeff] at h
+  have hq : 3*(((numB (2*M)).coeff k : ℚ))^2 ≤ 20*((k : ℚ)+1)*
+      ((((numB (2*M)).coeff k : ℚ))^2 -
+        ((numB (2*M)).coeff (k-1) : ℚ)*((numB (2*M)).coeff (k+1) : ℚ)) := by
+    nlinarith only [h]
+  exact_mod_cast hq
 
 /-- Quantitative direct-source edge: no envelope, coefficient table,
 previous-row LC, or unverified scalar comparison in the statement. -/
@@ -82,7 +80,7 @@ theorem source_margin (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 
   have hq : (((numB (2*M)).coeff k : ℚ))^2 ≤ 32*((k : ℚ)+1)*
       ((((numB (2*M)).coeff k : ℚ))^2 -
         ((numB (2*M)).coeff (k-1) : ℚ)*((numB (2*M)).coeff (k+1) : ℚ)) := by
-    nlinarith only [h]
+    nlinarith only [h, sq_nonneg (((numB (2*M)).coeff k : ℚ))]
   exact_mod_cast hq
 
 theorem source_edge (M k : ℕ) (hM : 2048 ≤ M) (hk : 1 ≤ k) (hk' : k ≤ 99) :
@@ -98,5 +96,6 @@ theorem source_edge (M k : ℕ) (hM : 2048 ≤ M) (hk : 1 ≤ k) (hk' : k ≤ 99
 
 end Swarm.BBFM7.CompositionActualEdge
 
+#print axioms Swarm.BBFM7.CompositionActualEdge.source_margin_strong
 #print axioms Swarm.BBFM7.CompositionActualEdge.source_margin
 #print axioms Swarm.BBFM7.CompositionActualEdge.source_edge
