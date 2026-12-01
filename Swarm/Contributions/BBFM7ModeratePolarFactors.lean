@@ -88,8 +88,9 @@ theorem raw_polar (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 8/17) :
       amplitude p t/realPart p t := by
     rw [show 1+(imagPart p t/realPart p t)^2 =
         (realPart p t^2+imagPart p t^2)/realPart p t^2 by
-          field_simp [hr.ne'] <;> ring,
+          field_simp [hr.ne'],
       Real.sqrt_div (by positivity), Real.sqrt_sq_eq_abs, abs_of_pos hr]
+    rfl
   apply Complex.ext
   · simp only [raw, Complex.add_re, Complex.sub_re, Complex.one_re,
       Complex.ofReal_re, Complex.ofReal_im, Complex.mul_re, zero_mul, sub_zero,
@@ -115,7 +116,7 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 8/17) :
     rw [← amplitude_sq, amplitude, Real.sq_sqrt (by positivity)]
   have hR : HasDerivAt (realPart p) (-p*Real.sin t) t := by
     convert (hasDerivAt_const t (1-p)).add
-      ((Real.hasDerivAt_cos t).const_mul p) using 1 <;> first | rfl | ring | simp [realPart] <;> ring
+      ((Real.hasDerivAt_cos t).const_mul p) using 1 <;> first | rfl | ring
   have hI : HasDerivAt (imagPart p) (p*Real.cos t) t :=
     (Real.hasDerivAt_sin t).const_mul p
   have hh := ((hI.div hR hr.ne').arctan).sub ((hasDerivAt_id t).const_mul p)
@@ -133,7 +134,7 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 8/17) :
           p*(realPart p t^2+imagPart p t^2))/
           (realPart p t^2+imagPart p t^2) := by
         field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]
-        <;> ring
+        ring
       _ = _ := by rw [hnum,hd]
   convert hh using 1 <;> first | rfl | simpa using he.symm
 
@@ -162,7 +163,16 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 8/17)
   have hfd (s : ℝ) : HasDerivAt f
       (-(variance p*(1-2*p)*(1-Real.cos s))/(1-2*angularCost p s)+K*s^2/2) s := by
     have hpow : HasDerivAt (fun y : ℝ => K*y^3/6) (K*s^2/2) s := by
-      convert ((hasDerivAt_id s).pow 3).const_mul (K/6) using 1 <;> first | rfl | ring | simp <;> ring
+      have hh := ((hasDerivAt_id s).pow 3).const_smul (K/6)
+      have hf : (fun y : ℝ => K*y^3/6) = (K/6) • id^3 := by
+        funext x
+        simp [smul_eq_mul]
+        ring
+      have hd : K*s^2/2 = (K/6) • (↑3*id s^(3-1)*1) := by
+        simp [smul_eq_mul]
+        ring
+      rw [hf,hd]
+      exact hh
     exact (phaseError_deriv p s hp hp1).add hpow
   have hf : Differentiable ℝ f := fun s => (hfd s).differentiableAt
   have hmono : MonotoneOn f (Set.Icc 0 t) := by
@@ -365,8 +375,15 @@ theorem cosine_shift (a y : ℝ) (ha : 0 ≤ a) (haπ : a ≤ Real.pi)
     have hq : 0 ≤ y*(y-2*a) := mul_nonneg hy (by linarith)
     let f : ℝ → ℝ := fun t => Real.cos t+t^2/2
     have hd (t : ℝ) : HasDerivAt f (t-Real.sin t) t := by
-      have hh := (Real.hasDerivAt_cos t).add (((hasDerivAt_id t).pow 2).div_const 2)
-      convert hh using 1 <;> first | rfl | ring | simp [f] <;> ring
+      have hp2 : HasDerivAt (fun y : ℝ => y^2/2) t t := by
+        simpa using (((hasDerivAt_id t).pow 2).div_const 2)
+      have hh := (Real.hasDerivAt_cos t).add hp2
+      have hf : f = Real.cos+(fun y : ℝ => y^2/2) := by
+        funext x
+        rfl
+      have hd : t-Real.sin t = -Real.sin t+t := by ring
+      rw [hf,hd]
+      exact hh
     have hf : Differentiable ℝ f := fun t => (hd t).differentiableAt
     have hm : MonotoneOn f (Set.Icc a b) := by
       apply monotoneOn_of_deriv_nonneg (convex_Icc _ _) hf.continuous.continuousOn
@@ -414,7 +431,7 @@ theorem signed_reference_cosine (S D t T e : ℝ)
     (hS : 0 ≤ S) (hD : 0 ≤ D) (ht : 0 ≤ t)
     (hπ : S*t ≤ Real.pi) (he : -T ≤ e) (he0 : e ≤ 0) :
     Real.cos (S*t)-signedPayment S D t T ≤ Real.cos ((S-D)*t+e) := by
-  have hc := cosine_shift (S*t) (D*t-e) (mul_nonneg hS ht) hπ (by positivity)
+  have hc := cosine_shift (S*t) (D*t-e) (mul_nonneg hS ht) hπ (sub_nonneg.mpr (he0.trans (mul_nonneg hD ht)))
   have hq := adverse_add (S*t) (D*t) (-e) (by linarith)
   rw [show D*t-e=D*t+(-e) by ring] at hc
   rw [adverse_scale S D t] at hq

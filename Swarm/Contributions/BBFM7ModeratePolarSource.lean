@@ -33,6 +33,17 @@ lemma small_tail {b : ℝ × ℝ} {bs : List (ℝ × ℝ)}
     (h : SmallBits (b::bs)) : SmallBits bs :=
   fun a ha => h a (List.mem_cons_of_mem _ ha)
 
+lemma modulusCostList_nonneg (bs : List (ℝ × ℝ)) (theta : ℝ)
+    (h : SmallBits bs) : 0 ≤ modulusCostList bs theta := by
+  induction bs with
+  | nil => simp [modulusCostList,bitSum]
+  | cons b bs ih =>
+    have hb := h b List.mem_cons_self
+    change 0 ≤ amplitudeCost b.1 (b.2*theta)+modulusCostList bs theta
+    exact add_nonneg (div_nonneg (mul_nonneg (sq_nonneg _) (by positivity))
+      (mul_nonneg (by norm_num) (denominator_pos _ _ hb.1 hb.2.1).le))
+      (ih (small_tail h))
+
 lemma ampList_nonneg (bs : List (ℝ × ℝ)) (theta : ℝ) :
     0 ≤ ampList bs theta := by
   induction bs with
@@ -254,7 +265,11 @@ theorem actual_polar_real (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ
       rw [show (refMean d m z-meanLoss d z l-(k:ℝ))*theta+
         errorList (actualBits d m z l) theta =
         -(k:ℝ)*theta+((refMean d m z-meanLoss d z l)*theta+
-          errorList (actualBits d m z l) theta) by ring,cis_add]
+          errorList (actualBits d m z l) theta) by ring]
+      rw [cis_add (-(k:ℝ)*theta)
+        ((refMean d m z-meanLoss d z l)*theta+errorList (actualBits d m z l) theta),
+        cis_add ((refMean d m z-meanLoss d z l)*theta)
+          (errorList (actualBits d m z l) theta)]
       ring]
   simp [pathAmp,actualBits,Complex.mul_re,cis_re]
 
@@ -317,6 +332,7 @@ theorem reference_path_loss (d m : ℕ) (z w theta : ℝ) (l : ℕ → ℕ)
         (pow_nonneg (amplitude_nonneg _ _) _)
     have h := mul_le_mul h1 h2
       (mul_nonneg hnn (Real.exp_pos _).le) hnn'
+    rw [neg_mul] at h
     nlinarith only [h]
 
 lemma meanLoss_nonneg (d : ℕ) (z : ℝ) (l : ℕ → ℕ)
@@ -336,14 +352,7 @@ lemma referenceCost_nonneg (d m : ℕ) (z theta : ℝ)
   have h := small_actual d m z (fun _ => 0) hz hz1
   change 0 ≤ modulusCostList bs theta
   change SmallBits bs at h
-  induction bs with
-  | nil => simp [modulusCostList,bitSum]
-  | cons b bs ih =>
-    have hb := h b (by simp)
-    change 0 ≤ amplitudeCost b.1 (b.2*theta)+modulusCostList bs theta
-    exact add_nonneg (div_nonneg (mul_nonneg (sq_nonneg _) (by positivity))
-      (mul_nonneg (by norm_num) (denominator_pos _ _ hb.1 hb.2.1).le))
-      (ih (small_tail h))
+  exact modulusCostList_nonneg bs theta h
 
 /-- The cost of the adverse phase, clipped at the exact range of cosine.
 The good-event split can use the clipped payment without an L4 moment. -/

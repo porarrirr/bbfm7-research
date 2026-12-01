@@ -22,7 +22,7 @@ lemma layer_recover (M l : ℕ) (A B p b : ℝ) (hl : l ≤ M)
   rw [Nat.cast_sub hl]
   by_cases h : A ≤ B
   · rw [min_eq_left h,max_eq_left (sub_nonpos.mpr h),zero_mul,add_zero]
-    nlinarith [mul_nonneg (sub_nonneg.mpr h) (Nat.cast_nonneg (R:=ℝ) l)]
+    nlinarith [mul_nonneg (sub_nonneg.mpr h) ((Nat.cast_nonneg l : (0:ℝ) ≤ l))]
   · have hBA : B ≤ A := le_of_lt (lt_of_not_ge h)
     rw [min_eq_right hBA,max_eq_right (sub_nonneg.mpr hBA)]
     by_cases hcap : (M:ℝ) ≤ b/p
@@ -76,13 +76,13 @@ lemma goodAngular_le (d m : ℕ) (z theta b : ℝ) (s : Finset ℕ) (l : ℕ →
   have hc : l i ≤ levelRow i m := by
     simpa only [levelRow_div] using hl i (Finset.mem_range.mp hi)
   by_cases hs : i ∈ s
-  · simp only [if_pos hs]
+  · simp only [ite_eq_left hs]
     have hp : 0 < prob (levelTilt i z) := by
       unfold prob
       have h := (levelTilt_range i z hz hz1).1
       positivity
     exact layer_recover (levelRow i m) (l i) _ _ _ b hc hp (hg i hs)
-  · simp only [if_neg hs,add_zero]
+  · simp only [ite_eq_right hs,add_zero]
     have h := group_linear (levelRow i m) (l i) (levelTilt i z) ((2:ℝ)^i*theta) hc
     simpa only [originalCost,mergedCost,groupCost,mul_assoc] using h
 
@@ -106,7 +106,8 @@ lemma badAt_bound (d m i : ℕ) (z b : ℝ) (hi : i < d)
     · positivity
   have h := joint_mono d m m 0 le_rfl z hz.le _ _ hh
   rw [joint_scale d m m 0 le_rfl z hz.le,
-    joint_marginal d i m m 0 hi le_rfl z hz.le] at h
+    joint_marginal d i m m 0 hi le_rfl z hz.le
+      (fun x => Real.exp (prob (levelTilt i z)*(x:ℝ)/2))] at h
   exact h.trans (by
     have H := mul_le_mul_of_nonneg_left (actual_scaled_lag_mgf i m 0 z hz hz1)
       (Real.exp_pos (-b/2)).le
@@ -166,7 +167,7 @@ theorem actual_clipped_damping (d m : ℕ) (z S theta b : ℝ) (s : Finset ℕ)
     by_cases he : ∃ i ∈ s, b < prob (levelTilt i z)*(l i:ℝ)
     · have H := hu.trans (Real.exp_le_exp.mpr (neg_le_neg (allAngular_le d m z theta l hl)))
       have H' := mul_le_mul H (min_le_left (2:ℝ) (P l)) hc (Real.exp_pos _).le
-      simp only [badEvent,if_pos he,mul_one]
+      simp only [badEvent,ite_eq_left he,mul_one]
       have H'' : 0 ≤ A*P l := mul_nonneg (Real.exp_pos _).le hp
       dsimp [B]
       linarith only [H',H'']
@@ -174,13 +175,14 @@ theorem actual_clipped_damping (d m : ℕ) (z S theta b : ℝ) (s : Finset ℕ)
         fun i hi => le_of_not_gt (fun h => he ⟨i,hi,h⟩)
       have H := hu.trans (Real.exp_le_exp.mpr
         (neg_le_neg (goodAngular_le d m z theta b s l hz (by linarith) hl hg)))
-      simp only [badEvent,if_neg he,mul_zero,add_zero]
+      simp only [badEvent,ite_eq_right he,mul_zero,add_zero]
       exact mul_le_mul H (min_le_right (2:ℝ) (P l)) hc (Real.exp_pos _).le
   have hh := joint_mono_cap d m m 0 le_rfl z hz.le _ _ h1
   rw [AggregateLoss.joint_add d m m 0 le_rfl z hz.le,
     joint_scale d m m 0 le_rfl z hz.le,joint_scale d m m 0 le_rfl z hz.le] at hh
-  exact hh.trans (add_le_add_left (mul_le_mul_of_nonneg_left
-    (badEvent_bound d m z b s hs hz (by linarith)) (by dsimp [B]; positivity)) _)
+  have hB : 0 ≤ B := mul_nonneg (by norm_num) (Real.exp_pos _).le
+  exact hh.trans (add_le_add_right (mul_le_mul_of_nonneg_left
+    (badEvent_bound d m z b s hs hz (by linarith)) hB) _)
 
 end
 #print axioms badEvent_bound
