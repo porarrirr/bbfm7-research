@@ -91,7 +91,7 @@ theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
       simp only [ite_eq_left hi, ite_eq_left hj, le_refl]
     · by_cases hi : i < K
       · simp only [ite_eq_left hi, ite_eq_right hj]
-        linarith
+        linarith only [hr, hr1]
       · simp only [ite_eq_right hi, ite_eq_right hj, le_refl]
   have hc (i j : ℕ) (hij : i ≤ j) :
       r^j*clipWeight r K i ≤ r^i*clipWeight r K j := by
@@ -113,20 +113,32 @@ lemma clippedMean_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedMean]
   | succ K ih =>
-    rw [clippedMean, ih]
-    rw [pow_succ]
-    rw [clippedMean]
-    ring
+    have hK : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
+    calc
+      clippedMean r (K+1+1) =
+          clippedMean r (K+1)+r^(K+1+1) := rfl
+      _ = r*(1+clippedMean r K)+r^(K+1+1) := by rw [ih]
+      _ = r*(1+clippedMean r (K+1)) := by
+        rw [hK, pow_succ r (K+1)]
+        ring
 
 lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
     clippedSecond r (K+1) = r*(1+2*clippedMean r K+clippedSecond r K) := by
   induction K with
   | zero => simp [clippedSecond, clippedMean]
   | succ K ih =>
-    rw [clippedSecond, ih, pow_succ]
-    rw [clippedMean, clippedSecond]
-    push_cast
-    ring
+    have hM : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
+    have hS : clippedSecond r (K+1) =
+        clippedSecond r K+(2*(K:ℝ)+1)*r^(K+1) := rfl
+    calc
+      clippedSecond r (K+1+1) =
+          clippedSecond r (K+1)+(2*((K+1:ℕ):ℝ)+1)*r^(K+1+1) := rfl
+      _ = r*(1+2*clippedMean r K+clippedSecond r K)+
+          (2*((K+1:ℕ):ℝ)+1)*r^(K+1+1) := by rw [ih]
+      _ = r*(1+2*clippedMean r (K+1)+clippedSecond r (K+1)) := by
+        rw [hM, hS, pow_succ r (K+1)]
+        push_cast
+        ring
 
 /-- The executable first moment in #422 is the exact mean of the
 clipped comparison law, not the mean of a normalized finite truncation. -/
