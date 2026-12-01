@@ -9,3 +9,7 @@ The exact head #512 failed Research run 46640379514: ExactPolarFactors lines 120
 * Repair derivative normalization by exposing the pointwise power of id; remove reported unused tactic/binder. This is a candidate fix, not a claim that actual_large_shift_low_phase builds yet.
 
 No local Lean/Lake/elan/gh available; direct git DNS failed. No local check_research.py or kernel replay. Exact-head Research CI required. Remaining: verify all modules, actual_large_shift_moments/actual_large_shift_low_phase, same-cell deterministic transports and scalar guard, repair #479 integral and prove literal source LC. Keep #228/#442/#1 open. No protected or existing main modules changed.
+
+## Follow-up to exact-head Research run 46656199866
+
+The split data-only modules still hit interpreter memory_exception with full import Mathlib. Independent #518 run 46656480002 built BBFM7BellmanExactIntegerReplay after narrowing imports; adopt exactly its Nat/List/Tactic and Real/Rat/Tactic imports here. Replace the failing dependent convert for the cubic derivative by hasDerivAt_pow 3 s, an explicit function equality, and HasDerivAt.congr_deriv (checked in pinned Mathlib). Also remove the now-reported sequence focus warning. All statements and constants are retained. No kernel verification claimed before the follow-up run.

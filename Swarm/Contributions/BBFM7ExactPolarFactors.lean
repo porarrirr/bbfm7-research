@@ -134,8 +134,7 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
       _ = (p*Real.cos t*realPart p t+imagPart p t*(p*Real.sin t)-
           p*(realPart p t^2+imagPart p t^2))/
           (realPart p t^2+imagPart p t^2) := by
-        field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]
-        <;> ring
+        field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]; ring
       _ = _ := by rw [hnum,hd]
   convert hh using 1 <;> first | rfl | simpa using he.symm
 
@@ -164,12 +163,12 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
   have hfd (s : ℝ) : HasDerivAt f
       (-(variance p*(1-2*p)*(1-Real.cos s))/(1-2*angularCost p s)+K*s^2/2) s := by
     have hpow : HasDerivAt (fun y : ℝ => K*y^3/6) (K*s^2/2) s := by
-      convert ((hasDerivAt_id s).pow 3).const_mul (K/6) using 1
-      · funext y
-        change K*y^3/6 = (K/6)*y^3
+      have hh := (hasDerivAt_pow 3 s).const_mul (K/6)
+      have hf : (fun y : ℝ => (K/6)*y^3) = (fun y : ℝ => K*y^3/6) := by
+        funext y
         ring
-      · change K*s^2/2 = (K/6)*(3*s^(3-1)*1)
-        ring
+      rw [hf] at hh
+      exact hh.congr_deriv (by ring)
     exact (phaseError_deriv p s hp hp1).add hpow
   have hf : Differentiable ℝ f := fun s => (hfd s).differentiableAt
   have hmono : MonotoneOn f (Set.Icc 0 t) := by
