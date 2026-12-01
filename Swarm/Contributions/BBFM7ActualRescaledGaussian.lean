@@ -45,7 +45,6 @@ lemma small_plane_poly (r x : ℝ) (hr : 1 ≤ r) (hr1 : r ≤ 5/4)
   have h0 : 0 ≤ x/10+x^2/2 := by positivity
   have h1 : 0 ≤ (77/64:ℝ)*x^2-(643/320)*x+27/32 := by
     nlinarith only [sq_nonneg (770*x-643)]
-  have hr0 : 0 ≤ r := by linarith
   have hr2 : 1 ≤ r^2 := by nlinarith only [sq_nonneg (r-1),hr]
   have hr3 : r^2 ≤ (25/16:ℝ) := by
     nlinarith only [mul_nonneg (sub_nonneg.mpr hr1)
@@ -187,8 +186,10 @@ theorem rescaled_integral_plane (a b c : ℝ) (hc : 0 < c)
     rw [hr2]
     apply (div_le_iff₀ ha0).2
     linarith only [ha]
-  have hrb : r ≤ 5/4 := by nlinarith only
-    [hr2b,hr.le,sq_nonneg (r-5/4)]
+  have hrb : r ≤ 5/4 := by
+    by_contra! h
+    have hn := mul_pos (sub_pos.mpr h) (show 0 < r+5/4 by linarith)
+    nlinarith only [hr2b,hn]
   have hb2 : B^2=b^2/c := by
     dsimp [B]; rw [div_pow,Real.sq_sqrt hc.le]
   have hx : B^2*r^2=b^2*R^2 := by
