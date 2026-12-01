@@ -280,7 +280,104 @@ theorem literal_full_budget (n m : ℕ) (lo hi a : ℚ) (z theta : ℝ)
     simp only [probability] at hretJ ⊢
     nlinarith only [hretJ,htail]
 
+/-- Exact successful evaluator, not an extra analytic hypothesis,
+supplies all the retained row and denominator guards. -/
+theorem accepted_polar_guards (M : ℕ) (U : Option ℕ) (c : Cell)
+    (ha : accept M U c = true) :
+    let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+    let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+    let a : ℚ := (c.a:ℚ)/256
+    (∀ i < 9, rowGood (row lo hi i) = true) ∧
+    (∀ i < 9, 0 < den1 a (row lo hi i) ∧ 0 < den2 a (row lo hi i)) := by
+  let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+  let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+  let a : ℚ := (c.a:ℚ)/256
+  have hg : (rows lo hi).all rowGood = true := by
+    by_contra h
+    have hf : (rows lo hi).all rowGood = false := Bool.eq_false_of_not_eq_true h
+    have hf' : (rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096))).all rowGood = false := hf
+    have hn : marginData M U c = none := by
+      simp [marginData,hf']
+    simp [accept,hn] at ha
+  have hd : (rows lo hi).all (fun r => decide (0<den1 a r ∧ 0<den2 a r)) = true := by
+    by_contra h
+    have hf : (rows lo hi).all (fun r => decide (0<den1 a r ∧ 0<den2 a r)) = false :=
+      Bool.eq_false_of_not_eq_true h
+    have hf' : (rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096))).all
+      (fun r => decide (0<den1 ((c.a:ℚ)/256) r ∧ 0<den2 ((c.a:ℚ)/256) r)) = false := hf
+    have hn : marginData M U c = none := by
+      simp [marginData,hf']
+    simp [accept,hn] at ha
+  have hmem (i : ℕ) (hi' : i < 9) : row lo hi i ∈ rows lo hi := by
+    unfold rows
+    exact List.mem_map.mpr ⟨i,List.mem_range.mpr hi',rfl⟩
+  exact ⟨fun i hi' => List.all_eq_true.mp hg _ (hmem i hi'),fun i hi' => by
+    exact of_decide_eq_true (List.all_eq_true.mp hd _ (hmem i hi'))⟩
+
+private theorem sumQ_eq_sum (xs : List ℚ) : sumQ xs = xs.sum := by
+  unfold sumQ
+  have h (ys : List ℚ) (x : ℚ) : ys.foldl (·+·) x = x+ys.sum := by
+    induction ys generalizing x with
+    | nil => simp
+    | cons y ys ih => simp only [List.foldl_cons,List.sum_cons,ih]; ring
+  simpa using h xs 0
+
+private theorem cast_row_sum {α : Type} (xs : List α) (f : α → ℚ) :
+    (sumQ (xs.map f):ℝ) = (xs.map (fun x => (f x:ℝ))).sum := by
+  rw [sumQ_eq_sum]
+  induction xs with
+  | nil => simp
+  | cons x xs ih => simp [List.sum_cons,ih]
+
+theorem Qbudget_eq (lo hi a : ℚ) :
+    Qbudget lo hi a = (sumQ ((rows lo hi).map (Qrow a)):ℝ) := by
+  rw [cast_row_sum, rows,List.map_map]
+  unfold Qbudget
+  rw [← range_map_sum]
+  rfl
+
+theorem Jbudget_eq (lo hi a : ℚ) :
+    Jbudget lo hi a = (sumQ ((rows lo hi).map (Jrow a)):ℝ) := by
+  rw [cast_row_sum, rows,List.map_map]
+  unfold Jbudget
+  rw [← range_map_sum]
+  rfl
+
+/-- The accepted cell's exact Qref and J, including the original pad,
+bound the full reference cost and every supported full-depth path. -/
+theorem accepted_literal_full_budget (n m M : ℕ) (U : Option ℕ) (c : Cell)
+    (z theta : ℝ) (lag : ℕ → ℕ) (hcap : CapOK (9+n) m lag)
+    (hz : 0 < z) (hz1 : z ≤ 8/9)
+    (hl : (1/3:ℝ)+5*(c.l:ℝ)/(9*4096) ≤ z)
+    (hh : z ≤ (1/3:ℝ)+5*(c.u:ℝ)/(9*4096))
+    (ht : 0 ≤ theta) (hta : theta ≤ (c.a:ℝ)/256)
+    (ha : accept M U c = true) :
+    let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+    let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+    let a : ℚ := (c.a:ℚ)/256
+    let Qref := pad+sumQ ((rows lo hi).map (Qrow a))
+    let J := pad+sumQ ((rows lo hi).map (Jrow a))
+    bitSum (fun b => amplitudeCost b.1 (b.2*theta)) (actualBits (9+n) m z (fun _ => 0))
+      ≤ (m:ℝ)*(Qref:ℝ)*theta^4 ∧
+    bitSum (fun b => phaseCost b.1 (b.2*theta)) (actualBits (9+n) m z lag)
+      ≤ (m:ℝ)*(J:ℝ)*theta^3/6 := by
+  let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+  let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+  let a : ℚ := (c.a:ℚ)/256
+  have hlo : 0 ≤ (lo:ℝ) := by unfold lo; push_cast; positivity
+  have hzl : (lo:ℝ) ≤ z := by unfold lo; push_cast; exact hl
+  have hzh : z ≤ (hi:ℝ) := by unfold hi; push_cast; exact hh
+  have hta' : theta ≤ (a:ℝ) := by unfold a; push_cast; exact hta
+  have hg := accepted_polar_guards M U c ha
+  have h := literal_full_budget n m lo hi a z theta lag hcap hz hz1 hlo hzl hzh ht hta' hg.1 hg.2
+  rw [Qbudget_eq,Jbudget_eq] at h
+  dsimp only
+  push_cast
+  exact ⟨by convert h.1 using 1 <;> ring,by convert h.2 using 1 <;> ring⟩
+
 end
+#print axioms accepted_polar_guards
+#print axioms accepted_literal_full_budget
 #print axioms literal_full_budget
 #print axioms phaseCost_eq
 #print axioms amplitudeCost_eq
