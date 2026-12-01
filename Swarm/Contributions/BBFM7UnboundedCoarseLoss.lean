@@ -97,10 +97,15 @@ theorem coarse_scalar_four (t p a C n Q : ℝ)
       nlinarith only [hcp,he',Real.exp_pos (-t)]
     have hb' := mul_le_mul_of_nonneg_left hb ht.le
     have hid : (2*t)^2*(p*C/t)=4*t*p*C := by field_simp [ne_of_gt ht]; ring
-    rw [hid] at h'
-    rw [mul_pow] at h
-    rw [mul_pow,Real.sq_sqrt (by positivity : 0≤t*Real.exp (-t))]
-    nlinarith only [h,h',hb']
+    calc
+      W^2≤(2*t*q)^2 := h
+      _=(2*t)^2*q^2 := by ring
+      _≤(2*t)^2*(p*C/t) := h'
+      _=4*t*p*C := hid
+      _≤9*(t*Real.exp (-t)) := by nlinarith only [hb']
+      _=(3*Real.sqrt (t*Real.exp (-t)))^2 := by
+        rw [mul_pow,Real.sq_sqrt (by positivity : 0≤t*Real.exp (-t))]
+        ring
   have h3 : W≤a*C/(p*root) := by
     calc
       _≤(a/p)*(C/root) := mul_le_mul_of_nonneg_left hqC (div_nonneg ha hp.le)
