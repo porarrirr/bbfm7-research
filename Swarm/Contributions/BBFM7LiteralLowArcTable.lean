@@ -204,13 +204,13 @@ The three cost coefficients match #422; no B3/B4 source bounds are
 assumed. The only positive-vl premise is a checked rational guard.
 The retained factor is still the actual product, not an assumed
 damping envelope. -/
-theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
-    (lam u theta : ℝ) (l : ℕ→ℕ)
+theorem actual_table_signed_error_count (a b N0 : ℚ) (p m : ℕ)
+    (lam u theta C : ℝ) (l : ℕ→ℕ)
     (ha : 0≤a) (hb : b≤1) (hau : (a:ℝ)≤u) (hub : u≤(b:ℝ))
     (hl : 0<lam) (hp : 3≤p) (hpiv : lam*(2:ℝ)^p=u)
     (hu0 : 1/2≤u) (hu1 : u≤1)
     (hN0 : 128≤N0) (hN : (N0:ℝ)≤(m:ℝ)*lam)
-    (hv0 : 0<VlowerTable a b N0)
+    (hv0 : 0<VlowerTable a b N0) (hC : 0<C) (hCN : C≤(m:ℝ)*lam)
     (ht : 0≤theta) (ht1 : theta≤9*lam/32)
     (hcap : CapOK (Nat.log 2 m+1) m l) :
     let d := Nat.log 2 m+1
@@ -220,8 +220,8 @@ theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
     let A4 := (B4table a b:ℝ)
     signedPathErrorS d m lam 4 theta l ≤
       ret2 d m lam theta l*
-        (A4*s^4/(24*(N0:ℝ)*v0^2)+A3^2*s^6/(72*(N0:ℝ)*v0^3)+
-          adverse d m lam l*A3*s^4/(6*(N0:ℝ)*v0^2)) := by
+        (A4*s^4/(24*C*v0^2)+A3^2*s^6/(72*C*v0^3)+
+          adverse d m lam l*A3*s^4/(6*C*v0^2)) := by
   dsimp only
   let d := Nat.log 2 m+1
   let z := Real.exp (-lam)
@@ -284,7 +284,7 @@ theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
       rw [mul_pow,Real.sq_sqrt hV.le]
       field_simp [hl.ne'] <;> ring
     exact hh.trans_eq he
-  have hnorm := normalized_costs N N0 v0 beta s A3 A4 C3 C4 hN0R hN hv0R
+  have hnorm := normalized_costs N C v0 beta s A3 A4 C3 C4 hC hCN hv0R
     (div_nonneg ht hl.le) hC3non hC4non hcost.1 hcost.2 hs
   have hI : sumI fs=beta^3*C3/6 := by
     dsimp [fs,C3,sourceMoment]
@@ -299,16 +299,16 @@ theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
   have hR : 0≤R := retained_nonneg fs hv 2
   have hR1 : retained 1 fs≤R := retained_mono fs hv 1
   have hX : 0≤X := le_max_left _ _
-  have h1 : sumE fs≤A4*s^4/(24*(N0:ℝ)*v0^2) := by
+  have h1 : sumE fs≤A4*s^4/(24*C*v0^2) := by
     rw [hE]
     have hh := div_le_div_of_nonneg_right hnorm.1 (by norm_num : (0:ℝ)≤24)
     nlinarith only [hh]
-  have h2 : pairI fs≤A3^2*s^6/(72*(N0:ℝ)*v0^3) := by
+  have h2 : pairI fs≤A3^2*s^6/(72*C*v0^3) := by
     have hh := pairI_le_square fs
     rw [hI] at hh
     have h := div_le_div_of_nonneg_right hnorm.2.1 (by norm_num : (0:ℝ)≤72)
     nlinarith only [hh,h]
-  have h3 : beta*X*sumI fs≤X*A3*s^4/(6*(N0:ℝ)*v0^2) := by
+  have h3 : beta*X*sumI fs≤X*A3*s^4/(6*C*v0^2) := by
     rw [hI]
     have hh := mul_le_mul_of_nonneg_left hnorm.2.2 hX
     have hh' := div_le_div_of_nonneg_right hh (by norm_num : (0:ℝ)≤6)
@@ -319,6 +319,28 @@ theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
     (mul_nonneg (mul_nonneg (div_nonneg ht hl.le) hX) hraw.1) hR
   change retained 1 fs*sumE fs+R*pairI fs+beta*X*(retained 1 fs*sumI fs) ≤ _
   nlinarith only [he,hp',hi]
+
+theorem actual_table_signed_error (a b N0 : ℚ) (p m : ℕ)
+    (lam u theta : ℝ) (l : ℕ→ℕ)
+    (ha : 0≤a) (hb : b≤1) (hau : (a:ℝ)≤u) (hub : u≤(b:ℝ))
+    (hl : 0<lam) (hp : 3≤p) (hpiv : lam*(2:ℝ)^p=u)
+    (hu0 : 1/2≤u) (hu1 : u≤1)
+    (hN0 : 128≤N0) (hN : (N0:ℝ)≤(m:ℝ)*lam)
+    (hv0 : 0<VlowerTable a b N0)
+    (ht : 0≤theta) (ht1 : theta≤9*lam/32)
+    (hcap : CapOK (Nat.log 2 m+1) m l) :
+    let d := Nat.log 2 m+1
+    let s := theta*Real.sqrt (V m lam)
+    let v0 := (VlowerTable a b N0:ℝ)
+    let A3 := (B3table a b:ℝ)
+    let A4 := (B4table a b:ℝ)
+    signedPathErrorS d m lam 4 theta l ≤
+      ret2 d m lam theta l*
+        (A4*s^4/(24*(N0:ℝ)*v0^2)+A3^2*s^6/(72*(N0:ℝ)*v0^3)+
+          adverse d m lam l*A3*s^4/(6*(N0:ℝ)*v0^2)) := by
+  exact actual_table_signed_error_count a b N0 p m lam u theta (N0:ℝ) l
+    ha hb hau hub hl hp hpiv hu0 hu1 hN0 hN hv0
+    (by exact_mod_cast (show 0<N0 by linarith)) hN ht ht1 hcap
 
 #print axioms actual_table_reference_lower
 #print axioms actual_table_signed_error
