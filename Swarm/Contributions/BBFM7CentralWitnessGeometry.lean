@@ -63,7 +63,7 @@ theorem padded_tail (w : ℤ → ℤ) (lo hi xi B R2 E : ℤ)
       calc
         _ ≤ B*(R2-(hi+2-xi)^2) :=
           mul_le_mul_of_nonneg_left (sub_le_sub_left hsq R2) hB
-          _ ≤ _ := by
+        _ ≤ _ := by
           rw [hzj]
           simpa [hz0] using h0
     · exact hc j (by omega) (by omega)
@@ -120,7 +120,7 @@ def geometry (M D : ℕ) (e : Entry) : Bool :=
 
 def overlap (M : ℕ) (a b : Entry) : Bool :=
   decide (b.num < a.num ∧
-    8*|(a.xiM : ℤ)-a.gamma-b.xiM+b.gamma|*(b.num : ℤ)+
+    8*|(a.xiM : ℤ)-a.gamma-b.xiM+b.gamma| * (b.num : ℤ)+
       4*((M : ℤ)+1)*((a.num : ℤ)-b.num) ≤
       ((a.h8 : ℤ)+b.h8)*b.num)
 
@@ -186,7 +186,8 @@ theorem row256_overlap :
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 0 in
 theorem row256_endpoints : endpoints 256 4608 9 row256[0]! row256[30]! = true := by
-  decide
+  norm_num [endpoints, logLower, coarseMean, row256]
+  constructor <;> norm_num [List.range, List.range.loop, List.foldl]
 
 #print axioms padded_tail
 #print axioms radius_from_upper
