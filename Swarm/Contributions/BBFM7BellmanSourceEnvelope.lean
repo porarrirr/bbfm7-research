@@ -22,7 +22,7 @@ lemma two_prob (z : ℝ) (hz : 0 < z) :
   field_simp [show 1+z ≠ 0 by positivity]
   ring
 
-lemma root_den (z : ℝ) (hz : 0 < z) :
+lemma root_den (z : ℝ) (_hz : 0 < z) :
     1-rho z*polarQ z=(31/32:ℝ)*(1-rho z)/(1-(1-rho z)/32) := by
   have hd : 0 < 1-(1-rho z)/32 := by linarith [rho_nonneg z]
   unfold polarQ
@@ -58,9 +58,11 @@ lemma saturating_ratio (w : ℕ) (z : ℝ) (hz : 0 < z) :
     2*probability z/(1-rho z*qAt w z) ≤ fac w*(1+z) := by
   by_cases hw : w=1
   · simp only [qAt,fac,ite_eq_left hw]
-    rw [two_prob z hz,mul_div_assoc,mul_comm (1-rho z) (1+z),mul_div_assoc]
-    have h := mul_le_mul_of_nonneg_left (root_mass_ratio z hz) (show 0 ≤ 1+z by positivity)
-    linarith only [h]
+    calc
+      _ = (1+z)*((1-rho z)/(1-rho z*polarQ z)) := by rw [two_prob z hz]; ring
+      _ ≤ (32/31)*(1+z) := by
+        have h := mul_le_mul_of_nonneg_left (root_mass_ratio z hz) (show 0 ≤ 1+z by positivity)
+        linarith only [h]
   · simp only [qAt,fac,ite_eq_right hw,mul_one,one_mul]
     rw [two_prob z hz]
     field_simp [sub_ne_zero.mpr (ne_of_gt (rho_lt_one z hz))]
@@ -242,7 +244,7 @@ theorem literal_score (d m w : ℕ) (z S : ℝ) (hw : 1≤w) :
     rw [he,h]
     push_cast
     have hh : (w:ℝ)*stepV d m (z^w) (qAt w (z^w))+
-        2*(2*(w:ℝ)*meanCap d (m/2) (z^w)^2)-2*((w:ℝ)*S) =
+        2*(2*(w:ℝ)*meanCap d (m/2) ((z^w)^2))-2*((w:ℝ)*S) =
         (w:ℝ)*(stepV d m (z^w) (qAt w (z^w))+4*meanCap d (m/2) ((z^w)^2)-2*S) := by ring
     rw [hh,scale_max _ _ (Nat.cast_nonneg _)]
     ring
@@ -286,7 +288,7 @@ theorem literal_split (k d m w : ℕ) (z : ℝ) :
   | succ k ih =>
     simp only [Nat.add_succ,literalRows,prefixRows,List.cons_append,ih]
     rw [Nat.div_div_eq_div_mul,pow_succ]
-    congr 2 <;> omega
+    simp only [Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm]
 
 theorem prefix_dom (k d m M w : ℕ) (z : ℝ) (Z : ℚ)
     (hw : 1≤w) (hm : m*w≤M) (hz : 0<z) (hZ : z≤(Z:ℝ)) (hZ1 : (Z:ℝ)≤1/3) :
@@ -419,7 +421,7 @@ theorem tail_sums (d m M w : ℕ) (z T : ℝ)
         _ ≤ m*w := Nat.mul_le_mul_right _ (by omega)
         _ ≤ M := hm
     have hi := ih (m/2) (2*w) (by omega) (by omega) hcap
-    have hrow := sourceRow_le d m M w z (1/3) (by omega) hm hz (by norm_num; exact hz1) (by norm_num)
+    have hrow := sourceRow_le d m M w z (1/3) (by omega) hm hz (by simpa using hz1) (by norm_num)
     rw [hN] at hrow
     have ht := tail_row w T hw he hT
     have hc := tailPay_contract w hw he
