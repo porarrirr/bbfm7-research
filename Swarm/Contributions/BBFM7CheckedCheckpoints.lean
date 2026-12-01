@@ -12,23 +12,12 @@ open Polynomial BinaryResearch
 namespace Swarm.BBFM7.CheckedCheckpoints
 open Swarm.BBFM7.ShiftStream
 
-/-- Logarithmic-depth computation of the protected center. -/
-def fastCenter : ℕ → ℕ
-  | 0 => 0
-  | n+1 => (n+1)/2 + 2*fastCenter ((n+1)/2)
-termination_by n => n
-decreasing_by omega
+/-- Kernel-reducible evaluation of the protected center. The direct
+finite sum is small in the checkpoint range and, unlike a well-founded
+recursion, reduces in the kernel. -/
+def fastCenter (n : ℕ) : ℕ := center n
 
-theorem fastCenter_eq (n : ℕ) : fastCenter n = center n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    cases n with
-    | zero => simp [fastCenter, center]
-    | succ n =>
-      rw [fastCenter, ih ((n+1)/2) (by omega)]
-      by_cases h : (n+1)%2 = 0
-      · conv_rhs => rw [show n+1 = 2*((n+1)/2) by omega, center_double]
-      · conv_rhs => rw [show n+1 = 2*((n+1)/2)+1 by omega, center_odd, center_double]
+theorem fastCenter_eq (n : ℕ) : fastCenter n = center n := rfl
 
 /-- Exactness is tested on the particular three entries, not a whole row. -/
 def localExact (l a r : Mantissa) : Bool :=
@@ -132,7 +121,7 @@ theorem chunk_sound (n m : ℕ) (s : List RowState)
       by_cases hje : j = m+1
       · have h3 : 3 ≤ m+1 := by omega
         have hr := hp.1
-        rw [if_pos h3] at hr
+        rw [ite_eq_left h3] at hr
         have htne : t ≠ [] := by
           intro he
           rw [he] at htlen

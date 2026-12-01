@@ -54,6 +54,53 @@ theorem opsPoly_append (a b : List MaskOp) :
   | nil => simp [opsPoly]
   | cons op ops ih => simp [opsPoly, ih, mul_assoc]
 
+/-- Kernel-reducible two-adic valuation with structural recursion on fuel. -/
+def v2Fuel : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | _fuel+1, 0 => 0
+  | fuel+1, n+1 => if (n+1)%2 = 0 then v2Fuel fuel ((n+1)/2)+1 else 0
+
+def v2 (n : ℕ) : ℕ := v2Fuel n n
+
+
+theorem v2Fuel_correct : ∀ fuel n : ℕ, n ≠ 0 → n ≤ fuel+1 →
+    v2Fuel fuel n = padicValNat 2 n := by
+  intro fuel
+  induction fuel with
+  | zero =>
+    intro n hn hf
+    have hn1 : n = 1 := by omega
+    subst n
+    change (0:ℕ) = padicValNat 2 1
+    simp
+  | succ fuel ih =>
+    intro n hn hf
+    cases n with
+    | zero => contradiction
+    | succ n =>
+      by_cases he : (n+1)%2 = 0
+      · have hhalf_ne : (n+1)/2 ≠ 0 := by omega
+        have hhalf_le : (n+1)/2 ≤ fuel+1 := by omega
+        have ihv := ih ((n+1)/2) hhalf_ne hhalf_le
+        have hn_eq : n+1 = 2*((n+1)/2) := by omega
+        calc
+          v2Fuel (fuel+1) (n+1) = v2Fuel fuel ((n+1)/2)+1 := by
+            simp [v2Fuel, he]
+          _ = padicValNat 2 ((n+1)/2)+1 := by rw [ihv]
+          _ = padicValNat 2 (n+1) := by
+            have hp := padicValNat_base_mul (p:=2) (n:=(n+1)/2)
+              (by norm_num : 1 < 2) hhalf_ne
+            rw [← hn_eq] at hp
+            exact hp.symm
+      · have hnd : ¬ 2 ∣ n+1 := by
+          rw [Nat.dvd_iff_mod_eq_zero]
+          exact he
+        rw [padicValNat.eq_zero_of_not_dvd hnd]
+        simp [v2Fuel, he]
+
+theorem v2_correct (n : ℕ) (hn : n ≠ 0) : v2 n = padicValNat 2 n := by
+  exact v2Fuel_correct n n hn (Nat.le_succ n)
+
 /-- Ascending shift order, matching the external positive shift stream. -/
 def jumpOps (w : ℕ) : ℕ → List MaskOp
   | 0 => []
@@ -72,7 +119,7 @@ theorem jumpOps_poly (w n : ℕ) :
 /-- Mask with stride w, using the valuation only at its final jump.
 All preceding steps follow parity and halving, as in row_step. -/
 def maskOps : ℕ → ℕ → ℕ → List MaskOp
-  | 0, m, w => jumpOps w (padicValNat 2 (m+1)+1)
+  | 0, m, w => jumpOps w (v2 (m+1)+1)
   | r+1, m, w => .square w ::
       if m%2=0 then [] else maskOps r (m/2) (2*w)
 
@@ -80,7 +127,8 @@ theorem maskOps_poly (r m w : ℕ) :
     opsPoly (maskOps r m w) = (mask r m).comp (X^w) := by
   induction r generalizing m w with
   | zero =>
-    rw [maskOps, mask, jump_carry_product, jumpOps_poly]
+    rw [maskOps, mask, jump_carry_product, jumpOps_poly,
+      v2_correct (m+1) (Nat.succ_ne_zero m)]
   | succ r ih =>
     by_cases he : m%2=0
     · simp [maskOps, mask, he, opsPoly, MaskOp.poly, pow_comp, add_comp, X_comp]
