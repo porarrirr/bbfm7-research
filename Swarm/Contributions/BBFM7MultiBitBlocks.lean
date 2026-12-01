@@ -139,7 +139,8 @@ theorem capMean_mass (T : ℕ → ℝ) (hT : T 0 = 1) (K : ℕ) :
   induction K with
   | zero => simp [capMean, capAvg, hT]
   | succ K ih =>
-    rw [capMean_succ T hT, ih, Finset.sum_range_succ]
+    rw [capMean_succ T hT, ih]
+    simp only [Finset.sum_range_succ]
     ring
 
 theorem capSecond_mass (T : ℕ → ℝ) (hT : T 0 = 1) (K : ℕ) :
@@ -148,7 +149,8 @@ theorem capSecond_mass (T : ℕ → ℝ) (hT : T 0 = 1) (K : ℕ) :
   induction K with
   | zero => simp [capSecond, capAvg, hT]
   | succ K ih =>
-    rw [capSecond_succ T hT, ih, Finset.sum_range_succ, Finset.sum_range_succ, Nat.cast_succ]
+    rw [capSecond_succ T hT, ih]
+    simp only [Finset.sum_range_succ, Nat.cast_add, Nat.cast_one]
     ring
 
 lemma capMean_le_K (T : ℕ → ℝ) (hT : T 0 = 1) (ha : Antitone T) (K : ℕ) :
