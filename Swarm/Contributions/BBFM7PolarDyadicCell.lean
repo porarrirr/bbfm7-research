@@ -1,0 +1,218 @@
+import Swarm.Contributions.BBFM7PolarDyadicBudget
+
+/-!
+Real-to-rational transport of the exact polar deterministic costs.
+The row intervals are outward-rounded exactly as in #462.  The closed
+guard is only denominator positivity, not the desired curvature sign.
+-/
+namespace Swarm.BBFM7.PolarDyadicBudget
+open Finset
+open scoped BigOperators
+open SourcePathKernel.JointMoments
+open SourcePathKernel.JointFourier.CenteredBits
+open RetainedFourier RetainedFourier.GoodPath
+
+noncomputable section
+
+def grid : ℕ := 10^16
+def downQ (x : ℚ) : ℚ := ((⌊x*(grid:ℚ)⌋:ℤ):ℚ)/(grid:ℚ)
+def upQ (x : ℚ) : ℚ := -downQ (-x)
+
+theorem downQ_le (x : ℚ) : downQ x ≤ x := by
+  unfold downQ
+  apply (div_le_iff₀ (by norm_num [grid] : (0:ℚ)<grid)).2
+  exact Int.floor_le _
+theorem le_upQ (x : ℚ) : x ≤ upQ x := by
+  unfold upQ
+  linarith only [downQ_le (-x)]
+
+def cellLo (j : ℕ) : ℚ := (j:ℚ)/96
+def cellHi (j : ℕ) : ℚ := ((j+1:ℕ):ℚ)/96
+def rlo (j w : ℕ) : ℚ :=
+  downQ ((cellLo j)^(w-1)/(1+(cellHi j)^w)^2)
+def rhi (j w : ℕ) : ℚ :=
+  upQ ((cellHi j)^(w-1)/(1+(cellLo j)^w)^2)
+def dlow (j w : ℕ) : ℚ :=
+  1-cellHi j*rhi j w*min 4 (((w:ℚ)/4)^2)
+def prhi (j w : ℕ) : ℚ :=
+  (1-(cellLo j)^w)/(1+(cellLo j)^w)
+def Jhi (j w : ℕ) : ℚ := upQ ((w:ℚ)^2*max
+  (2*rhi j w*prhi j w/dlow j w)
+  (8*rhi j (2*w)*prhi j (2*w)/dlow j (2*w)))
+def Qhi (j w : ℕ) : ℚ := 2*upQ
+  ((w:ℚ)^3*2*rhi j w*(cellHi j*rhi j w)/(4*dlow j w))
+
+/-- A closed finite arithmetic side condition.  These guards do not
+contain any real parameters, source polynomials or LC predicate. -/
+theorem positive_guards : ∀ j : Fin 32, ∀ i : Fin 7,
+    0 < dlow j.val (W i.val) := by decide +kernel
+
+theorem cell_ratio_cast (j : Fin 32) (z : ℝ)
+    (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) (w : ℕ) :
+    (rlo j.val w:ℝ) ≤ ratio z w ∧ ratio z w ≤ (rhi j.val w:ℝ) := by
+  have hl : 0 ≤ (cellLo j.val:ℝ) := by
+    unfold cellLo
+    positivity
+  have h := ratio_cell _ z _ hl hlz hzu w
+  have hL : (rlo j.val w:ℝ) ≤ lowRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w := by
+    unfold rlo lowRatio
+    exact_mod_cast downQ_le ((cellLo j.val)^(w-1)/(1+(cellHi j.val)^w)^2)
+  have hU : highRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w ≤ (rhi j.val w:ℝ) := by
+    unfold rhi highRatio
+    exact_mod_cast le_upQ ((cellHi j.val)^(w-1)/(1+(cellLo j.val)^w)^2)
+  exact ⟨hL.trans h.1,h.2.trans hU⟩
+
+private lemma cell_range (j : Fin 32) (z : ℝ)
+    (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) :
+    0 ≤ (cellLo j.val:ℝ) ∧ 0 ≤ z ∧ z ≤ 1/3 ∧
+    (cellHi j.val:ℝ) ≤ 1/3 := by
+  have hj : j.val+1 ≤ 32 := by omega
+  have hj' : ((j.val+1:ℕ):ℝ) ≤ 32 := by exact_mod_cast hj
+  have hl : 0 ≤ (cellLo j.val:ℝ) := by unfold cellLo; positivity
+  have hu : (cellHi j.val:ℝ) ≤ 1/3 := by
+    unfold cellHi
+    push_cast
+    push_cast at hj'
+    linarith only [hj']
+  exact ⟨hl,hl.trans hlz,hzu.trans hu,hu⟩
+
+private lemma phase_cell (j : Fin 32) (z : ℝ)
+    (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) (w : ℕ) :
+    0 ≤ phaseRatio z w ∧ phaseRatio z w ≤ (prhi j.val w:ℝ) := by
+  obtain ⟨hl,hz,h1,_⟩ := cell_range j z hlz hzu
+  have hp := pow_le_pow_left₀ hl hlz w
+  have hp1 : z^w ≤ 1 := by
+    simpa using pow_le_pow_left₀ hz (show z≤1 by linarith) w
+  constructor
+  · unfold phaseRatio
+    exact div_nonneg (by linarith) (by positivity)
+  · unfold phaseRatio prhi
+    push_cast
+    apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+    nlinarith only [hp]
+
+private lemma denominator_cell (j : Fin 32) (z : ℝ)
+    (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) (i : Fin 7) :
+    0 < (dlow j.val (W i.val):ℝ) ∧
+    (dlow j.val (W i.val):ℝ) ≤ den z (W i.val) := by
+  obtain ⟨_,hz,_,_⟩ := cell_range j z hlz hzu
+  let w := W i.val
+  have hR := (cell_ratio_cast j z hlz hzu w).2
+  have hr : 0 ≤ ratio z w := by unfold ratio; positivity
+  have hu : 0 ≤ (cellHi j.val:ℝ) := hz.trans hzu
+  have h := mul_le_mul hzu hR hr hu
+  have hm := mul_le_mul_of_nonneg_right h
+    (show 0 ≤ min 4 (((w:ℝ)/4)^2) from le_min (by norm_num) (sq_nonneg _))
+  constructor
+  · exact_mod_cast positive_guards j i
+  · unfold dlow den
+    push_cast
+    rw [Rat.cast_min]
+    change 1-(cellHi j.val:ℝ)*(rhi j.val w:ℝ)*min 4 (((w:ℝ)/4)^2) ≤ _
+    linarith only [hm]
+
+private lemma cubic_part (z l u D r p : ℝ) (c : ℝ)
+    (hz : 0≤z) (hc : 0≤c) (hl : 0≤l) (hu : 0≤u)
+    (hr : l≤r) (hp : u≤p) (hd : 0<D) (hden : D≤z) :
+    c*l*u/z ≤ c*r*p/D := by
+  have hh := mul_le_mul hr hp hu (hl.trans hr)
+  have hn : 0 ≤ c*r*p := by
+    exact mul_nonneg (mul_nonneg hc (hl.trans hr)) (hu.trans hp)
+  calc
+    _ ≤ c*r*p/z := by
+      apply div_le_div_of_nonneg_right _ (le_of_lt (hd.trans_le hden))
+      nlinarith only [mul_le_mul_of_nonneg_left hh hc]
+    _ ≤ _ := div_le_div_of_nonneg_left hn hd hden
+
+/-- Both angular costs use the same physical tilt and integer stride.
+No independent choice of a coarse tilt or a denominator is admitted. -/
+theorem row_cost_cell (j : Fin 32) (z : ℝ)
+    (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) (i : Fin 6) :
+    jRow z (W i.val) ≤ (Jhi j.val (W i.val):ℝ) ∧
+    qRow z (W i.val) ≤ (Qhi j.val (W i.val):ℝ) := by
+  let k : Fin 7 := ⟨i.val,by omega⟩
+  let k' : Fin 7 := ⟨i.val+1,by omega⟩
+  let w := W i.val
+  have hw : W k'.val = 2*w := by
+    change W (i.val+1) = 2*W i.val
+    unfold W
+    rw [pow_succ,mul_comm]
+  have hD := denominator_cell j z hlz hzu k
+  have hD' := denominator_cell j z hlz hzu k'
+  change 0 < (dlow j.val w:ℝ) ∧ _ at hD
+  rw [hw] at hD'
+  obtain ⟨_,hz,_,_⟩ := cell_range j z hlz hzu
+  have hR := (cell_ratio_cast j z hlz hzu w).2
+  have hR' := (cell_ratio_cast j z hlz hzu (2*w)).2
+  have hP := phase_cell j z hlz hzu w
+  have hP' := phase_cell j z hlz hzu (2*w)
+  have hr : 0 ≤ ratio z w := by unfold ratio; positivity
+  have hr' : 0 ≤ ratio z (2*w) := by unfold ratio; positivity
+  have h1 := cubic_part (den z w) _ _ _ _ _ 2
+    (le_of_lt (hD.1.trans_le hD.2)) (by norm_num) hr hP.1 hR hP.2 hD.1 hD.2
+  have h2 := cubic_part (den z (2*w)) _ _ _ _ _ 8
+    (le_of_lt (hD'.1.trans_le hD'.2)) (by norm_num) hr' hP'.1 hR' hP'.2 hD'.1 hD'.2
+  have hj := mul_le_mul_of_nonneg_left (max_le_max h1 h2) (sq_nonneg (w:ℝ))
+  have hq1 : z*ratio z w ≤ (cellHi j.val:ℝ)*(rhi j.val w:ℝ) :=
+    mul_le_mul hzu hR hr (hz.trans hzu)
+  have hq := cubic_part (den z w) _ _ _ _ _ 1
+    (le_of_lt (hD.1.trans_le hD.2)) (by norm_num) hr (mul_nonneg hz hr)
+    hR hq1 hD.1 hD.2
+  constructor
+  · unfold jRow Jhi
+    have hup := le_upQ ((w:ℚ)^2*max
+      (2*rhi j.val w*prhi j.val w/dlow j.val w)
+      (8*rhi j.val (2*w)*prhi j.val (2*w)/dlow j.val (2*w)))
+    have hc : ((w:ℚ)^2*max
+      (2*rhi j.val w*prhi j.val w/dlow j.val w)
+      (8*rhi j.val (2*w)*prhi j.val (2*w)/dlow j.val (2*w)):ℝ) ≤
+      (upQ ((w:ℚ)^2*max
+      (2*rhi j.val w*prhi j.val w/dlow j.val w)
+      (8*rhi j.val (2*w)*prhi j.val (2*w)/dlow j.val (2*w))):ℝ) := by exact_mod_cast hup
+    push_cast at hc
+    rw [Rat.cast_max] at hc
+    exact hj.trans hc
+  · unfold qRow Qhi
+    let x : ℚ := (w:ℚ)^3*2*rhi j.val w*(cellHi j.val*rhi j.val w)/(4*dlow j.val w)
+    have hc : (x:ℝ) ≤ (upQ x:ℝ) := by exact_mod_cast le_upQ x
+    have hc' := mul_le_mul_of_nonneg_left hc (show (0:ℝ)≤2 by norm_num)
+    have hq' := mul_le_mul_of_nonneg_left hq (show 0 ≤ (w:ℝ)^3 by positivity)
+    change _ ≤ (2*upQ x:ℚ)
+    push_cast
+    dsimp [x] at hc'
+    push_cast at hc'
+    have he : 2*((w:ℝ)^3*2*(rhi j.val w:ℝ)*
+        ((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(4*(dlow j.val w:ℝ))) =
+        (w:ℝ)^3*((rhi j.val w:ℝ)*((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(dlow j.val w:ℝ)) := by ring
+    rw [he] at hc'
+    calc
+      _ = (w:ℝ)^3*(ratio z w*(z*ratio z w)/den z w) := by ring
+      _ ≤ _ := by linarith only [hq',hc']
+
+/-- On the full real tilt cell, the omitted levels are paid analytically
+at every depth. The finite sums use the literal rounded evaluator rows. -/
+theorem continuous_angular_costs (j : Fin 32) (d : ℕ) (z : ℝ) (hd : 6≤d)
+    (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) :
+    (∑ i ∈ range d, jRow z (W i)) ≤
+      (∑ i ∈ range 6, (Jhi j.val (W i):ℝ))+1/10^12 ∧
+    (∑ i ∈ range d, qRow z (W i)) ≤
+      (∑ i ∈ range 6, (Qhi j.val (W i):ℝ))+1/10^12 := by
+  obtain ⟨_,hz,h1,_⟩ := cell_range j z hlz hzu
+  obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le hd
+  rw [Finset.sum_range_add,Finset.sum_range_add]
+  have ht := deterministic_tail z hz h1 n
+  constructor
+  · apply add_le_add _ ht.2.1
+    apply Finset.sum_le_sum
+    intro i hi
+    exact (row_cost_cell j z hlz hzu ⟨i,Finset.mem_range.mp hi⟩).1
+  · apply add_le_add _ ht.2.2
+    apply Finset.sum_le_sum
+    intro i hi
+    exact (row_cost_cell j z hlz hzu ⟨i,Finset.mem_range.mp hi⟩).2
+
+end
+end Swarm.BBFM7.PolarDyadicBudget
+
+#print axioms Swarm.BBFM7.PolarDyadicBudget.positive_guards
+#print axioms Swarm.BBFM7.PolarDyadicBudget.continuous_angular_costs
