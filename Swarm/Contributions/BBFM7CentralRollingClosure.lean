@@ -148,8 +148,8 @@ def checkTarget (a stop n : ℕ) (L : Array State) (t : Task) : Bool :=
   let w := taskWitness t
   let d := M-a
   decide (a≤M ∧ M≤stop ∧ d≤32 ∧ 32≤M ∧
-    degree9 M=2*center (2*M) ∧ w.n=n ∧ 0<w.B) &&
-  boundedGuard (degree9 M) (w.modeAt (32-d)) w.R2 w.B (L[d]?.getD initial)
+    SparseCarry.degree9 M=2*center (2*M) ∧ w.n=n ∧ 0<w.B) &&
+  boundedGuard (SparseCarry.degree9 M) (w.modeAt (32-d)) w.R2 w.B (L[d]?.getD initial)
 
 def checkPrefix (D top n a : ℕ) (T : Array State) (ts : List Task) : Bool :=
   let xs := targets a ts
@@ -160,7 +160,7 @@ def checkPrefix (D top n a : ℕ) (T : Array State) (ts : List Task) : Bool :=
 
 def groupCheck (g : ℕ × List Task) : Bool :=
   let top := groupTop g
-  let D := degree9 top
+  let D := SparseCarry.degree9 top
   let T := rows D 9 top g.1 4096
   decide (top<512) && g.2.all (fun t => decide (t.1≤top)) &&
     (List.range (top+1)).all (fun a => checkPrefix D top g.1 a T g.2)
@@ -176,7 +176,7 @@ theorem group_reference (g : ℕ × List Task) (t : Task) (ht : t ∈ g.2)
     referenceCheck a (t.1-a) (taskWitness t).n (taskWitness t).B
       (taskWitness t).R2 ((taskWitness t).modeAt (32-(t.1-a))) = true := by
   let top := groupTop g
-  let D := degree9 top
+  let D := SparseCarry.degree9 top
   let T := rows D 9 top g.1 4096
   let xs := targets a g.2
   let stop := groupTop (g.1,xs)
@@ -203,35 +203,35 @@ theorem group_reference (g : ℕ × List Task) (t : Task) (ht : t ∈ g.2)
   let p := L[d]?.getD initial
   let xi := w.modeAt (32-d)
   change (decide (a≤M ∧ M≤stop ∧ d≤32 ∧ 32≤M ∧
-    degree9 M=2*center (2*M) ∧ w.n=g.1 ∧ 0<w.B) &&
-    boundedGuard (degree9 M) xi w.R2 w.B p) = true at htarg
+    SparseCarry.degree9 M=2*center (2*M) ∧ w.n=g.1 ∧ 0<w.B) &&
+    boundedGuard (SparseCarry.degree9 M) xi w.R2 w.B p) = true at htarg
   obtain ⟨hmetab,hguard⟩ := Bool.and_eq_true_iff.mp htarg
   obtain ⟨haM,hMs,hd',h32,hdegree,hn,hB⟩ :=
     (of_decide_eq_true hmetab : a≤M ∧ M≤stop ∧ d≤32 ∧ 32≤M ∧
-      degree9 M=2*center (2*M) ∧ w.n=g.1 ∧ 0<w.B)
+      SparseCarry.degree9 M=2*center (2*M) ∧ w.n=g.1 ∧ 0<w.B)
   have hflag : p.ok=true :=
     (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hguard).1).1
   have hguardMeta := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp hguard).1).2
-  have hxi : xi≤degree9 M := (of_decide_eq_true hguardMeta :
-    degree9 M ≤ 10000 ∧ xi ≤ degree9 M ∧ w.R2 ≤ 10^9 ∧ w.B*w.R2 ≤ 2^60 ∧
-    w.R2 ≤ (xi+1)^2 ∧ w.R2 ≤ (degree9 M+1-xi)^2 ∧
+  have hxi : xi≤SparseCarry.degree9 M := (of_decide_eq_true hguardMeta :
+    SparseCarry.degree9 M ≤ 10000 ∧ xi ≤ SparseCarry.degree9 M ∧ w.R2 ≤ 10^9 ∧ w.B*w.R2 ≤ 2^60 ∧
+    w.R2 ≤ (xi+1)^2 ∧ w.R2 ≤ (SparseCarry.degree9 M+1-xi)^2 ∧
     p.p%(CentralPackedGuard.radix-1) ≤ p.u ∧ p.u ≤ CentralPackedDigits.scale ∧
     w.B*(p.p%(CentralPackedGuard.radix-1))/2^60 ≤ CentralPackedDigits.scale ∧
     2*(p.u-p.p%(CentralPackedGuard.radix-1))+w.R2 ≤ CentralPackedDigits.scale).2.1
   have hline := timeline_rep D g.1 a (T[a]?.getD initial) (stop-a)
     (by omega) (fun h => row_rep D 9 top g.1 4096 a (by decide)
-      (by norm_num; exact htop) haTop h) d (by dsimp [d]; omega) hflag
+      (by norm_num; omega) haTop h) d (by dsimp [d]; omega) hflag
   have hrep : p.Rep (prefixScaled 9 M a (ratTilt g.1 4096)) := by
     have he : a+d=M := by dsimp [d]; omega
     simpa [p,L,he] using hline
-  have hdeg : prefixDegree a d = degree9 M := by
+  have hdeg : prefixDegree a d = SparseCarry.degree9 M := by
     unfold prefixDegree
     have he : a+d=M := by dsimp [d]; omega
     rw [he,hdegree]
   change referenceCheck a d w.n w.B w.R2 xi = true
   apply reference_of_henv a d w.n w.B w.R2 xi hB (by rw [hdeg]; exact hxi)
   intro j
-  have hcurv := boundedGuard_sound (degree9 M) xi w.R2 w.B p _ hrep
+  have hcurv := boundedGuard_sound (SparseCarry.degree9 M) xi w.R2 w.B p _ hrep
     (fun k hk => prefixScaled_support 9 M a k haM _ (by rwa [← hdegree])) hguard j
   have hh := prefixScaled_henv 9 M a haM (ratTilt g.1 4096) ((w.B:ℝ)/2^60)
     (w.R2:ℝ) (xi:ℝ) (ratTilt_nonneg _ _) j hcurv
