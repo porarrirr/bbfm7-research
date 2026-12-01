@@ -1,0 +1,27 @@
+# Same-cell scalar certificate: original ten #507 cells
+
+Refs #1 #228 #442 #507 #508 #511 #512 #514 #519 #521. Claim 7312744990.
+This branch isolates scalar proof checking from the failed moment/phase and
+integral dependencies. The sole imported data module is the byte-identical
+#514 integer data with the exact #507 left/right/witness/baseNum. No change
+to the physical cells. #508 exact head is Research-verified.
+
+The original six stride row caps, grid 10^6, Taylor-6 exp upper bound,
+22/7 Gaussian base bound, and closed #479 moments are retained. For the
+reserve replace the original three-layer term by the verified #508
+coefficient: R/N >= (191/192)*rlo(1)+(11/3)*(1-2/2048)*rlo(4).
+The high rate still uses (9/10)*(rlo(1)-2/n), where n=max(49,2048*lo).
+Q4 is rounded upward from 2*(sum fourthRow + 10^-12), hence also pays
+the omitted quartic tail. J is rounded upward from sum cubicRow + 10^-12.
+The low cutoff s0 and variance floor v0 are rounded downward, and q,c2,c4,c6
+upward. All scalar guards are denominator-positive closed rational
+propositions, not assumptions. The table uses #479's 1/50000 high payment
+and closedTail, rather than #507's looser 1/1000 and larger tail bracket.
+
+Independent BigInt exact rational replay: all ten margins exceed 1/5;
+min approximately 0.2030605538344 at cell 7. Each source row equality
+is checked independently in Lean candidate modules; closed rational
+physical and integral witnesses are checked one field at a time.
+No native proof shortcuts. No local lean/lake/gh, direct git DNS failed.
+Mandatory local checker and axiom audit not run. Exact-head Research
+verification is required; external arithmetic does not prove the target.
