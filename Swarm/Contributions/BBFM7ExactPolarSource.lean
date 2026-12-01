@@ -216,7 +216,7 @@ def recoveredReserve (d m : ℕ) (z theta : ℝ) : ℝ :=
 
 lemma group_linear (m l : ℕ) (z t : ℝ) (hl : l ≤ m) :
     (m:ℝ)*groupCost z t ≤
-      (m-l:ℕ)* (2*angularCost (probability z) t)+
+      ((m-l:ℕ):ℝ)* (2*angularCost (probability z) t)+
       (l:ℝ)*angularCost (probability (z^2)) (2*t) := by
   have h1 := mul_le_mul_of_nonneg_left
     (min_le_left (2*angularCost (probability z) t)
