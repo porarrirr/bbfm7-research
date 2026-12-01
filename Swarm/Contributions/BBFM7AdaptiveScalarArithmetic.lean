@@ -35,7 +35,10 @@ theorem tail_le (d s E T : ℝ) (hd : 0<d) (hs : 0<s)
   have hx : 0≤d*s^2 := mul_nonneg hd.le (sq_nonneg _)
   have he : 1/(1+d*s^2/16)^16≤E :=
     (div_le_iff₀ (by positivity)).2 hE
-  exact (mul_le_mul_of_nonneg_right ((exp_neg_upper _ hx).trans he)
+  have hexp : Real.exp (-d*s^2)≤E := by
+    rw [neg_mul]
+    exact (exp_neg_upper _ hx).trans he
+  exact (mul_le_mul_of_nonneg_right hexp
     (by positivity : 0≤s/(2*d)+1/(4*d^2*s))).trans hT
 
 theorem even_nonneg (d : ℝ) (hd : 0<d) (n : ℕ) :
