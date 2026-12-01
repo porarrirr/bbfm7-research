@@ -42,11 +42,14 @@ theorem capacity_iff (m h : ℕ) (l : ℕ → ℕ)
         have ht' : t ≤ h := by omega
         have hi : h-(t+1) < h := by omega
         have he : h-(t+1)+1 = h-t := by omega
-        have hp := ih ht'
+        have hp : l ((h-(t+1))+1) ≤ m/2^((h-(t+1))+1) := by
+          have hp0 := ih ht'
+          rwa [← he] at hp0
         have hcarry := hc (h-(t+1)) hi
-        have hrow := row_step m (h-(t+1))
-        rw [he] at hcarry hrow
-        omega
+        calc l (h-(t+1)) ≤ 2*l ((h-(t+1))+1)+(m/2^(h-(t+1)))%2 := hcarry
+          _ ≤ 2*(m/2^((h-(t+1))+1))+(m/2^(h-(t+1)))%2 :=
+            Nat.add_le_add_right (Nat.mul_le_mul_left 2 hp) _
+          _ = m/2^(h-(t+1)) := (row_step m (h-(t+1))).symm
     intro i hi
     have hp := aux (h-i) (by omega)
     rwa [show h-(h-i)=i by omega] at hp
@@ -155,7 +158,7 @@ theorem revMass_pos (r : ℕ → ℝ) (eps : ℕ → ℕ) (hr : ∀ i, 0 ≤ r i
     rw [revMass]
     have h : 0 < r d^0*revMass r eps d 0 := by simpa using ih 0
     exact h.trans_le (Finset.single_le_sum
-      (fun j _ => mul_nonneg (pow_nonneg (hr d) _) (ih j).le)
+      (fun j _ => mul_nonneg (pow_nonneg (hr d) j) (ih j).le)
       (show 0 ∈ range (2*k+eps d+1) by simp))
 
 def revMean (r : ℕ → ℝ) (eps : ℕ → ℕ) (B : ℕ → ℝ) (F : ℝ → ℝ)
@@ -176,7 +179,7 @@ lemma weighted_mean_cancel (r : ℕ → ℝ) (eps : ℕ → ℕ)
     rootWeight r eps d j * revMean r eps B F d j x =
       r d^j*revPay r eps B F d j x := by
   unfold rootWeight revMean
-  field_simp [(revMass_pos r eps hr d j).ne'] <;> ring
+  field_simp [(revMass_pos r eps hr d j).ne']
 
 lemma revPay_as_sum (r : ℕ → ℝ) (eps : ℕ → ℕ)
     (B : ℕ → ℝ) (F : ℝ → ℝ) (hr : ∀ i, 0 ≤ r i)
@@ -209,9 +212,10 @@ theorem revMean_mono (r : ℕ → ℝ) (eps : ℕ → ℕ)
     have hmono : Monotone fy := by
       intro i j hij
       apply ih i j _ _ hij
-      exact add_le_add_left (mul_le_mul_of_nonneg_left (by exact_mod_cast hij) (hB d)) _
+      have hijR : (i:ℝ)≤j := by exact_mod_cast hij
+      exact add_le_add_right (mul_le_mul_of_nonneg_left hijR (hB d)) _
     have hf (j : ℕ) : fx j ≤ fy j :=
-      ih j j _ _ le_rfl (add_le_add_right hxy _)
+      ih j j _ _ le_rfl (add_le_add_left hxy _)
     let n := 2*k+eps d+1
     let N := 2*l+eps d+1
     have hn : n ≤ N := by dsimp [n, N]; omega
@@ -277,9 +281,9 @@ theorem literalSuffix_antitone (r : ℕ → ℝ) (hr : ∀ i, 0 ≤ r i)
     (tail M w : ℕ) : Antitone (literalSuffix r tail M w) := by
   intro i j hij
   by_cases hj : j ≤ M
-  · simp only [literalSuffix, if_pos hj, if_pos (hij.trans hj)]
+  · simp only [literalSuffix, ite_eq_left hj, ite_eq_left (hij.trans hj)]
     exact LiteralDyadicPaths.mass_mono r hr tail (M/2) w (by omega)
-  · rw [literalSuffix, if_neg hj]
+  · rw [literalSuffix, ite_eq_right hj]
     exact literalSuffix_nonneg r hr tail M w i
 
 theorem literal_suffix_stable (r : ℕ → ℝ) (tail M w K : ℕ)
