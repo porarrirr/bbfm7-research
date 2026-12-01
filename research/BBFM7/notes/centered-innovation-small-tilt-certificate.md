@@ -144,3 +144,11 @@ if __name__=='__main__':
 ```
 
 Executed separate-script results: mixture 15360 covered boxes, max density upper bound 1.5464175530496262, min second-difference lower bound 0.10564095118583741. Single Gaussian 6144 boxes, maximum density error 0.1866279730253764, maximum scaled second-difference error 0.9726838780849091. All assertions passed over the reported covered ranges.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

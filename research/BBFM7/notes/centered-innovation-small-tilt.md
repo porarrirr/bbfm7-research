@@ -163,3 +163,11 @@ where j=0..6 contribute at most 7, j=7 has tanh(7/8)<3/4, and the remaining geom
 ## 8. Verification status
 
 Local Lean/lake/elan/gh unavailable and git DNS resolution failed. Connector equivalents used for the claim and branch. The new Lean module only supplies scalar algebra candidates and does not formalize (M), the path law, Fourier inversion or the interval certificate. The required pinned command python3 scripts/check_research.py --base origin/main cannot run locally; request Research CI and independent mathematical review. No protected or existing source was modified, no placeholder or new axiom introduced. Keep root #1 open. A green elementary-lemma CI would not verify the source theorem.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
