@@ -50,6 +50,14 @@ theorem bit_gaussian_error (z t : ℝ) (hz : 0 ≤ z) :
     _ ≤ |(bit z t-gaussianBit z t).re|+|(bit z t-gaussianBit z t).im| := norm_components _
     _ = |bernRe p t-Real.exp (-(variance p*t^2/2))|+|bernIm p t| := by
       simp [bit,gaussianBit,toComplex,bernoulli,unitV,p]
+      have hexp : Complex.exp (-(↑(variance (probability z))*↑t^2/2)) =
+          (Real.exp (-(variance (probability z)*t^2/2)):ℂ) := by
+        rw [Complex.ofReal_exp]
+        congr 1
+        push_cast
+        ring
+      rw [hexp]
+      simp only [Complex.ofReal_re,Complex.ofReal_im,sub_zero]
     _ ≤ _ := by
       unfold bitError unitV
       change _ ≤ variance p*(|t|^3/6+t^4/24)
@@ -180,7 +188,8 @@ theorem reference_error_root (d m : ℕ) (z t : ℝ) (hz : 0 ≤ z) (hm : 0 < m)
   rw [pathC_zero_step,refGaussian,refError]
   change ‖A^(2*m)*T-B^(2*m)*R‖ ≤ _
   push_cast at hP
-  convert hP using 1 <;> ring
+  convert hP using 1
+  ring
 
 /-- Exact fixed reference Gaussian: all original bits, zero lags. -/
 theorem refGaussian_eq_bits (d m : ℕ) (z w theta : ℝ) :
@@ -196,7 +205,10 @@ theorem refGaussian_eq_bits (d m : ℕ) (z w theta : ℝ) :
     have h := ih (m/2) (z^2) (2*w)
     simp only [factors] at h
     rw [← h]
-    rfl
+    have hg : gaussianBit z (w*theta) =
+        ((bernoulli (probability z) (w*theta)).gauss : ℂ) := rfl
+    rw [hg]
+    ring
 
 theorem referenceGaussian_eq (d m : ℕ) (z t : ℝ) :
     refGaussian d m z t = (Real.exp (-(refVariance d m z*t^2/2)):ℂ) := by
@@ -245,8 +257,9 @@ theorem actual_source_single_gaussian (d m k : ℕ) (z t : ℝ)
           _ ≤ _ := hQR
       have hRG : (u*R).re = Real.cos x*G := by
         dsimp [u,R,G,referenceValue]
-        rw [referenceGaussian_eq]
-        simp [Complex.mul_re,cis_re]
+        rw [referenceGaussian_eq,Complex.mul_re,cis_re,cis_im,
+          Complex.ofReal_re,Complex.ofReal_im]
+        ring
       have hcos := mul_le_mul_of_nonneg_right
         (Real.one_sub_sq_div_two_le_cos (x:=x)) hG
       change G*(1-x^2/2)-P ≤ (u*Q).re
