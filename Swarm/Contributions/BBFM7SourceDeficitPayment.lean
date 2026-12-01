@@ -146,7 +146,7 @@ theorem actual_finite_dominator_budget (D m s p d : ℕ) (lam z : ℝ)
     (hl : 0≤lam) (hz : 0<z) (hz1 : z≤1)
     (hD : s+d≤D) (rs : List Row) (N U : ℚ) (cut : ℕ)
     (hU : 0≤U) (ha : ∀ r ∈ rs, 0≤r.ac) (ht : ∀ r ∈ rs, 0<r.tl)
-    (hr : ∀ r ∈ rs, 0≤r.rho ∧ r.rho<1)
+    (hr : ∀ r ∈ selected rs cut, 0≤r.rho ∧ r.rho<1)
     (hlen : p+d=(terms rs cut U).length)
     (hK : ∀ i<d, levelRow (s+i) m≤K (terms rs cut U) (p+i))
     (hR : ∀ i<d, rho (levelTilt (s+i) z)≤R (terms rs cut U) (p+i))
@@ -177,12 +177,12 @@ theorem actual_finite_dominator_budget (D m s p d : ℕ) (lam z : ℝ)
     hx hc hr0 hr1 hK hR adverse (fun a b _ h => adverse_mono a b h)
   have h2 := source_window_score_le D m s p d z hz hD (R ts) (K ts) (C ts) x
     hx hc hr0 hr1 hK hR adverseSquare (fun a b _ h => adverseSquare_mono a b h)
-  rw [hlen] at hF h1 h2
   have hpay := finite_dominator_payoffs rs N U cut hU ha ht hr
   dsimp only at hpay
-  let AF := Real.sqrt (affineEval ts.length (R ts) (K ts) (C ts) x signedEnvelope)
-  let A1 := affineEval ts.length (R ts) (K ts) (C ts) x adverse
-  let A2 := Real.sqrt (affineEval ts.length (R ts) (K ts) (C ts) x adverseSquare)
+  rw [← hlen] at hpay
+  let AF := Real.sqrt (affineEval (p+d) (R ts) (K ts) (C ts) x signedEnvelope)
+  let A1 := affineEval (p+d) (R ts) (K ts) (C ts) x adverse
+  let A2 := Real.sqrt (affineEval (p+d) (R ts) (K ts) (C ts) x adverseSquare)
   have h := actual_residual_payment D m z hz.le X Z res
     (fun l => scaledLoss_nonneg D lam z hl hz hz1 l) hZ hres0 hdom
     (1/40) AF A1 A2 hres (Real.sqrt_le_sqrt hF) h1 (Real.sqrt_le_sqrt h2)
