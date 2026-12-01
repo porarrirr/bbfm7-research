@@ -62,14 +62,15 @@ lemma choose_two_bound (n r : ℕ) :
       (((n : ℚ)-r)^2/(((r : ℚ)+1)*((r : ℚ)+2))) := by
   by_cases hr : r+1 ≤ n
   · have h1 := C_step n r (by omega)
-    have h2 := C_step n (r+1) hr
-    push_cast at h2
+    have h2' := C_step n (r+1) hr
+    have h2 : C n (r+2)*((r : ℚ)+2) =
+        C n (r+1)*((n : ℚ)-r-1) := by
+      convert h2' using 1 <;> push_cast <;> ring
     have he : C n (r+2)*(((r : ℚ)+1)*((r : ℚ)+2)) =
         C n r*((n : ℚ)-r)*((n : ℚ)-r-1) := by
       calc
         _ = (C n (r+2)*((r : ℚ)+2))*((r : ℚ)+1) := by ring
         _ = (C n (r+1)*((r : ℚ)+1))*((n : ℚ)-r-1) := by
-          rw [show (r+1 : ℕ)+1=r+2 by omega] at h2
           rw [h2]
           ring
         _ = _ := by rw [h1]
@@ -280,7 +281,9 @@ theorem slice_error_bound (M k l : ℕ) (hk : 1 ≤ k)
     intro s hs
     have hsM : s ≤ M := by have := mem_range.mp hs; omega
     have hsMq : (s : ℚ) ≤ (M : ℚ) := by exact_mod_cast hsM
-    have hD : 0 ≤ D s := by dsimp [D]; positivity
+    have hD : 0 ≤ D s := by
+      dsimp [D]
+      exact div_nonneg (sub_nonneg.mpr hsMq) hMq.le
     have he : u M k l s-1=K*(z-(D s+t)) := by
       dsimp [u,K,z,D,t,h,r]
       have hp := gap_pos k l hl
@@ -315,7 +318,7 @@ theorem slice_error_bound (M k l : ℕ) (hk : 1 ≤ k)
       scaledTerm k l/(k : ℚ)^2 := by
     dsimp [K,z,a,h,scaledTerm]
     have hp := gap_pos k l hl
-    field_simp [hkq.ne',hp.ne',show gap k l+1 ≠ 0 by positivity] <;> ring
+    field_simp [hkq.ne',hp.ne',show gap k l+1 ≠ 0 by linarith] <;> ring
   calc
     _ ≤ ∑ s ∈ range (M+1), (T*mass w r s)*
         (K^2*(z^2+D s^2+2*a*D s+a^2)) := by
