@@ -104,7 +104,8 @@ theorem grid_majorant (l u z : ℝ) (i : ℕ) (hl : 0 < l)
     nlinarith only [mul_pos (sub_pos.mpr hi16) hl]
   apply intervalPay_shifted l u z ((i:ℝ)*l/8) (64/((i:ℝ)*(16-(i:ℝ)))) hz ht ht' (by positivity)
   have hE : (64/((i:ℝ)*(16-(i:ℝ))))*((i:ℝ)*l/8)*(2*l-(i:ℝ)*l/8) = l^2 := by
-    field_simp [ne_of_gt hD, ne_of_gt hi0, ne_of_gt (sub_pos.mpr hi16)] <;> ring
+    field_simp [ne_of_gt hD, ne_of_gt hi0, ne_of_gt (sub_pos.mpr hi16)]
+    ring
   exact hE.ge
 
 theorem refLagPay_scale (ρ b : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
@@ -126,9 +127,10 @@ theorem refLagPay_scaled_square (ρ b : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
         refVariance ρ b K d m w) := by
   have he : (fun y : ℝ => A+C*(y-t)^2) = fun y => C*(A/C+(y-t)^2) := by
     funext y
-    field_simp [ne_of_gt hC] <;> ring
+    field_simp [ne_of_gt hC]
   rw [he, refLagPay_scale, refLagPay_square]
-  field_simp [ne_of_gt hC] <;> ring
+  field_simp [ne_of_gt hC]
+  ring
 
 /-- Actual source-path envelope, accepting outward upper lag coefficients
 and any of the proved scalar majorants. This is an unnormalized bound. -/
