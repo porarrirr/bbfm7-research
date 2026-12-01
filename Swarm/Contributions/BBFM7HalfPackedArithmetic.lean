@@ -26,7 +26,8 @@ theorem prefix_succ (b v n : ℕ) (hb : 0 < b) :
   have he : v = (a+b^n*(q%b))+(b^n*b)*(q/b) := by
     calc
       v = a+b^n*q := hv
-      _ = a+b^n*(q%b+b*(q/b)) := by rw [Nat.mod_add_div]
+      _ = a+b^n*(q%b+b*(q/b)) :=
+        congrArg (fun z : ℕ => a+b^n*z) (Nat.mod_add_div q b).symm
       _ = _ := by ring
   change v % b^(n+1) = a+b^n*(q%b)
   rw [pow_succ, he, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hsmall]
@@ -179,7 +180,8 @@ def fastMaskWord (p c w a t : ℕ) : ℕ :=
 theorem fastMaskWord_eq (p c w a t : ℕ) :
     fastMaskWord p c w a t = maskWord (2^p) c w a t := by
   simp only [fastMaskWord, maskWord, extend, halo, Nat.shiftLeft_eq,
-    Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod, pow_mul]
+    Nat.shiftRight_eq_div_pow, Nat.and_two_pow_sub_one_eq_mod]
+  simp only [pow_mul]
 
 end Swarm.BBFM7.HalfPacked
 
