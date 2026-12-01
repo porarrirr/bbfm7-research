@@ -144,9 +144,9 @@ def packedGuard (D p B R2 xi : ℕ) (m : Moments) : Bool :=
   let rhs := (radix-1)^2*p+(e+A*R2)*m.g
   decide (xi ≤ D ∧ 0 < B ∧ B ≤ 2^60 ∧ R2 < 10^9 ∧
       sm ≤ scale ∧ rhs2 ≤ lhs2 ∧ rhs ≤ lhs) &&
-    ((lhs-rhs) &&& G == G)
+    (((lhs-rhs) &&& G) == G)
 
-def Task := ℕ × ℕ
+abbrev Task := ℕ × ℕ
 
 def taskWitness (t : Task) : Witness :=
   atWitness (concreteRow t.1) t.2
@@ -161,7 +161,7 @@ def allTasks : List Task :=
 /-- Binary stable partition: each task is inspected at most thirteen
 times, rather than once for every possible tilt numerator. -/
 def schedule : ℕ → ℕ → List Task → List (ℕ × List Task)
-  | 0, lo, ts => [(lo,ts)]
+  | 0, lo, ts => if ts.isEmpty then [] else [(lo,ts)]
   | d+1, lo, ts =>
     let mid := lo+2^d
     schedule d lo (ts.filter fun t => decide (taskTilt t < mid)) ++
@@ -173,7 +173,8 @@ theorem schedule_covers (d lo : ℕ) (ts : List Task) (t : Task)
   induction d generalizing lo ts with
   | zero =>
     have he : lo = taskTilt t := by norm_num at hu; omega
-    exact ⟨(lo,ts), by simp [schedule], he, ht⟩
+    have hne : ts ≠ [] := by intro h; subst ts; simp at ht
+    exact ⟨(lo,ts), by cases ts <;> simp_all [schedule], he, ht⟩
   | succ d ih =>
     by_cases hm : taskTilt t < lo+2^d
     · obtain ⟨g,hg,hn,htg⟩ := ih lo
