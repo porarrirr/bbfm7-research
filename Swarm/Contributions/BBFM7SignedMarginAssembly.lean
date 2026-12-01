@@ -33,12 +33,13 @@ structure SlabsOK (m : ℕ) (lam : ℝ) (q : ℕ) (L U : ℝ) (p : Slabs) : Prop
   finish : p.edge p.n = U
   valid : ∀ i < p.n, AngularOK m lam q (p.cell i)
   nonneg : ∀ i < p.n, 0 ≤ p.lower i
-  lowerLe : ∀ i < p.n, p.lower i ≤ p.edge i
+  envelopeLe : ∀ i < p.n, ∀ v, p.upper i = some v → p.lower i ≤ v
   ordered : ∀ i < p.n, p.edge i ≤ p.edge (i+1)
-  upperLe : ∀ i < p.n, ∀ v, p.upper i = some v → p.edge (i+1) ≤ v
   edgeLe : ∀ i < p.n, p.edge (i+1) ≤ U
-  cutoff : ∀ i < p.n, p.edge i = p.edge (i+1) ∨
-    p.edge (i+1)/R m lam ≤ (p.cell i).beta*lam
+  contained : ∀ i < p.n, p.edge i = p.edge (i+1) ∨
+    (p.lower i ≤ p.edge i ∧
+      (∀ v, p.upper i = some v → p.edge (i+1) ≤ v) ∧
+      p.edge (i+1)/R m lam ≤ (p.cell i).beta*lam)
 
 def rewardSum (p : Slabs) (n : ℕ) : ℝ :=
   ∑ i ∈ range p.n,rewardPayment (p.cell i) (p.lower i) (p.upper i) n
@@ -63,10 +64,10 @@ private theorem empty_reward (m : ℕ) (lam : ℝ) (q : ℕ) (L U : ℝ)
     (p : Slabs) (h : SlabsOK m lam q L U p) (i n : ℕ) (hi : i < p.n) :
     0 ≤ rewardPayment (p.cell i) (p.lower i) (p.upper i) n := by
   have w := h.valid i hi
-  have hp := rewardPayment_sound (p.cell i) (p.lower i) (p.edge i) (p.edge i)
+  have hp := rewardPayment_sound (p.cell i) (p.lower i) (p.lower i) (p.lower i)
     (p.upper i) n w.dampPos w.extraNonneg w.fracNonneg w.fracLe
-    (h.nonneg i hi) (h.lowerLe i hi) le_rfl
-    (fun v hv => (h.ordered i hi).trans (h.upperLe i hi v hv))
+    (h.nonneg i hi) le_rfl le_rfl
+    (h.envelopeLe i hi)
   simpa using hp
 
 private theorem empty_cross (m : ℕ) (lam : ℝ) (q : ℕ) (L U : ℝ)
@@ -74,13 +75,13 @@ private theorem empty_cross (m : ℕ) (lam : ℝ) (q : ℕ) (L U : ℝ)
     (An Ap T : ℝ) (hn : 0 ≤ An) (ht : 0 < T) :
     0 ≤ crossPayment (p.cell i) (p.lower i) (p.upper i) An Ap T := by
   have w := h.valid i hi
-  have hj := evenMoment_sound (p.cell i).damp (p.lower i) (p.edge i) (p.edge i)
-    (p.upper i) 3 w.dampPos (h.nonneg i hi) (h.lowerLe i hi) le_rfl
-    (fun v hv => (h.ordered i hi).trans (h.upperLe i hi v hv))
-  have hk := squarePayment_sound (p.cell i) (p.lower i) (p.edge i) (p.edge i)
+  have hj := evenMoment_sound (p.cell i).damp (p.lower i) (p.lower i) (p.lower i)
+    (p.upper i) 3 w.dampPos (h.nonneg i hi) le_rfl le_rfl
+    (h.envelopeLe i hi)
+  have hk := squarePayment_sound (p.cell i) (p.lower i) (p.lower i) (p.lower i)
     (p.upper i) w.dampPos w.extraNonneg w.fracNonneg w.fracLe
-    (h.nonneg i hi) (h.lowerLe i hi) le_rfl
-    (fun v hv => (h.ordered i hi).trans (h.upperLe i hi v hv))
+    (h.nonneg i hi) le_rfl le_rfl
+    (h.envelopeLe i hi)
   have hJ : 0 ≤ evenMoment (p.cell i).damp (p.lower i) (p.upper i) 3 := by simpa using hj
   have hK : 0 ≤ squarePayment (p.cell i) (p.lower i) (p.upper i) 3 := by simpa using hk
   unfold crossPayment
@@ -95,7 +96,7 @@ theorem fourth_partition (m : ℕ) (lam b4 : ℝ) (p : Slabs)
   have h := slab_sum_le (errorFourth m lam) (fourth_cont m lam) p.edge
     (fun i => b4*rewardPayment (p.cell i) (p.lower i) (p.upper i) 3) p.n (by
       intro i hi
-      rcases hp.cutoff i hi with he | hc
+      rcases hp.contained i hi with he | ⟨hal,hub,hc⟩
       · rw [he,intervalIntegral.integral_same]
         exact mul_nonneg hb4 (empty_reward m lam 2 _ _ p hp i 3 hi)
       · have hs : p.edge (i+1)/R m lam ≤ 9*lam/32 :=
@@ -103,7 +104,7 @@ theorem fourth_partition (m : ℕ) (lam b4 : ℝ) (p : Slabs)
             simpa only [mul_comm] using hp.edgeLe i hi)
         exact fourth_integral_payment m lam b4 (p.cell i) hl hv (hp.valid i hi) hb4 h4
           (p.lower i) (p.edge i) (p.edge (i+1)) (p.upper i) (hp.nonneg i hi)
-          (hp.lowerLe i hi) (hp.ordered i hi) (hp.upperLe i hi) hc hs)
+          hal (hp.ordered i hi) hub hc hs)
   rw [hp.start,hp.finish,← Finset.mul_sum] at h
   exact h
 
@@ -115,7 +116,7 @@ theorem pair_partition (m : ℕ) (lam b3 : ℝ) (p : Slabs)
   have h := slab_sum_le (errorPair m lam) (pair_cont m lam) p.edge
     (fun i => (b3^2/2)*rewardPayment (p.cell i) (p.lower i) (p.upper i) 4) p.n (by
       intro i hi
-      rcases hp.cutoff i hi with he | hc
+      rcases hp.contained i hi with he | ⟨hal,hub,hc⟩
       · rw [he,intervalIntegral.integral_same]
         exact mul_nonneg (by positivity) (empty_reward m lam 2 _ _ p hp i 4 hi)
       · have hs : p.edge (i+1)/R m lam ≤ 9*lam/32 :=
@@ -123,7 +124,7 @@ theorem pair_partition (m : ℕ) (lam b3 : ℝ) (p : Slabs)
             simpa only [mul_comm] using hp.edgeLe i hi)
         exact pair_integral_payment m lam b3 (p.cell i) hl hv (hp.valid i hi) h3
           (p.lower i) (p.edge i) (p.edge (i+1)) (p.upper i) (hp.nonneg i hi)
-          (hp.lowerLe i hi) (hp.ordered i hi) (hp.upperLe i hi) hc hs)
+          hal (hp.ordered i hi) hub hc hs)
   rw [hp.start,hp.finish,← Finset.mul_sum] at h
   exact h
 
@@ -138,7 +139,7 @@ theorem cross_partition (m : ℕ) (lam scale bx An Ap : ℝ) (p : Slabs) (T : �
   have h := slab_sum_le (errorCross m lam) (cross_cont m lam) p.edge
     (fun i => bx*crossPayment (p.cell i) (p.lower i) (p.upper i) An Ap (T i)) p.n (by
       intro i hi
-      rcases hp.cutoff i hi with he | hc
+      rcases hp.contained i hi with he | ⟨hal,hub,hc⟩
       · rw [he,intervalIntegral.integral_same]
         exact mul_nonneg hb (empty_cross m lam 2 _ _ p hp i hi An Ap (T i) hn (ht i hi))
       · have hsmall : p.edge (i+1)/R m lam ≤ 9*lam/32 :=
@@ -147,7 +148,7 @@ theorem cross_partition (m : ℕ) (lam scale bx An Ap : ℝ) (p : Slabs) (T : �
         exact actual_cross_integral_payment m lam scale bx An Ap (T i) (p.cell i)
           hl hv (hp.valid i hi) hs hb hn (ht i hi) hAn hAp hx
           (p.lower i) (p.edge i) (p.edge (i+1)) (p.upper i) (hp.nonneg i hi)
-          (hp.lowerLe i hi) (hp.ordered i hi) (hp.upperLe i hi) hc hsmall)
+          hal (hp.ordered i hi) hub hc hsmall)
   rw [hp.start,hp.finish,← Finset.mul_sum] at h
   exact h
 
@@ -159,12 +160,12 @@ theorem middle_partition (m k : ℕ) (lam : ℝ) (p : Slabs)
   have h := slab_sum_le (normalizedTailIntegrand m k lam) (mid_cont m k lam) p.edge
     (fun i => rewardPayment (p.cell i) (p.lower i) (p.upper i) 1) p.n (by
       intro i hi
-      rcases hp.cutoff i hi with he | hc
+      rcases hp.contained i hi with he | ⟨hal,hub,hc⟩
       · rw [he,intervalIntegral.integral_same]
         exact empty_reward m lam 0 _ _ p hp i 1 hi
       · exact middle_integral_payment m k lam (p.cell i) hl hv (hp.valid i hi)
           (p.lower i) (p.edge i) (p.edge (i+1)) (p.upper i) (hp.nonneg i hi)
-          (hp.lowerLe i hi) (hp.ordered i hi) (hp.upperLe i hi) hc)
+          hal (hp.ordered i hi) hub hc)
   rw [hp.start,hp.finish] at h
   exact h
 
