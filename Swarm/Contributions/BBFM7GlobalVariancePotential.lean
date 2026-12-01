@@ -150,7 +150,7 @@ private lemma df0 (x : ℝ) : HasDerivAt f0 (f1 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f0
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f1; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f1; simp only [Function.comp_apply]; ring)
 
 private lemma df1 (x : ℝ) : HasDerivAt f1 (f2 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (-8760 : ℝ) * y ^ 0 + (-231 : ℝ) * y ^ 2 + (10 : ℝ) * y ^ 4)) ((0 : ℝ) + (-462 : ℝ) * x ^ 1 + (40 : ℝ) * x ^ 3) x := by
@@ -168,7 +168,7 @@ private lemma df1 (x : ℝ) : HasDerivAt f1 (f2 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f1
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f2; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f2; simp only [Function.comp_apply]; ring)
 
 private lemma df2 (x : ℝ) : HasDerivAt f2 (f3 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (9138 : ℝ) * y ^ 1 + (-268 : ℝ) * y ^ 3 + (8 : ℝ) * y ^ 5)) ((0 : ℝ) + (9138 : ℝ) * x ^ 0 + (-804 : ℝ) * x ^ 2 + (40 : ℝ) * x ^ 4) x := by
@@ -186,7 +186,7 @@ private lemma df2 (x : ℝ) : HasDerivAt f2 (f3 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f2
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f3; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f3; simp only [Function.comp_apply]; ring)
 
 private lemma df3 (x : ℝ) : HasDerivAt f3 (f4 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (-16302 : ℝ) * y ^ 0 + (-2652 : ℝ) * y ^ 2 + (120 : ℝ) * y ^ 4)) ((0 : ℝ) + (-5304 : ℝ) * x ^ 1 + (480 : ℝ) * x ^ 3) x := by
@@ -204,7 +204,7 @@ private lemma df3 (x : ℝ) : HasDerivAt f3 (f4 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f3
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f4; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f4; simp only [Function.comp_apply]; ring)
 
 private lemma df4 (x : ℝ) : HasDerivAt f4 (f5 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (27552 : ℝ) * y ^ 1 + (-272 : ℝ) * y ^ 3 + (32 : ℝ) * y ^ 5)) ((0 : ℝ) + (27552 : ℝ) * x ^ 0 + (-816 : ℝ) * x ^ 2 + (160 : ℝ) * x ^ 4) x := by
@@ -222,7 +222,7 @@ private lemma df4 (x : ℝ) : HasDerivAt f4 (f5 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f4
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f5; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f5; simp only [Function.comp_apply]; ring)
 
 private lemma df5 (x : ℝ) : HasDerivAt f5 (f6 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (-4800 : ℝ) * y ^ 0 + (-13680 : ℝ) * y ^ 2 + (800 : ℝ) * y ^ 4)) ((0 : ℝ) + (-27360 : ℝ) * x ^ 1 + (3200 : ℝ) * x ^ 3) x := by
@@ -240,7 +240,7 @@ private lemma df5 (x : ℝ) : HasDerivAt f5 (f6 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f5
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f6; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f6; simp only [Function.comp_apply]; ring)
 
 private lemma df6 (x : ℝ) : HasDerivAt f6 (f7 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (57120 : ℝ) * y ^ 1 + (4672 : ℝ) * y ^ 3 + (128 : ℝ) * y ^ 5)) ((0 : ℝ) + (57120 : ℝ) * x ^ 0 + (14016 : ℝ) * x ^ 2 + (640 : ℝ) * x ^ 4) x := by
@@ -258,7 +258,7 @@ private lemma df6 (x : ℝ) : HasDerivAt f6 (f7 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f6
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f7; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f7; simp only [Function.comp_apply]; ring)
 
 private lemma df7 (x : ℝ) : HasDerivAt f7 (f8 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (122400 : ℝ) * y ^ 0 + (-36288 : ℝ) * y ^ 2 + (4480 : ℝ) * y ^ 4)) ((0 : ℝ) + (-72576 : ℝ) * x ^ 1 + (17920 : ℝ) * x ^ 3) x := by
@@ -276,7 +276,7 @@ private lemma df7 (x : ℝ) : HasDerivAt f7 (f8 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f7
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f8; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f8; simp only [Function.comp_apply]; ring)
 
 private lemma df8 (x : ℝ) : HasDerivAt f8 (f9 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (55296 : ℝ) * y ^ 1 + (51968 : ℝ) * y ^ 3 + (512 : ℝ) * y ^ 5)) ((0 : ℝ) + (55296 : ℝ) * x ^ 0 + (155904 : ℝ) * x ^ 2 + (2560 : ℝ) * x ^ 4) x := by
@@ -294,7 +294,7 @@ private lemma df8 (x : ℝ) : HasDerivAt f8 (f9 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f8
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f9; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f9; simp only [Function.comp_apply]; ring)
 
 private lemma df9 (x : ℝ) : HasDerivAt f9 (f10 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (672768 : ℝ) * y ^ 0 + (112896 : ℝ) * y ^ 2 + (23040 : ℝ) * y ^ 4)) ((0 : ℝ) + (225792 : ℝ) * x ^ 1 + (92160 : ℝ) * x ^ 3) x := by
@@ -312,7 +312,7 @@ private lemma df9 (x : ℝ) : HasDerivAt f9 (f10 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f9
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f10; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f10; simp only [Function.comp_apply]; ring)
 
 private lemma df10 (x : ℝ) : HasDerivAt f10 (f11 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (360960 : ℝ) * y ^ 1 + (381952 : ℝ) * y ^ 3 + (2048 : ℝ) * y ^ 5)) ((0 : ℝ) + (360960 : ℝ) * x ^ 0 + (1145856 : ℝ) * x ^ 2 + (10240 : ℝ) * x ^ 4) x := by
@@ -330,7 +330,7 @@ private lemma df10 (x : ℝ) : HasDerivAt f10 (f11 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f10
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f11; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f11; simp only [Function.comp_apply]; ring)
 
 private lemma df11 (x : ℝ) : HasDerivAt f11 (f12 x) x := by
   have hp0 : HasDerivAt (fun y : ℝ => ((0 : ℝ) + (3187200 : ℝ) * y ^ 0 + (2466816 : ℝ) * y ^ 2 + (112640 : ℝ) * y ^ 4)) ((0 : ℝ) + (4933632 : ℝ) * x ^ 1 + (450560 : ℝ) * x ^ 3) x := by
@@ -348,7 +348,7 @@ private lemma df11 (x : ℝ) : HasDerivAt f11 (f12 x) x := by
   have hc2 := (hasDerivAt_cosh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   have hs2 := (hasDerivAt_sinh' (2 * x)).comp x ((hasDerivAt_id x).const_mul 2)
   unfold f11
-  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f12; ring)
+  exact (((((hp0.mul hc2).add (hp1.mul hs2)).add (hp2.mul hc)).add (hp3.mul hs)).add hp4).congr_deriv (by unfold f12; simp only [Function.comp_apply]; ring)
 
 private lemma f12_nonneg (x : ℝ) (hx : 0 ≤ x) : 0 ≤ f12 x := by
   have hcmono : MonotoneOn Real.cosh (Ici (0 : ℝ)) :=
@@ -836,7 +836,7 @@ theorem actual_gaussian_integral_small (m k : ℕ) (lam : ℝ)
     have hprod := mul_nonpos_of_nonpos_of_nonneg h hl.le
     linarith only [hn,hprod]
   have hpos : 0 < (23/18:ℝ)*(m:ℝ)/lam := by positivity
-  exact actual_gaussian_integral_lower _ _ _ _ (Real.exp_pos _).le
+  exact actual_gaussian_integral_lower _ _ _ _ _ (Real.exp_pos _).le
     (hpos.trans_le hV) rfl (actual_reserve m lam hl hl8 hn)
 
 end

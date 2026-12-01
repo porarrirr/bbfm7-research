@@ -35,13 +35,13 @@ theorem normalized_negative_budget (d m : ℕ) (lam N0 : ℝ)
   have ht_eq : levelTilt i z = Real.exp (-t) := by
     dsimp [z,t]
     rw [levelTilt_exp_neg,D_eq]
-  have ht_eq2 : (levelTilt i z)^2 = Real.exp (-(2*t)) := by
-    rw [ht_eq,pow_two,← Real.exp_add]
+  have ht_eq2 : (Real.exp (-t))^2 = Real.exp (-(2*t)) := by
+    rw [pow_two,← Real.exp_add]
     congr 1
     ring
-  have hp_eq : SmallTilt.prob (levelTilt i z) = p t := by
-    change probability (levelTilt i z) = p t
-    rw [ht_eq,probability_exp_neg]
+  have hp_eq : SmallTilt.prob (Real.exp (-t)) = p t := by
+    change probability (Real.exp (-t)) = p t
+    rw [probability_exp_neg]
   let x := min (levelRow i m:ℝ) ((3/2)/p t)
   have hM : (levelRow i m:ℝ)*t ≤ N := by
     have hc : (levelRow i m:ℝ)*(2:ℝ)^i ≤ (m:ℝ) := by

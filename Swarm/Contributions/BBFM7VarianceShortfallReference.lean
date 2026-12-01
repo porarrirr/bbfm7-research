@@ -159,7 +159,7 @@ theorem literal_negative_shift_le (d m : ℕ) (z : ℝ)
       exact_mod_cast hl i (mem_range.mp hi))
   rw [joint_const d m m 0 le_rfl z hz.le] at hcapacity
   have hmoment : jointExpect d m m 0 z (fun l => p*(l i:ℝ)) ≤ 3/2 := by
-    rw [joint_marginal d i m m 0 (mem_range.mp hi) le_rfl z hz.le]
+    rw [joint_marginal d i m m 0 (mem_range.mp hi) le_rfl z hz.le (fun n : ℕ => p*(n:ℝ))]
     exact (actual_scaled_lag_moments i m 0 z hz hz1).1
   rw [joint_scale d m m 0 le_rfl z hz.le] at hmoment
   have hmean : jointExpect d m m 0 z (fun l => (l i:ℝ)) ≤ (3/2)/p := by
@@ -210,6 +210,7 @@ lemma shortfall_mean (d m : ℕ) (z V : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
   have h2' : jointExpect d m m 0 z (shortfall d z V) ≤
       negativeBudget d m z/((9/25)*V) := by
     rw [he, joint_scale d m m 0 le_rfl z hz.le]
+    ring_nf at h2 ⊢
     linarith only [h2]
   have hle : jointExpect d m m 0 z (shortfall d z V) ≤ shortfallUpper d m z V :=
     le_min h1 h2'
@@ -245,7 +246,7 @@ theorem literal_gaussian_abs (d m k : ℕ) (z V theta : ℝ)
   let a := Real.exp (-(1/2:ℝ)*V*theta^2)
   let b := Real.exp (-(8/25:ℝ)*V*theta^2)
   have hab : a ≤ b := Real.exp_le_exp.mpr
-    (by dsimp [a,b]; nlinarith only [mul_nonneg hV.le (sq_nonneg theta)])
+    (by nlinarith only [mul_nonneg hV.le (sq_nonneg theta)])
   have hpw (l : ℕ → ℕ) (hl : CapOK d m l) :
       |shiftedGaussian (actualBits d m z l) theta (k:ℝ)| ≤
         (b-a)*shortfall d z V l + 0*shortfall d z V l+a := by
@@ -314,9 +315,11 @@ lemma normalized_curve_eq (d m k : ℕ) (z V s : ℝ)
 
 lemma chord_moment_integrable (f : ℝ) (n : ℕ) :
     IntegrableOn (fun s : ℝ => s^n*chordWeight f s) (Ioi 0) := by
-  have ha := (gauss_moment_integrable (by norm_num : (0:ℝ)<1/2) n).const_mul (1-f)
-  have hb := (gauss_moment_integrable (by norm_num : (0:ℝ)<8/25) n).const_mul f
-  exact (ha.add hb).congr_fun (fun s _ => by unfold chordWeight; ring) measurableSet_Ioi
+  have ha : IntegrableOn (fun s : ℝ => (1-f)*(s^n*Real.exp (-(1/2:ℝ)*s^2))) (Ioi 0) :=
+    (gauss_moment_integrable (by norm_num : (0:ℝ)<1/2) n).const_mul (1-f)
+  have hb : IntegrableOn (fun s : ℝ => f*(s^n*Real.exp (-(8/25:ℝ)*s^2))) (Ioi 0) :=
+    (gauss_moment_integrable (by norm_num : (0:ℝ)<8/25) n).const_mul f
+  exact (ha.add hb).congr_fun (fun s _ => by dsimp [chordWeight]; ring) measurableSet_Ioi
 
 def referencePayment (f s0 V : ℝ) : ℝ :=
   (∫ s in Ioi s0, s^2*chordWeight f s)+
@@ -373,7 +376,10 @@ theorem low_arc_gaussian_of_reserve (d m k : ℕ) (z V a : ℝ)
   have hr : 0 < Real.sqrt V := Real.sqrt_pos.mpr hV
   have hV32 : V^((3:ℝ)/2) = V*Real.sqrt V := by
     rw [show (3:ℝ)/2=1+1/2 by norm_num,Real.rpow_add hV,Real.rpow_one,← Real.sqrt_eq_rpow]
-  have hw : Continuous w := by dsimp [w,chordWeight]; fun_prop
+  have hw : Continuous w := by
+    change Continuous fun s : ℝ => chordWeight f s
+    unfold chordWeight
+    fun_prop
   have hg : Continuous g := continuous_jointExpect d m m 0 z
     (fun t l => shiftedGaussian (actualBits d m z l) t (k:ℝ))
     (fun l => by unfold shiftedGaussian; fun_prop)
@@ -416,12 +422,17 @@ theorem low_arc_gaussian_of_reserve (d m k : ℕ) (z V a : ℝ)
     dsimp [err]
     linarith only [h1,h2]
   have herr_cont : Continuous err := by dsimp [err]; fun_prop
+  let mgfun : ℝ → ℝ := fun t => t^2*g t
+  have hmgcont : Continuous mgfun := by
+    dsimp [mgfun]
+    exact (continuous_pow 2).mul hg
   have hint := intervalIntegral.integral_mono_on ha
-    ((((continuous_pow 2).mul hg).sub herr_cont).intervalIntegrable 0 a)
-    (Continuous.intervalIntegrable (by fun_prop) 0 a)
+    (((hmgcont.sub herr_cont).intervalIntegrable (μ := volume) 0 a))
+    (Continuous.intervalIntegrable (μ := volume) (by fun_prop) 0 a)
     (fun t _ => hpoint t)
-  rw [intervalIntegral.integral_sub (((continuous_pow 2).mul hg).intervalIntegrable 0 a)
-    (herr_cont.intervalIntegrable 0 a)] at hint
+  change (∫ u : ℝ in 0..a, mgfun u - err u) ≤ _ at hint
+  rw [intervalIntegral.integral_sub (hmgcont.intervalIntegrable (μ := volume) 0 a)
+    (herr_cont.intervalIntegrable (μ := volume) 0 a)] at hint
   have hmain_eq : V^((3:ℝ)/2)*(∫ t in (0:ℝ)..a,t^2*g t) =
       ∫ s in (0:ℝ)..s0,nc s := by
     have hcomp := intervalIntegral.integral_comp_mul_left (a:=(0:ℝ)) (b:=a)
@@ -458,7 +469,7 @@ theorem low_arc_gaussian_of_reserve (d m k : ℕ) (z V a : ℝ)
       ring
     change _ = (1/(12*V))*(∫ s in (0:ℝ)..s0,p s)
     rw [hinv,he,intervalIntegral.integral_const_mul,hV32]
-    field_simp [hV.ne'] <;> ring
+    field_simp [hV.ne']
   have hdef_le : (∫ s in (0:ℝ)..s0,s^4*w s) ≤
       ∫ s in Ioi (0:ℝ),s^4*w s := by
     rw [intervalIntegral.integral_of_le hs]

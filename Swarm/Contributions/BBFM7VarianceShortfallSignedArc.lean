@@ -116,7 +116,7 @@ theorem actual_signed_error_integrable (d m : ℕ) (lam S a b : ℝ) :
     (fun t l => signedPathErrorS d m lam S t l)
     (fun l => signed_error_continuous d m lam S l)
   have hw : Continuous (fun t : ℝ => 2*(1-Real.cos t)) := by fun_prop
-  exact (hw.mul hc).intervalIntegrable a b
+  exact (hw.mul hc).intervalIntegrable (μ := volume) a b
 
 /-- Exact connection to the actual signed Taylor error, not an unsigned
 Gaussian approximation. Both terms use the literal jointExpect law. -/
@@ -150,7 +150,7 @@ theorem literal_signed_low_arc (m k : ℕ) (lam : ℝ)
     (fun t l => shiftedGaussian (actualBits d1 m z l) t (k:ℝ))
     (fun l => by unfold shiftedGaussian; fun_prop)
   have he : Continuous E := joint_continuous d1 m m 0 z
-    (fun t l => signedPathErrorS d1 m lam 4 t)
+    (fun t l => signedPathErrorS d1 m lam 4 t l)
     (fun l => signed_error_continuous d1 m lam 4 l)
   have hp : Continuous P := by
     unfold P ExactFourier.phase
@@ -166,10 +166,11 @@ theorem literal_signed_low_arc (m k : ℕ) (lam : ℝ)
     change W t*(G t-E t) ≤ W t*P t at hh
     linarith only [hh]
   have hint := intervalIntegral.integral_mono_on ha
-    (((hw.mul hg).sub (hw.mul he)).intervalIntegrable 0 a)
-    ((hw.mul hp).intervalIntegrable 0 a) hpoint
-  rw [intervalIntegral.integral_sub ((hw.mul hg).intervalIntegrable 0 a)
-    ((hw.mul he).intervalIntegrable 0 a)] at hint
+    (((hw.mul hg).sub (hw.mul he)).intervalIntegrable (μ := volume) 0 a)
+    ((hw.mul hp).intervalIntegrable (μ := volume) 0 a) hpoint
+  change (∫ t : ℝ in 0..a, (W*G) t - (W*E) t) ≤ _ at hint
+  rw [intervalIntegral.integral_sub ((hw.mul hg).intervalIntegrable (μ := volume) 0 a)
+    ((hw.mul he).intervalIntegrable (μ := volume) 0 a)] at hint
   have hV0 : 0 ≤ V0 := by
     have hm : 0 ≤ (m:ℝ) := Nat.cast_nonneg _
     have h := GlobalVariancePotential.variance_lower m lam hl hl8 hN
@@ -179,11 +180,11 @@ theorem literal_signed_low_arc (m k : ℕ) (lam : ℝ)
   have hG := literal_small_tilt_gaussian_payment m k lam hl hl8 hN
   change Real.sqrt (Real.pi/2)*gaussianScore d1 m z V0 k -
     referencePayment (shortfallUpper d1 m z V0) (Real.sqrt V0*a) V0 ≤
-    V0^((3:ℝ)/2)*(∫ t in (0:ℝ)..a,W t*G t) at hG
+    V0^((3:ℝ)/2)*(∫ t in (0:ℝ)..a,(W*G) t) at hG
   change Real.sqrt (Real.pi/2)*gaussianScore d1 m z V0 k -
     referencePayment (shortfallUpper d1 m z V0) (Real.sqrt V0*a) V0 -
-    V0^((3:ℝ)/2)*(∫ t in (0:ℝ)..a,W t*E t) ≤
-    V0^((3:ℝ)/2)*(∫ t in (0:ℝ)..a,W t*P t)
+    V0^((3:ℝ)/2)*(∫ t in (0:ℝ)..a,(W*E) t) ≤
+    V0^((3:ℝ)/2)*(∫ t in (0:ℝ)..a,(W*P) t)
   linarith only [hG,hmul]
 
 #print axioms actual_signed_error_integrable
