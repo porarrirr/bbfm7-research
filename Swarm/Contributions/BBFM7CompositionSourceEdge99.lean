@@ -111,18 +111,18 @@ theorem edge_margin99 (M k : ℕ) (hk : 4 ≤ k) (hM : 2048 ≤ M) (hk' : k ≤ 
       _ = (1-1/32)*(m^2*A^2) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hJsq (by norm_num)
   have hmain : (k : ℚ)*A*J2+((k : ℚ)+1)*A^2*Q ≤
-      ((k : ℚ)+1-eta)*J^2 := by nlinarith only [hbudget]
+      ((k : ℚ)+1-1/32)*J^2 := by nlinarith only [hbudget]
   have hsq : (S*J)^2 ≤ B^2 := by
     nlinarith only [mul_nonneg (sub_nonneg.mpr hmid)
       (add_nonneg hB (mul_nonneg hS hJ))]
   have hcoef : 0 ≤ (k : ℚ)+1-1/32 := by linarith
-  change ((k : ℚ)+1)*A*D ≤ ((k : ℚ)+1-eta)*B^2
+  change ((k : ℚ)+1)*A*D ≤ ((k : ℚ)+1-1/32)*B^2
   calc
     _ ≤ (((k : ℚ)+1)*A)*(S^2*((k : ℚ)/((k : ℚ)+1))*J2+S^2*A*Q) :=
       mul_le_mul_of_nonneg_left hnext (mul_nonneg (by positivity) hA)
     _ = S^2*((k : ℚ)*A*J2+((k : ℚ)+1)*A^2*Q) := by field_simp
-    _ ≤ S^2*(((k : ℚ)+1-eta)*J^2) := mul_le_mul_of_nonneg_left hmain (sq_nonneg _)
-    _ = ((k : ℚ)+1-eta)*(S*J)^2 := by ring
+    _ ≤ S^2*(((k : ℚ)+1-1/32)*J^2) := mul_le_mul_of_nonneg_left hmain (sq_nonneg _)
+    _ = ((k : ℚ)+1-1/32)*(S*J)^2 := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hsq hcoef
 
 
