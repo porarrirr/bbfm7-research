@@ -49,8 +49,6 @@ lemma add_encl (a b : Box) (x y : ℝ) (ha : Encl a x) (hb : Encl b y) :
 
 lemma exact_mul_encl (a b : Box) (x y : ℝ) (ha : Encl a x) (hb : Encl b y) :
     Encl (exactMul a b) (x*y) := by
-  have ha0 : (0:ℝ)≤(a.lo:ℝ) := by exact_mod_cast ha.1
-  have hbhi : (0:ℝ)≤(b.hi:ℝ) := by exact_mod_cast hb.hi_nonneg
   refine ⟨mul_nonneg ha.1 hb.1,?_,?_⟩
   · simpa only [exactMul,Rat.cast_mul] using
       mul_le_mul ha.2.1 hb.2.1 (by exact_mod_cast hb.1) ha.nonneg
@@ -204,8 +202,8 @@ lemma geo_mu_mono (p q : ℝ) (hp : 0≤p) (hpq : p≤q) (hq : q<1) :
 lemma geo_var_mono (p q : ℝ) (hp : 0≤p) (hpq : p≤q) (hq : q<1) :
     variance p≤variance q := by
   unfold variance
-  apply (div_le_div_iff₀ (by positivity : 0<(1-p)^2)
-    (by positivity : 0<(1-q)^2)).2
+  apply (div_le_div_iff₀ (sq_pos_of_pos (by linarith : 0<1-p))
+    (sq_pos_of_pos (by linarith : 0<1-q))).2
   have hs : (1-q)^2≤(1-p)^2 := by
     exact pow_le_pow_left₀ (by linarith) (by linarith) 2
   calc
@@ -291,9 +289,9 @@ theorem classMoment_sound (ps : List Box) (cs : List ℚ) (t : Triple)
   have hx : 0<x.1 := (by exact_mod_cast hpos : (0:ℝ)<(t.mass.lo:ℝ)).trans_le ht.1.2.1
   have hguard : ¬(v0<0 ∨ mbox.lo<0) := by
     intro hh
-    simp [TerminalResidueReplay.classMoment,not_le.mpr hpos,mbox,sbox,v0] at ha
-    -- The displayed if guard is the same expression by definitional equality.
-    exact False.elim (by simpa [mbox,sbox,v0,hh] using ha)
+    have hbad : (bdiv t.second t.mass).hi-(bdiv t.first t.mass).lo^2<0 ∨
+        (bdiv t.first t.mass).lo<0 := hh
+    simp [TerminalResidueReplay.classMoment,not_le.mpr hpos,hbad] at ha
   have hml0 : (0:ℝ)≤(mbox.lo:ℝ) := by exact_mod_cast hm.1
   have hvar : x.2.2/x.1-(x.2.1/x.1)^2≤(v0:ℝ) := by
     have hsq := pow_le_pow_left₀ hml0 hm.2.1 2
