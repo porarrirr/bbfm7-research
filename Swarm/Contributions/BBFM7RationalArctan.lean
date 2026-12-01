@@ -33,13 +33,13 @@ private theorem atan_remainder_deriv (n : ℕ) (x : ℝ) :
       (∑ i ∈ Finset.range n, (-1:ℝ)^i*x^(2*i)) x := by
     refine HasDerivAt.fun_sum fun i _ => ?_
     have hi : (2*(i:ℝ)+1) ≠ 0 := by positivity
-    convert (((hasDerivAt_pow (2*i+1) x).const_mul ((-1:ℝ)^i)).div_const (2*(i:ℝ)+1)) using 1
-    <;> simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-    <;> field_simp [hi] <;> ring
+    refine (((hasDerivAt_pow (2*i+1) x).const_mul ((-1:ℝ)^i)).div_const (2*(i:ℝ)+1)).congr_deriv ?_
+    simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
+    field_simp [hi]
   apply ((Real.hasDerivAt_arctan x).sub hsum).congr_deriv
   have hden : 0 < 1+x^2 := by positivity
   have hg := signed_geometric n x
-  field_simp [hden.ne'] <;> linarith only [hg]
+  field_simp [hden.ne']; linarith only [hg]
 
 /-- A finite, kernel-proved arctan remainder, not an approximation
 assumption. The deliberately loose bound suffices after range reduction. -/
@@ -52,17 +52,16 @@ theorem atanSmall_sound (n : ℕ) (q : ℚ) :
   have A (y : ℝ) : HasDerivAt F (F' y) y := atan_remainder_deriv n y
   have B (y : ℝ) (hy : y ∈ Icc (-|x|) |x|) : ‖F' y‖ ≤ |x|^(2*n) := by
     have hy' : |y| ≤ |x| := abs_le.mpr hy
-    have hd : 1 ≤ 1+y^2 := by positivity
+    have hd : 1 ≤ 1+y^2 := by nlinarith [sq_nonneg y]
     calc
       _ = |y|^(2*n)/(1+y^2) := by
-        simp [F', Real.norm_eq_abs, abs_div, abs_mul, abs_pow,
-          abs_of_nonneg (show 0 ≤ 1+y^2 by positivity)]
+        simp [F', abs_of_nonneg (show 0 ≤ 1+y^2 by positivity)]
       _ ≤ |y|^(2*n) := div_le_self (by positivity) hd
       _ ≤ _ := by gcongr
   have C : ‖F x-F 0‖ ≤ |x|^(2*n)*‖x-0‖ :=
     (convex_Icc (-|x|) |x|).norm_image_sub_le_of_norm_hasDerivWithin_le
       (fun y _ => (A y).hasDerivWithinAt) B
-      (by simp) (by simp [le_abs_self, neg_le_abs])
+      ⟨neg_nonpos.mpr (abs_nonneg x), abs_nonneg x⟩ ⟨neg_abs_le x, le_abs_self x⟩
   have h0 : F 0 = 0 := by
     unfold F
     simp
@@ -70,7 +69,8 @@ theorem atanSmall_sound (n : ℕ) (q : ℚ) :
   apply around_sound
   unfold atanPoly
   push_cast
-  simpa only [h0, sub_zero, Real.norm_eq_abs, pow_succ, F, x] using C
+  rw [Real.norm_eq_abs, Real.norm_eq_abs] at C
+  simpa [h0, sub_zero, pow_succ, F, x] using C
 
 /-- Reduce the positive unit interval to arguments in [0,1/2]. -/
 def atanUnit (n : ℕ) (q : ℚ) : Box :=
@@ -85,7 +85,7 @@ theorem atanUnit_sound (n : ℕ) (q : ℚ) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
   · rename_i h
     have hq0' : (0:ℝ) ≤ q := by exact_mod_cast hq0
     have hq1' : (q:ℝ) ≤ 1 := by exact_mod_cast hq1
-    have hq2' : (1/2:ℝ) < q := by exact_mod_cast lt_of_not_ge h
+    have hq2' : (1/2:ℝ) < q := by simpa using (Rat.cast_lt (K := ℝ)).mpr (lt_of_not_ge h)
     let r : ℝ := ((q:ℝ)-1/2)/(1+(q:ℝ)/2)
     have hd : 0 < 1+(q:ℝ)/2 := by linarith
     have hr0 : 0 ≤ r := div_nonneg (by linarith) hd.le
@@ -97,7 +97,7 @@ theorem atanUnit_sound (n : ℕ) (q : ℚ) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
       have hd' : 1-(1/2:ℝ)*r ≠ 0 := by linarith
       apply (div_eq_iff hd').2
       dsimp [r]
-      field_simp [hd.ne'] <;> ring
+      field_simp [hd.ne']; ring
     have hh := add_sound (atanSmall_sound n (1/2))
       (atanSmall_sound n ((q-1/2)/(1+q/2)))
     push_cast at hh
@@ -137,8 +137,7 @@ theorem atanPositive_sound (n : ℕ) (q : ℚ) (hq : 0 ≤ q) :
     have hu1 : 1/q ≤ 1 := (div_le_iff₀ hq0).2 (by linarith)
     have hh := sub_sound (halfPi_sound n) (atanUnit_sound n (1/q) hu0 hu1)
     have hqr : (0:ℝ) < q := by exact_mod_cast hq0
-    push_cast at hh
-    rw [one_div, Real.arctan_inv_of_pos hqr] at hh
+    rw [show ((1/q : ℚ) : ℝ) = (q : ℝ)⁻¹ by push_cast; rw [one_div], Real.arctan_inv_of_pos hqr] at hh
     have he : Real.pi/2-(Real.pi/2-Real.arctan (q:ℝ)) = Real.arctan (q:ℝ) := by ring
     rwa [he] at hh
 

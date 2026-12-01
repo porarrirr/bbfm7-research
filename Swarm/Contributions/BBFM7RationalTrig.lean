@@ -33,7 +33,7 @@ theorem trigSmall_sound (n : ℕ) (q : ℚ) (hn : 0 < n) (hq : |q| ≤ 1) :
     Contains (trigSmall n q).1 (Real.cos (q:ℝ)) ∧
     Contains (trigSmall n q).2 (Real.sin (q:ℝ)) := by
   let z : ℂ := ((q:ℝ):ℂ)*Complex.I
-  have hnorm : ‖z‖ = |(q:ℝ)| := by simp [z, norm_mul, Real.norm_eq_abs]
+  have hnorm : ‖z‖ = |(q:ℝ)| := by simp [z]
   have hz : ‖z‖ ≤ 1 := by
     rw [hnorm]
     exact_mod_cast hq
@@ -42,7 +42,7 @@ theorem trigSmall_sound (n : ℕ) (q : ℚ) (hn : 0 < n) (hq : |q| ≤ 1) :
     unfold expErr
     push_cast
     rw [← hnorm]
-    exact Complex.exp_bound hz hn
+    simpa [S, div_eq_mul_inv, Nat.cast_succ] using Complex.exp_bound hz hn
   have hc : S.re = (cosPoly n q:ℝ) := by
     unfold S cosPoly
     push_cast
@@ -117,7 +117,8 @@ theorem trigPoint_sound (p n k : ℕ) (q : ℚ) (hn : 0 < n)
     Contains (trigPoint p n k q).1 (Real.cos (q:ℝ)) ∧
     Contains (trigPoint p n k q).2 (Real.sin (q:ℝ)) := by
   obtain ⟨hc, hs⟩ := trigSmall_sound n (q/2^k) hn hq
-  have h := trigDouble_sound p k _ _ (round_sound hc p) (round_sound hs p)
+  have h := trigDouble_sound p k (roundBox (trigSmall n (q/2^k)).1 p, roundBox (trigSmall n (q/2^k)).2 p)
+    ((q/(2:ℚ)^k : ℚ) : ℝ) (round_sound hc p) (round_sound hs p)
   have he : (2:ℝ)^k*((q/(2:ℚ)^k:ℚ):ℝ) = (q:ℝ) := by
     push_cast
     field_simp [show (2:ℝ)^k ≠ 0 by positivity]

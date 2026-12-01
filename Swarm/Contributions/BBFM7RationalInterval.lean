@@ -219,7 +219,7 @@ theorem logSmall_sound (n : ℕ) (q : ℚ) (hq : 0 < q) :
     have hr1 : 1-r ≠ 0 := by linarith [(abs_lt.mp hr).2]
     apply (div_eq_iff hr1).2
     dsimp [r]
-    field_simp [hd.ne'] <;> ring
+    field_simp [hd.ne'] ; ring
   have hs := Real.sum_range_sub_log_div_le hr n
   rw [he] at hs
   unfold logSmall
@@ -232,7 +232,6 @@ theorem logSmall_sound (n : ℕ) (q : ℚ) (hq : 0 < q) :
       2*(1/2*Real.log (q:ℝ)-(∑ i ∈ Finset.range n, r^(2*i+1)/(2*(i:ℝ)+1))) := by ring
   rw [he', abs_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
   have hh := mul_le_mul_of_nonneg_left hs (by norm_num : (0:ℝ) ≤ 2)
-  push_cast at hh
   simpa only [mul_div_assoc] using hh
 
 /-- q = scaled * 2^k; k is supplied by the certificate and need not be trusted. -/

@@ -83,7 +83,7 @@ theorem modulusBox_sound (z c : Box) (Z X : ℝ)
   have he : ((1-Z)*(1-Z)+(2:ℝ)*Z*(1+Real.cos X))/((1+Z)*(1+Z)) =
       1-4*(Z/(1+Z))*(1-Z/(1+Z))*Real.sin (X/2)^2 := by
     rw [hcos]
-    field_simp [hZ.ne'] <;> ring
+    field_simp [hZ.ne']; ring
   norm_num at h
   change Contains (modulusBox z c)
       (((1-Z)*(1-Z)+(2:ℝ)*Z*(1+Real.cos X))/((1+Z)*(1+Z))) at h
@@ -175,9 +175,12 @@ theorem phaseBoxes_sound (p n : ℕ) (sc : LogScales)
   have hcarry := sub_sound (mul_sound (point_sound (2:ℚ)) hg) hg2
   have hratio := divBox_sound (mul_sound hr hsq) hm1 hm1p
   refine ⟨halpha, ?_, hl1, ?_, ?_⟩
-  · simpa using hcarry
-  · convert hl2 using 1 <;> push_cast <;> ring
-  · simpa using hratio
+  · push_cast at hcarry; exact hcarry
+  · push_cast at hl2
+    rw [show Real.log (1 - 4 * (Z ^ 2 / (1 + Z ^ 2)) * (1 - Z ^ 2 / (1 + Z ^ 2)) * Real.sin X ^ 2) / 2 =
+      1 / 2 * Real.log (1 - 4 * (Z ^ 2 / (1 + Z ^ 2)) * (1 - Z ^ 2 / (1 + Z ^ 2)) * Real.sin X ^ 2) by ring]
+    exact hl2
+  · push_cast at hratio; exact hratio
 
 /-- Compute every intermediate input enclosure from the continuous tilt and
 frequency boxes; the certificate supplies only the rational scales. -/
