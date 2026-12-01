@@ -16,16 +16,16 @@ open Swarm.BBFM7.LiteralUniformClassification
 
 noncomputable section
 
-def first (P : ℝ[X]) : ℝ := mass (derivative P)
-def second (P : ℝ[X]) : ℝ := mass (derivative (derivative P)) + first P
+def momentOne (P : ℝ[X]) : ℝ := mass (derivative P)
+def momentTwo (P : ℝ[X]) : ℝ := mass (derivative (derivative P)) + momentOne P
 def squareMoment (P : ℝ[X]) (x : ℝ) : ℝ :=
-  second P - 2*x*first P + x^2*mass P
+  momentTwo P - 2*x*momentOne P + x^2*mass P
 
-lemma first_add (P Q : ℝ[X]) : first (P+Q) = first P + first Q := by
-  simp [first, derivative_add]
+lemma first_add (P Q : ℝ[X]) : momentOne (P+Q) = momentOne P + momentOne Q := by
+  simp [momentOne, derivative_add]
 
-lemma second_add (P Q : ℝ[X]) : second (P+Q) = second P + second Q := by
-  simp only [second, first_add, derivative_add, map_add]
+lemma second_add (P Q : ℝ[X]) : momentTwo (P+Q) = momentTwo P + momentTwo Q := by
+  simp only [momentTwo, first_add, derivative_add, map_add]
   ring
 
 lemma square_add (P Q : ℝ[X]) (x : ℝ) :
@@ -36,16 +36,16 @@ lemma square_add (P Q : ℝ[X]) (x : ℝ) :
 lemma mass_monomial' (n : ℕ) (a : ℝ) : mass (monomial n a) = a := by
   simp [mass, Polynomial.eval₂_monomial]
 
-lemma first_monomial (n : ℕ) (a : ℝ) : first (monomial n a) = a*n := by
-  rw [first, derivative_monomial, mass_monomial']
+lemma first_monomial (n : ℕ) (a : ℝ) : momentOne (monomial n a) = a*n := by
+  rw [momentOne, derivative_monomial, mass_monomial']
 
-lemma second_monomial (n : ℕ) (a : ℝ) : second (monomial n a) = a*(n:ℝ)^2 := by
-  rw [second, derivative_monomial, derivative_monomial, mass_monomial', first_monomial]
+lemma second_monomial (n : ℕ) (a : ℝ) : momentTwo (monomial n a) = a*(n:ℝ)^2 := by
+  rw [momentTwo, derivative_monomial, derivative_monomial, mass_monomial', first_monomial]
   cases n with
   | zero => simp
   | succ n =>
-    simp only [Nat.add_sub_cancel, Nat.cast_succ]
-    ring
+    simp [Nat.cast_succ]
+    <;> ring
 
 lemma square_monomial (n : ℕ) (a x : ℝ) :
     squareMoment (monomial n a) x = a*((n:ℝ)-x)^2 := by
@@ -56,13 +56,13 @@ lemma square_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ[X]) (x : ℝ) :
     squareMoment (∑ i ∈ s, f i) x = ∑ i ∈ s, squareMoment (f i) x := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [squareMoment, second, first]
+  | empty => simp [squareMoment, momentTwo, momentOne]
   | @insert a s ha ih =>
     rw [sum_insert ha, square_add, ih, sum_insert ha]
 
 lemma first_sum {ι : Type*} (s : Finset ι) (f : ι → ℝ[X]) :
-    first (∑ i ∈ s, f i) = ∑ i ∈ s, first (f i) := by
-  simp [first, Polynomial.derivative_sum, map_sum]
+    momentOne (∑ i ∈ s, f i) = ∑ i ∈ s, momentOne (f i) := by
+  simp [momentOne, Polynomial.derivative_sum, map_sum]
 
 /-- The formal derivative expression is the literal full coefficient
 second moment, with no truncation or support assumption. -/
@@ -75,7 +75,7 @@ theorem square_coeff (P : ℝ[X]) (x : ℝ) :
   exact square_monomial i _ x
 
 theorem first_coeff (P : ℝ[X]) :
-    first P = ∑ n ∈ P.support, P.coeff n*(n:ℝ) := by
+    momentOne P = ∑ n ∈ P.support, P.coeff n*(n:ℝ) := by
   conv_lhs => rw [← P.sum_monomial_eq, Polynomial.sum_def]
   rw [first_sum]
   apply sum_congr rfl
@@ -93,19 +93,19 @@ theorem mass_nonneg' {P : ℝ[X]} (hP : Nonneg P) : 0 ≤ mass P := by
   exact sum_nonneg (fun i _ => by simpa using hP i)
 
 lemma first_mul (P Q : ℝ[X]) :
-    first (P*Q) = first P*mass Q + mass P*first Q := by
-  simp only [first, derivative_mul, map_add, map_mul]
+    momentOne (P*Q) = momentOne P*mass Q + mass P*momentOne Q := by
+  simp only [momentOne, derivative_mul, map_add, map_mul]
 
 lemma second_mul (P Q : ℝ[X]) :
-    second (P*Q) = second P*mass Q + 2*first P*first Q + mass P*second Q := by
-  simp only [second, first, derivative_mul, derivative_add, map_add, map_mul]
+    momentTwo (P*Q) = momentTwo P*mass Q + 2*momentOne P*momentOne Q + mass P*momentTwo Q := by
+  simp only [momentTwo, momentOne, derivative_mul, derivative_add, map_add, map_mul]
   ring
 
 /-- Exact centered product law for arbitrary real coefficient polynomials. -/
 theorem square_mul (P Q : ℝ[X]) (x y : ℝ) :
     squareMoment (P*Q) (x+y) =
       squareMoment P x * mass Q + mass P * squareMoment Q y +
-      2*(first P-x*mass P)*(first Q-y*mass Q) := by
+      2*(momentOne P-x*mass P)*(momentOne Q-y*mass Q) := by
   simp only [squareMoment, first_mul, second_mul, map_mul]
   ring
 
@@ -113,7 +113,7 @@ theorem square_mul (P Q : ℝ[X]) (x y : ℝ) :
 This is the actual conditional Jensen step, including zero residual mass. -/
 theorem remove_centered (U G B : ℝ[X]) (c x : ℝ)
     (hU : Nonneg U) (hG : Nonneg G) (hB : Nonneg B)
-    (hm : mass U = 1) (hc : first U = c) :
+    (hm : mass U = 1) (hc : momentOne U = c) :
     squareMoment G (x-c) ≤ squareMoment (U*G+B) x := by
   have he := square_mul U G c (x-c)
   rw [show c+(x-c)=x by ring, hm, hc] at he
@@ -123,7 +123,7 @@ theorem remove_centered (U G B : ℝ[X]) (c x : ℝ)
   nlinarith only [hs, hb]
 
 lemma first_weighted (n : ℕ) (f : ℕ → ℝ) :
-    first (weighted n f) = ∑ i ∈ range n, f i*(i:ℝ) := by
+    momentOne (weighted n f) = ∑ i ∈ range n, f i*(i:ℝ) := by
   rw [weighted, first_sum]
   apply sum_congr rfl
   intro i _
@@ -138,13 +138,14 @@ lemma sum_indices (n : ℕ) :
     ring
 
 theorem pure_mean (W : ℕ) (hW : 0 < W) :
-    first (pure W) = ((W:ℝ)-1)/2 := by
+    momentOne (Swarm.BBFM7.LiteralUniformClassification.pure W) = ((W:ℝ)-1)/2 := by
   have hw : (W:ℝ) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hW)
-  rw [pure, first_weighted, ← mul_sum, sum_indices]
+  rw [Swarm.BBFM7.LiteralUniformClassification.pure, first_weighted, ← mul_sum, sum_indices]
   field_simp [hw]
+  <;> ring
 
 lemma pure_cube_mean (W : ℕ) (hW : 0 < W) :
-    first (pure W^3) = 3*((W:ℝ)-1)/2 := by
+    momentOne (Swarm.BBFM7.LiteralUniformClassification.pure W^3) = 3*((W:ℝ)-1)/2 := by
   rw [show (3:ℕ)=2+1 by norm_num, pow_succ, pow_two, first_mul, first_mul]
   simp only [map_mul, mass_pure W hW, pure_mean W hW]
   ring
@@ -157,21 +158,21 @@ theorem literal_classification_moment (z p : ℝ) (s l : ℕ → ℕ) (n : ℕ)
     (hp : p = 3/8 ∨ p = 9/10) (hpy : p ≤ z^(2^n))
     (hs : ∀ i < n, 131 ≤ s i) :
     ∃ G B : ℝ[X], Nonneg G ∧ Nonneg B ∧
-      fine (C z*X) s l n = pure (2^n)^3 * G + tilt (2^n) z^3 * B ∧
+      fine (C z*X) s l n = Swarm.BBFM7.LiteralUniformClassification.pure (2^n)^3 * G + tilt (2^n) z^3 * B ∧
       mass (tilt (2^n) z^3 * B) ≤
         (1/(10:ℝ)^20) * mass (fine (C z*X) s l n) ∧
       ∀ x : ℝ, squareMoment G (x-3*((2^n:ℕ):ℝ)/2+3/2) ≤
         squareMoment (fine (C z*X) s l n) x := by
   obtain ⟨G,B,hG,hB,he,hbad⟩ := literal_fine_classification z p s l n hz hz1 hp hpy hs
   have hW : 0 < (2:ℕ)^n := by positivity
-  have hU : Nonneg (pure (2^n)) := nn_weighted _ _ (fun _ _ => by positivity)
+  have hU : Nonneg (Swarm.BBFM7.LiteralUniformClassification.pure (2^n)) := nn_weighted _ _ (fun _ _ => by positivity)
   have hD : Nonneg (tilt (2^n) z) := by
     apply nn_weighted
     intro j _
     exact div_nonneg (pow_nonneg hz.le _) (norm_bounds _ _ hW hz hz1).1.le
   refine ⟨G,B,hG,hB,he,hbad,?_⟩
   intro x
-  have hh := remove_centered (pure (2^n)^3) G (tilt (2^n) z^3 * B)
+  have hh := remove_centered (Swarm.BBFM7.LiteralUniformClassification.pure (2^n)^3) G (tilt (2^n) z^3 * B)
     (3*((((2:ℕ)^n):ℝ)-1)/2) x (nn_pow hU 3) hG
     (nn_mul (nn_pow hD 3) hB)
     (by rw [map_pow, mass_pure _ hW, one_pow])
@@ -187,7 +188,7 @@ theorem sufficient_source_moment (z p : ℝ) (m j : ℕ → ℕ) (n q : ℕ)
     (hs : ∀ i < n, 512 ≤ m i ∧ j i ≤ m i ∧ m i-j i ≤ m i/2) :
     ∃ G B : ℝ[X], Nonneg G ∧ Nonneg B ∧
       fine (C z*X) (fun i => 2*j i - if i=0 then q else 0) (fun i => m i-j i) n =
-        pure (2^n)^3*G + tilt (2^n) z^3*B ∧
+        Swarm.BBFM7.LiteralUniformClassification.pure (2^n)^3*G + tilt (2^n) z^3*B ∧
       mass (tilt (2^n) z^3*B) ≤ (1/(10:ℝ)^20) *
         mass (fine (C z*X) (fun i => 2*j i - if i=0 then q else 0) (fun i => m i-j i) n) ∧
       ∀ x : ℝ, squareMoment G (x-3*((2^n:ℕ):ℝ)/2+3/2) ≤
