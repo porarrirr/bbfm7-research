@@ -74,7 +74,7 @@ theorem geometric_ratio (M k : ℕ) (hM : 2048 ≤ M) :
   apply (mul_le_mul_iff_right₀ (show 0 < (M : ℚ)^2*4000 by positivity)).mp
   calc
     _ = (M : ℚ)*(2*(64/127)^2*4000*((k : ℚ)+3)^2) := by
-      field_simp [hm.ne'] <;> ring
+      field_simp [hm.ne']
     _ ≤ (M : ℚ)*((M : ℚ)*((k : ℚ)+3)^2) :=
       mul_le_mul_of_nonneg_left hmul hm.le
     _ = _ := by ring
@@ -112,7 +112,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ i, 0 ≤ w i) (hmw : Monotone w
       calc
         _ = R M k*((127/64 : ℚ)*(M : ℚ)) := by
           unfold R
-          field_simp [hm.ne'] <;> ring
+          field_simp [hm.ne']
         _ ≤ _ := mul_le_mul_of_nonneg_left hd (R_nonneg M k)
     have hrat : ((j : ℚ)+1)^2 ≤ ((k : ℚ)+3)*(j : ℚ) := by
       nlinarith only [mul_nonneg (sub_nonneg.mpr hjq) (show 0 ≤ (j : ℚ) by positivity),hjp]

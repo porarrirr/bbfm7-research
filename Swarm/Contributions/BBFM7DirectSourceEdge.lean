@@ -77,7 +77,7 @@ theorem block_coeff (M s r : ℕ) :
 
 theorem source_coeff (M r : ℕ) :
     DirectSourceEdgeSlices.coeff (H M) M r = ((numB (2*M)).coeff r : ℚ) := by
-  unfold DirectSourceEdgeSlices.coeff DirectSourceEdgeSlices.slice H C
+  unfold DirectSourceEdgeSlices.coeff DirectSourceEdgeSlices.slice H LiteralEdgeMoments.C
   rw [numB_unrolled, finsetSum_coeff]
   push_cast
   rw [sum_comm]

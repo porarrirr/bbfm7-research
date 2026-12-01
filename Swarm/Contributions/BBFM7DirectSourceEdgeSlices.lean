@@ -265,12 +265,14 @@ theorem slice_error_bound (M k l : ℕ) (hk : 1 ≤ k)
   have hrM : r ≤ 2*M := by omega
   have h1 : mom1 (mass w r) M/(M : ℚ) ≤ L/h := by
     apply (div_le_div_iff₀ hMq hh).2
+    change mom1 (mass w r) M*h ≤ L*(M : ℚ)
     rw [hhr]
     have hx := first_bound w hw hwmono M r hrM
     dsimp [L]
     nlinarith only [hx]
   have h2 : mom2 (mass w r) M/(M : ℚ)^2 ≤ 2*L/(h*(h+1)) := by
     apply (div_le_div_iff₀ (by positivity) (by positivity)).2
+    change mom2 (mass w r) M*(h*(h+1)) ≤ 2*L*(M : ℚ)^2
     rw [hhr]
     have hx := second_bound w hw hwmono M r hrM
     dsimp [L]
