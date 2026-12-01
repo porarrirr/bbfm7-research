@@ -51,7 +51,7 @@ private theorem literal_mass_pos (r : ℕ → ℝ) (hr : ∀ w, 0 < r w)
     change 0 < ∑ j ∈ range (a+1-0), f j
     have h0 : 0 < f 0 := mul_pos (pow_pos (hr w) _)
       (ih (m/2) ((0+0)/2) (2*w))
-    exact h0.trans_le (Finset.single_le_sum
+    exact h0.trans_le (Finset.single_le_sum (f := f)
       (fun j _ => mul_nonneg (pow_nonneg (hr w).le _)
         (ih (m/2) ((0+j)/2) (2*w)).le)
       (show 0 ∈ range (a+1-0) by simp))
@@ -68,7 +68,7 @@ theorem literal_cut_pos (r : ℕ → ℝ) (hr : ∀ w, 0 < r w)
     change 0 < ∑ j ∈ range (a+1-b), f j
     have h0 : 0 < f 0 := mul_pos (pow_pos (hr w) _)
       (literal_mass_pos r hr d (m/2) ((b+0)/2) (2*w))
-    exact h0.trans_le (Finset.single_le_sum
+    exact h0.trans_le (Finset.single_le_sum (f := f)
       (fun j _ => mul_nonneg (pow_nonneg (hr w).le _)
         (literal_mass_pos r hr d (m/2) ((b+j)/2) (2*w)).le)
       (show 0 ∈ range (a+1-b) by rw [mem_range]; omega))
@@ -81,7 +81,7 @@ theorem prefix_mass_factor (z : ℝ) (hz : 0 ≤ z)
       baseMass z d m w * LiteralDyadicPaths.mass (tiltRatio z) d m a w := by
   have h := eval_source_prefix z hz d m a w hd ha
   change ((prefixNumerator m a).comp (X^w)).eval₂ (Int.castRingHom ℝ) z = _ at h
-  rw [Polynomial.eval₂_comp', Polynomial.eval₂_pow', Polynomial.eval₂_X] at h
+  rw [Polynomial.eval₂_comp, Polynomial.eval₂_pow, Polynomial.eval₂_X] at h
   exact h
 
 private theorem local_factor (z : ℝ) (hz : 0 ≤ z)
@@ -137,7 +137,7 @@ theorem reflected_weight_sum (z : ℝ) (hz : 0 ≤ z)
       have he : a-b-j ≤ a-b := by omega
       have hidx : b+j ≤ m := by omega
       rw [show a-b+1-1-j=a-b-j by omega,
-        SourcePathKernel.excessWeight, if_pos he,
+        SourcePathKernel.excessWeight, ite_eq_left he,
         show a-(a-b-j)=b+j by omega,
         show m-a+(a-b-j)=m-(b+j) by omega,
         block_mass_factor z hz d m (b+j) w hd hidx]
@@ -244,7 +244,7 @@ theorem joint_signed_square (z : ℝ) (hz : 0 ≤ z)
 
 /-- Tunable rational quadratic majorant of the adverse side of the
 saddle displacement. No square root is required in certificate replay. -/
-theorem adverse_quadratic (y S t : ℝ) (ht : 0 < t) :
+theorem adverse_quadratic (y S t : ℝ) (_ht : 0 < t) :
     (4*t)*max 0 (y-S) ≤ (y-(S-t))^2 := by
   by_cases h : y-S ≤ 0
   · rw [max_eq_left h, mul_zero]
@@ -318,7 +318,8 @@ theorem source_adverse_deficit (z lam S t : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
     (fun _ _ => le_rfl) d m m 0 1 hd le_rfl (Nat.zero_le m)
     0 0 S t (by simp) le_rfl ht
   simp only [pow_one, lagTotal_sum, zero_add, one_mul, mul_zero, add_zero] at h
-  convert h using 1 <;> ring
+  convert h using 1
+  ring
 
 /-- Direct interval-compatible transport: only the reference coefficients
 are enlarged, never the nonmonotone actual payoff itself. -/
@@ -391,7 +392,8 @@ theorem source_signed_deficit (z lam S : ℝ) (hz : 0 < z) (hz1 : z ≤ 1)
     (fun _ _ => le_rfl) d m m 0 1 hd le_rfl (Nat.zero_le m)
     0 0 S (by simp) le_rfl
   simp only [pow_one, lagTotal_sum, zero_add, one_mul, mul_zero, add_zero] at h
-  convert h using 1 <;> ring
+  convert h using 1
+  ring
 
 end
 end Swarm.BBFM7.JointLiteralPayoff
