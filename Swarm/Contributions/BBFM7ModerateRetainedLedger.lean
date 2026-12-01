@@ -78,8 +78,14 @@ theorem variance_enclosure (lo hi : ℚ) (i : ℕ) (z : ℝ)
   let t := z^(2^i:ℕ)
   obtain ⟨hpL,hpU,hqL,hqU⟩ := probability_enclosure lo hi i z hlo hlz hzh
   obtain ⟨_,_,hP,_,_,hR,_⟩ := row_good_spec r hg
-  have hpmax : (r.P:ℝ) ≤ 1/2 := by exact_mod_cast hP
-  have hqmax : (r.R:ℝ) ≤ 1/2 := by exact_mod_cast hR
+  have hpmax : (r.P:ℝ) ≤ 1/2 := by
+    have h : 2*r.P ≤ (1:ℚ) := by linarith only [hP]
+    have h' : 2*(r.P:ℝ) ≤ 1 := by exact_mod_cast h
+    linarith only [h']
+  have hqmax : (r.R:ℝ) ≤ 1/2 := by
+    have h : 2*r.R ≤ (1:ℚ) := by linarith only [hR]
+    have h' : 2*(r.R:ℝ) ≤ 1 := by exact_mod_cast h
+    linarith only [h']
   have hvL : (r.v:ℝ) ≤ v (r.p:ℝ) := by
     have h := rd (r.p*(1-r.p))
     change (down (r.p*(1-r.p)):ℝ) ≤ _
@@ -132,8 +138,14 @@ theorem retained_cost_enclosure (lo hi a : ℚ) (i : ℕ) (z theta : ℝ)
   let t := z^(2^i:ℕ)
   obtain ⟨hpL,hpU,hqL,hqU⟩ := probability_enclosure lo hi i z hlo hlz hzh
   obtain ⟨hp0,_,hP,hq0,_,hR,_⟩ := row_good_spec r hg
-  have hpmax : (r.P:ℝ) ≤ 1/2 := by exact_mod_cast hP
-  have hqmax : (r.R:ℝ) ≤ 1/2 := by exact_mod_cast hR
+  have hpmax : (r.P:ℝ) ≤ 1/2 := by
+    have h : 2*r.P ≤ (1:ℚ) := by linarith only [hP]
+    have h' : 2*(r.P:ℝ) ≤ 1 := by exact_mod_cast h
+    linarith only [h']
+  have hqmax : (r.R:ℝ) ≤ 1/2 := by
+    have h : 2*r.R ≤ (1:ℚ) := by linarith only [hR]
+    have h' : 2*(r.R:ℝ) ≤ 1 := by exact_mod_cast h
+    linarith only [h']
   have hpmin : 0 ≤ (r.p:ℝ) := by exact_mod_cast hp0
   have hqmin : 0 ≤ (r.q:ℝ) := by exact_mod_cast hq0
   have hvU : v (r.P:ℝ) ≤ (r.V:ℝ) := by
@@ -163,6 +175,98 @@ theorem retained_cost_enclosure (lo hi a : ℚ) (i : ℕ) (z theta : ℝ)
   · exact_mod_cast hQ
   · exact_mod_cast hJ
   · exact_mod_cast hK
+
+/-- The actual row count is floor(m/2^i), and the arbitrary supported
+lag is retained. The upper bounds are exactly the two upward-rounded
+summands in the existing accepted ledger, not new per-row constants. -/
+theorem retained_row_capacity (lo hi a : ℚ) (i m lag : ℕ) (z theta : ℝ)
+    (hlo : 0 ≤ (lo:ℝ)) (hlz : (lo:ℝ) ≤ z) (hzh : z ≤ (hi:ℝ))
+    (ht : 0 ≤ theta) (hta : theta ≤ (a:ℝ)) (hl : lag ≤ m/2^i)
+    (hg : rowGood (row lo hi i) = true)
+    (hd1 : 0 < den1 a (row lo hi i)) (hd2 : 0 < den2 a (row lo hi i)) :
+    let r := row lo hi i
+    let w : ℝ := r.w
+    let n : ℝ := (m/2^i:ℕ)
+    let t := z^(2^i:ℕ)
+    n*quartic (pr t) (w*theta)*(w*theta)^4 ≤
+      (m:ℝ)*(up ((r.w:ℚ)^3*r.V^2/den1 a r):ℝ)*theta^4 ∧
+    2*(n-(lag:ℝ))*cubic (pr t) (w*theta)*(w*theta)^3/6+
+      (lag:ℝ)*cubic (pr (t^2)) (2*w*theta)*(2*w*theta)^3/6 ≤
+      (m:ℝ)*(up ((r.w:ℚ)^2*max (2*r.V*(1-2*r.p)/den1 a r)
+        (8*r.U*(1-2*r.q)/den2 a r)):ℝ)*theta^3/6 := by
+  let r := row lo hi i
+  let w : ℝ := r.w
+  let n : ℝ := (m/2^i:ℕ)
+  let t := z^(2^i:ℕ)
+  let Q : ℝ := (r.V^2/den1 a r:ℚ)
+  let A : ℝ := (r.V*(1-2*r.p)/den1 a r:ℚ)
+  let B : ℝ := (r.U*(1-2*r.q)/den2 a r:ℚ)
+  let J := max (2*A) (8*B)
+  obtain ⟨hQ0,hQ,hA0,hA,hB0,hB⟩ :=
+    retained_cost_enclosure lo hi a i z theta hlo hlz hzh ht hta hg hd1 hd2
+  have hQp : 0 ≤ Q := hQ0.trans hQ
+  have hAp : 0 ≤ A := hA0.trans hA
+  have hBp : 0 ≤ B := hB0.trans hB
+  have hJp : 0 ≤ J := (show 0 ≤ 2*A by positivity).trans (le_max_left _ _)
+  have hwn : 0 ≤ w := Nat.cast_nonneg _
+  have hnn : 0 ≤ n := Nat.cast_nonneg _
+  have hln : (lag:ℝ) ≤ n := by exact_mod_cast hl
+  have hcap : w*n ≤ (m:ℝ) := by
+    have h : (m/2^i)*2^i ≤ m := Nat.div_mul_le_self _ _
+    have hc : n*w ≤ (m:ℝ) := by
+      change ((m/2^i:ℕ):ℝ)*((2^i:ℕ):ℝ) ≤ _
+      exact_mod_cast h
+    linarith only [hc]
+  obtain ⟨hqn,hjn⟩ := capacity_normalization (m:ℝ) n w theta Q J hwn ht hQp hJp hcap
+  have hqu : w^3*Q ≤ (up ((r.w:ℚ)^3*r.V^2/den1 a r):ℝ) := by
+    have h := ru ((r.w:ℚ)^3*r.V^2/den1 a r)
+    have he : w^3*Q = (((r.w:ℚ)^3*r.V^2/den1 a r:ℚ):ℝ) := by
+      dsimp [w,Q]; push_cast; ring
+    exact he.le.trans h
+  have hju : w^2*J ≤ (up ((r.w:ℚ)^2*max (2*r.V*(1-2*r.p)/den1 a r)
+      (8*r.U*(1-2*r.q)/den2 a r)):ℝ) := by
+    have h := ru ((r.w:ℚ)^2*max (2*r.V*(1-2*r.p)/den1 a r)
+      (8*r.U*(1-2*r.q)/den2 a r))
+    have he : w^2*J = (((r.w:ℚ)^2*max (2*r.V*(1-2*r.p)/den1 a r)
+        (8*r.U*(1-2*r.q)/den2 a r):ℚ):ℝ) := by
+      dsimp [w,J,A,B]; push_cast
+      congr 1
+      congr 1 <;> ring
+    exact he.le.trans h
+  constructor
+  · calc
+      _ ≤ n*Q*(w*theta)^4 := by
+        have h := mul_le_mul_of_nonneg_right
+          (mul_le_mul_of_nonneg_left hQ hnn) (by positivity : 0 ≤ (w*theta)^4)
+        exact h
+      _ ≤ (m:ℝ)*(w^3*Q)*theta^4 := hqn
+      _ ≤ _ := mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hqu (Nat.cast_nonneg _)) (by positivity)
+  · have hg' := cubic_group_bound n (lag:ℝ) w theta
+      (cubic (pr t) (w*theta)) (cubic (pr (t^2)) (2*w*theta))
+      (Nat.cast_nonneg _) hln hwn ht
+    have hmax : max (2*cubic (pr t) (w*theta)) (8*cubic (pr (t^2)) (2*w*theta)) ≤ J :=
+      max_le_max (mul_le_mul_of_nonneg_left hA (by norm_num))
+        (mul_le_mul_of_nonneg_left hB (by norm_num))
+    have hg'' := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hmax hnn)
+      (show 0 ≤ (w*theta)^3/6 by positivity)
+    calc
+      _ ≤ n*max (2*cubic (pr t) (w*theta)) (8*cubic (pr (t^2)) (2*w*theta))*(w*theta)^3/6 := hg'
+      _ ≤ n*J*(w*theta)^3/6 := by linarith only [hg'',show
+        n*max (2*cubic (pr t) (w*theta)) (8*cubic (pr (t^2)) (2*w*theta))*(w*theta)^3/6 =
+        (n*max (2*cubic (pr t) (w*theta)) (8*cubic (pr (t^2)) (2*w*theta)))*((w*theta)^3/6) by ring,
+        show n*J*(w*theta)^3/6 = (n*J)*((w*theta)^3/6) by ring]
+      _ ≤ (m:ℝ)*(w^2*J)*theta^3/6 := hjn
+      _ ≤ _ := by
+        have h := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hju
+          (Nat.cast_nonneg m)) (show 0 ≤ theta^3/6 by positivity)
+        linarith only [h,show (m:ℝ)*(w^2*J)*theta^3/6=(m:ℝ)*(w^2*J)*(theta^3/6) by ring,
+          show (m:ℝ)*(up ((r.w:ℚ)^2*max (2*r.V*(1-2*r.p)/den1 a r)
+          (8*r.U*(1-2*r.q)/den2 a r)):ℝ)*theta^3/6 =
+          (m:ℝ)*(up ((r.w:ℚ)^2*max (2*r.V*(1-2*r.p)/den1 a r)
+          (8*r.U*(1-2*r.q)/den2 a r)):ℝ)*(theta^3/6) by ring]
+
+#print axioms retained_row_capacity
 
 #print axioms probability_enclosure
 #print axioms variance_enclosure
