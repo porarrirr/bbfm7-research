@@ -31,8 +31,7 @@ theorem rawOne_sum (p b : ℝ) (K : ℕ) (F : ℕ → ℝ → ℝ) (c : ℕ) (x 
       have hx : x+b+b*(j:ℝ)=x+b*((j+1:ℕ):ℝ) := by push_cast; ring
       rw [hc,hx]
       ring
-    rw [hs]
-    ring
+    rw [hs] <;> ring
 
 /-- A total indexer on the finite list of pairs, used only in its actual
 length. It avoids any assumption about the list order in the product. -/
@@ -105,8 +104,7 @@ theorem raw_box_sum (K : ℕ) (rs : List (ℝ×ℝ))
         c+(j+∑ i ∈ range rs.length,g i) := by omega
     have hscore : x+p.2*(j:ℝ)+(∑ i ∈ range rs.length,(pairAt rs i).2*(g i:ℝ))=
         x+(p.2*(j:ℝ)+∑ i ∈ range rs.length,(pairAt rs i).2*(g i:ℝ)) := by ring
-    rw [hcount,hscore]
-    ring
+    rw [hcount,hscore] <;> ring
 
 theorem raw_literal_sum (z : ℝ) (h K : ℕ) (B : ℕ → ℝ)
     (F : ℕ → ℝ → ℝ) (c : ℕ) (x : ℝ) :
