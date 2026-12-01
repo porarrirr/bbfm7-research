@@ -70,3 +70,11 @@ Python integers, using the exact recurrence and carry-free packed polynomial mul
 - For all m=96,...,128 and every u=0,...,W-1 (1056 positions), independently constructed numB(2m) and the corrected residual, checked symmetry and nonnegativity, and checked curvature >=0. For u>=1 checked the stronger inequality curvature >=wK-4 amplitude(2m) 5^j. All passed.
 
 Finite checks are a diagnostic, not the proof of the infinite region.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3252 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

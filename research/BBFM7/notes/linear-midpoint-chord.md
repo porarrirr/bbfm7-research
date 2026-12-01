@@ -263,3 +263,11 @@ and reported `BBFM7: open`. No terminal theorem is submitted. The
 unrestricted middle and source/residual mixed power-concavity step remain
 open. This result does not imply the full conjecture; it eliminates a
 linearly growing central region from that remaining analytic problem.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3252 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
