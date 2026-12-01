@@ -92,9 +92,9 @@ def row (l Z : ℚ) (w : ℕ) : Row :=
   ⟨w,down (l^(w-1)/(1+y)^2),up (Z^(w-1)/(1+x)^2),
     down (l^(2*w-1)/(1+y*y)^2),up (Z^(2*w-1)/(1+x*x)^2)⟩
 def den1 (Z : ℚ) (r : Row) : ℚ :=
-  1-Z*r.vu*min 4 ((r.w:ℚ)*cutoff)^2
+  1-Z*r.vu*min 4 (((r.w:ℚ)*cutoff)^2)
 def den2 (Z : ℚ) (r : Row) : ℚ :=
-  1-Z*r.uu*min 4 (2*(r.w:ℚ)*cutoff)^2
+  1-Z*r.uu*min 4 ((2*(r.w:ℚ)*cutoff)^2)
 def cubicRow (l Z : ℚ) (r : Row) : ℚ :=
   up ((r.w:ℚ)^2*max
     (2*r.vu*(1-l^r.w)/(1+l^r.w)/den1 Z r)
@@ -126,8 +126,8 @@ def normMax (C N : ℚ) (ts : List Term) : ℚ :=
     else h) (normSq C ts N)
 
 def marginData (j : ℕ) : ℚ × Bool :=
-  let l : ℚ := j/96
-  let Z : ℚ := (j+1:ℕ)/ (96:ℚ)
+  let l : ℚ := (j:ℚ)/96
+  let Z : ℚ := ((j+1:ℕ):ℚ)/96
   let n := max 49 (2048*l)
   let rs := ([1,2,4,8,16,32] : List ℕ).map (row l Z)
   let root := rs.headD default
@@ -218,7 +218,7 @@ theorem continuous_cover_aux (n : ℕ) (hn : 0<n) (x : ℝ)
     by_cases h : x≤(n:ℝ)
     · by_cases hz : n=0
       · subst n
-        exact ⟨0,by decide,by norm_num; linarith,by push_cast; linarith⟩
+        exact ⟨0,by decide,by simpa using hx,by simpa using hu⟩
       · obtain ⟨j,hj,hl,hh⟩ := ih (by omega) h
         exact ⟨j,by omega,hl,hh⟩
     · exact ⟨n,by omega,le_of_lt (lt_of_not_ge h),hu⟩
