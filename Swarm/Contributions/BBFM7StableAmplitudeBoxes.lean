@@ -76,8 +76,8 @@ theorem alias_floor {z u X : ℝ} (hz : 0 ≤ z) (hzu : z ≤ u) (hu : u < 1) :
     ring
   have hsin : Real.sin (X/2)^2 ≤ 1 := by
     nlinarith only [Real.sin_sq_add_cos_sq (X/2),sq_nonneg (Real.cos (X/2))]
-  have hmul := mul_le_mul_of_nonneg_left hsin (show 0 ≤ 4*variance z by positivity)
-  have hmul0 := mul_nonneg (show 0 ≤ 4*variance z by positivity) (sq_nonneg (Real.sin (X/2)))
+  have hmul := mul_le_mul_of_nonneg_left hsin (show 0 ≤ 4*variance z by linarith [hv.1])
+  have hmul0 := mul_nonneg (show 0 ≤ 4*variance z by linarith [hv.1]) (sq_nonneg (Real.sin (X/2)))
   refine ⟨div_pos (pow_pos (sub_pos.mpr hu) _) (by positivity), ?_, ?_⟩
   · rw [he]
     unfold modulusSq
@@ -301,8 +301,8 @@ theorem sqrtBox_sound (b : Box) (Y : ℝ) (h : Contains b Y)
 def halfAngle (x : Box) : Box := ⟨x.lo/2,x.hi/2⟩
 def squaredTilt (z : Box) : Box := ⟨z.lo^2,z.hi^2⟩
 def amplitudeCheck (z x : Box) : Bool :=
-  decide (0 ≤ z.lo ∧ z.hi ≤ 1 ∧ 0 ≤ x.lo ∧ x.hi ≤ 1/2) &&
-    lossCheck (lossBox z (halfAngle x)) &&
+  (decide (0 ≤ z.lo ∧ z.hi ≤ 1 ∧ 0 ≤ x.lo ∧ x.hi ≤ 1/2) &&
+    lossCheck (lossBox z (halfAngle x))) &&
     lossCheck (lossBox (squaredTilt z) x)
 
 def logOne (z x : Box) : Box := logBox (lossBox z (halfAngle x))
