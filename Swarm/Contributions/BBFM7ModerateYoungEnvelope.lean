@@ -146,7 +146,7 @@ theorem young_optimal (A B t : ℝ) (hA : 0≤A) (hB : 0≤B) (ht : 0<t) :
   rw [hs]
   apply (le_div_iff₀ (by norm_num : (0:ℝ)<2)).2
   apply (le_of_mul_le_mul_right _ ht)
-  have he : (t*A+B/t)*t=t^2*A+B := by field_simp [ht.ne']; ring
+  have he : (t*A+B/t)*t=t^2*A+B := by field_simp [ht.ne']
   rw [he]
   nlinarith only [sq_nonneg (t*Real.sqrt A-Real.sqrt B),
     congrArg (fun u : ℝ => t^2*u) h1,h2]
