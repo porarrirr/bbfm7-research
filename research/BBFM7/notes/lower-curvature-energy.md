@@ -327,8 +327,8 @@ multiplicative relative-drop inequality, remote-pair compensation and
 scalar three-class normalization. The full finite-sum/source application
 in sections 1--5 has not yet been formalized or audited in Lean.
 Do not mistake scalar helpers for a source-level terminal theorem.
-Local lean/lake/elan/gh are absent; direct GitHub DNS fails.
-The connector performs the equivalent branch/commit/board actions.
-Run python3 scripts/check_research.py --base origin/main on the
-pinned toolchain. Keep #1 and #35 open. No existing Lean module,
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). Keep #1 and #35 open. No existing Lean module,
 protected source, registry or verification script was modified.
