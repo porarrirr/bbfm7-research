@@ -126,7 +126,7 @@ theorem physical_geometry (c : Cell) (hc : CellOK c) (U : Option ℚ)
     exact ((Real.sqrt_sq hspos).symm.le.trans (Real.sqrt_le_sqrt hW)).trans
       (sqrtRound_sound (u*vu c) (mul_nonneg hu0 hvu.le)).2
 
-lemma max3_nonneg (c : Cell) (hc : CellOK c) : 0≤Q3 c := by
+lemma max3_nonneg (c : Cell) (_hc : CellOK c) : 0≤Q3 c := by
   unfold Q3 maxMoment
   apply Finset.sum_nonneg
   intro i _
@@ -138,7 +138,7 @@ lemma max3_nonneg (c : Cell) (hc : CellOK c) : 0≤Q3 c := by
   change 0≤variance (p (c.lam*(2:ℝ)^i)) at h
   positivity
 
-lemma max4_nonneg (c : Cell) (hc : CellOK c) : 0≤Q4 c := by
+lemma max4_nonneg (c : Cell) (_hc : CellOK c) : 0≤Q4 c := by
   unfold Q4 maxMoment
   apply Finset.sum_nonneg
   intro i _
