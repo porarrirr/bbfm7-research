@@ -132,7 +132,7 @@ theorem probability_exp (x : ℝ) :
   have hd : 1+Real.exp x ≠ 0 := by positivity
   have hi : 1+(Real.exp x)⁻¹ ≠ 0 := by positivity
   field_simp
-  <;> ring
+  ring
 
 theorem layer_logistic (a : Layer) (lam : ℝ) (hw : 0 ≤ a.stride)
     (hz : a.tilt = Real.exp (-(lam*a.stride))) :
@@ -195,7 +195,6 @@ theorem literal_valid_signs (m d q : ℕ) (lam theta : ℝ) (lag : ℕ → ℕ)
   have hb' : theta/lam ≤ 1/4 := (div_le_iff₀ hlam).2 (by linarith)
   have heq : theta/lam*(lam*a.2) = a.2*theta := by
     field_simp [hlam.ne']
-    <;> ring
   have hs := logistic_bit_signs (lam*a.2) (theta/lam)
     (mul_nonneg hlam.le hw) hb hb'
   rw [heq,← he] at hs
