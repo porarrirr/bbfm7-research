@@ -87,7 +87,9 @@ theorem actual_block_truncated_le (s d t m a : ℕ) (z : ℝ)
   | zero =>
     simp only [zero_add]
     rw [actual_excess_trim d t m a z ha hz.le f]
-    exact actual_excess_product_le d m a z r K ha hz hr hK hR f hf
+    exact actual_excess_product_le d m a z r K ha hz hr
+      (fun i hi => by simpa only [Nat.zero_add] using hK i hi)
+      (fun i hi => by simpa only [Nat.zero_add] using hR i hi) f hf
   | succ s ih =>
     rw [show s+1+d+t=s+d+t+1 by omega]
     simp only [actualExcessJoint]
@@ -103,7 +105,12 @@ theorem actual_block_truncated_le (s d t m a : ℕ) (z : ℝ)
           congr 1
           funext i
           unfold trim
-          rw [show s+1+i=s+i+1 by omega,consLag]
+          by_cases hi : i<d
+          · simp only [hi,ite_true]
+            have hsi : s+1+i=s+i+1 := by omega
+            rw [hsi]
+            rfl
+          · simp [hi]
         rw [he]
         apply ih (m/2) ((m-l)/2) (z^2) (by omega) (sq_pos_of_pos hz)
         · intro i hi
@@ -186,7 +193,7 @@ lemma score_mono (n : ℕ) (c : ℕ → ℝ) (x : ℝ)
     (hc : ∀ i, 0≤c i) (e e' : ℕ → ℕ) (he : ∀ i, e i≤e' i) :
     score n c x e ≤ score n c x e' := by
   unfold score
-  apply add_le_add_left
+  apply add_le_add_right
   exact Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left
     (by exact_mod_cast he i) (hc i))
 
@@ -202,9 +209,10 @@ theorem source_window_score_le (D m s p d : ℕ) (z : ℝ)
       (fun l => f (score (p+d) c x (windowExcess m s p d l))) ≤
       affineEval (p+d) r K c x f := by
   rw [affineEval_eq]
-  apply source_window_clipped_le D m s p d z hz hD r K hr hr1 hK hR
-  intro e e' he
-  exact hf _ _ (score_nonneg _ _ _ hx hc e) (score_mono _ _ _ hc e e' he)
+  exact source_window_clipped_le D m s p d z hz hD r K hr hr1 hK hR
+    (fun e => f (score (p+d) c x e)) (by
+      intro e e' he
+      exact hf _ _ (score_nonneg _ _ _ hx hc e) (score_mono _ _ _ hc e e' he))
 
 #print axioms actual_block_truncated_le
 #print axioms pad_clip_le
