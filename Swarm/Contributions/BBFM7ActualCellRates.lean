@@ -100,7 +100,9 @@ theorem physical_geometry (c : Cell) (hc : CellOK c) (U : Option ℚ)
     exact (not_le_of_gt (mul_pos (sq_pos_of_pos hc.lpos) hv))
       (hvup.trans (mul_nonpos_of_nonneg_of_nonpos hn.le h'))
   have hs0 : 0≤smin c := by unfold smin sqrtDown; positivity
-  have hspos : 0≤S c := by dsimp [S]; positivity
+  have hspos : 0≤S c := by
+    dsimp [S,R]
+    exact mul_nonneg hc.lpos.le (Real.sqrt_nonneg _)
   have hS2 : (S c)^2=c.lam^2*V c.m c.lam := by
     dsimp [S,R]
     rw [mul_pow,Real.sq_sqrt hv.le]
@@ -134,11 +136,12 @@ lemma max3_nonneg (c : Cell) (hc : CellOK c) : 0≤Q3 c := by
   apply le_trans _ (le_max_left _ _)
   unfold cubicWeight
   rw [(tilt_probability i c.lam).1]
-  have h := v_nonneg (c.lam*(2:ℝ)^i) (by positivity)
+  have h := v_nonneg (c.lam*(2:ℝ)^i)
+    (mul_nonneg hc.lpos.le (pow_nonneg (by norm_num : (0:ℝ)≤2) i))
   change 0≤variance (p (c.lam*(2:ℝ)^i)) at h
   positivity
 
-lemma max4_nonneg (c : Cell) (hc : CellOK c) : 0≤Q4 c := by
+lemma max4_nonneg (c : Cell) (_hc : CellOK c) : 0≤Q4 c := by
   unfold Q4 maxMoment
   apply Finset.sum_nonneg
   intro i _
