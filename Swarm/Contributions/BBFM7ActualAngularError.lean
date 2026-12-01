@@ -90,7 +90,7 @@ theorem actual_retained_angular (d m : ℕ) (z theta B : ℝ)
   apply hh.trans
   apply Real.exp_le_exp.mpr
   rw [lagTotal_sum, lagTotal_sum]
-  ring
+  linarith
 
 /-- Deterministic maximum of the two possible per-group costs at each
 actual level. No moment or Taylor-envelope premise is required. -/
@@ -124,6 +124,32 @@ def cubicCost (theta : ℝ) (a : ℝ × ℝ) : ℝ :=
 
 def fourthCost (theta : ℝ) (a : ℝ × ℝ) : ℝ :=
   (bernoulli a.1 (a.2*theta)).realCost
+
+lemma sumE_factors_bitSum (bs : List (ℝ × ℝ)) (theta : ℝ) :
+    sumE (factors bs theta) = bitSum (fourthCost theta) bs := by
+  induction bs with
+  | nil => rfl
+  | cons a bs ih =>
+    change Factor.realCost (bernoulli a.1 (a.2*theta)) +
+        ((factors bs theta).map Factor.realCost).sum =
+      fourthCost theta a + (bs.map (fourthCost theta)).sum
+    rw [show Factor.realCost (bernoulli a.1 (a.2*theta)) = fourthCost theta a by rfl]
+    have ih' : ((factors bs theta).map Factor.realCost).sum =
+        (bs.map (fourthCost theta)).sum := ih
+    rw [ih']
+
+lemma sumI_factors_bitSum (bs : List (ℝ × ℝ)) (theta : ℝ) :
+    sumI (factors bs theta) = bitSum (cubicCost theta) bs := by
+  induction bs with
+  | nil => rfl
+  | cons a bs ih =>
+    change Factor.imagCost (bernoulli a.1 (a.2*theta)) +
+        ((factors bs theta).map Factor.imagCost).sum =
+      cubicCost theta a + (bs.map (cubicCost theta)).sum
+    rw [show Factor.imagCost (bernoulli a.1 (a.2*theta)) = cubicCost theta a by rfl]
+    have ih' : ((factors bs theta).map Factor.imagCost).sum =
+        (bs.map (cubicCost theta)).sum := ih
+    rw [ih']
 
 /-- All retained errors are paid on the same actual path before
 taking the expectation. In particular the sine is not charged
@@ -160,11 +186,11 @@ theorem actual_path_error (d m : ℕ) (z theta B : ℝ) (k : ℕ)
   have hD : retained 2 fs ≤ D := by
     simpa only [Nat.cast_ofNat] using actual_retained_angular d m z theta B l hz hz1 hB hl 2
   have hU : sumE fs ≤ U := by
-    simpa only [sumE, factors, List.map_map, Function.comp_apply, fourthCost, bitSum]
-      using actual_bitSum_le (d+1) m z l (fourthCost theta) hl
+    rw [sumE_factors_bitSum]
+    exact actual_bitSum_le (d+1) m z l (fourthCost theta) hl
   have hT : sumI fs ≤ T := by
-    simpa only [sumI, factors, List.map_map, Function.comp_apply, cubicCost, bitSum]
-      using actual_bitSum_le (d+1) m z l (cubicCost theta) hl
+    rw [sumI_factors_bitSum]
+    exact actual_bitSum_le (d+1) m z l (cubicCost theta) hl
   have hi0 := (raw_nonneg fs hf).1
   have ht0 : 0 ≤ T := hi0.trans hT
   have hsq : (sumI fs)^2 ≤ T^2 := by
@@ -176,7 +202,7 @@ theorem actual_path_error (d m : ℕ) (z theta B : ℝ) (k : ℕ)
   change bitsMean bs = _ at hmean
   rw [actual_loss_sum] at hmean
   change _ ≤ D*(sumE fs+pairI fs+
-    |Real.sin ((bitsMean bs-(k:ℝ))*theta)|*sumI fs) at hlocal
+    |Real.sin ((bitsMean bs-(k:ℝ))*theta)| * sumI fs) at hlocal
   rw [hmean, show refMean (d+1) m z-lagTotal (lossCoeff z) (d+1) 1 l 0-(k:ℝ) =
     refMean (d+1) m z-(k:ℝ)-lagTotal (lossCoeff z) (d+1) 1 l 0 by ring] at hlocal
   have hsin := mul_le_mul_of_nonneg_left hT
@@ -194,7 +220,7 @@ def sourceErrorBound (d m : ℕ) (z theta B : ℝ) (k : ℕ) : ℝ :=
       (lossCoeff z)
       (fun y => costUpper d m z (fourthCost theta)+
         (costUpper d m z (cubicCost theta))^2/2+
-        |Real.sin ((refMean d m z-(k:ℝ)-y)*theta)|*
+        |Real.sin ((refMean d m z-(k:ℝ)-y)*theta)| *
           costUpper d m z (cubicCost theta))
       d m 0 m 1 0 / cutMass (tiltRatio z) d m 0 m 1
 
@@ -207,7 +233,7 @@ theorem actual_mixture_partition_error (d m : ℕ) (z theta B : ℝ) (k : ℕ)
   let G := fun l : ℕ → ℕ => shiftedGaussian (actualBits (d+1) m z l) theta (k:ℝ)
   let P := fun y : ℝ => costUpper (d+1) m z (fourthCost theta)+
         (costUpper (d+1) m z (cubicCost theta))^2/2+
-        |Real.sin ((refMean (d+1) m z-(k:ℝ)-y)*theta)|*
+        |Real.sin ((refMean (d+1) m z-(k:ℝ)-y)*theta)| *
           costUpper (d+1) m z (cubicCost theta)
   let y := -angularBase (d+1) m z theta B+2*B
   have hh := joint_abs_cap (d+1) m z hz (fun l => F l-G l)

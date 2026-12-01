@@ -28,7 +28,7 @@ theorem joint_continuous (d m a b : ℕ) (z : ℝ)
   | succ d ih =>
     simp only [jointExpect, conditional, SourcePathKernel.weighted]
     apply Continuous.div_const
-    apply continuous_finset_sum
+    apply continuous_finsetSum
     intro j _
     apply continuous_const.mul
     exact ih (m/2) ((m-(m-a+j))/2) 0 (z^2)
@@ -63,7 +63,7 @@ lemma angularDiff_cont (z B : ℝ) (w : ℕ) :
 lemma angularBase_cont (d m : ℕ) (z B : ℝ) :
     Continuous (fun theta => angularBase d m z theta B) := by
   unfold angularBase
-  exact continuous_finset_sum _ (fun i _ =>
+  exact continuous_finsetSum _ (fun i _ =>
     continuous_const.mul (groupOriginal_cont z B (2^i)))
 
 lemma cubic_cont (a : ℝ × ℝ) :
@@ -80,7 +80,7 @@ lemma costUpper_cont (d m : ℕ) (z : ℝ)
     (f : ℝ → ℝ × ℝ → ℝ) (hf : ∀ a, Continuous (fun theta => f theta a)) :
     Continuous (fun theta => costUpper d m z (f theta)) := by
   unfold costUpper
-  exact continuous_finset_sum _ (fun i _ =>
+  exact continuous_finsetSum _ (fun i _ =>
     continuous_const.mul ((continuous_const.mul (hf _)).max (hf _)))
 
 lemma lagTotal_cont (d w : ℕ) (l : ℕ → ℕ)
@@ -88,7 +88,7 @@ lemma lagTotal_cont (d w : ℕ) (l : ℕ → ℕ)
     (hC : ∀ w, Continuous (fun theta => C theta w)) (hy : Continuous y) :
     Continuous (fun theta => lagTotal (C theta) d w l (y theta)) := by
   simp_rw [lagTotal_sum]
-  exact hy.add (continuous_finset_sum _ (fun i _ =>
+  exact hy.add (continuous_finsetSum _ (fun i _ =>
     (hC (w*2^i)).mul continuous_const))
 
 def pathEnvelope (d m : ℕ) (z theta B : ℝ) (k : ℕ) (l : ℕ → ℕ) : ℝ :=
@@ -109,8 +109,8 @@ lemma pathEnvelope_cont (d m : ℕ) (z B : ℝ) (k : ℕ) (l : ℕ → ℕ) :
     ((angularBase_cont d m z B).neg.add continuous_const)
   have hu := costUpper_cont d m z fourthCost fourth_cont
   have ht := costUpper_cont d m z cubicCost cubic_cont
-  exact h.exp.mul ((hu.add ((ht.pow 2).div_const 2)).add
-    (((continuous_const.mul continuous_id).sin.abs).mul ht))
+  exact (Real.continuous_exp.comp h).mul ((hu.add ((ht.pow 2).div_const 2)).add
+    (((Real.continuous_sin.comp (continuous_const.mul continuous_id)).abs).mul ht))
 
 theorem envelope_eq (d m : ℕ) (z theta B : ℝ) (k : ℕ)
     (hd : m < 2^d) (hz : 0 ≤ z) :
@@ -118,7 +118,7 @@ theorem envelope_eq (d m : ℕ) (z theta B : ℝ) (k : ℕ)
       jointExpect d m m 0 z (fun l => pathEnvelope d m z theta B k l) := by
   let P := fun y : ℝ => costUpper d m z (fourthCost theta)+
     (costUpper d m z (cubicCost theta))^2/2+
-    |Real.sin ((refMean d m z-(k:ℝ)-y)*theta)|*
+    |Real.sin ((refMean d m z-(k:ℝ)-y)*theta)| *
       costUpper d m z (cubicCost theta)
   have h := joint_exp_payoff_div z hz d m m 0 1 hd le_rfl (Nat.zero_le m)
     (angularDiff z theta B) (lossCoeff z) P 0

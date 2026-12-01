@@ -82,7 +82,7 @@ theorem weighted_adverse_jet (z : ℝ) (hz : 0 ≤ z)
   dsimp only
   have h := weighted_adverse z hz d m a b w hd ha hb C B x y S t ht
   rw [centered_square] at h
-  convert h using 1 <;> ring
+  convert h using 1; ring
 
 end
 end Swarm.BBFM7.TiltedMomentJet
