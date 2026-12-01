@@ -36,7 +36,8 @@ theorem normalized_coefficients (a : Cell) (ha : Accepted a) (N V C Q R M : ℝ)
     (hC0 : 0≤C) (hC : C≤a.J*N) (hQ : Q≤a.Q*N)
     (hR : reserveLower a*N≤R) (hroot : a.root*N≤M) :
     Normalized a N V C Q R M := by
-  have hn := ha.n_pos.trans_le hN
+  have hnp := ha.n_pos
+  have hn := hnp.trans_le hN
   have hvl := ha.vl_pos
   have hV := (mul_pos hvl hn).trans_le hVl
   have hV0 := (mul_le_mul_of_nonneg_left hN hvl.le).trans hVl
@@ -146,7 +147,7 @@ theorem pointwise_transport (a : Cell) (ha : Accepted a) (N V C Q R M s : ℝ)
   have hq' : Real.exp (-s^2/2-a.q*s^4)≤Real.exp (-s^2/2-(Q/V^2)*s^4) :=
     Real.exp_le_exp.mpr (by linarith only [hq])
   have hd' : Real.exp (-(R/V)*s^2)≤Real.exp (-a.d*s^2) :=
-    Real.exp_le_exp.mpr (by rw [neg_mul,neg_mul]; linarith only [hd])
+    Real.exp_le_exp.mpr (by linarith only [hd])
   have hp : 0≤a.c2*s^2+a.c4*s^4+a.c6*s^6 := by
     exact add_nonneg (add_nonneg (mul_nonneg ha.c2_nonneg (sq_nonneg s))
       (mul_nonneg ha.c4_nonneg (by positivity))) (mul_nonneg ha.c6_nonneg (by positivity))

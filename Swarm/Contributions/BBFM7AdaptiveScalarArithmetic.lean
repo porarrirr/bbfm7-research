@@ -154,13 +154,13 @@ theorem accepted_scalar (a : Cell) (ha : Accepted a) (V : ℝ)
     ha.dh_pos ha.s0_pos ha.exp_high ha.tail_high
   have hu0 := even_zero_le a.d a.u0 ha.d_pos ha.u0_nonneg ha.u0_sq
   have hu1 : evenBound a.d 1≤a.u1 :=
-    even_step_le _ _ _ 0 ha.d_pos hu0 (by simpa using ha.u1_step)
+    even_step_le _ _ _ 0 ha.d_pos hu0 (by norm_num; exact ha.u1_step)
   have hu2 : evenBound a.d 2≤a.u2 :=
-    even_step_le _ _ _ 1 ha.d_pos hu1 (by simpa using ha.u2_step)
+    even_step_le _ _ _ 1 ha.d_pos hu1 (by norm_num; exact ha.u2_step)
   have hu3 : evenBound a.d 3≤a.u3 :=
-    even_step_le _ _ _ 2 ha.d_pos hu2 (by simpa using ha.u3_step)
+    even_step_le _ _ _ 2 ha.d_pos hu2 (by norm_num; exact ha.u3_step)
   have hu4 : evenBound a.d 4≤a.u4 :=
-    even_step_le _ _ _ 3 ha.d_pos hu3 (by simpa using ha.u4_step)
+    even_step_le _ _ _ 3 ha.d_pos hu3 (by norm_num; exact ha.u4_step)
   have h1 := mul_le_mul he ref_even4 (even_nonneg _ (by norm_num) _) ha.ep_nonneg
   have h2 := mul_le_mul_of_nonneg_left ref_even6 ha.q_nonneg
   have h3 := mul_le_mul_of_nonneg_left hu2 ha.c2_nonneg
