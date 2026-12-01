@@ -297,7 +297,7 @@ theorem accepted_polar_guards (M : ℕ) (U : Option ℕ) (c : Cell)
     have hf : (rows lo hi).all rowGood = false := Bool.eq_false_of_not_eq_true h
     have hf' : (rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096))).all rowGood = false := hf
     have hn : marginData M U c = none := by
-      simp only [marginData,hf',Bool.not_false,Bool.or_true,if_true,ite_self]
+      simp only [marginData,hf',Bool.not_false,ite_true,ite_self]
     simp [accept,hn] at ha
   have hd : (rows lo hi).all (fun r => decide (0<den1 a r ∧ 0<den2 a r)) = true := by
     by_contra h
@@ -306,7 +306,7 @@ theorem accepted_polar_guards (M : ℕ) (U : Option ℕ) (c : Cell)
     have hf' : (rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096))).all
       (fun r => decide (0<den1 ((c.a:ℚ)/256) r ∧ 0<den2 ((c.a:ℚ)/256) r)) = false := hf
     have hn : marginData M U c = none := by
-      simp only [marginData,hf',Bool.not_false,Bool.or_true,if_true,ite_self]
+      simp only [marginData,hf',Bool.not_false,Bool.or_true,ite_true,ite_self]
     simp [accept,hn] at ha
   have hmem (i : ℕ) (hi' : i < 9) : row lo hi i ∈ rows lo hi := by
     unfold rows
@@ -373,7 +373,7 @@ theorem accepted_literal_full_budget (n m M : ℕ) (U : Option ℕ) (c : Cell)
   rw [Qbudget_eq,Jbudget_eq] at h
   dsimp only
   push_cast
-  exact ⟨by convert h.1 using 1 <;> ring,by convert h.2 using 1 <;> ring⟩
+  exact ⟨by convert h.1 using 1; ring,by convert h.2 using 1; ring⟩
 
 end
 #print axioms accepted_polar_guards
