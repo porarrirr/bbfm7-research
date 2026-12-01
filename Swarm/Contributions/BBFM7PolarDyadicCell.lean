@@ -56,10 +56,14 @@ theorem cell_ratio_cast (j : Fin 32) (z : ℝ)
   have h := ratio_cell _ z _ hl hlz hzu w
   have hL : (rlo j.val w:ℝ) ≤ lowRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w := by
     unfold rlo lowRatio
-    exact_mod_cast downQ_le ((cellLo j.val)^(w-1)/(1+(cellHi j.val)^w)^2)
+    rw [show ((cellLo j.val:ℝ)^(w-1)/(1+(cellHi j.val:ℝ)^w)^2) =
+      (((cellLo j.val)^(w-1)/(1+(cellHi j.val)^w)^2:ℚ):ℝ) by push_cast; rfl]
+    exact Rat.cast_le.mpr (downQ_le _)
   have hU : highRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w ≤ (rhi j.val w:ℝ) := by
     unfold rhi highRatio
-    exact_mod_cast le_upQ ((cellHi j.val)^(w-1)/(1+(cellLo j.val)^w)^2)
+    rw [show ((cellHi j.val:ℝ)^(w-1)/(1+(cellLo j.val:ℝ)^w)^2) =
+      (((cellHi j.val)^(w-1)/(1+(cellLo j.val)^w)^2:ℚ):ℝ) by push_cast; rfl]
+    exact Rat.cast_le.mpr (le_upQ _)
   exact ⟨hL.trans h.1,h.2.trans hU⟩
 
 private lemma cell_range (j : Fin 32) (z : ℝ)
@@ -107,12 +111,11 @@ private lemma denominator_cell (j : Fin 32) (z : ℝ)
   · exact_mod_cast positive_guards j i
   · unfold dlow den
     push_cast
-    rw [Rat.cast_min]
     change 1-(cellHi j.val:ℝ)*(rhi j.val w:ℝ)*min 4 (((w:ℝ)/4)^2) ≤ _
     linarith only [hm]
 
 private lemma cubic_part (z l u D r p : ℝ) (c : ℝ)
-    (hz : 0≤z) (hc : 0≤c) (hl : 0≤l) (hu : 0≤u)
+    (_hz : 0≤z) (hc : 0≤c) (hl : 0≤l) (hu : 0≤u)
     (hr : l≤r) (hp : u≤p) (hd : 0<D) (hden : D≤z) :
     c*l*u/z ≤ c*r*p/D := by
   have hh := mul_le_mul hr hp hu (hl.trans hr)
@@ -170,14 +173,12 @@ theorem row_cost_cell (j : Fin 32) (z : ℝ)
       (2*rhi j.val w*prhi j.val w/dlow j.val w)
       (8*rhi j.val (2*w)*prhi j.val (2*w)/dlow j.val (2*w))):ℝ) := by exact_mod_cast hup
     push_cast at hc
-    rw [Rat.cast_max] at hc
     exact hj.trans hc
   · unfold qRow Qhi
     let x : ℚ := (w:ℚ)^3*2*rhi j.val w*(cellHi j.val*rhi j.val w)/(4*dlow j.val w)
     have hc : (x:ℝ) ≤ (upQ x:ℝ) := by exact_mod_cast le_upQ x
     have hc' := mul_le_mul_of_nonneg_left hc (show (0:ℝ)≤2 by norm_num)
     have hq' := mul_le_mul_of_nonneg_left hq (show 0 ≤ (w:ℝ)^3 by positivity)
-    change _ ≤ (2*upQ x:ℚ)
     push_cast
     dsimp [x] at hc'
     push_cast at hc'
@@ -187,7 +188,11 @@ theorem row_cost_cell (j : Fin 32) (z : ℝ)
     rw [he] at hc'
     calc
       _ = (w:ℝ)^3*(ratio z w*(z*ratio z w)/den z w) := by ring
-      _ ≤ _ := by linarith only [hq',hc']
+      _ ≤ _ := by
+        have hq'' : (w:ℝ)^3*(ratio z w*(z*ratio z w)/den z w) ≤
+          (w:ℝ)^3*((rhi j.val w:ℝ)*((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(dlow j.val w:ℝ)) := by
+          simpa only [one_mul] using hq'
+        linarith only [hq'',hc']
 
 /-- On the full real tilt cell, the omitted levels are paid analytically
 at every depth. The finite sums use the literal rounded evaluator rows. -/

@@ -144,8 +144,7 @@ theorem variance_ratio (z : ℝ) (hz : 0 ≤ z) (w : ℕ) (hw : 0 < w) :
   unfold variance probability ratio
   have hn : (1+z^w) ≠ 0 := by positivity
   field_simp [hn]
-  rw [he]
-  <;> ring
+  rw [he]; ring
 
 def phaseRatio (z : ℝ) (w : ℕ) : ℝ := (1-z^w)/(1+z^w)
 def den (z : ℝ) (w : ℕ) : ℝ :=
@@ -252,7 +251,7 @@ theorem row_major (z : ℝ) (hz : 0 ≤ z) (h1 : z ≤ 1/3) (i : ℕ) :
     nlinarith only [h,hqprod,hX]
   have hw2 : (w:ℝ) ≤ (w:ℝ)^3 := by
     nlinarith only [mul_nonneg (show 0 ≤ (w:ℝ)-1 by linarith)
-      (show 0 ≤ (w:ℝ)*(w:ℝ+1) by positivity)]
+      (show 0 ≤ (w:ℝ)*((w:ℝ)+1) by positivity)]
   have hw3 : (w:ℝ)^2 ≤ (w:ℝ)^3 := by
     nlinarith only [mul_nonneg (show 0 ≤ (w:ℝ)-1 by linarith) (sq_nonneg (w:ℝ))]
   change 2*(w:ℝ)*ratio z w ≤ 32*((w:ℝ)^3*X) ∧
