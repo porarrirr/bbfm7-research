@@ -336,14 +336,17 @@ theorem evenMoment_sound (d a l u : ℝ) (b : Option ℝ) (n : ℕ)
   | some b =>
     have hub := hb b rfl
     have hab := hal.trans (hlu.trans hub)
+    have hInt (x y : ℝ) : IntervalIntegrable
+        (fun s : ℝ => s^(2*n)*Real.exp (-d*s^2)) volume x y :=
+      hc.intervalIntegrable _ _
     have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-      (hc.intervalIntegrable a l) (hc.intervalIntegrable l u)
+      (hInt a l) (hInt l u)
     have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-      (hc.intervalIntegrable a u) (hc.intervalIntegrable u b)
+      (hInt a u) (hInt u b)
     have hm1 : a ≤ (a+b)/2 := by linarith
     have hm2 : (a+b)/2 ≤ b := by linarith
     have hsplit3 := intervalIntegral.integral_add_adjacent_intervals
-      (hc.intervalIntegrable a ((a+b)/2)) (hc.intervalIntegrable ((a+b)/2) b)
+      (hInt a ((a+b)/2)) (hInt ((a+b)/2) b)
     have h1 := secantReal_sound d a ((a+b)/2) (2*n) ha hm1
     have h2 := secantReal_sound d ((a+b)/2) b (2*n) (ha.trans hm1) hm2
     have h3 := hnon a l hal ha

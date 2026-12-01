@@ -37,7 +37,7 @@ theorem actual_table_reference_lower (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ)
   have hd : p+7 ≤ d := pivot_depth m p lam u hl (hN0R.trans hN) hpiv hu1
   let f : ℕ → ℝ := fun i =>
     lam^2*(2*(levelRow i m:ℝ)*((2:ℝ)^i)^2*
-      variance (probability (levelTilt i (Real.exp (-lam)))))
+      variance (RetainedFourier.GoodPath.probability (levelTilt i (Real.exp (-lam)))))
   have hf0 (i : ℕ) : 0 ≤ f i := by
     dsimp [f]
     rw [(tilt_probability i lam).1]
@@ -105,9 +105,7 @@ theorem actual_table_reference_lower (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ)
     (fun i _ _ => hf0 i)
   have he : (∑ i ∈ range d,f i)=lam^2*V m lam := by
     rw [← refVariance_eq_V m lam]
-    unfold refVariance
-    rw [Finset.mul_sum]
-    rfl
+    simp only [refVariance,Finset.mul_sum,f,d]
   exact hsum.trans (hmid.trans (hfull.trans_eq he))
 
 def adverse (d _m : ℕ) (lam : ℝ) (l : ℕ→ℕ) : ℝ :=
@@ -122,11 +120,11 @@ lemma sumI_cost (bs : List (ℝ×ℝ)) (theta : ℝ) (ht : 0≤theta) :
   induction bs with
   | nil => simp [signedFactors,sumI,bitSum]
   | cons a bs ih =>
-    change variance a.1*|1-2*a.1|*|a.2*theta|^3/6+
+    change variance a.1 * |1-2*a.1| * |a.2*theta| ^ 3 / 6+
       sumI (signedFactors bs theta) = _
     rw [ih,abs_mul,abs_of_nonneg ht,mul_pow]
     unfold cubicCost
-    change _ = theta^3/6*(variance a.1*|1-2*a.1|*|a.2|^3+
+    change _ = theta^3/6*(variance a.1 * |1-2*a.1| * |a.2| ^ 3+
       bitSum (fun a => cubicCost a.1*|a.2|^3) bs)
     ring
 
@@ -141,8 +139,12 @@ lemma sumE_cost (bs : List (ℝ×ℝ)) (theta : ℝ) :
     rw [ih]
     change _ = theta^4/24*(fourthCost (variance a.1)*|a.2|^4+
       bitSum (fun a => fourthCost' a.1*|a.2|^4) bs)
-    rw [show |a.2|^4=a.2^4 by
-      rw [show (4:ℕ)=2*2 by decide,pow_mul,abs_sq]]
+    have habs : |a.2| ^ 4 = a.2 ^ 4 := by
+      calc
+        _ = (|a.2| ^ 2)^2 := by ring
+        _ = (a.2 ^ 2)^2 := by rw [sq_abs]
+        _ = _ := by ring
+    rw [habs]
     ring
 
 /-- Normalization without any stochastic comparison: s²=beta² lambda² V.
@@ -177,21 +179,21 @@ theorem normalized_costs (N N0 v0 beta s A3 A4 C3 C4 : ℝ)
     calc
       _ ≤ (N*A4)*beta^4 := h
       _ ≤ (N*A4)*(s^2/(N*v0))^2 := by nlinarith only [h']
-      _ = _ := by field_simp [hNp.ne',hv0.ne'] <;> ring
+      _ = _ := by field_simp [hNp.ne',hv0.ne']
   have hB3 : C3^2*beta^6 ≤ A3^2*s^6/(N*v0^3) := by
     have h := mul_le_mul_of_nonneg_right (pow_le_pow_left₀ h3 hC3 2) (by positivity : 0≤beta^6)
     have h' := mul_le_mul_of_nonneg_left hx3 (sq_nonneg (N*A3))
     calc
       _ ≤ (N*A3)^2*beta^6 := h
       _ ≤ (N*A3)^2*(s^2/(N*v0))^3 := by nlinarith only [h']
-      _ = _ := by field_simp [hNp.ne',hv0.ne'] <;> ring
+      _ = _ := by field_simp [hNp.ne',hv0.ne']
   have hBX : C3*beta^4 ≤ A3*s^4/(N*v0^2) := by
     have h := mul_le_mul_of_nonneg_right hC3 (by positivity : 0≤beta^4)
     have h' := mul_le_mul_of_nonneg_left hx2 (mul_nonneg hNp.le hA3)
     calc
       _ ≤ (N*A3)*beta^4 := h
       _ ≤ (N*A3)*(s^2/(N*v0))^2 := by nlinarith only [h']
-      _ = _ := by field_simp [hNp.ne',hv0.ne'] <;> ring
+      _ = _ := by field_simp [hNp.ne',hv0.ne']
   exact ⟨hB4.trans (div_le_div_of_nonneg_left (by positivity)
       (by positivity) (mul_le_mul_of_nonneg_right hN (sq_nonneg _))),
     hB3.trans (div_le_div_of_nonneg_left (by positivity)
@@ -301,18 +303,25 @@ theorem actual_table_signed_error_count (a b N0 : ℚ) (p m : ℕ)
   have hX : 0≤X := le_max_left _ _
   have h1 : sumE fs≤A4*s^4/(24*C*v0^2) := by
     rw [hE]
-    have hh := div_le_div_of_nonneg_right hnorm.1 (by norm_num : (0:ℝ)≤24)
-    nlinarith only [hh]
+    calc
+      _ = (C4*beta^4)/24 := by ring
+      _ ≤ (A4*s^4/(C*v0^2))/24 := div_le_div_of_nonneg_right hnorm.1 (by norm_num)
+      _ = _ := by rw [div_div, show C*v0^2*(24:ℝ)=24*C*v0^2 by ring]
   have h2 : pairI fs≤A3^2*s^6/(72*C*v0^3) := by
     have hh := pairI_le_square fs
     rw [hI] at hh
-    have h := div_le_div_of_nonneg_right hnorm.2.1 (by norm_num : (0:ℝ)≤72)
-    nlinarith only [hh,h]
+    calc
+      _ ≤ (beta^3*C3/6)^2/2 := hh
+      _ = (C3^2*beta^6)/72 := by ring
+      _ ≤ (A3^2*s^6/(C*v0^3))/72 := div_le_div_of_nonneg_right hnorm.2.1 (by norm_num)
+      _ = _ := by rw [div_div, show C*v0^3*(72:ℝ)=72*C*v0^3 by ring]
   have h3 : beta*X*sumI fs≤X*A3*s^4/(6*C*v0^2) := by
     rw [hI]
     have hh := mul_le_mul_of_nonneg_left hnorm.2.2 hX
-    have hh' := div_le_div_of_nonneg_right hh (by norm_num : (0:ℝ)≤6)
-    nlinarith only [hh']
+    calc
+      _ = X*(C3*beta^4)/6 := by ring
+      _ ≤ X*(A3*s^4/(C*v0^2))/6 := div_le_div_of_nonneg_right hh (by norm_num)
+      _ = _ := by rw [mul_div_assoc,div_div, show C*v0^2*(6:ℝ)=6*C*v0^2 by ring]; ring
   have he := mul_le_mul hR1 h1 hraw.2.1 hR
   have hp' := mul_le_mul_of_nonneg_left h2 hR
   have hi := mul_le_mul hR1 h3
