@@ -48,7 +48,6 @@ theorem sqrt_bounds (x : ℚ) (hx : 0 ≤ x) :
   have hnatR : (x.num.toNat : ℝ) = (x.num : ℝ) := by exact_mod_cast hnat
   have hxR : (x : ℝ) = (x.num.toNat : ℝ) / (B : ℝ) := by
     rw [Rat.cast_def, hnatR]
-    rfl
   have hloR : (s : ℝ)^2 * (B : ℝ) ≤
       (x.num.toNat : ℝ) * (grid : ℝ) * (grid : ℝ) := by
     exact_mod_cast hlo
