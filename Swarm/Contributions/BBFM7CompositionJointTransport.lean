@@ -315,13 +315,23 @@ theorem actual_joint_mean (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k 
         mul_le_mul_of_nonneg_right
           (mul_le_mul_of_nonneg_left (L_le_coeff M (k-1)) hS) (by positivity)
       _ = _ := by ring
+  have hpay' : (∑ l ∈ range (count k),
+      S 2048 (k-1) l*leading w M (k-1)*((k:ℚ)/(gap k l)^2)) ≤
+      coeff (H M) M (k-1) * Swarm.BBFM7.CompositionEdge.rsum
+        (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) (count k) := by
+    have he : (fun l => S 2048 (k-1) l*((k:ℚ)/(gap k l)^2)) =
+        (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) := by
+      funext l
+      ring
+    rw [← he]
+    exact hpay
   unfold Swarm.BBFM7.CompositionEdge.meanLower
   rw [a_eq]
   simp only [gap_eq]
   change (1-a k-Swarm.BBFM7.CompositionEdge.rsum
     (fun l => S 2048 (k-1) l*(k:ℚ)/(gap k l)^2) (count k))*
       coeff (H M) M (k-1) ≤ _
-  nlinarith only [hsum,hpay]
+  nlinarith only [hsum,hpay']
 
 lemma variance_term_eq (k l : ℕ) (hk : 4 ≤ k) (hl : 2*l+1 ≤ k) :
     Swarm.BBFM7.CompositionEdge.varianceTerm 2048 k l =
