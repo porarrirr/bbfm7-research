@@ -29,16 +29,16 @@ private theorem cont (d : ℝ) (n : ℕ) : Continuous (integrand d n) := by
 private theorem exp_deriv (d x : ℝ) :
     HasDerivAt (fun y : ℝ => Real.exp (-d * y ^ 2))
       ((-2 * d * x) * Real.exp (-d * x ^ 2)) x := by
-  convert ((hasDerivAt_pow 2 x).const_mul (-d)).exp using 1
-  all_goals (try norm_num; try ring)
+  exact (((hasDerivAt_pow 2 x).const_mul (-d)).exp).congr_deriv (by ring)
 
 private theorem primitive_deriv (d x : ℝ) (n : ℕ) :
     HasDerivAt (integrand d (n + 1))
       (((n : ℝ) + 1) * integrand d n x -
         (2 * d) * integrand d (n + 2) x) x := by
   unfold integrand
-  convert (hasDerivAt_pow (n + 1) x).mul (exp_deriv d x) using 1
-  all_goals (try simp [pow_succ]; try ring)
+  exact ((hasDerivAt_pow (n + 1) x).mul (exp_deriv d x)).congr_deriv (by
+    simp [pow_succ]
+    ring)
 
 /-- The exact finite first-moment identity, including the endpoint term. -/
 theorem finite_first_identity (d a b : ℝ) :
@@ -47,8 +47,11 @@ theorem finite_first_identity (d a b : ℝ) :
   have hd (x : ℝ) : HasDerivAt
       (fun y : ℝ => -Real.exp (-d * y ^ 2))
       (2 * d * integrand d 1 x) x := by
-    convert (exp_deriv d x).neg using 1
-    all_goals (try simp [integrand]; try ring)
+    show HasDerivAt (-fun y : ℝ => Real.exp (-d * y ^ 2))
+      (2 * d * integrand d 1 x) x
+    exact (exp_deriv d x).neg.congr_deriv (by
+      simp [integrand]
+      ring)
   have hc : Continuous (fun x : ℝ => 2 * d * integrand d 1 x) :=
     continuous_const.mul (cont d 1)
   have h := intervalIntegral.integral_eq_sub_of_hasDerivAt
@@ -145,12 +148,15 @@ theorem tail_two_bound (d a : ℝ) (hd : 0 < d) (ha : 0 < a) :
   have hr := tail_recurrence_bound d a 0 hd ha.le
   norm_num [integrand] at hr
   have hz := tail_zero_bound d a hd ha
+  have hz' : tailMoment d a 0 ≤ Real.exp (-(d * a ^ 2)) / (2 * d * a) := by
+    rw [show Real.exp (-(d * a ^ 2)) = Real.exp (-d * a ^ 2) by ring_nf]
+    exact hz
   have h : tailMoment d a 2 ≤
-      (Real.exp (-d * a ^ 2) / (2 * d * a) +
-        a * Real.exp (-d * a ^ 2)) / (2 * d) := by
+      (Real.exp (-(d * a ^ 2)) / (2 * d * a) +
+        a * Real.exp (-(d * a ^ 2))) / (2 * d) := by
     apply (le_div_iff₀ (show 0 < 2 * d by positivity)).2
     rw [mul_comm (tailMoment d a 2) (2 * d)]
-    exact hr.trans (add_le_add_right hz _)
+    exact hr.trans (add_le_add_left hz' (a * Real.exp (-(d * a ^ 2))))
   convert h using 1
   field_simp [hd.ne', ha.ne']
   all_goals ring
