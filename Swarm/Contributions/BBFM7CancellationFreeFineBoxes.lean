@@ -41,8 +41,9 @@ theorem arctan_bounds {q : ℝ} (hq : 0 ≤ q) :
   have h₁ : 0 ≤ (fun u : ℝ => Real.arctan u-C*u) q := by
     apply endpoint_nonneg (g := fun u => 1/(1+u^2)-C) hq
     · intro u _
-      simpa only [mul_one] using
+      have hd : HasDerivAt (fun y => Real.arctan y - C * y) (1 / (1 + u ^ 2) - C * 1) u :=
         (Real.hasDerivAt_arctan u).sub ((hasDerivAt_id u).const_mul C)
+      simpa only [mul_one] using hd
     · intro u hu
       apply sub_nonneg.mpr
       exact div_bound (by norm_num : (0:ℝ) ≤ 1) le_rfl
@@ -237,7 +238,9 @@ theorem smallBoxes_sound (z x : Box) (Z X : ℝ)
   have hzl' : (0:ℝ) ≤ (z.lo:ℝ) := by exact_mod_cast hzl
   have hzu' : (z.hi:ℝ) ≤ 1 := by exact_mod_cast hzu
   have hxl' : (0:ℝ) ≤ (x.lo:ℝ) := by exact_mod_cast hxl
-  have hxu' : (x.hi:ℝ) ≤ 1/2 := by exact_mod_cast hxu
+  have hxu' : (x.hi:ℝ) ≤ 1/2 := by
+    have h' : (x.hi:ℝ) ≤ ((1/2 : ℚ) : ℝ) := by exact_mod_cast hxu
+    norm_num at h'; exact h'
   have hα := alpha_bounds hzl' hz.1 hz.2 hzu' hxl' hx.1 hx.2 hxu'
   have hb := carry_bounds hzl' hz.1 hz.2 hzu' hZ hxl' hx.1 hx.2 hxu'
   constructor
@@ -259,7 +262,7 @@ theorem exp_neg_quadratic {t : ℝ} (ht : 0 ≤ t) :
         (((hasDerivAt_id u).pow 2).div_const 2)
       have he := (Real.hasDerivAt_exp (-u)).comp u (hasDerivAt_id u).neg
       apply (ha.sub he).congr_deriv
-      simp only [id_eq, Function.comp_def]
+      simp only [id_eq]
       ring
     · intro u _
       linarith [Real.add_one_le_exp (-u)]
@@ -276,7 +279,7 @@ theorem exp_neg_cubic {t : ℝ} (ht : 0 ≤ t) :
         (((hasDerivAt_id u).pow 3).div_const 6)
       have he := (Real.hasDerivAt_exp (-u)).comp u (hasDerivAt_id u).neg
       apply (he.sub ha).congr_deriv
-      simp only [id_eq, Function.comp_def]
+      simp only [id_eq]
       ring
     · intro u hu
       linarith [exp_neg_quadratic hu.1]
@@ -291,8 +294,8 @@ theorem fineExp_sound (t : Box) (T : ℝ) (ht : Contains t T) (h : 0 ≤ t.lo) :
   have hlo : (0:ℝ) ≤ (t.lo:ℝ) := by exact_mod_cast h
   have hhi := hlo.trans (ht.1.trans ht.2)
   have hT := hlo.trans ht.1
-  have h₁ := (exp_neg_cubic hhi).trans (Real.exp_le_exp.mpr (by linarith : -(t.hi:ℝ) ≤ -T))
-  have h₂ := (Real.exp_le_exp.mpr (by linarith : -T ≤ -(t.lo:ℝ))).trans
+  have h₁ := (exp_neg_cubic hhi).trans (Real.exp_le_exp.mpr (by linarith [ht.2] : -(t.hi:ℝ) ≤ -T))
+  have h₂ := (Real.exp_le_exp.mpr (by linarith [ht.1] : -T ≤ -(t.lo:ℝ))).trans
     (exp_neg_quadratic hlo)
   have h₃ : Real.exp (-T) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
   constructor
@@ -327,13 +330,14 @@ theorem literal_smallBoxes_sound (t x : Box) (T X : ℝ)
 def sampleT : Box := ⟨1/8192,129/1048576⟩
 def sampleX : Box := ⟨1/8192,129/131072⟩
 
-theorem sample_checked : smallCheck (fineExp sampleT) sampleX = true := by decide
+theorem sample_checked : smallCheck (fineExp sampleT) sampleX = true := by
+  norm_num [smallCheck, fineExp, sampleT, sampleX]
 
 theorem sample_alpha_upper : (alphaBox (fineExp sampleT) sampleX).hi < 1/10000000000000 := by
-  decide
+  norm_num [alphaBox, fineExp, sampleT, sampleX]
 
 theorem sample_carry_upper : (carryBox (fineExp sampleT) sampleX).hi < 1/10000000 := by
-  decide
+  norm_num [carryBox, argLo, argHi, fineExp, sampleT, sampleX]
 
 end Swarm.BBFM7.CancellationFree
 
