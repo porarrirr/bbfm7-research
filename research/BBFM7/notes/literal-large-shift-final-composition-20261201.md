@@ -31,3 +31,5 @@ checker and axiom audit cannot run here. Require exact-head Research
 and review; keep #228/#442/#1 open. All files are additions relative
 to main. The earlier independent scalar sharding attempt was superseded
 by concurrent #529 for this endpoint; it is not part of this stack.
+
+Follow-up: exact Python Fraction assertions matched the #529 scalar fields vl/vu/j3/q4/root and checked r <= 2*two-layer lower reserve on all ten cells (60 comparisons). #518 run 46656480002 job 142674224476 built the formerly memory-failing ExactIntegerReplay in 9.2s and printed only standard axioms, then failed CountCore, Breakpoints and ExactPolarFactors. Port the byte-identical #536 fixes of those three unmerged modules and LiteralPolarTail from head 939f73f12160ef5ffc051a38b528c24c085eb0fe; those repairs are not yet audited. #536 is a concurrent terminal alternative using #527; this branch uses the stronger #529 scalar and independent staged source row matches. Keep both claims distinct, no double-counting.

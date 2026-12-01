@@ -91,8 +91,7 @@ private lemma exp_neg_24 :
   have h := pow_le_pow_left₀ (Real.exp_pos (-1)).le
     ReferenceVariance.exp_neg_one_upper 24
   rw [← Real.exp_nat_mul] at h
-  have he : (24:ℝ)*(-1) = -24 := by norm_num
-  rw [he] at h
+  norm_num at h ⊢
   exact (Real.exp_le_exp.mpr (by norm_num : (-49/2:ℝ) ≤ -24)).trans h
 
 def absCurve (m k : ℕ) (z theta : ℝ) : ℝ :=
@@ -123,16 +122,17 @@ theorem high_arc_payment (m k : ℕ) (z V : ℝ)
   have hp (theta : ℝ) (ht : theta ∈ Icc (1:ℝ) Real.pi) :
       absCurve m k z theta ≤ 8*Real.exp (-N/2) := by
     have h : |ExactFourier.phase (numB (2*m)) z k theta| ≤ 2*Real.exp (-N/2) := by
-      simpa only [N,neg_mul] using source_high_large m k z theta hz hz1 ht.1 ht.2
+      simpa only [N, neg_mul] using source_high_large m k z theta hz hz1 ht.1 ht.2
     have hc : 2*(1-Real.cos theta) ≤ 4 := by linarith only [Real.neg_one_le_cos theta]
     unfold absCurve
     calc
       _ ≤ 4*(2*Real.exp (-N/2)) :=
         mul_le_mul hc h (abs_nonneg _) (by norm_num)
       _ = _ := by ring
+  have hconst : Continuous (fun _ : ℝ => 8*Real.exp (-N/2)) := continuous_const
   have hi := intervalIntegral.integral_mono_on (μ := volume) hab
     ((absCurve_continuous m k z).intervalIntegrable _ _)
-    (continuous_const.intervalIntegrable _ _) hp
+    (hconst.intervalIntegrable _ _) hp
   rw [intervalIntegral.integral_const,smul_eq_mul] at hi
   have hiv : (∫ theta in (1:ℝ)..Real.pi,absCurve m k z theta) ≤
       24*Real.exp (-N/2) := by
@@ -260,8 +260,10 @@ theorem cell_outside_arc_payment (m k : ℕ) (z V N0 vl vu root d s0 : ℝ)
     have h2 := mul_le_mul_of_nonneg_right hdcell hN0'
     have heq : ((9/10)*(root-1/N0))*N = (9/10)*(root*N-N/N0) := by ring
     rw [heq] at h2
-    change root*N ≤ (m:ℝ)*unitVar z at hroot
-    nlinarith only [h1,h2,hroot,hratio]
+    have hroot' : root*N≤(m:ℝ)*unitVar z := by
+      dsimp [N]
+      nlinarith only [hroot]
+    linarith only [h1,h2,hroot',hratio]
   exact outside_arc_payment m k z V d s0 hz hz1 hN hV hv5 hd hs0 hcut hdec
 
 end
