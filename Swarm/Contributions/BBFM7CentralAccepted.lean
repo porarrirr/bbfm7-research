@@ -46,20 +46,18 @@ def overlapCheck (M : ℕ) (a b : Witness) : Bool :=
     8*(shift a-shift b).natAbs*b.num+4*(M+1)*(a.num-b.num) ≤
       (a.h8+b.h8)*b.num)
 
-def adjacentCheck (M : ℕ) : List Witness → Bool
-  | [] => true
-  | [_] => true
-  | a :: b :: rest => overlapCheck M a b && adjacentCheck M (b :: rest)
+def adjacentCheck (M : ℕ) (ws : List Witness) : Bool :=
+  (ws.zip (ws.drop 1)).all (fun ab => overlapCheck M ab.1 ab.2)
 
 def coarseMeanQ (M n : ℕ) : ℚ :=
   (List.range 9).foldl (fun s i =>
     let w : ℕ := 2^i
     let p : ℚ := ((n : ℚ)/4096)^w
-    s + 2*(M/w : ℕ)*(w : ℚ)*p/(1+p)) 0
+    s + 2*((M/w : ℕ) : ℚ)*(w : ℚ)*p/(1+p)) 0
 
 def endpointCheck (M : ℕ) (w : Witness) : Bool :=
   decide (w.num*M^32 ≤ 4096*(M-4)^32 ∧
-    (shift w : ℚ)-(w.h8 : ℚ)/8 ≤ coarseMeanQ M w.num-5*(M+1 : ℕ)/128)
+    (shift w : ℚ)-(w.h8 : ℚ)/8 ≤ coarseMeanQ M w.num-5*((M+1 : ℕ) : ℚ)/128)
 
 def checkRow (M : ℕ) (ws : List Witness) : Bool :=
   match ws with
