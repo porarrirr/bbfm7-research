@@ -195,7 +195,7 @@ theorem finite_high_suffix_payment (D m i0 h : ℕ) (lam : ℝ) (hl : 0<lam)
     _≤∑ j ∈ range h,800*Real.exp (-(t*(2:ℝ)^j)) := by
       apply Finset.sum_le_sum
       intro j _
-      rw [pow_add,← mul_assoc]
+      rw [show lam*(2:ℝ)^(i0+j)=t*(2:ℝ)^j by dsimp [t]; rw [pow_add]; ring]
       change 2*((m:ℝ)*lam)*Real.exp (-(t*(2:ℝ)^j))≤_
       exact mul_le_mul_of_nonneg_right (by linarith only [hN]) (Real.exp_pos _).le
     _=800*(∑ j ∈ range h,Real.exp (-(t*(2:ℝ)^j))) := by rw [Finset.mul_sum]
@@ -410,6 +410,64 @@ theorem actual_coarseResidual_none (D m s d : ℕ) (lam : ℝ) (hl : 0<lam)
     rw [show cut+13+j-(cut+13)=j by omega]
   rw [hf] at hpay
   exact hpay
+
+
+/-- All three literal unbounded signed-deficit budgets. The four old
+source hypotheses hdom, hF, hH, hH1 are replaced by deterministic
+physical-window geometry and individual outward row enclosures.
+No moment or coupling premise is retained. -/
+theorem actual_unbounded_dominator_of_geometry (D m s p d : ℕ)
+    (lam : ℝ) (hl : 0<lam) (hm : 0<m)
+    (a b N : ℚ) (cut : ℕ) (hc : cut≤4)
+    (hsp : s=0 ∨ p=0) (hlen : p+d=cut+13)
+    (hD : s+d+(19-(cut+13))≤D)
+    (hfine : s=0 ∨ lam*(2:ℝ)^s≤1/4096)
+    (htail : 64≤lam*(2:ℝ)^(s+d+(19-(cut+13))))
+    (hrt : 0<(sqrtDown N:ℝ))
+    (hroot : (sqrtDown N:ℝ)≤Real.sqrt ((m:ℝ)*lam))
+    (hr : ∀ r∈selected (rows a b 19) cut,0≤r.rho ∧ r.rho<1)
+    (hK : ∀ i<d,levelRow (s+i) m≤K (uterms (rows a b 19) cut m) (p+i))
+    (hR : ∀ i<d,rho (levelTilt (s+i) (Real.exp (-lam)))≤
+      R (uterms (rows a b 19) cut m) (p+i))
+    (hrow : ∀ i<d,lossCoeff lam (Real.exp (-lam)) (s+i)≤weights a b (p+i))
+    (hcoarse : ∀ j<19-(cut+13),
+      let r := row a b (cut+13+j)
+      let i := s+d+j
+      0<r.tl ∧ (r.tl:ℝ)≤lam*(2:ℝ)^i ∧ lam*(2:ℝ)^i≤(r.tu:ℝ) ∧
+      (r.pl:ℝ)≤SmallTilt.prob (levelTilt i (Real.exp (-lam))) ∧
+      lossCoeff lam (Real.exp (-lam)) i≤(r.ac:ℝ)) :
+    let q := dominator (rows a b 19) N cut 4 none
+    actualNorm D m (Real.exp (-lam)) (fun l => lam*meanLoss D (Real.exp (-lam)) l-4)/
+      Real.sqrt ((m:ℝ)*lam)≤(q.1:ℝ) ∧
+    jointExpect D m m 0 (Real.exp (-lam)) (fun l => max 0 (lam*meanLoss D (Real.exp (-lam)) l-4))/
+      Real.sqrt ((m:ℝ)*lam)≤(q.2.1:ℝ) ∧
+    actualNorm D m (Real.exp (-lam)) (fun l => max 0 (lam*meanLoss D (Real.exp (-lam)) l-4))/
+      Real.sqrt ((m:ℝ)*lam)≤(q.2.2:ℝ) := by
+  let z := Real.exp (-lam)
+  let n := (m:ℝ)*lam
+  have hz : 0<z := Real.exp_pos _
+  have hz1 : z≤1 := Real.exp_le_one_iff.mpr (by linarith)
+  have hrt' : 0<Real.sqrt n := hrt.trans_le hroot
+  have hF := actual_fineResidual_payment D m s lam hl a b cut hc (by omega) hfine
+  rw [← hlen] at hF
+  have hH := actual_coarseResidual_none D m s d lam hl hm a b N cut false
+    hrt hroot hD htail hcoarse
+  have hH1 := actual_coarseResidual_none D m s d lam hl hm a b N cut true
+    hrt hroot hD htail hcoarse
+  have hH' : actualNorm D m z (coarseResidual D s d lam z)≤
+      Real.sqrt n*(highPay (rows a b 19) N cut false:ℝ) := by
+    have hdiv : actualNorm D m z (coarseResidual D s d lam z)/Real.sqrt n≤
+        (highPay (rows a b 19) N cut false:ℝ) := by simpa [lossMoment,z,n] using hH
+    simpa only [mul_comm] using (div_le_iff₀ hrt').1 hdiv
+  have hH1' : jointExpect D m m 0 z (coarseResidual D s d lam z)≤
+      Real.sqrt n*(highPay (rows a b 19) N cut true:ℝ) := by
+    have hdiv : jointExpect D m m 0 z (coarseResidual D s d lam z)/Real.sqrt n≤
+        (highPay (rows a b 19) N cut true:ℝ) := by simpa [lossMoment,z,n] using hH1
+    simpa only [mul_comm] using (div_le_iff₀ hrt').1 hdiv
+  exact actual_unbounded_dominator_of_rows D m s p d lam z n hl.le hz hz1
+    a b N cut hc hsp hlen (by omega) hrt hroot hr hK hR hrow hF hH' hH1'
+
+#print axioms actual_unbounded_dominator_of_geometry
 
 #print axioms actual_coarseResidual_finite
 #print axioms actual_hdom_some_concrete
