@@ -313,6 +313,68 @@ theorem actual_omitted_high_payment (D m i0 h : ℕ) (lam : ℝ) (hl : 0<lam)
       simpa only [mul_assoc] using hb
     _≤1/10^8 := omitted_high_sum _ ht h
 
+lemma lossMoment_add (D m : ℕ) (z : ℝ) (hz : 0≤z) (first : Bool)
+    (f g : (ℕ → ℕ) → ℝ) :
+    lossMoment D m z first (fun l => f l+g l)≤
+      lossMoment D m z first f+lossMoment D m z first g := by
+  cases first
+  · exact actualNorm_add D m z hz f g
+  · exact le_of_eq (OuterDependentMoments.joint_add D m m 0 le_rfl z hz f g)
+
+private lemma foldAdd_eq_sum (xs : List ℚ) (x : ℚ) :
+    xs.foldl (·+·) x=x+xs.sum := by
+  induction xs generalizing x with
+  | nil => simp
+  | cons a xs ih =>
+    simp only [List.foldl_cons,List.sum_cons,ih,add_assoc]
+
+lemma sumQ_eq_sum (xs : List ℚ) : sumQ xs=xs.sum := by
+  unfold sumQ
+  rw [foldAdd_eq_sum,zero_add]
+
+/-- Sum the literal per-row normalized bounds, retaining the same joint
+law throughout. Each row is used exactly once, as in the evaluator. -/
+theorem actual_coarse_list_payment (D m : ℕ) (lam : ℝ) (hl : 0<lam) (hm : 0<m)
+    (rs : List Row) (idx : Row → ℕ) (N : ℚ) (first : Bool)
+    (hrt : 0<(sqrtDown N:ℝ)) (hroot : (sqrtDown N:ℝ)≤Real.sqrt ((m:ℝ)*lam))
+    (hrow : ∀ r∈rs, idx r<D ∧ 0<r.tl ∧
+      (r.tl:ℝ)≤lam*(2:ℝ)^(idx r) ∧ lam*(2:ℝ)^(idx r)≤(r.tu:ℝ) ∧
+      (r.pl:ℝ)≤SmallTilt.prob (levelTilt (idx r) (Real.exp (-lam))) ∧
+      lossCoeff lam (Real.exp (-lam)) (idx r)≤(r.ac:ℝ)) :
+    lossMoment D m (Real.exp (-lam)) first (fun l =>
+      (rs.map (fun r => lossCoeff lam (Real.exp (-lam)) (idx r)*(l (idx r):ℝ))).sum)/
+      Real.sqrt ((m:ℝ)*lam)≤(sumQ (rs.map (fun r => coarseNorm r N first)):ℝ) := by
+  let z := Real.exp (-lam)
+  let rt := Real.sqrt ((m:ℝ)*lam)
+  have hz : 0≤z := (Real.exp_pos _).le
+  induction rs with
+  | nil =>
+    simp only [List.map_nil,List.sum_nil,sumQ_eq_sum,Rat.cast_zero,lossMoment]
+    cases first
+    · simp only [Bool.false_eq_true,if_false,actualNorm,zero_pow (by norm_num : 2≠0)]
+      rw [joint_const D m m 0 le_rfl z hz 0,Real.sqrt_zero,zero_div]
+    · simp only [if_true]
+      rw [joint_const D m m 0 le_rfl z hz 0,zero_div]
+  | cons r rs ih =>
+    obtain ⟨hi,htl,ht,htu,hpl,hac⟩ := hrow r (by simp)
+    have h1 := actual_row_coarseNorm D (idx r) m lam hl hm hi r N first htl ht htu hpl hac hrt hroot
+    have h2 := ih (fun u hu => hrow u (by simp [hu]))
+    simp only [List.map_cons,List.sum_cons,sumQ_eq_sum] at h2 ⊢
+    push_cast
+    have hh := lossMoment_add D m z hz first
+      (fun l => lossCoeff lam z (idx r)*(l (idx r):ℝ))
+      (fun l => (rs.map (fun u => lossCoeff lam z (idx u)*(l (idx u):ℝ))).sum)
+    calc
+      _≤(lossMoment D m z first (fun l => lossCoeff lam z (idx r)*(l (idx r):ℝ))+
+          lossMoment D m z first (fun l =>
+            (rs.map (fun u => lossCoeff lam z (idx u)*(l (idx u):ℝ))).sum))/rt :=
+        div_le_div_of_nonneg_right hh (Real.sqrt_nonneg _)
+      _≤_ := by
+        rw [add_div]
+        exact add_le_add h1 h2
+
+#print axioms actual_coarse_list_payment
+
 #print axioms actual_omitted_high_payment
 
 #print axioms actual_row_coarseNorm
