@@ -27,7 +27,7 @@ theorem capped_second_identity (K : ℕ) (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1
       r*((1+r)-((2*(K : ℝ)+1)-(2*(K : ℝ)-1)*r)*r^K) := by
   rw [geoSecond_tail K r hr hr1]
   induction K with
-  | zero => simp <;> ring
+  | zero => simp
   | succ K ih =>
     rw [sum_range_succ, mul_add, ih]
     push_cast
@@ -114,10 +114,10 @@ theorem weighted_lag_payment (ss : List LagDatum) (p : ℝ)
         (charge (s::ss)*(1/2+s.excess)+chargedExcess ss)
     calc
       _ ≤ s.weight*s.lag+(charge ss*s.lag/2+chargedExcess ss) :=
-        add_le_add_left htail _
+        add_le_add_right htail _
       _ = charge (s::ss)*s.lag+chargedExcess ss := by simp only [charge]; ring
       _ ≤ charge (s::ss)*((p+1)/2+s.excess)+chargedExcess ss :=
-        add_le_add_right (mul_le_mul_of_nonneg_left h.2.1 hc) _
+        add_le_add_left (mul_le_mul_of_nonneg_left h.2.1 hc) _
       _ = _ := by ring
 
 /-- At the root there is no previous dyadic rounding: l_0=e_0.
@@ -129,7 +129,7 @@ theorem root_weighted_lag_payment (s : LagDatum) (ss : List LagDatum)
   change s.weight*s.lag+lagSum ss ≤ _
   calc
     _ ≤ s.weight*s.lag+(charge ss*s.lag/2+chargedExcess ss) :=
-      add_le_add_left ht _
+      add_le_add_right ht _
     _ = _ := by rw [hroot]; simp only [charge]; ring
 
 end
