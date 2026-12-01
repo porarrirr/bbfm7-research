@@ -27,10 +27,18 @@ set_option maxHeartbeats 8000000
 
 abbrev L (c : Cell) (U : Option ℚ) := literalLedger c.a c.b c.N U
 
-def vl (c : Cell) : ℚ := VlowerTable c.a c.b c.N
+
+def vl (c : Cell) : ℚ :=
+  sumQ ((((List.range 19).map (row c.a c.b)).filter (fun r => r.j≥9)).map
+    (fun r => down (2*r.tl*r.vl*(1-r.tu/c.N))))
+def ledgerVu (c : Cell) : ℚ :=
+  sumQ (((List.range 19).map (row c.a c.b)).map (fun r => up (2*r.tu*r.vh)))+1/8192+1/10^8
 def aminQ (c : Cell) (U : Option ℚ) : ℚ := ConcreteAngularWitness.amin c U
+
+lemma vl_eq_VlowerTable (c : Cell) : vl c = VlowerTable c.a c.b c.N := rfl
+lemma ledgerVu_eq_vu (c : Cell) : ledgerVu c = vu c := rfl
 def smin (c : Cell) : ℚ := sqrtDown (c.N*vl c)
-def smax (c : Cell) (U : Option ℚ) : Option ℚ := U.map (fun u => sqrtUp (u*vu c))
+def smax (c : Cell) (U : Option ℚ) : Option ℚ := U.map (fun u => sqrtUp (u*ledgerVu c))
 def bcut : ℚ := 9/32
 def lowAl (i : ℕ) : ℚ := bcut*(i:ℚ)/8
 def lowBu (i : ℕ) : ℚ := min bcut (bcut*((i+1:ℕ):ℚ)/8)
@@ -62,7 +70,7 @@ def midUpper (c : Cell) (U : Option ℚ) (i : ℕ) : Option ℚ :=
 def midPay (c : Cell) (U : Option ℚ) (i : ℕ) : ℚ :=
   let gs := groups (rows c) (some (midEnd i))
   DirectedScalarReplay.reward gs c.N (midLower c i) (midUpper c U i)
-    (damp gs c.N 0 (vu c)) 2 (vu c) 1
+    (damp gs c.N 0 (ledgerVu c)) 2 (ledgerVu c) 1
 
 def midTotal (c : Cell) (U : Option ℚ) := sumQ ((List.range 29).map (midPay c U))
 def highPay (c : Cell) : ℚ :=
@@ -90,26 +98,30 @@ lemma lowTotal_eq (c : Cell) (U : Option ℚ) :
 the (2,2) pair for the moving last endpoint. Closed rational decision
 is only an identity of short lists, not curvature acceptance. -/
 lemma middlePairs :
-    let xs := bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)
-    xs.zip (xs.drop 1++[2]) = (List.range 29).map (fun i => (midBreak i,midEnd i)) := by
-  decide
+    ((9/32:ℚ)::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>(9/32:ℚ))).zip
+      (((9/32:ℚ)::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>(9/32:ℚ))).drop 1++[2]) =
+      (List.range 29).map (fun i => (midBreak i,midEnd i)) := by
+  decide +kernel
+
 
 lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).e6=min (lowTotal c U).1 (lowReward c bcut 0 (wholeUpper c U) 3 1) ∧
     (L c U).e8=min (lowTotal c U).2.1 (lowReward c bcut 0 (wholeUpper c U) 4 1) ∧
     (L c U).ep=min (lowTotal c U).2.2
       (up ((L c U).An*moment (lowD c bcut) 0 (wholeUpper c U) 6)) := by
-  unfold L literalLedger lowTotal lowTriple lowReward lowD
-    wholeUpper lowLower lowUpper lowAl lowBu smin smax vl vu rows
-    VlowerTable VupperTable VlowerTerm bcut
+  unfold L literalLedger marginLedger lowTotal lowTriple lowReward lowD
+    wholeUpper lowLower lowUpper lowAl lowBu smin smax vl ledgerVu rows
+    bcut
   exact ⟨rfl,rfl,rfl⟩
 
 lemma middleLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).t2=midTotal c U+highPay c := by
-  unfold L literalLedger midTotal highPay smin vl VlowerTable VlowerTerm
-    midPay midLower midUpper smax vu VupperTable rows
+  unfold L literalLedger marginLedger midTotal highPay smin vl
+    midPay midLower midUpper smax ledgerVu rows
+  dsimp only
+  simp only [smin,vl]
   rw [middlePairs]
-  simp only [List.map_map,Function.comp_apply]
+  simp only [List.map_map,Function.comp_def]
   ring
 
 /-- Positivity of a rounded upper integral is not assumed for an

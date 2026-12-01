@@ -201,9 +201,16 @@ theorem normalized_integrand_le (a b N0 : ℚ) (p m : ℕ) (lam u s : ℝ)
   have hN0R : 0<(N0:ℝ) := by exact_mod_cast (show 0<N0 by linarith)
   have hv0 : 0<(VlowerTable a b N0:ℝ) := by exact_mod_cast hvl
   have hcost := table_costs_nonneg a b u ha hau hub
-  have h6 : 0≤c6 a b N0 := by unfold c6; positivity
-  have h8 : 0≤c8 a b N0 := by unfold c8; positivity
-  have hx : 0≤cx a b N0 := by unfold cx; positivity
+  have h6 : 0≤c6 a b N0 := by
+    unfold c6
+    exact div_nonneg hcost.2 (mul_nonneg (mul_nonneg (by norm_num) hN0R.le) (sq_nonneg _))
+  have h8 : 0≤c8 a b N0 := by
+    unfold c8
+    exact div_nonneg (sq_nonneg _) (mul_nonneg (mul_nonneg (by norm_num) hN0R.le)
+      (pow_nonneg hv0.le _))
+  have hx : 0≤cx a b N0 := by
+    unfold cx
+    exact div_nonneg hcost.1 (mul_nonneg (mul_nonneg (by norm_num) hN0R.le) (sq_nonneg _))
   let w := V0*(2*(1-Real.cos theta))
   have hw : 0≤w := mul_nonneg hV.le (by linarith only [Real.cos_le_one theta])
   have hw' : w≤s^2 := by
@@ -223,7 +230,8 @@ theorem normalized_integrand_le (a b N0 : ℚ) (p m : ℕ) (lam u s : ℝ)
     have h' : signedPathErrorS d m lam 4 theta l ≤
         R l*(c6 a b N0*s^4+c8 a b N0*s^6+cx a b N0*s^4*X l) := by
       unfold c6 c8 cx
-      convert h using 1 <;> ring
+      convert h using 1
+      ring
     let P := c6 a b N0*s^4+c8 a b N0*s^6+cx a b N0*s^4*X l
     have hX : 0≤X l := le_max_left _ _
     have hP : 0≤P := by dsimp [P]; positivity
@@ -295,7 +303,8 @@ theorem literal_low_arc_integral_payment (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ
     intro theta _
     dsimp [g,normError,L]
     have he : Real.sqrt (V m lam)*theta/Real.sqrt (V m lam)=theta := by
-      field_simp [hsqrt.ne'] <;> ring
+      rw [mul_comm (Real.sqrt (V m lam)) theta]
+      exact mul_div_cancel_right₀ theta hsqrt.ne'
     rw [he]
     ring
   let F6 := fun s : ℝ => c6 a b N0*(s^6*retMean m lam s)
@@ -312,12 +321,18 @@ theorem literal_low_arc_integral_payment (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ
       hu0 hu1 hN0 hN hvl hs.1 hs.2
     dsimp [F6,F8,FX,g]
     linarith only [h]
-  rw [intervalIntegral.integral_add ((h6.add h8).intervalIntegrable _ _) (hx.intervalIntegrable _ _),
-    intervalIntegral.integral_add (h6.intervalIntegrable _ _) (h8.intervalIntegrable _ _)] at hbound
+  have hdecomp : (fun s : ℝ => F6 s+F8 s+FX s) =
+      (fun s => F6 s+(fun s => F8 s+FX s) s) := by
+    funext s
+    ring
+  have hsum8x : IntervalIntegrable (fun s : ℝ => F8 s+FX s) volume 0 S :=
+    (h8.add hx).intervalIntegrable _ _
+  rw [hdecomp,intervalIntegral.integral_add (h6.intervalIntegrable _ _) hsum8x,
+    intervalIntegral.integral_add (h8.intervalIntegrable _ _) (hx.intervalIntegrable _ _)] at hbound
   dsimp [F6,F8,FX] at hbound
   simp only [intervalIntegral.integral_const_mul] at hbound
   change V0^((3:ℝ)/2)*(∫ theta in (0:ℝ)..t,L theta) ≤ _
-  rw [hnorm]
+  rw [hnorm,add_assoc]
   exact hbound
 
 /-- Exact checker list equality: the lower reference variance uses
@@ -332,13 +347,23 @@ theorem vl_checker_eq (a b N0 : ℚ) :
 of the existing evaluator, not a source-analysis assumption. -/
 theorem margin_positive_vl (a b N0 : ℚ) (U : Option ℚ)
     (h : 0 < margin a b N0 U) : 1 < VlowerTable a b N0 := by
-  unfold margin at h
-  dsimp only at h
-  split at h
-  · rename_i hg
-    rw [vl_checker_eq]
-    exact hg.1
-  · norm_num at h
+  cases U with
+  | none =>
+    unfold margin marginLedger Ledger.value at h
+    dsimp only at h
+    split at h
+    · rename_i hg
+      rw [vl_checker_eq]
+      exact hg.1
+    · norm_num at h
+  | some u =>
+    unfold margin marginLedger Ledger.value at h
+    dsimp only at h
+    split at h
+    · rename_i hg
+      rw [vl_checker_eq]
+      exact hg.1
+    · norm_num at h
 
 lemma uniform_cover (n : ℕ) (hn : 0<n) (x : ℝ) (h0 : 0≤x) (h1 : x≤n) :
     ∃ i : ℕ, i<n ∧ (i:ℝ)≤x ∧ x≤(i:ℝ)+1 := by

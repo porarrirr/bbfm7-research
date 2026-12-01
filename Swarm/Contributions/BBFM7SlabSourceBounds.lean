@@ -129,10 +129,6 @@ theorem logistic_variance_scaled (t : ℝ) (ht : 0 ≤ t) :
     linarith only [h]
   have he2 : (64/9:ℝ) ≤ Real.exp 2 := by
     have h := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 8/3) he1 2
-    have he : Real.exp (2:ℝ) = Real.exp 1 ^ 2 := by
-      rw [pow_two, ← Real.exp_add]
-      norm_num
-    rw [he]
     norm_num at h
     exact h
   have hlin : t/2 ≤ Real.exp (t/2-1) := by
@@ -277,6 +273,7 @@ private lemma group_recover (M L o g : ℝ) (hL : 0 ≤ L) (_hLM : L ≤ M) :
   · have h' : g ≤ o := le_of_not_ge h
     rw [min_eq_right h',max_eq_right (sub_nonneg.mpr h')]
     ring_nf
+    exact le_rfl
 
 /-- Transport any outward lower group coefficients from the sinc box
 into the literal signed factor list, retaining all positive original
@@ -387,7 +384,7 @@ theorem sumI_exact_weight (bs : List (ℝ × ℝ)) (theta : ℝ) (ht : 0 ≤ the
   induction bs with
   | nil => simp [signedFactors,sumI,bitSum]
   | cons a bs ih =>
-    change variance a.1*|1-2*a.1|*|a.2*theta| ^ 3/6+
+    change variance a.1*|1-2*a.1| * |a.2*theta| ^ 3/6+
       sumI (signedFactors bs theta) =
       theta^3/6*(cubicWeight a+bitSum cubicWeight bs)
     rw [ih,abs_mul,abs_of_nonneg ht,mul_pow]
@@ -445,7 +442,7 @@ theorem single_layer_retained (d m j q : ℕ) (lam B theta V D C : ℝ)
   apply Real.exp_le_exp.mpr
   rw [mul_pow,Real.sq_sqrt hV.le]
   have he : (q:ℝ)*(9/32)*(theta/lam)^2 =
-      theta^2*((q:ℝ)*(9/32)/lam^2) := by field_simp [hl.ne'] <;> ring
+      theta^2*((q:ℝ)*(9/32)/lam^2) := by field_simp [hl.ne']
   rw [he]
   linarith only [h4]
 
@@ -505,6 +502,11 @@ theorem single_layer_gaussian (depth m j : ℕ) (z V D C s : ℝ)
   have h4 := mul_le_mul_of_nonneg_right ((le_div_iff₀ hV).2
     (show (D+C*(1-lagFraction m j l))*V ≤ bitsVariance (actualBits depth m z l)/2
       by linarith only [h3])) (sq_nonneg s)
+  have h4' : (D+C*(1-lagFraction m j l))*s^2 ≤
+      bitsVariance (actualBits depth m z l)*(s^2/V)/2 := by
+    calc
+      _ ≤ _ := h4
+      _ = _ := by field_simp [hV.ne']
   unfold shiftedGaussian reward
   rw [abs_mul,abs_of_pos (Real.exp_pos _),← Real.exp_add]
   have hcos := Real.abs_cos_le_one ((bitsMean (actualBits depth m z l)-(k:ℝ))*(s/Real.sqrt V))
@@ -514,7 +516,7 @@ theorem single_layer_gaussian (depth m j : ℕ) (z V D C s : ℝ)
     _ ≤ _ := by
       rw [one_mul,div_pow,Real.sq_sqrt hV.le]
       apply Real.exp_le_exp.mpr
-      nlinarith only [h4]
+      nlinarith only [h4']
 
 /-- This is the actual same-law angular reward mean used by #418. -/
 theorem lag_fraction_mean (depth m j : ℕ) (hj : j < depth)
@@ -530,7 +532,7 @@ theorem lag_fraction_mean (depth m j : ℕ) (hj : j < depth)
     (fun _ => 1) (fun l hcap => fraction_le_one depth m j hj l hcap)
   rw [joint_const depth m m 0 le_rfl z hz.le] at h1
   have h2 : jointExpect depth m m 0 z (fun l => p*(l j:ℝ)) ≤ 3/2 := by
-    rw [joint_marginal depth j m m 0 hj le_rfl z hz.le]
+    rw [joint_marginal depth j m m 0 hj le_rfl z hz.le (fun x => p*(x:ℝ))]
     exact (AllTiltDisplacement.actual_scaled_lag_moments j m 0 z hz hz1).1
   have he : (fun l : ℕ → ℕ => p*(l j:ℝ)) =
       (fun l => C*lagFraction m j l) := by

@@ -81,7 +81,7 @@ theorem clip_mono (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
 
 /-- Likelihood-ratio ordering: the last bin absorbs the whole
 remaining geometric tail. In particular the two laws are not identified. -/
-theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (_hr1 : r ≤ 1)
     (f : ℕ → ℝ) (hf : Monotone f) :
     geomExpect r K f ≤ clipExpect r K f := by
   have hfac (i j : ℕ) (hij : i ≤ j) :
@@ -113,7 +113,8 @@ lemma clippedMean_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedMean]
   | succ K ih =>
-    rw [clippedMean, ih]
+    rw [clippedMean]
+    nth_rewrite 1 [ih]
     rw [pow_succ]
     rw [clippedMean]
     ring
@@ -123,8 +124,11 @@ lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedSecond, clippedMean]
   | succ K ih =>
-    rw [clippedSecond, ih, pow_succ]
-    rw [clippedMean, clippedSecond]
+    rw [clippedSecond]
+    nth_rewrite 1 [ih]
+    rw [pow_succ]
+    rw [clippedMean]
+    rw [clippedSecond]
     push_cast
     ring
 

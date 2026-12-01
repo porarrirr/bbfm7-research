@@ -61,7 +61,12 @@ def pick (B : Option ℚ) (r : Row) : Option Group :=
           down (4*r.v2l*(sinc (b*r.tu))^2)⟩
 
 lemma groups_eq (c : Cell) (B : Option ℚ) :
-    groups (rows c) B=(rows c).filterMap (pick B) := rfl
+    groups (rows c) B=(rows c).filterMap (pick B) := by
+  unfold DirectedScalarReplay.groups
+  apply congrArg ((rows c).filterMap)
+  funext r
+  unfold pick
+  cases B <;> rfl
 
 lemma pick_data (B : Option ℚ) (r : Row) (x : Group)
     (h : pick B r=some x) :
@@ -72,13 +77,13 @@ lemma pick_data (B : Option ℚ) (r : Row) (x : Group)
   · simp [pick,hj] at h
   cases B with
   | none =>
-    simp only [pick,if_neg hj,Option.some.injEq] at h
+    simp only [pick,ite_eq_right hj,Option.some.injEq] at h
     subst x
     simp [beta,sinc,show 9≤r.j by omega]
   | some b =>
     by_cases hb : b*r.tu>2
     · simp [pick,hj,hb] at h
-    simp only [pick,if_neg hj,if_neg hb,Option.some.injEq] at h
+    simp only [pick,ite_eq_right hj,ite_eq_right hb,Option.some.injEq] at h
     subst x
     simp [beta,show 9≤r.j by omega,le_of_not_gt hb]
 
@@ -88,7 +93,7 @@ lemma sinc_cast (x : ℚ) : (sinc x:ℝ)=sinc7 (x:ℝ) := by
   ring
 
 def physical (c : Cell) (B : Option ℚ) (i : ℕ) : Option Group :=
-  if c.pivot-3≤i ∧ i<c.pivot+7 then
+  if (c.pivot - 3 ≤ i) ∧ (i < c.pivot + 7) then
     pick B (row c.a c.b (9+(i-(c.pivot-3))))
   else none
 
@@ -101,7 +106,7 @@ def g (c : Cell) (B : Option ℚ) (i : ℕ) : ℝ :=
 lemma phys_at (c : Cell) (hc : CellOK c) (B : Option ℚ) (j : ℕ) (hj : j<10) :
     physical c B (c.pivot-3+j)=pick B (row c.a c.b (9+j)) := by
   unfold physical
-  rw [if_pos ⟨by omega,by have := hc.pivmin; omega⟩]
+  rw [ite_eq_left ⟨by omega,by have := hc.pivmin; omega⟩]
   rw [show c.pivot-3+j-(c.pivot-3)=j by omega]
 
 lemma dep_ge (c : Cell) (hc : CellOK c) : c.pivot+7≤dep c := by
@@ -160,8 +165,12 @@ lemma picked_coeffs (c : Cell) (hc : CellOK c) (B : Option ℚ)
   obtain ⟨hr,htl,htu⟩ := row_info c hc j hj
   obtain ⟨hxr,_,hcut,ho,hg⟩ := pick_data B r x hx
   have ht : 0<t := by dsimp [t]; have := hc.lpos; positivity
-  have hb : 0≤b := by exact_mod_cast hB
-  have hcutR : b*(r.tu:ℝ)≤2 := by exact_mod_cast hcut
+  have hb : 0≤b := by
+    dsimp only [b]
+    exact_mod_cast hB
+  have hcutR : b*(r.tu:ℝ)≤2 := by
+    dsimp only [b]
+    exact_mod_cast hcut
   have hle := mul_le_mul_of_nonneg_left hr.le_tu hb
   have hbt : 0≤b*t := mul_nonneg hb ht.le
   have hbt2 : b*t≤2 := hle.trans hcutR
@@ -193,13 +202,13 @@ lemma picked_coeffs (c : Cell) (hc : CellOK c) (B : Option ℚ)
       (sq_nonneg _) (mul_nonneg (by norm_num) (v_nonneg _ (by positivity)))
   refine ⟨ho0,hg0,?_,?_⟩
   · unfold original
-    rw [if_pos (show b*c.lam*(2:ℝ)^i≤2 by dsimp [t] at hbt2; nlinarith only [hbt2]),
+    rw [ite_eq_left (show b*c.lam*(2:ℝ)^i≤2 by dsimp [t] at hbt2; nlinarith only [hbt2]),
       (tilt_probability i c.lam).1]
     change (x.o:ℝ)≤2*v t*(sinc7 (b*c.lam*(2:ℝ)^i/2))^2
     rw [show b*c.lam*(2:ℝ)^i=b*t by dsimp [t]; ring]
     exact hO
   · unfold merged
-    rw [if_pos (show b*c.lam*(2:ℝ)^i≤2 by dsimp [t] at hbt2; nlinarith only [hbt2]),
+    rw [ite_eq_left (show b*c.lam*(2:ℝ)^i≤2 by dsimp [t] at hbt2; nlinarith only [hbt2]),
       (tilt_probability i c.lam).2]
     change (x.g:ℝ)≤4*v (2*t)*(sinc7 (b*c.lam*(2:ℝ)^i))^2
     rw [show b*c.lam*(2:ℝ)^i=b*t by dsimp [t]; ring]
@@ -234,7 +243,6 @@ lemma all_coeffs (c : Cell) (hc : CellOK c) (B : Option ℚ)
         (x.o:ℝ)≤original c.lam (beta B:ℝ) i ∧
         (x.g:ℝ)≤merged c.lam (beta B:ℝ) i from
         ⟨by exact_mod_cast hh.1,by exact_mod_cast hh.2.1,hh.2.2.1,hh.2.2.2⟩)
-    · simp at h
 
 /-- Physical floor, with N the actual count and N0 the left cell
 endpoint. No replacement of floor(m/2^i) by m/2^i is made. -/
@@ -292,16 +300,20 @@ lemma raw_eq (c : Cell) (B : Option ℚ) (delta : ℚ) :
     (raw c B delta:ℝ)=∑ j ∈ range 10,(atTerm c B delta (9+j):ℝ) := by
   unfold raw
   rw [groups_eq,sum_filterMap]
-  change (sumQ (((List.range 19).map (row c.a c.b)).map
-    (fun r => match pick B r with | none => 0 | some x => term c delta x)):ℝ)=_
-  rw [List.map_map,sumQ_range]
-  change (∑ j ∈ range 19,(atTerm c B delta j:ℝ))=_
-  rw [show (19:ℕ)=9+10 by decide,split_sum]
-  have hzero : (∑ j ∈ range 9,(atTerm c B delta j:ℝ))=0 := by
-    apply Finset.sum_eq_zero
-    intro j hj
-    simp [atTerm,pick,show (row c.a c.b j).j<9 from mem_range.mp hj]
-  rw [hzero,zero_add]
+  simp only [rows,List.map_map]
+  rw [sumQ_range]
+  simp only [Function.comp_apply]
+  trans ∑ j ∈ range 19,(atTerm c B delta j:ℝ)
+  · apply Finset.sum_congr rfl
+    intro x _
+    cases h : pick B (row c.a c.b x) <;> simp [atTerm,h]
+  · rw [show (19:ℕ)=9+10 by decide,split_sum]
+    have hzero : (∑ j ∈ range 9,(atTerm c B delta j:ℝ))=0 := by
+      apply Finset.sum_eq_zero
+      intro j hj
+      simp [atTerm,pick,show (row c.a c.b j).j<9 from mem_range.mp hj]
+    rw [hzero,zero_add]
+
 
 /-- Both exact checker base numerators: delta=2 for the angular
 damp formula, delta=1 for the finite Gaussian amin formula. -/
@@ -352,7 +364,7 @@ theorem raw_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
         _ ≤ n*((r.tl*min x.o x.g*(1-r.tu/c.N)/delta:ℚ):ℝ)*(delta:ℝ) := hrd
         _ = n*((r.tl:ℝ)*(1-(r.tu:ℝ)/(c.N:ℝ)))*min (x.o:ℝ) (x.g:ℝ) := by
           push_cast [Rat.cast_min]
-          field_simp [hdR.ne'] <;> ring
+          field_simp [hdR.ne']
         _ ≤ (c.lam^2*(levelRow i c.m:ℝ)*((2:ℝ)^i)^2)*min (x.o:ℝ) (x.g:ℝ) :=
           mul_le_mul_of_nonneg_right hpay hmin
         _ = _ := by dsimp [F]; rw [hO,hG]; ring
@@ -392,7 +404,9 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
   have hN := Npos c hc
   have hl := hc.lpos
   have hvr : (0:ℝ)<vu c := by exact_mod_cast hvu
-  have hD0 : 0≤D := by exact_mod_cast hd
+  have hD0 : 0≤D := by
+    dsimp only [D]
+    exact_mod_cast hd
   have hd' : D≤(R-(9*(q:ℝ))/(32*(c.N:ℝ)))/(vu c:ℝ) := by
     change (down ((raw c B 2-9*(q:ℚ)/(32*c.N))/vu c):ℝ)≤_
     exact (rd _).trans_eq (by push_cast; rfl)
@@ -406,7 +420,7 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
     have hh := mul_le_mul_of_nonneg_right hc.Nlo
       (show 0≤9*(q:ℝ)/(32*(c.N:ℝ)) by positivity)
     have he : (c.N:ℝ)*(9*(q:ℝ)/(32*(c.N:ℝ)))=(q:ℝ)*(9/32) := by
-      field_simp [hN.ne'] <;> ring
+      field_simp [hN.ne']
     rw [he] at hh
     exact hh
   have hV := mul_le_mul_of_nonneg_left (variance_upper c hc) hD0
@@ -415,7 +429,7 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
     nlinarith only [h2,hbase,hq,hV]
   have he : c.lam^2*(D*V c.m c.lam+(q:ℝ)*(9/32)/c.lam^2) =
       c.lam^2*D*V c.m c.lam+(q:ℝ)*(9/32) := by
-    field_simp [hl.ne'] <;> ring
+    field_simp [hl.ne']
   apply (mul_le_mul_iff_of_pos_left (sq_pos_of_pos hl)).mp
   rw [he]
   exact hgoal

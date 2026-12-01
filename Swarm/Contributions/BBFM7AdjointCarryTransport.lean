@@ -141,19 +141,19 @@ lemma padded_first (m s padn d : ℕ) (l : ℕ → ℕ)
       (windowExcess m s padn d l 0:ℝ) := by
   by_cases hp : 0<padn
   · rw [window_excess_absent m s padn d l 0 hp]
-    simp only [paddedLag, if_pos hp, Nat.cast_zero, add_zero]
+    simp only [paddedLag, ite_eq_left hp, Nat.cast_zero, add_zero]
     linarith only [predecessor_nonneg s l]
   · have hp0 : padn=0 := by omega
     subst padn
     have he := window_excess_present m s 0 d l 0 (by omega) (by omega)
     rw [he]
-    simp only [paddedLag,Nat.lt_irrefl,if_false,Nat.sub_zero,Nat.add_zero]
+    simp only [paddedLag,Nat.lt_irrefl,ite_false,Nat.sub_zero,Nat.add_zero]
     by_cases hs : s=0
     · subst s
       simp [predecessor, actual_root_excess]
     · have h := actual_lag_step m l (s-1)
       rw [show s-1+1=s by omega] at h
-      simp only [predecessor,if_neg hs]
+      simp only [predecessor,ite_eq_right hs]
       linarith only [h]
 
 lemma padded_step (m s padn d : ℕ) (l : ℕ → ℕ)
@@ -172,12 +172,12 @@ lemma padded_step (m s padn d : ℕ) (l : ℕ → ℕ)
     · have he : q+1-padn=0 := by omega
       have hs : s=0 := by omega
       rw [he,hs]
-      simp only [paddedLag,if_pos hb,if_neg ha,he,hs,Nat.zero_add,
+      simp only [paddedLag,ite_eq_left hb,ite_eq_right ha,he,Nat.zero_add,
         actual_root_excess]
       linarith
     · have he : q+1-padn=(q-padn)+1 := by omega
       have hh := actual_lag_step m l (s+(q-padn))
-      simp only [paddedLag,if_neg ha,if_neg hb,he]
+      simp only [paddedLag,ite_eq_right ha,ite_eq_right hb,he]
       rw [show s+(q-padn+1)=s+(q-padn)+1 by omega]
       linarith only [hh]
 
@@ -265,6 +265,39 @@ lemma table_initial (a b : ℚ) (cut : ℕ) (hc : 1≤cut) (hc' : cut≤4) :
       simpa [weight,sumQ_eq_sum] using congrArg (fun x : ℝ => x+weight a b n) ih
   exact h _
 
+lemma table_coefficient_sum (a b : ℚ) (n j : ℕ) :
+    coeff ((List.range n).map (row a b)) (row a b j) =
+      ∑ k∈range (n-j), (row a b (j+k)).ac/(2:ℚ)^k := by
+  unfold coeff
+  rw [sumQ_eq_sum]
+  rw [List.filter_map]
+  rw [List.map_map]
+  change (List.map (fun q => (row a b q).ac/(2:ℚ)^(q-j))
+    (List.filter (fun q => decide (j≤q)) (List.range n))).sum = _
+  rw [← List.sum_toFinset
+    (fun q => (row a b q).ac/(2:ℚ)^(q-j))
+    ((List.nodup_range).filter _)]
+  have hset : ((List.range n).filter (fun q => decide (j≤q))).toFinset =
+      Finset.Ico j n := by
+    ext q
+    simp
+    omega
+  rw [hset]
+  rw [Finset.sum_Ico_eq_sum_range
+    (fun q => (row a b q).ac/(2:ℚ)^(q-j)) j n]
+  apply Finset.sum_congr rfl
+  intro k _
+  rw [show j+k-j=k by omega]
+
+lemma table_coefficient_cast (a b : ℚ) (n j : ℕ) :
+    ((coeff ((List.range n).map (row a b)) (row a b j)):ℝ) =
+      adj (weight a b) j (n-j) := by
+  rw [table_coefficient_sum,Rat.cast_sum]
+  rw [adj_sum]
+  apply Finset.sum_congr rfl
+  intro k _
+  simp [weight,Rat.cast_div,Rat.cast_pow]
+
 /-- Literal equality of the backward adjoint and the coefficient that
 the existing rational fold computes. Only finite index equalities
 are reduced, not the transcendental row data or a curvature oracle. -/
@@ -272,18 +305,42 @@ lemma table_coeff (a b U : ℚ) (cut m j : ℕ)
     (hc : 1≤cut) (hc' : cut≤4) (hj : j<cut+13) :
     C (uterms (table a b) cut m) j=adj (weight a b) j (cut+13-j) ∧
     C (terms (table a b) cut U) j=adj (weight a b) j (cut+13-j) := by
-  constructor <;> interval_cases cut <;> interval_cases j <;>
-    norm_num [C,uterms,terms,table,selected,coeff,sumQ,weight,adj,row_index,
-      List.range_succ,List.filter_append,List.map_append,List.foldl_append] <;> ring
+  constructor
+  · rw [C,uterms,selected_exact a b cut hc hc']
+    rw [List.getD_eq_getElem _ default (by simpa using hj)]
+    rw [List.getElem_map,List.getElem_map,List.getElem_range (by simpa using hj)]
+    change ((coeff ((List.range (cut+13)).map (row a b)) (row a b j)):ℝ)=_
+    exact table_coefficient_cast a b (cut+13) j
+  · rw [C,terms,selected_exact a b cut hc hc']
+    rw [List.getD_eq_getElem _ default (by simpa using hj)]
+    rw [List.getElem_map,List.getElem_map,List.getElem_range (by simpa using hj)]
+    change ((coeff ((List.range (cut+13)).map (row a b)) (row a b j)):ℝ)=_
+    exact table_coefficient_cast a b (cut+13) j
+
+
+lemma table_scaled_sum (a b : ℚ) (n : ℕ) :
+    (sumQ (((List.range n).map (row a b)).map
+      (fun r => r.ac/(2:ℚ)^(r.j+1))):ℝ) =
+      ∑ j∈range n,weight a b j/(2:ℝ)^(j+1) := by
+  rw [sumQ_eq_sum]
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ,List.map_append,List.map_append,List.sum_append,
+      Rat.cast_add,Finset.sum_range_succ]
+    simpa [weight,sumQ_eq_sum,row_index] using
+      congrArg (fun x : ℝ => x+weight a b n/(2:ℝ)^(n+1)) ih
 
 lemma table_predecessor (a b : ℚ) (cut : ℕ)
     (hc : 1≤cut) (hc' : cut≤4) :
     adj (weight a b) 0 (cut+13)/2 =
       (sumQ ((selected (table a b) cut).map
         (fun r => r.ac/(2:ℚ)^(r.j+1))):ℝ) := by
-  interval_cases cut <;>
-    norm_num [table,selected,sumQ,weight,adj,row_index,List.range_succ,
-      List.filter_append,List.map_append,List.foldl_append] <;> ring
+  rw [adj_sum,selected_exact a b cut hc hc',table_scaled_sum,Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro j _
+  rw [pow_succ]
+  ring
 
 def carryCoeff (a b : ℚ) (cut : ℕ) : ℝ :=
   (sumQ ((selected (table a b) cut).map
