@@ -80,3 +80,11 @@ facts above are the rigorous content of this branch.
 A compact checker for the sign regime can be built directly from `scripts/scan_bbfm7.py` by
 computing `A`, `B`, the two cross factors, and the right-hand curvature term at each interior `k`.
 No counterexample to either remaining input is currently known.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

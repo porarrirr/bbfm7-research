@@ -181,3 +181,11 @@ particular blockwise approach.
 These are proposed proofs; kernel elaboration and the repository
 audit must succeed before any Lean theorem is treated as verified.
 Root issue #1 stays open.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

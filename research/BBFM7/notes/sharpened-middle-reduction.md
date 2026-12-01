@@ -36,3 +36,11 @@ The surviving diagonal region is genuinely middle-scale:
 - `2m < 16(k+2)^3`, equivalently `k+2 > (2m/16)^(1/3)`.
 
 Thus fixed low edges and the already proved central positions cannot be the obstruction. A terminal argument must control the synchronized dyadic bulk, either through the slope/variation budgets in the other reduction modules or through a direct structural theorem in this middle region.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

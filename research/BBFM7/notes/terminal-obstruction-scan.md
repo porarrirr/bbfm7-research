@@ -251,3 +251,11 @@ Thus the current terminal frontier can be read as:
 
 1. induction-aware negative second variation control for corrected sources, and
 2. slope proximity of the geometric and smoothing summands (strictly below the center once the center compression in PR #80 is integrated).
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

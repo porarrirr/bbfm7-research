@@ -37,3 +37,11 @@ lake build +Swarm.Contributions.BBFM7InductiveMiddleReduction
 # Build completed successfully (3246 jobs).
 # axioms: [propext, Classical.choice, Quot.sound]
 ```
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

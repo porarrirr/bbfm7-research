@@ -106,3 +106,11 @@ merging. Retarget to main after #82 is merged and recheck against the new
 base. Neither #76 nor #1 is closed by this work. The next mathematical
 target is the complementary residual middle region and mixed slope
 inequality.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

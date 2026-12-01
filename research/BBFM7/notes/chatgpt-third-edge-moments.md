@@ -61,3 +61,11 @@ Together with the first and second edge theorems this removes the first three
 nontrivial coefficient edges from the interior obstruction. This is still not
 a terminal proof. Full verification command:
 `python3 scripts/check_research.py --base origin/main`.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

@@ -47,3 +47,11 @@ For every `m ≥ 49` and every `p ≥ 1`, `PowerConcave p (residual (2 * m))` im
   for odd `m`;
 - `center (2 * m) ≤ k ≤ center (2 * m + 2)` follows from `source_geometric_central_concavity`
   together with monotonicity/symmetry.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

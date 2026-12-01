@@ -185,3 +185,11 @@ proves the registered conjecture from ordinary LC only in the complementary
 strict-interior middle region `2 ≤ k`, `k + 1 < center(2m)`, and
 `2m < 16*(k+2)^3`. Every strict-interior index satisfying
 `16*(k+2)^3 ≤ 2m` is unconditionally discharged. This is not a terminal proof.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

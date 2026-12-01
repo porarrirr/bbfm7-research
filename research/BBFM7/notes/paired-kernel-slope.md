@@ -187,3 +187,11 @@ distinct deliverable here is the pinned-dependency source wiring
 and the sharper scalar constants. No CI or Lean verification is
 claimed. Do not treat these files as established kernel results
 until the research check has passed.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

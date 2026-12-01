@@ -121,3 +121,11 @@ The binomial-moment core now compiles locally with `-M6144` and
 in the companion modules described in `uniform-cubic-edge.md`. This is still
 not a terminal theorem. Full verification command:
 `python3 scripts/check_research.py --base origin/main`.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3277 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
