@@ -20,8 +20,8 @@ lemma unitV_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ unitV x := by
 lemma unitV_mono {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 1) :
     unitV x ≤ unitV y := by
   unfold unitV
-  apply (div_le_div_iff₀ (by positivity : 0 < (1+x)^2)
-    (by positivity : 0 < (1+y)^2)).2
+  apply (div_le_div_iff₀ (pow_pos (by linarith : 0 < 1+x) 2)
+    (pow_pos (by linarith : 0 < 1+y) 2)).2
   have hy0 : 0 ≤ y := hx.trans hxy
   have hprod : x*y ≤ 1 := (mul_le_mul hxy hy hy0 hy0).trans (by simpa using hy)
   nlinarith only [mul_nonneg (sub_nonneg.mpr hxy) (sub_nonneg.mpr hprod)]
@@ -76,9 +76,9 @@ lemma localReserve_nonneg {z t : ℝ} (hz : 0 ≤ z) {i : ℕ} (hi : i < 9) :
   split_ifs
   · have hw := stride_bounds hi
     have hf : 0 ≤ 1-strideR i/2048 := by linarith [hw.2]
-    exact mul_nonneg (mul_nonneg (by positivity) hf)
-      (le_min (mul_nonneg (mul_nonneg (by norm_num) (unitV_nonneg (by positivity))) (sq_nonneg _))
-        (mul_nonneg (mul_nonneg (by norm_num) (unitV_nonneg (by positivity))) (sq_nonneg _)))
+    exact mul_nonneg (mul_nonneg (div_nonneg hw.1.le (by norm_num)) hf)
+      (le_min (mul_nonneg (mul_nonneg (by norm_num) (unitV_nonneg (pow_nonneg hz _))) (sq_nonneg _))
+        (mul_nonneg (mul_nonneg (by norm_num) (unitV_nonneg (pow_nonneg (pow_nonneg hz _) _))) (sq_nonneg _)))
   · exact le_rfl
 
 lemma cap_mul_lower (m i : ℕ) (hm : 2048 ≤ m) :
@@ -253,6 +253,7 @@ theorem moderate_slab_phase (m k : ℕ) (lo z theta t : ℝ)
   have hd : m < 2^(d+1) := Nat.lt_pow_succ_log_self (by norm_num) m
   have hd9 : 9 ≤ d+1 := by
     by_contra! h
+    have hdlt : d < 8 := by omega
     interval_cases d <;> norm_num at hd <;> omega
   let B := Real.exp (-(m:ℝ)*reserve lo t*theta^2)
   have hpath : ∀ lag, CapOK (d+1) m lag →
@@ -275,7 +276,7 @@ theorem moderate_slab_phase (m k : ℕ) (lo z theta t : ℝ)
       (by norm_num) 0
     simp only [Nat.cast_zero, add_zero, zero_mul] at hD
     have hg := group_total_lower m d lo z theta t lag hm hd9 hlo hlz hz1 hth htt
-    exact hre.trans (hD.trans (Real.exp_le_exp.mpr (by dsimp [B]; linarith only [hg])))
+    exact hre.trans (hD.trans (Real.exp_le_exp.mpr (by linarith only [hg])))
   rw [← jointPhase_eq (d+1) m hd z hz0 k theta, jointPhase]
   have hhi := joint_mono_cap (d+1) m m 0 le_rfl z hz0 _ (fun _ => B)
     (fun lag hc => (le_abs_self _).trans (hpath lag hc))
