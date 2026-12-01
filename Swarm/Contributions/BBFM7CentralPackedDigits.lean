@@ -39,8 +39,7 @@ theorem decode_coeff (w x k : ℕ) (hw : 0 < w) :
     (decode w x).coeff k = (digit w x k : ℤ) := by
   rw [decode, listPoly_coeff, getD_eq_packed_digit _ _ (Nat.two_pow_pos _)
     (fun a ha => Nat.digits_lt_base (base_gt_one w hw) ha),
-    Nat.ofDigits_digits]
-  rfl
+    Nat.ofDigits_digits] <;> rfl
 
 theorem decode_nonneg (w x k : ℕ) (hw : 0 < w) :
     0 ≤ (decode w x).coeff k := by
@@ -72,8 +71,7 @@ theorem decode_eq_of_eval (w x : ℕ) (hw : 0 < w) (P : ℤ[X])
     exact_mod_cast h
   ext k
   rw [decode_coeff w x k hw, ← hp, listPoly_coeff,
-    getD_eq_packed_digit p (2^w) (Nat.two_pow_pos _) hmem k, hv]
-  rfl
+    getD_eq_packed_digit p (2^w) (Nat.two_pow_pos _) hmem k, hv] <;> rfl
 
 lemma coeff_le_eval_one (P : ℤ[X]) (hnn : ∀ k, 0 ≤ P.coeff k) (k : ℕ) :
     P.coeff k ≤ P.eval 1 := by
@@ -187,7 +185,9 @@ lemma Lower.nonneg {x : ℕ} {P : ℝ[X]} (h : Lower x P) (k : ℕ) :
     0 ≤ P.coeff k := by
   have ht : 0 ≤ (digit 161 x k : ℝ) := by positivity
   have hs : 0 < (scale : ℝ) := by norm_num [scale]
-  exact nonneg_of_mul_nonneg_right (ht.trans (h k)) hs
+  by_contra! hn
+  have ht' := mul_neg_of_pos_of_neg hs hn
+  exact (not_lt_of_ge (ht.trans (h k))) ht'
 
 lemma Lower.mass_le {x : ℕ} {P : ℝ[X]} (h : Lower x P) (hm : P.eval 1 ≤ 1) :
     (decode 161 x).eval 1 ≤ (scale : ℤ) := by
@@ -211,7 +211,6 @@ theorem lower_mul (n x y : ℕ) (P Q : ℝ[X])
     Lower (floorPacked 161 80 n (x*y)) (P*Q) := by
   have hmx := hx.mass_le hmP
   have hmy := hy.mass_le hmQ
-  have hxn := eval_one_nonneg (decode 161 x) (fun k => decode_nonneg _ _ _ (by decide))
   have hyn := eval_one_nonneg (decode 161 y) (fun k => decode_nonneg _ _ _ (by decide))
   have hm : (decode 161 x).eval 1 * (decode 161 y).eval 1 <
       ((2^161 : ℕ) : ℤ) := by
@@ -222,10 +221,7 @@ theorem lower_mul (n x y : ℕ) (P Q : ℝ[X])
     exact Finset.sum_nonneg (fun i _ => mul_nonneg (hx.nonneg i.1) (hy.nonneg i.2))
   intro k
   by_cases hk : k < n
-  · have hprod := congrArg (fun R : ℤ[X] => R.coeff k)
-      (decode_mul 161 x y (by decide) hm)
-    rw [decode_coeff _ _ _ (by decide)] at hprod
-    have hcast : (digit 161 (x*y) k : ℝ) =
+  · have hcast : (digit 161 (x*y) k : ℝ) =
         (decodeReal 161 x * decodeReal 161 y).coeff k := by
       have he := congrArg (fun R : ℤ[X] => (R.map (Int.castRingHom ℝ)).coeff k)
         (decode_mul 161 x y (by decide) hm)
@@ -250,10 +246,10 @@ theorem lower_mul (n x y : ℕ) (P Q : ℝ[X])
     apply (mul_le_mul_iff_of_pos_right hs).mp
     calc
       _ ≤ (digit 161 (x*y) k : ℝ) := hf'
-      _ ≤ (scale : ℝ)^2*(P*Q).coeff k := hcast ▸ hconv
+      _ ≤ (scale : ℝ)^2*(P*Q).coeff k := by rw [hcast]; exact hconv
       _ = _ := by ring
   · rw [floorPacked_out _ _ _ _ _ (by decide) (by omega)]
-    exact mul_nonneg (by positivity) (hc k)
+    simpa using (mul_nonneg (show 0 ≤ (scale : ℝ) by positivity) (hc k))
 
 /-- The sum of the decoded digits is exactly a single remainder under
 the mass invariant. The definition of decode is never used for execution. -/
