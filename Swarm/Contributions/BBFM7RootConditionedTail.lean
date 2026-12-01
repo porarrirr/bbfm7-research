@@ -9,7 +9,7 @@ open Finset
 open scoped BigOperators
 namespace Swarm.BBFM7.RootConditionedTail
 open SourcePathKernel SourcePathKernel.JointMoments
-open SourcePathKernel.JointMoments.SmallTilt
+open SourcePathKernel.SmallTilt
 open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointFourier SourcePathKernel.JointFourier.CenteredBits
 open RetainedFourier RetainedFourier.GoodPath
@@ -86,7 +86,7 @@ lemma conditional_caps (m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 < z) :
         (fun i : ℕ => 1*(i:ℝ)+0*(i:ℝ)^2+s) := by
       funext i; rw [Nat.cast_add]; dsimp [s]; ring
     rw [he,excessAvg_affine m a b ha z hz.le]
-    ring
+    <;> ring
   have h2 : conditional m a b z (fun l => (l:ℝ)^2) =
       excessAvg m a b z (fun i => (i:ℝ)^2)+
         2*s*excessAvg m a b z (fun i => (i:ℝ))+s^2 := by
