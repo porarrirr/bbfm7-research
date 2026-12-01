@@ -235,7 +235,10 @@ theorem joint_scaled_varShift_le_one (d m : ℕ) (hm : m < 2^d)
     exact carryShift_eq d t lag
   rw [he] at h
   have hp := potential_le_one (2*t) (by positivity)
-  simpa only [Nat.sub_self,Nat.cast_zero,mul_zero,sub_zero] using h.trans hp
+  have hp' : potential (2*t)-2*fv t*((m-m:ℕ):ℝ) ≤ 1 := by
+    rw [Nat.sub_self,Nat.cast_zero,mul_zero,sub_zero]
+    exact hp
+  exact h.trans hp'
 
 theorem actual_scaled_varShift_le_one (m : ℕ) (t : ℝ) (ht : 0 < t) :
     jointExpect (Nat.log 2 m+1) m m 0 (Real.exp (-t))
@@ -278,8 +281,17 @@ theorem gaussianScore_lower (d m k : ℕ) (t V A : ℝ)
     field_simp [ht.ne',hV.ne']
     ring
   rw [he,joint_linear d m m 0 le_rfl z hz f g _ _ _]
-  have h1 := mul_le_mul_of_nonneg_left hf (show 0 ≤ (3/2:ℝ)/(t^2*V) by positivity)
-  have h2 := mul_le_mul_of_nonneg_left hg (show 0 ≤ (13/5:ℝ)/(t^2*V) by positivity)
+  have hc1 : (-(3/2:ℝ)/(t^2*V)) ≤ 0 := by
+    apply div_nonpos_of_nonpos_of_nonneg
+    · norm_num
+    · positivity
+  have hc2 : (-(13/5:ℝ)/(t^2*V)) ≤ 0 := by
+    apply div_nonpos_of_nonpos_of_nonneg
+    · norm_num
+    · positivity
+  have h1 := mul_le_mul_of_nonpos_left hf hc1
+  have h2 := mul_le_mul_of_nonpos_left hg hc2
+  ring_nf at h1 h2 ⊢
   linarith only [h1,h2]
 
 /-- Actual Gaussian integral lower bound using the new analytic
