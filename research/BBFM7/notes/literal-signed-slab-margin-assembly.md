@@ -1,8 +1,8 @@
 # Signed small-tilt margin: literal analytic assembly
 
 Claim: #314, comment 7303487100. Base: exact #421 head
-`dd8395effa03b3ec57d99592b99dc9a54464db2d`. Only new contribution
-modules and this note relative to that base. Research draft; not
+`dd8395effa03b3ec57d99592b99dc9a54464db2d`. Five new contribution modules and this note relative to that base,
+plus diagnostic-driven repairs to the inherited high-tail module. Research draft; not
 a kernel-verified proof. No protected theorem or target changes.
 
 ## What the new argument establishes (proof candidate)
@@ -118,8 +118,13 @@ variance reserve. The exact 512-cell kernel decisions must
 be accepted and their coverage and cast transport verified.
 A positive external numerical margin alone is insufficient.
 
-#418's exact-head CI failed; #421 and #422 were in progress
-when checked. Local Lean/Lake/gh are unavailable and git
+#418's exact-head CI failed. #421 run 46594116507 subsequently
+failed with six elaboration/linter diagnostics in LiteralHighTail128.
+The phase inequalities literal_middle_phase and literal_high_phase
+had printed the standard three axioms; the integral module as a
+whole was not accepted. The six reported diagnostics have proposed
+repairs in this branch. Their success is not yet verified. #422 was
+still in progress at the last check. Local Lean/Lake/gh are unavailable and git
 network access failed; no local compilation, kernel acceptance
 or axiom audit is claimed for the new modules. They contain
 explicit proof scripts and print-axiom audit commands, and
