@@ -91,11 +91,13 @@ theorem scaled_joint_moments (d m i : ℕ) (z : ℝ)
   have hM := actual_scaled_lag_moments i m 0 z hz hz1
   have h1 : E1 ≤ 3/2 := by
     unfold E1 X scaledLag
-    rw [joint_marginal d i m m 0 hi le_rfl z hz.le]
+    rw [joint_marginal d i m m 0 hi le_rfl z hz.le
+      (fun l => prob (levelTilt i z)*(l:ℝ))]
     exact hM.1
   have h2 : E2 ≤ 3 := by
     unfold E2 X scaledLag
-    rw [joint_marginal d i m m 0 hi le_rfl z hz.le]
+    rw [joint_marginal d i m m 0 hi le_rfl z hz.le
+      (fun l => (prob (levelTilt i z)*(l:ℝ))^2)]
     exact hM.2
   have hC : 0 ≤ C := mul_nonneg
     (prob_nonneg _ (tilt_all i z hz hz1).1.le) (by positivity)
@@ -131,7 +133,7 @@ theorem normalized_scaled_caps (d m M i : ℕ) (z : ℝ)
   let R := (3/2:ℝ)*prob (levelTilt i z)/(2:ℝ)^i
   change E1/Real.sqrt m ≤ min ((3/2:ℝ)/Real.sqrt M) (Real.sqrt R) ∧
     Real.sqrt E2/Real.sqrt m ≤ min (Real.sqrt (3/(M:ℝ))) (Real.sqrt R)
-  obtain ⟨h10,h1,h20,h2,hmix⟩ := scaled_joint_moments d m i z hi hz hz1
+  obtain ⟨_,h1,h20,h2,hmix⟩ := scaled_joint_moments d m i z hi hz hz1
   have hM' : (0:ℝ) < M := by exact_mod_cast hM
   have hm' : (M:ℝ) ≤ m := by exact_mod_cast hm
   have hm0 : (0:ℝ) < m := hM'.trans_le hm'
@@ -219,12 +221,8 @@ theorem deep_tilt_box (j : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 8/9) :
       z^(2^9:ℕ) ≤ (8/9:ℝ)^(2^9:ℕ) := pow_le_pow_left₀ hz.le hz1 _
       _ ≤ _ := by norm_num
   | succ j ih =>
-    have hpow : (1/16:ℝ)^j ≤ 1 := by
-      induction j with
-      | zero => norm_num
-      | succ j ihj =>
-        rw [pow_succ]
-        nlinarith only [ihj, pow_nonneg (by norm_num : (0:ℝ) ≤ 1/16) j]
+    have hpow : (1/16:ℝ)^j ≤ 1 :=
+      pow_le_one₀ (by norm_num) (by norm_num)
     have hx0 := (tilt_all (9+j) z hz (hz1.trans (by norm_num))).1.le
     have hx : levelTilt (9+j) z ≤ 1/16 := by
       calc
@@ -274,9 +272,11 @@ theorem deep_layer_L2 (d m j : ℕ) (z : ℝ)
     _ ≤ (2*w)*((3/2)*q) := h
     _ = (1536/10^13:ℝ)*(1/2)^j := by
       unfold w i q
-      rw [pow_add, ← mul_pow]
-      norm_num
-      ring
+      calc
+        _ = (1536/10^13:ℝ)*((2:ℝ)^j*(1/4:ℝ)^j) := by
+          rw [pow_add, show (2:ℝ)^9 = 512 by norm_num]
+          ring
+        _ = _ := by rw [← mul_pow]; norm_num
 
 private lemma half_sum_le (n : ℕ) : ∑ j ∈ range n, (1/2:ℝ)^j ≤ 2 := by
   have he : ∑ j ∈ range n, (1/2:ℝ)^j = 2*(1-(1/2:ℝ)^n) := by
@@ -317,7 +317,169 @@ theorem omitted_levels_pad (d m : ℕ) (z : ℝ) (hm : 0 < m)
   exact ⟨(div_le_div_of_nonneg_right (first_le_L2 d m z hz.le (deepLoss d z))
     hmroot.le).trans h2,h2⟩
 
+/-- Exact identity with the omitted part of the actual meanLoss. -/
+theorem meanLoss_split_nine (d : ℕ) (z : ℝ) (l : ℕ → ℕ) (hd : 9 ≤ d) :
+    meanLoss d z l = meanLoss 9 z l + deepLoss d z l := by
+  have he : 9+(d-9) = d := by omega
+  calc
+    meanLoss d z l = ∑ i ∈ range (9+(d-9)), layerLoss i z l := by
+      rw [he]
+      rfl
+    _ = meanLoss 9 z l+deepLoss d z l := by
+      rw [Finset.sum_range_add]
+      rfl
+
+/-- Exact semantics of the ledger's branch on a possibly rounded-zero p.
+No division by a zero lower endpoint is made. -/
+theorem cell_loss_ratio (i : ℕ) (z pLo B : ℝ)
+    (hz : 0 < z) (hz1 : z ≤ 1) (hp0 : 0 ≤ pLo)
+    (hp : pLo ≤ prob (levelTilt i z)) (hB : lossWeight i z ≤ B) :
+    let c := if pLo=0 then 2*(2:ℝ)^i else min (2*(2:ℝ)^i) (B/pLo)
+    0 ≤ c ∧ lossWeight i z ≤ c*prob (levelTilt i z) := by
+  dsimp
+  have hw := lossWeight_bounds i z hz hz1
+  by_cases hpz : pLo=0
+  · rw [if_pos hpz]
+    exact ⟨by positivity,hw.2⟩
+  · rw [if_neg hpz]
+    have hp' : 0 < pLo := lt_of_le_of_ne hp0 (Ne.symm hpz)
+    have hB0 : 0 ≤ B := hw.1.trans hB
+    have hr : 0 ≤ B/pLo := div_nonneg hB0 hp0
+    refine ⟨le_min (by positivity) hr,?_⟩
+    have hquot : lossWeight i z ≤ (B/pLo)*prob (levelTilt i z) := by
+      calc
+        _ ≤ B := hB
+        _ = (B/pLo)*pLo := by field_simp [hpz]
+        _ ≤ _ := mul_le_mul_of_nonneg_left hp hr
+    by_cases h : 2*(2:ℝ)^i ≤ B/pLo
+    · rw [min_eq_left h]
+      exact hw.2
+    · rw [min_eq_right (le_of_not_ge h)]
+      exact hquot
+
+/-- The real ratio comparison transports BOTH columns of the ledger, not
+only the second moment. The real cell endpoint P bounds the mixed cap. -/
+theorem cell_normalized_loss (d m M i : ℕ) (z pLo P B : ℝ)
+    (hi : i < d) (hM : 0 < M) (hm : M ≤ m)
+    (hz : 0 < z) (hz1 : z ≤ 1)
+    (hp0 : 0 ≤ pLo) (hp : pLo ≤ prob (levelTilt i z))
+    (hP : prob (levelTilt i z) ≤ P) (hB : lossWeight i z ≤ B) :
+    let c := if pLo=0 then 2*(2:ℝ)^i else min (2*(2:ℝ)^i) (B/pLo)
+    let root := Real.sqrt ((3/2:ℝ)*P/(2:ℝ)^i)
+    jointExpect d m m 0 z (layerLoss i z)/Real.sqrt m ≤
+      c*min ((3/2:ℝ)/Real.sqrt M) root ∧
+    Real.sqrt (jointExpect d m m 0 z (fun l => (layerLoss i z l)^2))/Real.sqrt m ≤
+      c*min (Real.sqrt (3/(M:ℝ))) root := by
+  dsimp
+  let c := if pLo=0 then 2*(2:ℝ)^i else min (2*(2:ℝ)^i) (B/pLo)
+  let root := Real.sqrt ((3/2:ℝ)*P/(2:ℝ)^i)
+  change _ ≤ c*min ((3/2:ℝ)/Real.sqrt M) root ∧
+    _ ≤ c*min (Real.sqrt (3/(M:ℝ))) root
+  obtain ⟨hc,hw⟩ := cell_loss_ratio i z pLo B hz hz1 hp0 hp hB
+  have hmp : 0 < m := hM.trans_le hm
+  have hP0 : 0 ≤ P := (prob_nonneg _ (tilt_all i z hz hz1).1.le).trans hP
+  have hR : 0 ≤ (3/2:ℝ)*P/(2:ℝ)^i := by positivity
+  have hroot := normalized_loss_ratio d m i z c ((3/2:ℝ)*P/(2:ℝ)^i)
+    hi hz hz1 hc hw hR
+    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left hP (by norm_num)) (by positivity)) hmp
+  let X := scaledLag i z
+  let Y := layerLoss i z
+  have hpoint (l : ℕ → ℕ) : Y l ≤ c*X l := by
+    unfold Y X layerLoss scaledLag
+    calc
+      _ ≤ (c*prob (levelTilt i z))*(l i:ℝ) :=
+        mul_le_mul_of_nonneg_right hw (Nat.cast_nonneg _)
+      _ = _ := by ring
+  have hEY : jointExpect d m m 0 z Y ≤ c*jointExpect d m m 0 z X := by
+    rw [← AggregateLoss.joint_scale d m m 0 le_rfl z hz.le c X]
+    exact joint_mono_cap d m m 0 le_rfl z hz.le _ _ (fun l _ => hpoint l)
+  have hEY2 : jointExpect d m m 0 z (fun l => (Y l)^2) ≤
+      c^2*jointExpect d m m 0 z (fun l => (X l)^2) := by
+    rw [← AggregateLoss.joint_scale d m m 0 le_rfl z hz.le (c^2)]
+    apply joint_mono_cap d m m 0 le_rfl z hz.le
+    intro l _
+    have hY0 : 0 ≤ Y l := mul_nonneg (lossWeight_bounds i z hz hz1).1 (Nat.cast_nonneg _)
+    calc
+      _ ≤ (c*X l)^2 := pow_le_pow_left₀ hY0 (hpoint l) 2
+      _ = _ := by ring
+  have hsqrt := Real.sqrt_le_sqrt hEY2
+  rw [Real.sqrt_mul (sq_nonneg c),Real.sqrt_sq hc] at hsqrt
+  have hcaps := normalized_scaled_caps d m M i z hi hM hm hz hz1
+  have hfirst : jointExpect d m m 0 z Y/Real.sqrt m ≤ c*((3/2:ℝ)/Real.sqrt M) := by
+    calc
+      _ ≤ (c*jointExpect d m m 0 z X)/Real.sqrt m :=
+        div_le_div_of_nonneg_right hEY (Real.sqrt_nonneg _)
+      _ = c*(jointExpect d m m 0 z X/Real.sqrt m) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hcaps.1.trans (min_le_left _ _)) hc
+  have hsecond : Real.sqrt (jointExpect d m m 0 z (fun l => (Y l)^2))/Real.sqrt m ≤
+      c*Real.sqrt (3/(M:ℝ)) := by
+    calc
+      _ ≤ (c*Real.sqrt (jointExpect d m m 0 z (fun l => (X l)^2)))/Real.sqrt m :=
+        div_le_div_of_nonneg_right hsqrt (Real.sqrt_nonneg _)
+      _ = c*(Real.sqrt (jointExpect d m m 0 z (fun l => (X l)^2))/Real.sqrt m) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left (hcaps.2.trans (min_le_left _ _)) hc
+  have hfirstRoot : jointExpect d m m 0 z Y/Real.sqrt m ≤ c*root :=
+    (div_le_div_of_nonneg_right (first_le_L2 d m z hz.le Y) (Real.sqrt_nonneg _)).trans hroot
+  constructor
+  · by_cases h : (3/2:ℝ)/Real.sqrt M ≤ root
+    · rw [min_eq_left h]
+      exact hfirst
+    · rw [min_eq_right (le_of_not_ge h)]
+      exact hfirstRoot
+  · by_cases h : Real.sqrt (3/(M:ℝ)) ≤ root
+    · rw [min_eq_left h]
+      exact hsecond
+    · rw [min_eq_right (le_of_not_ge h)]
+      exact hroot
+
+/-- In any finite row band, the deterministic capacity pays both
+columns by B*sqrt U / w. This is the optional finite-cap term in #541. -/
+theorem finite_row_normalized_loss (d m U i : ℕ) (z B : ℝ)
+    (hi : i < d) (hm : 0 < m) (hU : m ≤ U)
+    (hz : 0 < z) (hz1 : z ≤ 1) (hB : lossWeight i z ≤ B) :
+    jointExpect d m m 0 z (layerLoss i z)/Real.sqrt m ≤ B*Real.sqrt U/(2:ℝ)^i ∧
+    Real.sqrt (jointExpect d m m 0 z (fun l => (layerLoss i z l)^2))/Real.sqrt m ≤
+      B*Real.sqrt U/(2:ℝ)^i := by
+  let Y := layerLoss i z
+  let w : ℝ := (2:ℝ)^i
+  let C := B/w
+  have hB0 : 0 ≤ B := (lossWeight_bounds i z hz hz1).1.trans hB
+  have hw : 0 < w := by unfold w; positivity
+  have hC : 0 ≤ C := div_nonneg hB0 hw.le
+  have hmr : (0:ℝ) < m := by exact_mod_cast hm
+  have hU' : (m:ℝ) ≤ U := by exact_mod_cast hU
+  have h2 : jointExpect d m m 0 z (fun l => (Y l)^2) ≤ ((m:ℝ)*C)^2 := by
+    rw [← joint_const d m m 0 le_rfl z hz.le (((m:ℝ)*C)^2)]
+    apply joint_mono_cap d m m 0 le_rfl z hz.le
+    intro l hl
+    have h0 : 0 ≤ Y l := mul_nonneg (lossWeight_bounds i z hz hz1).1 (Nat.cast_nonneg _)
+    have hle : Y l ≤ (m:ℝ)*C := by
+      unfold Y layerLoss
+      calc
+        _ ≤ B*(l i:ℝ) := mul_le_mul_of_nonneg_right hB (Nat.cast_nonneg _)
+        _ ≤ B*((m:ℝ)/w) := mul_le_mul_of_nonneg_left (cap_real d m i l hi hl) hB0
+        _ = _ := by unfold C; ring
+    exact pow_le_pow_left₀ h0 hle 2
+  have hn := normalized_sqrt _ m (C^2*(m:ℝ))
+    (joint_nonneg_all d m m 0 le_rfl z hz.le _ (fun l => sq_nonneg (Y l)))
+    hmr (mul_nonneg (sq_nonneg C) hmr.le) (by
+      calc
+        _ ≤ ((m:ℝ)*C)^2 := h2
+        _ = _ := by ring)
+  rw [Real.sqrt_mul (sq_nonneg C),Real.sqrt_sq hC] at hn
+  have hfinal : Real.sqrt (jointExpect d m m 0 z (fun l => (Y l)^2))/Real.sqrt m ≤
+      B*Real.sqrt U/(2:ℝ)^i := by
+    calc
+      _ ≤ C*Real.sqrt m := hn
+      _ ≤ C*Real.sqrt U := mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hU') hC
+      _ = _ := by unfold C w; ring
+  exact ⟨(div_le_div_of_nonneg_right (first_le_L2 d m z hz.le Y)
+    (Real.sqrt_nonneg _)).trans hfinal,hfinal⟩
+
 end
+#print axioms meanLoss_split_nine
+#print axioms cell_normalized_loss
+#print axioms finite_row_normalized_loss
 #print axioms scaled_joint_moments
 #print axioms normalized_scaled_caps
 #print axioms normalized_loss_ratio
