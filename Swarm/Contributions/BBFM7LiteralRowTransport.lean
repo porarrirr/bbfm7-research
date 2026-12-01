@@ -28,11 +28,11 @@ lemma down_nonneg' (x : ℚ) (hx : 0 ≤ x) : 0 ≤ down x := by
   unfold down
   have h : (0:ℤ) ≤ ⌊x*(grid:ℚ)⌋ :=
     Int.le_floor.mpr (by push_cast; positivity)
-  exact div_nonneg (by exact_mod_cast h) (by positivity [grid])
+  exact div_nonneg (by exact_mod_cast h) (by unfold grid; positivity)
 
 lemma expLo_nonneg (x : ℚ) : 0 ≤ (expBox x).1 := by
   unfold expBox
-  split <;> positivity [grid]
+  split <;> unfold grid <;> positivity
 
 def plow (y : ℚ) : ℚ := down (y/(1+y))
 def phigh (y : ℚ) : ℚ := up (y/(1+y))
@@ -51,7 +51,7 @@ lemma prob_bounds_from_exp (t : ℝ) (l h : ℚ)
   unfold probability at h1 h2
   refine ⟨down_nonneg' _ (by positivity), ?_, ?_⟩
   · exact (rd _).trans (by push_cast; exact h1)
-  · exact (by push_cast; exact h2 : p t ≤ ((h/(1+h):ℚ):ℝ)).trans (ru _)
+  · exact (show p t ≤ ((h/(1+h):ℚ):ℝ) by push_cast; exact h2).trans (ru _)
 
 lemma variance_bounds_from_prob (t : ℝ) (l h : ℚ) (ht : 0 ≤ t)
     (hl : 0 ≤ l) (hle : (l:ℝ) ≤ p t) (hge : p t ≤ (h:ℝ)) :
@@ -75,7 +75,7 @@ lemma variance_bounds_from_prob (t : ℝ) (l h : ℚ) (ht : 0 ≤ t)
       (show 0 ≤ 1-u-p t by linarith)]
   refine ⟨hl', (rd _).trans (by push_cast; exact hv1), ?_, min_le_left _ _⟩
   unfold vhigh
-  simp only [Rat.cast_min, Rat.cast_div, Rat.cast_ofNat]
+  push_cast [Rat.cast_min]
   apply le_min (v_le_quarter t)
   exact (by
     change v t ≤ (((min (1/2) h*(1-min (1/2) h)):ℚ):ℝ)
@@ -95,7 +95,7 @@ lemma c3_nonneg' (t : ℝ) (ht : 0 ≤ t) : 0 ≤ c3 t :=
 
 lemma c4_nonneg' (t : ℝ) : 0 ≤ c4 t := by
   unfold c4 fourthCost
-  exact (by positivity : 0 ≤ 3*(v t)^2).trans (le_max_right _ _)
+  exact (show 0 ≤ 3*(v t)^2 by positivity).trans (le_max_right _ _)
 
 lemma c3_le_v (t : ℝ) (ht : 0 ≤ t) : c3 t ≤ v t := by
   unfold c3
@@ -248,7 +248,7 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
     dsimp [tu,w,t]
     push_cast
     exact div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hub (by positivity)) (by norm_num)
-  have ht : 0 ≤ t := (by exact_mod_cast htl0 : (0:ℝ) ≤ tl).trans htl
+  have ht : 0 ≤ t := (show (0:ℝ) ≤ tl by exact_mod_cast htl0).trans htl
   have hyl0 : 0 ≤ yl := expLo_nonneg tu
   have hyl : (yl:ℝ) ≤ Real.exp (-t) :=
     (expBox_sound tu htu0).1.trans (Real.exp_le_exp.mpr (neg_le_neg htu))
@@ -277,7 +277,7 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
     linarith only [hpl.2.2,hpl2.2.1]
   have hdrop2 := prob_diff_box t yl yh ht hyl0 hyl hyh
   have hdrop3 : p t-p (2*t) ≤ (tu:ℝ)/4 := by
-    have h := ReferenceVariance128.logistic_double_drop t ht
+    have h := ReferenceVariance.logistic_double_drop t ht
     have h1 := mul_le_mul_of_nonneg_left (v_le_quarter t) ht
     linarith only [h,h1,htu]
   refine ⟨htl,htu,hpl.1,hpl.2.1,hv.1,hv.2.1,hv.2.2.1,
@@ -314,10 +314,8 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
     unfold K4
     apply mul_le_mul (pow_le_pow_left₀ ht htu 3)
     · apply max_le_max
-      · apply mul_le_mul_of_nonneg_left _ (by norm_num)
-        convert hfv using 2 <;> ring
-      · apply mul_le_mul_of_nonneg_left _ (by norm_num)
-        convert hfv2 using 2 <;> ring
+      · exact mul_le_mul_of_nonneg_left hfv (by norm_num)
+      · exact mul_le_mul_of_nonneg_left hfv2 (by norm_num)
     · exact (mul_nonneg (by norm_num) (c4_nonneg' t)).trans (le_max_left _ _)
     · positivity
   · change t^2*max 0 (4*v (2*t)-2*v t) ≤
