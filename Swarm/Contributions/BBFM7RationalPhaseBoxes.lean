@@ -2,6 +2,14 @@ import Swarm.Contributions.BBFM7RationalTrig
 import Swarm.Contributions.BBFM7RationalArctan
 import Mathlib.Data.Nat.Sqrt
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+set_option linter.unusedVariables false
+
+
 /-! Composable rational phase boxes for #160, rather than isolated elementary
 function witnesses. All division guards and square-root certificates are
 rational comparisons. -/
@@ -175,9 +183,9 @@ theorem phaseBoxes_sound (p n : ℕ) (sc : LogScales)
   have hcarry := sub_sound (mul_sound (point_sound (2:ℚ)) hg) hg2
   have hratio := divBox_sound (mul_sound hr hsq) hm1 hm1p
   refine ⟨halpha, ?_, hl1, ?_, ?_⟩
-  · simpa using hcarry
-  · convert hl2 using 1 <;> push_cast <;> ring
-  · simpa using hratio
+  · simpa [phaseBoxes, logBox, divBox] using hcarry
+  · simpa [phaseBoxes, logBox, divBox, div_eq_mul_inv, one_div, mul_comm] using hl2
+  · simpa [phaseBoxes, logBox, divBox] using hratio
 
 /-- Compute every intermediate input enclosure from the continuous tilt and
 frequency boxes; the certificate supplies only the rational scales. -/

@@ -6,6 +6,13 @@ namespace Swarm.BBFM7.RationalInterval
 
 open scoped BigOperators
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+set_option linter.unusedVariables false
+
 /-- The rational real and imaginary components of I^n. -/
 def iPower : ℕ → ℚ × ℚ
   | 0 => (1,0)
@@ -41,8 +48,10 @@ theorem trigSmall_sound (n : ℕ) (q : ℚ) (hn : 0 < n) (hq : |q| ≤ 1) :
   have hbound : ‖Complex.exp z-S‖ ≤ (expErr n q:ℝ) := by
     unfold expErr
     push_cast
-    rw [← hnorm]
-    exact Complex.exp_bound hz hn
+    rw [← hnorm, div_eq_mul_inv]
+    have hb := Complex.exp_bound hz hn
+    rw [Nat.cast_succ] at hb
+    exact hb
   have hc : S.re = (cosPoly n q:ℝ) := by
     unfold S cosPoly
     push_cast
@@ -117,7 +126,9 @@ theorem trigPoint_sound (p n k : ℕ) (q : ℚ) (hn : 0 < n)
     Contains (trigPoint p n k q).1 (Real.cos (q:ℝ)) ∧
     Contains (trigPoint p n k q).2 (Real.sin (q:ℝ)) := by
   obtain ⟨hc, hs⟩ := trigSmall_sound n (q/2^k) hn hq
-  have h := trigDouble_sound p k _ _ (round_sound hc p) (round_sound hs p)
+  have h := trigDouble_sound p k
+    (roundBox (trigSmall n (q/(2:ℚ)^k)).1 p, roundBox (trigSmall n (q/(2:ℚ)^k)).2 p)
+    ((q/(2:ℚ)^k : ℚ) : ℝ) (round_sound hc p) (round_sound hs p)
   have he : (2:ℝ)^k*((q/(2:ℚ)^k:ℚ):ℝ) = (q:ℝ) := by
     push_cast
     field_simp [show (2:ℝ)^k ≠ 0 by positivity]

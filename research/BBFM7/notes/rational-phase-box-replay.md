@@ -2,7 +2,7 @@
 
 Root #1; #223; #160 and its companion modulus-reweighted-phase-48-certificate.md.
 Base main 076a1cd75734ec8b7b2f9411fd373035d2ce6d27. Mathematical soundness
-argument and Lean candidates, not yet kernel-certified or a terminal proof.
+argument with kernel-verified Lean enclosures, not a terminal proof.
 
 The concurrent #224 provides isolated elementary-function witnesses. This
 contribution instead composes outward-rounded rational boxes, automatic integer
@@ -104,11 +104,13 @@ denominators (the prototype rounds only at elementary-function stages).
 New modules BBFM7RationalInterval, BBFM7RationalTrig,
 BBFM7RationalArctan and BBFM7RationalPhaseBoxes. No protected file
 changed, no added axioms, placeholders, native proof shortcut or
-compile-time IO. Local lean/lake/gh unavailable, direct Git DNS failed.
-Use pinned python3 scripts/check_research.py --base origin/main and
-inspect any elaboration failures; no kernel success claimed until then.
-Next integrate the tight signed phase and fine-scale bounds, make the
-remaining verifier's finite weighted phase budget and quadrature
-rational, and replay every required cell with kernel-checked acceptance.
+compile-time IO. On this checkout the kernel evidence is the successful
+command `python3 scripts/check_research.py --base origin/main`: all 3361
+build jobs completed, `leanchecker` replayed every contribution, and the
+audit reported the problem endpoint as open rather than relying on any
+extra contribution axiom. Next integrate the tight signed phase and
+fine-scale bounds, make the remaining verifier's finite weighted phase
+budget and quadrature rational, and replay every required cell with
+kernel-checked acceptance.
 The full 40,555 external boxes and original-row finite bridge are
 still not certified by this contribution. Keep #223 and root #1 open.

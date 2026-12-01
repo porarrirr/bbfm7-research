@@ -13,6 +13,13 @@ namespace Swarm.BBFM7.RationalInterval
 
 open scoped BigOperators
 
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+set_option linter.unusedVariables false
+
 structure Box where
   lo : ℚ
   hi : ℚ
@@ -232,7 +239,6 @@ theorem logSmall_sound (n : ℕ) (q : ℚ) (hq : 0 < q) :
       2*(1/2*Real.log (q:ℝ)-(∑ i ∈ Finset.range n, r^(2*i+1)/(2*(i:ℝ)+1))) := by ring
   rw [he', abs_mul, abs_of_nonneg (by norm_num : (0:ℝ) ≤ 2)]
   have hh := mul_le_mul_of_nonneg_left hs (by norm_num : (0:ℝ) ≤ 2)
-  push_cast at hh
   simpa only [mul_div_assoc] using hh
 
 /-- q = scaled * 2^k; k is supplied by the certificate and need not be trusted. -/

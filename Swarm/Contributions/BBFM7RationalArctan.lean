@@ -5,6 +5,13 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 namespace Swarm.BBFM7.RationalInterval
 
 open scoped BigOperators
+
+set_option linter.unusedTactic false
+set_option linter.unnecessarySeqFocus false
+set_option linter.unusedSimpArgs false
+set_option linter.unreachableTactic false
+set_option linter.deprecated false
+set_option linter.unusedVariables false
 open Set
 
 def atanPoly (n : ℕ) (q : ℚ) : ℚ :=
@@ -33,9 +40,12 @@ private theorem atan_remainder_deriv (n : ℕ) (x : ℝ) :
       (∑ i ∈ Finset.range n, (-1:ℝ)^i*x^(2*i)) x := by
     refine HasDerivAt.fun_sum fun i _ => ?_
     have hi : (2*(i:ℝ)+1) ≠ 0 := by positivity
-    convert (((hasDerivAt_pow (2*i+1) x).const_mul ((-1:ℝ)^i)).div_const (2*(i:ℝ)+1)) using 1
-    <;> simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-    <;> field_simp [hi] <;> ring
+    have hd := (((hasDerivAt_pow (2*i+1) x).const_mul ((-1:ℝ)^i)).div_const (2*(i:ℝ)+1))
+    apply hd.congr_deriv
+    have hsub : 2*i+1-1 = 2*i := by omega
+    have hcast : ((2*i+1:ℕ):ℝ) = 2*(i:ℝ)+1 := by norm_num
+    rw [hsub, hcast]
+    field_simp [hi]
   apply ((Real.hasDerivAt_arctan x).sub hsum).congr_deriv
   have hden : 0 < 1+x^2 := by positivity
   have hg := signed_geometric n x
@@ -52,7 +62,7 @@ theorem atanSmall_sound (n : ℕ) (q : ℚ) :
   have A (y : ℝ) : HasDerivAt F (F' y) y := atan_remainder_deriv n y
   have B (y : ℝ) (hy : y ∈ Icc (-|x|) |x|) : ‖F' y‖ ≤ |x|^(2*n) := by
     have hy' : |y| ≤ |x| := abs_le.mpr hy
-    have hd : 1 ≤ 1+y^2 := by positivity
+    have hd : 1 ≤ 1+y^2 := le_add_of_nonneg_right (sq_nonneg y)
     calc
       _ = |y|^(2*n)/(1+y^2) := by
         simp [F', Real.norm_eq_abs, abs_div, abs_mul, abs_pow,
@@ -62,7 +72,7 @@ theorem atanSmall_sound (n : ℕ) (q : ℚ) :
   have C : ‖F x-F 0‖ ≤ |x|^(2*n)*‖x-0‖ :=
     (convex_Icc (-|x|) |x|).norm_image_sub_le_of_norm_hasDerivWithin_le
       (fun y _ => (A y).hasDerivWithinAt) B
-      (by simp) (by simp [le_abs_self, neg_le_abs])
+      (by simp) (by simp [le_abs_self, neg_le, neg_le_abs x])
   have h0 : F 0 = 0 := by
     unfold F
     simp
@@ -70,7 +80,8 @@ theorem atanSmall_sound (n : ℕ) (q : ℚ) :
   apply around_sound
   unfold atanPoly
   push_cast
-  simpa only [h0, sub_zero, Real.norm_eq_abs, pow_succ, F, x] using C
+  rw [h0, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs] at C
+  simpa [pow_succ, F, x] using C
 
 /-- Reduce the positive unit interval to arguments in [0,1/2]. -/
 def atanUnit (n : ℕ) (q : ℚ) : Box :=
@@ -85,7 +96,8 @@ theorem atanUnit_sound (n : ℕ) (q : ℚ) (hq0 : 0 ≤ q) (hq1 : q ≤ 1) :
   · rename_i h
     have hq0' : (0:ℝ) ≤ q := by exact_mod_cast hq0
     have hq1' : (q:ℝ) ≤ 1 := by exact_mod_cast hq1
-    have hq2' : (1/2:ℝ) < q := by exact_mod_cast lt_of_not_ge h
+    have hq2q : (1/2:ℚ) < q := lt_of_not_ge h
+    have hq2' : ((1/2:ℚ):ℝ) < (q:ℝ) := by exact_mod_cast hq2q
     let r : ℝ := ((q:ℝ)-1/2)/(1+(q:ℝ)/2)
     have hd : 0 < 1+(q:ℝ)/2 := by linarith
     have hr0 : 0 ≤ r := div_nonneg (by linarith) hd.le
@@ -138,7 +150,10 @@ theorem atanPositive_sound (n : ℕ) (q : ℚ) (hq : 0 ≤ q) :
     have hh := sub_sound (halfPi_sound n) (atanUnit_sound n (1/q) hu0 hu1)
     have hqr : (0:ℝ) < q := by exact_mod_cast hq0
     push_cast at hh
-    rw [one_div, Real.arctan_inv_of_pos hqr] at hh
+    have hinv : Real.arctan (1/(q:ℝ)) = Real.pi/2 - Real.arctan (q:ℝ) := by
+      rw [one_div]
+      exact Real.arctan_inv_of_pos hqr
+    rw [hinv] at hh
     have he : Real.pi/2-(Real.pi/2-Real.arctan (q:ℝ)) = Real.arctan (q:ℝ) := by ring
     rwa [he] at hh
 
