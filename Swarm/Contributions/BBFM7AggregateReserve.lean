@@ -28,7 +28,7 @@ lemma prob_mono (x y : ℝ) (hx : 0 ≤ x) (hxy : x ≤ y) :
   unfold prob
   apply (div_le_div_iff₀ (show 0 < 1+x by linarith)
     (show 0 < 1+y by linarith)).2
-  linarith only [hxy]
+  nlinarith only [hxy]
 
 lemma rho_le_one_sub_prob (z : ℝ) (hz : 0 < z) (h1 : z ≤ 1) :
     rho z ≤ 1-prob z := by
@@ -39,7 +39,8 @@ lemma rho_le_one_sub_prob (z : ℝ) (hz : 0 < z) (h1 : z ≤ 1) :
   unfold rho
   apply (div_le_div_iff₀ (show 0 < (1+z)^2 by positivity)
     (show 0 < 1+z by linarith)).2
-  have h : 0 ≤ (1-z)*z*(1+z) := by positivity
+  have h : 0 ≤ (1-z)*z*(1+z) :=
+    mul_nonneg (mul_nonneg (sub_nonneg.mpr h1) hz.le) (by linarith)
   nlinarith only [h]
 
 lemma exp_mul_payment (x : ℝ) : (1-x)*Real.exp x ≤ 1 := by
@@ -130,7 +131,7 @@ theorem child_exp_bound (m l : ℕ) (hl : l ≤ m)
   have hm : prob (z^2)*((m/2-(m-l)/2:ℕ):ℝ)/2 ≤ prob z*(l:ℝ)/4+1/8 := by
     have hA := mul_le_mul_of_nonneg_left hmin hp0
     have hB := mul_le_mul_of_nonneg_right hp (show 0 ≤ (l:ℝ) by positivity)
-    linarith only [hA,hB,prob_half (z^2) hz2.le (hsq.trans h1)]
+    nlinarith only [hA,hB,prob_half (z^2) hz2.le (hsq.trans h1)]
   calc
     _ ≤ 2*Real.exp (prob (z^2)*((m/2-(m-l)/2:ℕ):ℝ)/2) :=
       conditional_exp_bound _ _ _ (by omega) _ hz2 (hsq.trans h1)
@@ -317,7 +318,8 @@ theorem aggregate_tail (d m b : ℕ) (z : ℝ) (hz : 0 < z) (h1 : z ≤ 1)
       then 1 else 0) ≤ 6*Real.exp (-T) := by
   let F : (ℕ → ℕ) → ℝ := fun xs =>
     Real.exp (∑ i ∈ s, c i*(prob (levelTilt i z)*(xs i:ℝ)/2))
-  have h := joint_mono d m m b le_rfl z hz.le _
+  have h := joint_mono d m m b le_rfl z hz.le
+    (fun xs => if T < ∑ i ∈ s, c i*(prob (levelTilt i z)*(xs i:ℝ)/2) then 1 else 0)
     (fun xs => Real.exp (-T)*F xs) (by
       intro xs
       split_ifs with hh
