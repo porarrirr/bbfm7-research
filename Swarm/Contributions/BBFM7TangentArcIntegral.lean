@@ -42,7 +42,7 @@ theorem weighted_tangent (c a x : ℝ) (hc : 0 < c) (ha : 0 < a)
   rw [← Real.exp_nat_mul] at hsq
   have hsq' : x^2 ≤ a^2*Real.exp (2*((x-a)/a)) := by
     have h := mul_le_mul_of_nonneg_left hsq (sq_nonneg a)
-    rw [show a^2*(x/a)^2=x^2 by field_simp [ha.ne']] at h
+    rw [show a^2*(x/a)^2=x^2 by field_simp [ha.ne'] <;> ring] at h
     simpa using h
   have harg1 : 2/a ≤ c*a/4 := by
     apply (div_le_iff₀ ha).2
@@ -177,7 +177,8 @@ lemma exp_neg_le_polynomial (x : ℝ) (hx : 0 ≤ x) :
   have h := Real.sum_le_exp_of_nonneg hx 21
   change expPolynomial x ≤ Real.exp x at h
   rw [Real.exp_neg]
-  exact (inv_le_inv₀ (Real.exp_pos x) (expPolynomial_pos x hx)).2 h
+  rw [one_div]
+  exact inv_anti₀ (expPolynomial_pos x hx) h
 
 /-- Closed cell cost (the constants are outward rational witnesses). -/
 def firstCost (U D a : ℝ) : ℝ :=
