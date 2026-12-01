@@ -42,7 +42,7 @@ theorem moment_gamma {d : ℝ} (hd : 0 < d) (r : ℕ) :
     have hc' : 2 * (c - 1) = (r : ℝ) - 1 := by dsimp [c]; ring
     have hp : x ^ (r : ℝ) = x * x ^ ((r : ℝ) - 1) := by
       calc
-        x ^ (r : ℝ) = x ^ (1 + ((r : ℝ) - 1)) := by congr 1 <;> ring
+        x ^ (r : ℝ) = x ^ (1 + ((r : ℝ) - 1)) := by congr 1; ring
         _ = x * x ^ ((r : ℝ) - 1) := by rw [Real.rpow_add hx', Real.rpow_one]
     rw [smul_eq_mul, ← Real.rpow_mul hx'.le, hc', Real.rpow_two,
       show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one,
@@ -59,7 +59,7 @@ theorem moment_step {d : ℝ} (hd : 0 < d) (r : ℕ) :
   have h : ((r : ℝ) + 2 + 1) / 2 = ((r : ℝ) + 1) / 2 + 1 := by ring
   rw [h, Real.rpow_add (by positivity : 0 < (1 : ℝ) / d), Real.rpow_one,
     Real.Gamma_add_one (by positivity : ((r : ℝ) + 1) / 2 ≠ 0)]
-  field_simp [hd.ne'] <;> ring
+  field_simp [hd.ne']
 
 theorem moment_zero (d : ℝ) :
     moment d 0 = Real.sqrt (Real.pi / d) / 2 := by
@@ -71,14 +71,14 @@ theorem moment_two {a : ℝ} (ha : 0 < a) :
   rw [moment_zero] at h
   norm_num at h
   rw [h]
-  field_simp [ha.ne'] <;> ring
+  field_simp [ha.ne']
 
 theorem moment_four {a : ℝ} (ha : 0 < a) :
     moment (a/2) 4 = 3 * Real.sqrt (Real.pi / (a/2)) / (2*a^2) := by
   have h := moment_step (d := a/2) (by positivity) 2
   norm_num at h
   rw [h, moment_two ha]
-  field_simp [ha.ne'] <;> ring
+  field_simp [ha.ne']
 
 theorem curvature_integrable {a : ℝ} (ha : 0 < a) (b : ℝ) :
     IntegrableOn (curvature a b) (Ioi 0) := by
@@ -105,7 +105,7 @@ theorem pointwise_budget {ι : Type*} (s : Finset ι)
     x^2 * Real.exp (-(A/2)*x^2) -
       B/2 * (x^4 * Real.exp (-(amin/2)*x^2)) ≤
       ∑ i ∈ s, w i * curvature (a i) (b i) x := by
-  have hj := Real.convexOn_exp.map_sum_le (t := s) (w := w)
+  have hj := convexOn_exp.map_sum_le (t := s) (w := w)
     (p := fun i => -(a i / 2) * x^2) hw hs
     (fun _ _ => Set.mem_univ _)
   simp only [smul_eq_mul] at hj
@@ -165,7 +165,12 @@ theorem pointwise_budget {ι : Type*} (s : Finset ι)
             (Real.one_sub_sq_div_two_le_cos (x := b i * x))
             (show 0 ≤ x^2 * Real.exp (-(a i/2)*x^2) by positivity)
           unfold curvature
-          convert hc using 1 <;> ring
+          have hexpand :
+              x^2 * Real.exp (-(a i/2)*x^2) -
+                (b i)^2/2 * (x^4 * Real.exp (-(a i/2)*x^2)) =
+              x^2 * Real.exp (-(a i/2)*x^2) * (1-(b i*x)^2/2) := by ring
+          rw [hexpand]
+          exact hc
 
 /-- The integrated Gaussian curvature bound, with the real integral on the
 left of the comparison rather than an assumed Fourier evaluation. -/
@@ -189,6 +194,7 @@ theorem mixture_moment_budget {ι : Type*} (s : Finset ι)
     integrable_finsetSum s hi
   have h := integral_mono (h2.sub (h4.const_mul (B/2))) hsum
     (fun x => pointwise_budget s w a b amin A B x hw hs ha hA hB)
+  simp only [Pi.sub_apply] at h
   rw [integral_sub h2 (h4.const_mul (B/2)), integral_const_mul] at h
   exact h
 
