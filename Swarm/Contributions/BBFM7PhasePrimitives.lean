@@ -60,7 +60,8 @@ theorem hasDerivAt_angle (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
       (1 / (1 + (z*Real.sin x/(1+z*Real.cos x))^2) *
         ((z*Real.cos x*(1+z*Real.cos x) - z*Real.sin x*(z*(-Real.sin x))) /
           (1+z*Real.cos x)^2)) x := by
-    simpa only [angle, Pi.div_apply] using (hn.div hm ha.ne').arctan
+    unfold angle
+    exact (hn.div hm ha.ne').arctan
   apply hraw.congr_deriv
   have hnum : z*Real.cos x*(1+z*Real.cos x) -
       z*Real.sin x*(z*(-Real.sin x)) = z*(Real.cos x+z) := by
@@ -68,9 +69,9 @@ theorem hasDerivAt_angle (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
   have hratio : 1 + (z*Real.sin x/(1+z*Real.cos x))^2 =
       (1+2*z*Real.cos x+z^2)/(1+z*Real.cos x)^2 := by
     rw [hden]
-    field_simp [ha.ne'] <;> ring
+    field_simp [ha.ne']
   rw [hnum, hratio]
-  field_simp [ha.ne', hd.ne'] <;> ring
+  field_simp [ha.ne', hd.ne']
 
 theorem hasDerivAt_alpha (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
     HasDerivAt (alpha z)
@@ -84,22 +85,24 @@ theorem hasDerivAt_alpha (z x : ℝ) (hz : 0 ≤ z) (hz1 : z < 1) :
     nlinarith only [hh, pow_pos (show 0 < 1-z by linarith) 2]
   have hvar : variance z = z / (1+z)^2 := by
     unfold variance probability
-    field_simp [hzp.ne'] <;> ring
+    field_simp [hzp.ne']
+    ring
   have heq : 1 - 2 * variance z * (1 - Real.cos x) =
       (1+2*z*Real.cos x+z^2)/(1+z)^2 := by
     rw [hvar]
     field_simp
-    <;> ring
-  have hraw : HasDerivAt (alpha z)
-      (probability z - z*(Real.cos x+z)/(1+2*z*Real.cos x+z^2)) x := by
-    simpa only [alpha, Pi.sub_apply, mul_one, id_eq] using
-      ((hasDerivAt_id x).const_mul (probability z)).sub h
-  apply hraw.congr_deriv
+    ring
+  have hh := ((hasDerivAt_id x).const_mul (probability z)).sub h
+  unfold alpha
+  apply hh.congr_deriv
   rw [heq, hvar]
   unfold probability
-  simp only [mul_one]
-  field_simp [hzp.ne', hden.ne']
-  <;> ring
+  have hden' : 1+z*Real.cos x*2+z^2 ≠ 0 := by
+    have he : 1+z*Real.cos x*2+z^2 = 1+2*z*Real.cos x+z^2 := by ring
+    rw [he]
+    exact hden.ne'
+  field_simp [hzp.ne', hden.ne', hden']
+  ring
 
 private theorem derivative_payment (f df : ℝ → ℝ) (X : ℝ) (hX : 0 ≤ X)
     (hd : ∀ y, HasDerivAt f (df y) y)
