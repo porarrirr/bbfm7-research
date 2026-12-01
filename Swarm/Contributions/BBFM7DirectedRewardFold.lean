@@ -55,8 +55,8 @@ theorem reward_interval_sound_even
   have hGc (D : ℚ) : Continuous (G D) := by dsimp [G]; fun_prop
   have hJ := moment_interval_sound_even d a b n l u hd ha hal hlu hub
   have h0 : I ≤ (J:ℝ) :=
-    (intervalIntegral.integral_mono_on hlu (hF.intervalIntegrable l u)
-      ((hGc d).intervalIntegrable l u) hbase).trans hJ
+    (intervalIntegral.integral_mono_on hlu (hF.intervalIntegrable (μ := volume) l u)
+      ((hGc d).intervalIntegrable (μ := volume) l u) hbase).trans hJ
   have hAlt (x : Group) (hx : x∈gs) (hgap : 0 < max 0 (x.o-x.g))
       (hc : 0 < extra x N vu power) (hf : frac x N < 1) :
       I ≤ (up (frac x N*J+(1-frac x N)*moment (d+extra x N vu power) a b (2*n)):ℝ) := by
@@ -69,12 +69,13 @@ theorem reward_interval_sound_even
     have hf0 : (0:ℝ) ≤ f := by
       exact_mod_cast (frac_bounds x N (hrows x hx).1 (hrows x hx).2).1
     have hf1 : (f:ℝ) ≤ 1 := by exact_mod_cast hf.le
-    have hC := intervalIntegral.integral_mono_on hlu (hF.intervalIntegrable l u)
-      ((((hGc d).const_mul (f:ℝ)).add ((hGc (d+c)).const_mul (1-(f:ℝ)))).intervalIntegrable l u)
+    have hC := intervalIntegral.integral_mono_on hlu (hF.intervalIntegrable (μ := volume) l u)
+      ((((hGc d).const_mul (f:ℝ)).add ((hGc (d+c)).const_mul (1-(f:ℝ)))).intervalIntegrable (μ := volume) l u)
       (hchord x hx hgap hc hf)
+    change I ≤ ∫ x in l..u, (f:ℝ)*G d x+(1-(f:ℝ))*G (d+c) x at hC
     rw [intervalIntegral.integral_add
-      (((hGc d).const_mul (f:ℝ)).intervalIntegrable l u)
-      (((hGc (d+c)).const_mul (1-(f:ℝ))).intervalIntegrable l u),
+      (((hGc d).const_mul (f:ℝ)).intervalIntegrable (μ := volume) l u)
+      (((hGc (d+c)).const_mul (1-(f:ℝ))).intervalIntegrable (μ := volume) l u),
       intervalIntegral.integral_const_mul,intervalIntegral.integral_const_mul] at hC
     have h1 := mul_le_mul_of_nonneg_left hJ hf0
     have h2 := mul_le_mul_of_nonneg_left hK (sub_nonneg.mpr hf1)
@@ -96,7 +97,7 @@ theorem reward_interval_sound_even
       exact le_min hb (hAlt x hx h.1 h.2.1 h.2.2)
     · exact hb
   have hfold : ∀ (xs : List Group) (ans : ℚ),
-      (∀ x∈xs,x∈gs) → I ≤ (ans:ℝ) → I ≤ (xs.foldl step ans:ℝ) := by
+      (∀ x∈xs,x∈gs) → I ≤ (ans:ℝ) → I ≤ ((xs.foldl step ans:ℚ):ℝ) := by
     intro xs
     induction xs with
     | nil =>
@@ -104,12 +105,12 @@ theorem reward_interval_sound_even
       exact hb
     | cons x xs ih =>
       intro ans hsub hb
-      change I ≤ (xs.foldl step (step ans x):ℝ)
+      change I ≤ ((xs.foldl step (step ans x):ℚ):ℝ)
       apply ih
       · intro y hy
         exact hsub y (List.mem_cons_of_mem x hy)
       · exact hstep ans x (hsub x (by simp)) hb
-  change I ≤ (gs.foldl step J:ℝ)
+  change I ≤ ((gs.foldl step J:ℚ):ℝ)
   exact hfold gs J (fun _ h => h) h0
 
 end
