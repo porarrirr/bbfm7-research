@@ -11,8 +11,24 @@ theorem phase_eq_arg {z x : ℝ} (hz : 0 ≤ z) (hz1 : z < 1) :
         ((z*Real.sin x/(1+z) : ℝ) : ℂ)*Complex.I) := by
   let a : ℂ := (((1+z*Real.cos x)/(1+z) : ℝ) +
         ((z*Real.sin x/(1+z) : ℝ) : ℂ)*Complex.I)
-  have hr : a.re = (1+z*Real.cos x)/(1+z) := by simp [a]
-  have hi : a.im = z*Real.sin x/(1+z) := by simp [a]
+  have hr : a.re = (1+z*Real.cos x)/(1+z) := by
+    dsimp [a]
+    simp
+    have hc : ((z*Real.sin x/(1+z):ℝ):ℂ) =
+        (z:ℂ)*Complex.sin (x:ℂ)/(1+(z:ℂ)) := by
+      rw [← Complex.ofReal_sin]
+      simp
+    rw [← hc]
+    exact Complex.ofReal_im _
+  have hi : a.im = z*Real.sin x/(1+z) := by
+    dsimp [a]
+    simp
+    have hc : ((z*Real.sin x/(1+z):ℝ):ℂ) =
+        (z:ℂ)*Complex.sin (x:ℂ)/(1+(z:ℂ)) := by
+      rw [← Complex.ofReal_sin]
+      simp
+    rw [← hc]
+    exact Complex.ofReal_re _
   have h1 : 0 < 1+z := by positivity
   have hd : 0 < 1+z*Real.cos x := by
     nlinarith [mul_le_mul_of_nonneg_left (Real.neg_one_le_cos x) hz]
@@ -43,7 +59,7 @@ theorem deficit_fine {t x : ℝ} (ht : 0 < t) (hx : 0 ≤ x) (hx1 : x ≤ 1/2) :
   have hsk : skew z = variance z*((1-z)/(1+z)) := by
     unfold skew variance
     field_simp [h1.ne']
-    <;> ring
+
   have hr : (1-z)/(1+z) ≤ t := by
     apply (div_le_iff₀ h1).2
     nlinarith [mul_nonneg ht.le hz.le]
