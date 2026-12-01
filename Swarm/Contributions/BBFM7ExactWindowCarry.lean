@@ -280,12 +280,14 @@ theorem literal_scaledLoss_window (D m s p d : ℕ) (lam z : ℝ)
       coarseResidual D s d lam z l := by
     rw [scaledLoss_eq_sum]
     conv_lhs => rw [← hwhole]
-    rw [split_sum,split_sum]
-    rfl
+    rw [split_sum,split_sum] <;> rfl
   rw [hsplit]
   unfold score fineResidual
   change _ ≤ _ + ((∑ i ∈ range s,lossCoeff lam z i*(l i:ℝ))+
       adjoint (p+d) a 0/2*state s p l 0)+_
+  have hprod : adjoint (p+d) a 0*state s p l 0/2 =
+      adjoint (p+d) a 0/2*state s p l 0 := by ring
+  rw [hprod] at hc
   linarith only [hc,hrowSum]
 
 #print axioms actual_lag_step_parity
