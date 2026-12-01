@@ -72,13 +72,16 @@ theorem sqrt_bounds (x : ℚ) (hx : 0 ≤ x) :
     apply (div_le_div_iff₀ hBR hgs).mpr
     nlinarith only [hhiR]
   rw [hl, hu]
+  have hr0 : 0 ≤ Real.sqrt (x : ℝ) := Real.sqrt_nonneg _
   constructor
   · by_contra! h
-    nlinarith only [Real.sq_sqrt hx0, Real.sqrt_nonneg (x : ℝ), hs0, hl2,
-      mul_pos (sub_pos.mpr h) (show 0 < (s : ℝ) / grid + Real.sqrt (x : ℝ) by linarith)]
+    have ha : 0 < (s : ℝ) / grid := lt_of_le_of_lt hr0 h
+    have hprod := mul_pos (sub_pos.mpr h) (add_pos_of_pos_of_nonneg ha hr0)
+    nlinarith only [Real.sq_sqrt hx0, hl2, hprod]
   · by_contra! h
-    nlinarith only [Real.sq_sqrt hx0, Real.sqrt_nonneg (x : ℝ), hs1, hu2,
-      mul_pos (sub_pos.mpr h) (show 0 < Real.sqrt (x : ℝ) + ((s : ℝ) + 1) / grid by linarith)]
+    have hr : 0 < Real.sqrt (x : ℝ) := lt_of_le_of_lt hs1 h
+    have hprod := mul_pos (sub_pos.mpr h) (add_pos_of_pos_of_nonneg hr hs1)
+    nlinarith only [Real.sq_sqrt hx0, hu2, hprod]
 
 structure Term where
   a : ℚ

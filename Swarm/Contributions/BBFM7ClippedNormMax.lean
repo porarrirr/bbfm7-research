@@ -109,13 +109,15 @@ theorem square_segment (A B L U N : ℝ) (hL : 0 < L)
   have hr : 0 ≤ r := div_nonneg (sub_nonneg.mpr hl) hw.le
   have hsum : q + r = 1 := by
     dsimp [q, r]
-    field_simp [hw.ne'] <;> ring
+    field_simp [hw.ne']
+    ring
   have hgap :
       q * ((A + B * L)^2 / L) + r * ((A + B * U)^2 / U) -
         (A + B * N)^2 / N =
           A^2 * (N - L) * (U - N) / (L * U * N) := by
     dsimp [q, r]
-    field_simp [hw.ne', hL.ne', hU.ne', hN.ne'] <;> ring
+    field_simp [hw.ne', hL.ne', hU.ne', hN.ne']
+    ring
   have hgap0 : 0 ≤ A^2 * (N - L) * (U - N) / (L * U * N) :=
     div_nonneg (mul_nonneg (mul_nonneg (sq_nonneg A) (sub_nonneg.mpr hl))
       (sub_nonneg.mpr hu)) (by positivity)
@@ -223,7 +225,7 @@ theorem normMax_sound (a b c : α → ℚ) (C N0 : ℚ) (ts : List α)
     have hm : b t / c t ∈ low :=
       Finset.mem_filter.mpr ⟨hSt t ht, hL0.trans hlt.le, hn⟩
     exact (not_le_of_gt hlt) (Finset.le_max' low _ hm)
-  let high := S.filter fun x => N ≤ (x : ℝ)
+  let high := S.filter fun x : ℚ => N ≤ (x : ℝ)
   by_cases hhigh : high.Nonempty
   · let U := high.min' hhigh
     have hUd := Finset.mem_filter.mp (Finset.min'_mem high hhigh)
