@@ -377,8 +377,36 @@ theorem registered_cell_fine_payment (c : Cell) (hc : c∈cells)
   exact accepted_cell_fine_payment c.l c.u c.h c.a m tail z
     ((List.all_eq_true.mp all_terminal_cells_accepted) c hc) hl hu hm
 
+/-- The actual registered chain covers every REAL tilt, including both
+endpoints. Closed cell membership is not inferred from sampled points. -/
+theorem chain_cover (l : ℕ) (cs : List Cell) (hc : chain l cs=true)
+    (hne : cs≠[]) (z : ℝ) (hl : (zAt l:ℝ)≤z) (hu : z≤(zAt 256:ℝ)) :
+    ∃ c∈cs,(zAt c.l:ℝ)≤z ∧ z≤(zAt c.u:ℝ) := by
+  induction cs generalizing l with
+  | nil => exact False.elim (hne rfl)
+  | cons c cs ih =>
+    simp only [chain,Bool.and_eq_true,decide_eq_true_eq] at hc
+    have hcl : (zAt c.l:ℝ)≤z := by rwa [← hc.1.1]
+    by_cases hcu : z≤(zAt c.u:ℝ)
+    · exact ⟨c,by simp,hcl,hcu⟩
+    · have ht : cs≠[] := by
+        intro he
+        subst cs
+        have hlast : c.u=256 := by simpa [chain] using hc.2
+        exact hcu (by rwa [hlast])
+      obtain ⟨d,hd,hdl,hdu⟩ := ih c.u hc.2 ht (le_of_lt (lt_of_not_ge hcu)) hu
+      exact ⟨d,List.mem_cons_of_mem _ hd,hdl,hdu⟩
+
+theorem moderate_cell_cover (z : ℝ) (hl : 1/3≤z) (hu : z≤8/9) :
+    ∃ c∈cells,(zAt c.l:ℝ)≤z ∧ z≤(zAt c.u:ℝ) := by
+  apply chain_cover 0 cells cell_geometry (by decide) z
+  · simpa [zAt] using hl
+  · norm_num [zAt] at *
+    exact hu
+
 end
 
+#print axioms moderate_cell_cover
 #print axioms registered_cell_fine_payment
 #print axioms original_costs_extract
 #print axioms fine_payment_of_classCosts
