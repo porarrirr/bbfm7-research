@@ -77,7 +77,6 @@ private lemma square_decay (N : ℝ) (hN : 49 ≤ N) :
   rw [← Real.exp_nat_mul] at h2
   have h3 : Real.exp ((2:ℝ)*((N-49)/49)) ≤ Real.exp ((N-49)/2) := by
     apply Real.exp_le_exp.mpr
-    norm_num
     linarith only [hd]
   have hp := mul_le_mul_of_nonneg_right (h2.trans h3) (Real.exp_pos (-N/2)).le
   rw [← Real.exp_add,show (N-49)/2+ -N/2= -49/2 by ring] at hp
@@ -91,8 +90,10 @@ private lemma exp_neg_24 :
   have h := pow_le_pow_left₀ (Real.exp_pos (-1)).le
     ReferenceVariance.exp_neg_one_upper 24
   rw [← Real.exp_nat_mul] at h
-  norm_num at h ⊢
-  exact (Real.exp_le_exp.mpr (by norm_num : (-49/2:ℝ) ≤ -24)).trans h
+  norm_num at h
+  calc
+    _ ≤ Real.exp (-24 : ℝ) := Real.exp_le_exp.mpr (by norm_num)
+    _ ≤ _ := by simpa using h
 
 def absCurve (m k : ℕ) (z theta : ℝ) : ℝ :=
   2*(1-Real.cos theta)*|ExactFourier.phase (numB (2*m)) z k theta|
