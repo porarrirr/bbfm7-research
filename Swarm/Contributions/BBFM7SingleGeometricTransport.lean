@@ -147,8 +147,7 @@ theorem joint_prefix_payoff (h d m a b : ℕ) (hh : h ≤ d) (ha : a ≤ m)
   induction h generalizing d m a b z C f with
   | zero =>
     simp only [lagPay]
-    rw [joint_const d m a b ha z hz]
-    rfl
+    simpa only [jointExpect] using joint_const d m a b ha z hz (f 0)
   | succ h ih =>
     cases d with
     | zero => omega
@@ -164,8 +163,7 @@ def lossWeight (z : ℝ) (i : ℕ) : ℝ :=
 
 lemma meanLoss_eq_lagPay (d : ℕ) (z : ℝ) (l : ℕ → ℕ) :
     meanLoss d z l = lagPay d (lossWeight z) l := by
-  rw [lagPay_eq_sum]
-  rfl
+  rw [lagPay_eq_sum] <;> rfl
 
 /-- The prefix of the actual source mean-loss is bounded by the single
 geometric comparison at the corresponding finite capacity. -/
