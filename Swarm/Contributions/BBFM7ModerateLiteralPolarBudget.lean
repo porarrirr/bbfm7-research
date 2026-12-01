@@ -256,10 +256,10 @@ theorem literal_full_budget (n m : ℕ) (lo hi a : ℚ) (z theta : ℝ)
     rw [Finset.sum_range_add]
     have htail :
         (∑ i ∈ range n,
-          ((2*(m/2^(9+i)-lag (9+i)):ℕ):ℝ)*
+          (((2*(m/2^(9+i)-lag (9+i)):ℕ):ℝ)*
             (cubic (prob (z^(2^(9+i):ℕ))) ((2:ℝ)^(9+i)*theta)*((2:ℝ)^(9+i)*theta)^3/6)+
           (lag (9+i):ℝ)*(cubic (prob ((z^(2^(9+i):ℕ))^2)) (2*(2:ℝ)^(9+i)*theta)*
-            (2*(2:ℝ)^(9+i)*theta)^3/6))
+            (2*(2:ℝ)^(9+i)*theta)^3/6)))
           ≤ (m:ℝ)*(pad:ℝ)*theta^3/6 := by
       calc
         _ ≤ ∑ i ∈ range n, (m:ℝ)*highEnvelope i*theta^3/6 := by
