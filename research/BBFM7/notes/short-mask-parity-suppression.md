@@ -390,3 +390,11 @@ The important mathematical next step is the full-source
 cross-pair budget with actual upper-block concentration weights
 (#110), or an alternative direct source mixture theorem, and the
 separate reverse variation obstacle. No protected files changed.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3244 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
