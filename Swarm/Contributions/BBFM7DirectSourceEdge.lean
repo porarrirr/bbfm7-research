@@ -1,10 +1,14 @@
 import Swarm.Contributions.BBFM7DirectSourceEdgeAssembly
 import Swarm.Contributions.BBFM7CubicEdge
 
-open Finset Polynomial BinaryResearch
+open Finset Polynomial BinaryResearch BinaryShape
 open Swarm.BBFM7.UniformEdge (tailHalf tailHalf_bound halfBlock_bound sourceBlock_half sum_even_range)
 
 namespace Swarm.BBFM7.DirectSourceEdge
+set_option maxHeartbeats 2000000
+set_option linter.unusedSimpArgs false
+set_option linter.unusedTactic false
+set_option linter.unreachableTactic false
 open Swarm.BBFM7.LiteralEdgeMoments (C)
 open Swarm.BBFM7.DirectSourceEdgeBudget (T)
 open Swarm.BBFM7.DirectSourceEdgeAssembly (BlockEnvelope)
@@ -35,13 +39,19 @@ theorem envelope (M : ℕ) : BlockEnvelope M w (H M) := by
   constructor
   · intro s l
     unfold H
-    exact_mod_cast (coeff_mul_nonneg (tailHalf_bound M s).1 (numB_nonneg s) l)
+    exact_mod_cast (coeff_mul_nonneg _ _
+      (fun z => (tailHalf_bound M s z).1) (numB_nonneg s) l)
   · intro s
     unfold H w
-    rw [coeff_zero_mul, half_zero, one_mul, numB_coeff_zero]
+    rw [mul_coeff_zero, half_zero, one_mul, numB_coeff_zero]
   · intro s hs l
     unfold H w T
-    exact_mod_cast halfBlock_bound M s hs l
+    have h := halfBlock_bound M s hs l
+    have hq : (((tailHalf M s * numB s).coeff l : ℤ) : ℚ) ≤
+        (b s : ℚ) * ((2*M : ℕ) : ℚ)^l := by
+      exact_mod_cast h
+    push_cast at hq
+    simpa only [mul_comm] using hq
 
 theorem block_coeff (M s r : ℕ) :
     (sourceBlock M s).coeff r =
