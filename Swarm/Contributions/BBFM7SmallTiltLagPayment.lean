@@ -30,7 +30,7 @@ lemma rho_prob (z : ℝ) (hz : 0 < z) :
     1-rho z = 2*prob z*(1-prob z) := by
   unfold rho prob
   field_simp
-  <;> ring
+  ring
 
 lemma prob_square_ratio (z : ℝ) (hz : 0 < z) (h : z ≤ 1/8) :
     prob (z^2) ≤ prob z/6 ∧ prob (z^2) ≤ 1/64 := by
@@ -156,14 +156,14 @@ theorem scaled_excess (m a b : ℕ) (ha : a ≤ m) (z : ℝ)
         _ = (1-r)*E1 := by rw [hr]; ring
         _ ≤ r := hm.1
         _ ≤ _ := by simpa using hrq
-    have h' := (mul_le_mul_left₀ hq).mp h
+    have h' := le_of_mul_le_mul_left h hq
     linarith only [h']
   · have h : (1-p)^2*(4*(p^2*E2)) ≤ (1-p)^2*2 := by
       calc
         _ = (1-r)^2*E2 := by rw [hr]; ring
         _ ≤ r*(1+r) := hm.2.1
         _ ≤ _ := by simpa only [mul_comm] using hr2
-    have h' := (mul_le_mul_left₀ (sq_pos_of_pos hq)).mp h
+    have h' := le_of_mul_le_mul_left h (sq_pos_of_pos hq)
     linarith only [h']
 
 /-- The conditional lag is m-a plus the geometric excess. Retain
@@ -265,7 +265,7 @@ lemma tilt_range (d : ℕ) (z : ℝ) (hz : 0 < z) (hs : z ≤ 1/8) :
   | succ d ih =>
     rw [tilt_succ]
     constructor
-    · positivity
+    · exact sq_pos_of_pos ih.1
     · nlinarith [mul_nonneg ih.1.le (sub_nonneg.mpr ih.2)]
 
 /-- Actual joint lag law: squared scaled lag has norm at most 3/4,
@@ -318,7 +318,7 @@ lemma deficit_rho (z : ℝ) (hz : 0 < z) :
     deficit z*rho z = (1-rho z)*(1-2*prob z) := by
   unfold deficit rho prob
   field_simp
-  <;> ring
+  ring
 
 /-- The actual root payment is centered at one, not at a separately
 estimated mean. Valid for both the source and positive-core root cap. -/
@@ -343,7 +343,7 @@ theorem actual_root_centered (m b : ℕ) (z : ℝ)
   have haux : (1-2*p)*(1+r) ≤ 2*r := by
     nlinarith only [hpoly, sq_nonneg p, mul_nonneg hp.le hr.le]
   have ha2 : a*(1+r) ≤ 2*(1-r) := by
-    apply (mul_le_mul_left₀ hr).mp
+    apply le_of_mul_le_mul_left _ hr
     calc
       r*(a*(1+r)) = (1-r)*((1-2*p)*(1+r)) := by
         calc
@@ -356,13 +356,13 @@ theorem actual_root_centered (m b : ℕ) (z : ℝ)
     (1-r)*E2 ≤ (1+r)*E1 at hm
   have hE1 : 0 ≤ E1 := excessAvg_nonneg m m b le_rfl z hz.le _ (fun _ => by positivity)
   have h1 : a*E1 ≤ 1 := by
-    apply (mul_le_mul_left₀ hr1).mp
+    apply le_of_mul_le_mul_left _ hr1
     calc
       (1-r)*(a*E1) = a*((1-r)*E1) := by ring
       _ ≤ a*r := mul_le_mul_of_nonneg_left hm.1 ha
       _ ≤ (1-r)*1 := by simpa only [mul_one] using har
   have h2 : a*E2 ≤ 2*E1 := by
-    apply (mul_le_mul_left₀ hr1).mp
+    apply le_of_mul_le_mul_left _ hr1
     calc
       (1-r)*(a*E2) = a*((1-r)*E2) := by ring
       _ ≤ a*((1+r)*E1) := mul_le_mul_of_nonneg_left hm.2.2 ha
@@ -373,8 +373,13 @@ theorem actual_root_centered (m b : ℕ) (z : ℝ)
   have hlin : conditional m m b z (fun l => a*(l:ℝ)) = a*E1 := by
     change excessAvg m m b z (fun i => a*((m-m+i:ℕ):ℝ)) = _
     simp only [Nat.sub_self, zero_add]
-    unfold excessAvg E1
-    rw [weighted_scale, mul_div_assoc]
+    have hid : (fun i : ℕ => a*(i:ℝ)) =
+        (fun i : ℕ => a*(i:ℝ)+0*(i:ℝ)^2+0) := by
+      funext i
+      ring
+    rw [hid, excessAvg_affine m m b le_rfl z hz.le]
+    dsimp [E1]
+    ring
   have hsq : conditional m m b z (fun l => (a*(l:ℝ)-1)^2) =
       a^2*E2-2*a*E1+1 := by
     change excessAvg m m b z (fun i => (a*((m-m+i:ℕ):ℝ)-1)^2) = _
