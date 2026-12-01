@@ -16,7 +16,7 @@ open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointMoments.TruncatedComparison
 open SourcePathKernel.JointFourier.CenteredBits
-open RetainedFourier ActualSignedArc128
+open RetainedFourier RetainedFourier.GoodPath ActualSignedArc128
 
 noncomputable section
 
@@ -190,7 +190,7 @@ def upperScore (d : ℕ) (K : ℕ → ℕ) (c : ℕ → ℝ) (p : ℕ)
 lemma upperScore_cons (d : ℕ) (K : ℕ → ℕ) (c : ℕ → ℝ)
     (p e : ℕ) (t : ℕ → ℕ) :
     upperScore (d+1) K c p (consLag e t) =
-      c 0*(min (K 0) ((p+1)/2+e):ℕ)+
+      c 0*((min (K 0) ((p+1)/2+e):ℕ):ℝ)+
         upperScore d (fun i => K (i+1)) (fun i => c (i+1))
           (min (K 0) ((p+1)/2+e)) t := by
   unfold upperScore
