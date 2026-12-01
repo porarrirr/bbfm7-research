@@ -123,7 +123,7 @@ def rootMass (m : ℕ) (z q : ℝ) : ℝ :=
   rootMarginal 0 m z q (fun _ => 1)
 
 theorem rootMarginal_eq_joint (d i m : ℕ) (hi : i < d) (z q : ℝ)
-    (hz : 0 ≤ z) (f : ℕ → ℝ) :
+    (_hz : 0 ≤ z) (f : ℕ → ℝ) :
     jointExpect d m m 0 z (fun l => q^(l 0)*f (l i)) =
       rootMarginal i m z q f := by
   cases d with
@@ -287,7 +287,7 @@ theorem actual_joint_root_weighted_moments (d i m : ℕ) (hi : i < d)
     jointExpect d m m 0 z (fun l => q^(l 0)*(l i:ℝ)^2) ≤
         secondBudget z q i*jointExpect d m m 0 z (fun l => q^(l 0)) := by
   rw [rootMarginal_eq_joint d i m hi z q hz.le,
-    rootMarginal_eq_joint d i m hi z q hz.le,
+    rootMarginal_eq_joint (f := fun j => (j:ℝ)^2) d i m hi z q hz.le,
     joint_rootMass d m (by omega) z q hz.le]
   exact root_weighted_all_depth i m z q hz hz1 hq hR
 
@@ -299,7 +299,7 @@ payment. -/
 theorem scaled_step_invariant (A B p t e E : ℝ)
     (hA : 0 ≤ A) (hA1 : A ≤ 1) (hB : 0 ≤ B) (hB1 : B ≤ 1)
     (hp : 0 ≤ p) (hp1 : p ≤ 1/10) (ht : 0 ≤ t) (ht1 : t ≤ 1/5)
-    (he : 0 ≤ e) (he1 : e ≤ 5/9) (hE : 0 ≤ E) (hE1 : E ≤ 50/81) :
+    (he : 0 ≤ e) (he1 : e ≤ 5/9) (_hE : 0 ≤ E) (hE1 : E ≤ 50/81) :
     t*A+(p/2+e) ≤ 1 ∧
     t^2*B+2*t*(p/2+e)*A+(p^2/4+p*e+E) ≤ 1 := by
   have h0 := mul_le_mul ht1 hA1 hA (by norm_num : (0:ℝ) ≤ 1/5)
