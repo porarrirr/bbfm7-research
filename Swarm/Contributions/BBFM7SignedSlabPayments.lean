@@ -432,7 +432,7 @@ private theorem cross_sum_bound (m : ℕ) (lam s scale bx : ℝ)
   nlinarith only [hh]
 
 private theorem factor_valid (m : ℕ) (lam s : ℝ) (hl : 0 < lam)
-    (hv : 0 < V m lam) (hs : 0 ≤ s) (hcut : s/R m lam ≤ 9*lam/32)
+    (_hv : 0 < V m lam) (hs : 0 ≤ s) (hcut : s/R m lam ≤ 9*lam/32)
     (p : ℕ → ℕ) :
     ∀ f ∈ factorsAt m lam s p, Valid f := by
   intro f hf
@@ -621,7 +621,7 @@ theorem middle_pointwise (m k : ℕ) (lam s : ℝ) (w : AngularCell)
   dsimp [theta,z] at *
   nlinarith only [hh,h]
 
-private lemma fourth_cont (m : ℕ) (lam : ℝ) : Continuous (errorFourth m lam) := by
+lemma fourth_cont (m : ℕ) (lam : ℝ) : Continuous (errorFourth m lam) := by
   have hc := joint_continuous (depth m) m m 0 (ztilt lam)
     (fun s p => retained 1 (factorsAt m lam s p)*sumE (factorsAt m lam s p))
     (fun p => by
@@ -630,7 +630,7 @@ private lemma fourth_cont (m : ℕ) (lam : ℝ) : Continuous (errorFourth m lam)
         (continuous_id.div_const _)))
   exact (show Continuous (multiplier m lam) by unfold multiplier; fun_prop).mul hc
 
-private lemma pair_cont (m : ℕ) (lam : ℝ) : Continuous (errorPair m lam) := by
+lemma pair_cont (m : ℕ) (lam : ℝ) : Continuous (errorPair m lam) := by
   have hc := joint_continuous (depth m) m m 0 (ztilt lam)
     (fun s p => retained 2 (factorsAt m lam s p)*pairI (factorsAt m lam s p))
     (fun p => by
@@ -639,7 +639,7 @@ private lemma pair_cont (m : ℕ) (lam : ℝ) : Continuous (errorPair m lam) := 
         (continuous_id.div_const _)))
   exact (show Continuous (multiplier m lam) by unfold multiplier; fun_prop).mul hc
 
-private lemma cross_cont (m : ℕ) (lam : ℝ) : Continuous (errorCross m lam) := by
+lemma cross_cont (m : ℕ) (lam : ℝ) : Continuous (errorCross m lam) := by
   have hc := joint_continuous (depth m) m m 0 (ztilt lam)
     (fun s p => ((s/R m lam)/lam)*max 0 (lam*meanLoss (depth m) (ztilt lam) p-4)*
       (retained 1 (factorsAt m lam s p)*sumI (factorsAt m lam s p)))
