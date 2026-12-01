@@ -142,7 +142,11 @@ theorem logOne_bound {z x : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1/8) :
     dsimp [a] at *
     linarith
   have hh := log_loss ha0 (show a ≤ 1/2 by linarith)
-  change |Real.log (1-a)| ≤ 8*z
+  have hlog : logOne z x = Real.log (1 - a) := by
+    unfold logOne
+    dsimp [a, v]
+    ring_nf
+  rw [hlog]
   linarith
 
 theorem logTwo_bound {z x : ℝ} (hz : 0 ≤ z) (hz1 : z ≤ 1/8) :
@@ -167,7 +171,7 @@ theorem exp_high {t : ℝ} (ht : 64 ≤ t) : Real.exp (-t) ≤ tiny := by
     calc
       _ ≤ Real.exp 1 ^ 64 :=
         pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 2) hbase 64
-      _ = Real.exp 64 := by simpa using (exp_nat_eq 64).symm
+      _ = Real.exp 64 := by rw [← exp_nat_eq]; norm_num
   calc
     Real.exp (-t) ≤ Real.exp (-64) := Real.exp_le_exp.mpr (by linarith)
     _ = 1/Real.exp 64 := by rw [Real.exp_neg, one_div]
