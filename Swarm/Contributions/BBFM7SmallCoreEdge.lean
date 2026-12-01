@@ -48,7 +48,7 @@ theorem block_upper (m s r : ℕ) (hs : s+1 ≤ m) :
       intro i hi
       rw [comp_square_coeff, coeff_one_add_X_pow]
       by_cases hd : 2 ∣ i
-      · simp only [if_pos hd]
+      · simp [hd]
         exact mul_le_mul_of_nonneg_right (halfBlock_bound m (s+1) hs (i/2))
           (by positivity)
       · simp [hd]
@@ -58,7 +58,7 @@ theorem block_upper (m s r : ℕ) (hs : s+1 ≤ m) :
       apply sum_congr rfl
       intro i hi
       by_cases hd : 2 ∣ i
-      · simp only [if_pos hd, show 2*(i/2)=i by omega]
+      · simp [hd, show 2*(i/2)=i by omega]
       · simp [hd]
 
 theorem block_lower (m s r : ℕ) :
@@ -69,7 +69,8 @@ theorem block_lower (m s r : ℕ) :
     rw [coeff_zero_eq_eval_zero, eval_prod]
     apply prod_eq_one
     intro i hi
-    rw [← coeff_zero_eq_eval_zero, uniform_coeff, if_pos (jumpLength_pos i)]
+    rw [← coeff_zero_eq_eval_zero, uniform_coeff]
+    simp [jumpLength_pos i]
   have hc : ((tailHalf m (s+1) * numB (s+1)).comp (X^2)).coeff 0 = b (s+1) := by
     rw [comp_square_coeff]
     simp [mul_coeff_zero, h0, numB_coeff_zero]
@@ -152,6 +153,7 @@ theorem core_coeff_upper (M r : ℕ) :
       rw [mul_sum]
       apply sum_congr rfl
       intro s hs
+      push_cast
       ring
 
 /-- For all the eleven required neighboring indices, the actual monotone
