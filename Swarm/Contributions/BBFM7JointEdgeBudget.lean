@@ -207,7 +207,7 @@ lemma tail_power (b : ℕ) (hb : 32 ≤ b) :
     calc
       _ = 3*(4*((b : ℚ)+2))^4*Y^(b+1)*Y := by
         push_cast
-        rw [show b+1+1=(b+1)+1 by omega, pow_succ]
+        rw [pow_succ Y (b+1)]
         ring
       _ ≤ 3*((5/4)*(4*((b : ℚ)+1)))^4*Y^(b+1)*Y := by
         exact mul_le_mul_of_nonneg_right
@@ -293,7 +293,7 @@ lemma mean_large (k : ℕ) (hk : 128 ≤ k) : 5/6 ≤ meanLower k := by
 
 theorem pays_large (k : ℕ) (hk : 128 ≤ k) : pays k (1/4) := by
   have hkq : (128:ℚ) ≤ (k : ℚ) := by exact_mod_cast hk
-  have hp : 0 < (k : ℚ) := by positivity
+  have hp : 0 < (k : ℚ) := by linarith
   have h1 : (k : ℚ)*varianceBudget k ≤ 46/(k : ℚ) := by
     unfold varianceBudget
     have h := scaledVar_large k hk
@@ -326,13 +326,14 @@ theorem pays_large (k : ℕ) (hk : 128 ≤ k) : pays k (1/4) := by
 
 /-- Closed exact rational comparison, no external table or native shortcut. -/
 theorem pays_eleven : pays 11 (1/32) := by
+  unfold pays
   decide
 
 /-- Closed checks for the finite lower range. Ordinary kernel evaluation
 is used on each concrete natural index. -/
 theorem pays_small (k : ℕ) (hlo : 12 ≤ k) (hhi : k < 128) :
     pays k (1/4) := by
-  interval_cases k <;> decide
+  interval_cases k <;> (unfold pays; decide)
 
 theorem pays_from_twelve (k : ℕ) (hk : 12 ≤ k) : pays k (1/4) := by
   by_cases h : k < 128
