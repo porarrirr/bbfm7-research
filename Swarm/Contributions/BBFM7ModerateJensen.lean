@@ -160,7 +160,7 @@ lemma moderate_lambda (l : ℝ) (hz : 1/3 ≤ Real.exp (-l)) (hz' : Real.exp (-l
   · by_contra! hh
     have h := Real.exp_le_exp.mpr (show -l ≤ -2 by linarith)
     have h2 : Real.exp (-2) ≤ (3/8:ℝ)^2 := by
-      rw [show (-2:ℝ)= -1 + -1 by ring,Real.exp_add]
+      rw [show (-2:ℝ)= -1 + -1 by ring,Real.exp_add,pow_two]
       exact mul_le_mul exp_neg_one_upper exp_neg_one_upper (Real.exp_pos _).le (by norm_num)
     linarith only [hz,h,h2]
 
