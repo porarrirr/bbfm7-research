@@ -32,13 +32,13 @@ theorem weighted_prefix (f : ℕ → ℝ) (hf : ∀ i, 0 ≤ f i)
     rw [sum_range_succ (fun i => b^i*f i) (n+1), sum_range_succ f (n+1)]
     calc
       _ ≤ C*b^n*(∑ i ∈ range (n+1), f i)+b^(n+1)*f (n+1) :=
-        add_le_add_right hprev _
+        add_le_add_left hprev _
       _ = b^n*(b*((∑ i ∈ range (n+1), f i)+f (n+1))+
           (C-b)*(∑ i ∈ range (n+1), f i)) := by rw [pow_succ]; ring
       _ ≤ b^n*(b*((∑ i ∈ range (n+1), f i)+f (n+1))+
           (C-b)*(r*((∑ i ∈ range (n+1), f i)+f (n+1)))) :=
         mul_le_mul_of_nonneg_left
-          (add_le_add_left (mul_le_mul_of_nonneg_left hstep hCb) _) (pow_nonneg hb _)
+          (add_le_add_right (mul_le_mul_of_nonneg_left hstep hCb) _) (pow_nonneg hb _)
       _ = b^n*((b+(C-b)*r)*((∑ i ∈ range (n+1), f i)+f (n+1))) := by ring
       _ ≤ b^n*((C*b)*((∑ i ∈ range (n+1), f i)+f (n+1))) :=
         mul_le_mul_of_nonneg_left
@@ -100,7 +100,8 @@ lemma ratio_identity (z : ℝ) (hz : 0 ≤ z) : tiltRatio z 1 = 1-2*unitVariance
   unfold tiltRatio unitVariance
   simp only [pow_one, Nat.mul_one]
   have h : (1+z)^2 ≠ 0 := by positivity
-  field_simp [h] <;> ring
+  field_simp [h]
+  ring
 
 lemma prefix_payment (v M : ℝ) (hv : 0 ≤ v)
     (hM : 0 ≤ M) (hM1 : M ≤ 3/2) :
