@@ -48,8 +48,7 @@ theorem resolvent_step (r : ℝ) (q : Quad) (x : ℝ) (hr : r ≠ 1) :
       q.eval x+r*(resolvent r q).eval (x+1) := by
   have hd : 1-r ≠ 0 := sub_ne_zero.mpr (Ne.symm hr)
   simp only [resolvent,Quad.eval]
-  field_simp [hd]
-  <;> ring
+  field_simp [hd]; ring
 
 /-- Exact finite identity, including arbitrary signed q and initial shift. -/
 theorem finite_sum_remainder (r : ℝ) (q : Quad) (hr : r ≠ 1)
@@ -74,8 +73,7 @@ theorem square_resolvent (r A B x : ℝ) (hr : r ≠ 1) :
       (A+B*x+B*r/(1-r))^2/(1-r)+B^2*r/(1-r)^3 := by
   have hd : 1-r ≠ 0 := sub_ne_zero.mpr (Ne.symm hr)
   simp only [resolvent,Quad.eval]
-  field_simp [hd]
-  <;> ring
+  field_simp [hd]; ring
 
 theorem square_finite_le (r A B : ℝ) (hr : 0 ≤ r) (hr1 : r < 1)
     (n : ℕ) :
@@ -116,10 +114,10 @@ lemma resolvent_abs (r : ℝ) (q : Quad) (x : ℝ)
   have hV : 0 ≤ V := by dsimp [V]; positivity
   have hW : 0 ≤ W := by dsimp [W]; positivity
   rw [resolvent_linear,resolvent_linear]
-  change |q.a*U+q.b*V+q.c*W| ≤ |q.a|*U+|q.b|*V+|q.c|*W
+  change abs (q.a*U+q.b*V+q.c*W) ≤ abs q.a*U+abs q.b*V+abs q.c*W
   calc
-    _ ≤ |q.a*U+q.b*V|+|q.c*W| := abs_add_le _ _
-    _ ≤ (|q.a*U|+|q.b*V|)+|q.c*W| := add_le_add_right (abs_add_le _ _) _
+    _ ≤ abs (q.a*U+q.b*V)+abs (q.c*W) := abs_add_le _ _
+    _ ≤ (abs (q.a*U)+abs (q.b*V))+abs (q.c*W) := add_le_add_left (abs_add_le _ _) _
     _ = _ := by rw [abs_mul,abs_mul,abs_mul,abs_of_nonneg hU,abs_of_nonneg hV,abs_of_nonneg hW]
 
 /-- For every n >= K, the same explicit error at K bounds the signed

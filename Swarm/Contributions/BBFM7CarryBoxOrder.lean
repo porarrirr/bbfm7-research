@@ -17,7 +17,7 @@ def shift {α : Type*} (f : ℕ → α) : ℕ → α := fun i => f (i+1)
 
 def carry (eps j : ℕ) : ℕ := (j+1-eps)/2
 
-lemma carry_iff (eps j l : ℕ) (he : eps ≤ 1) :
+lemma carry_iff (eps j l : ℕ) (_he : eps ≤ 1) :
     carry eps j ≤ l ↔ j ≤ 2*l+eps := by
   unfold carry
   omega
@@ -155,8 +155,12 @@ theorem reverse_box (K : ℕ) (r B : ℕ → ℝ) (eps : ℕ → ℕ)
           boxPay r B eps F K d j (x+B (d+1)*(l:ℝ)) else 0 := by
         apply sum_congr rfl
         intro j hj
-        rw [show (j ≤ 2*l+eps d) ↔ j<2*l+eps d+1 by omega,
-          ih j _ (mem_range.mp hj)]
+        by_cases hjc : j ≤ 2*l+eps d
+        · have hlt : j < 2*l+eps d+1 := by omega
+          rw [ite_eq_left hjc,ite_eq_left hlt]
+          exact ih j _ (mem_range.mp hj)
+        · have hnlt : ¬j < 2*l+eps d+1 := by omega
+          rw [ite_eq_right hjc,ite_eq_right hnlt]
       _ = _ := sum_guard_of_support K (2*l+eps d+1) _
         (fun j hj => box_zero K r B eps F d j _ hj)
 

@@ -55,19 +55,21 @@ theorem termError_small (t : Term) (hr : 0 ≤ t.r ∧ t.r < 1)
   let Q := resolvent t.r t.q.absCoeffs
   let C := Q.a+Q.b+Q.c
   have hd : 0 < delta := by dsimp [delta]; linarith [hr.2]
+  have hd' : 0 < 1-t.r := by linarith [hr.2]
   have ha : 0 ≤ Q.a := by
-    dsimp [Q,resolvent,Quad.absCoeffs]
-    have h : 0 < 1-t.r := hd
-    have h0 := hr.1
-    positivity
+    show 0 ≤ abs t.q.a/(1-t.r)+abs t.q.b*t.r/(1-t.r)^2+
+      abs t.q.c*t.r*(1+t.r)/(1-t.r)^3
+    exact add_nonneg (add_nonneg (div_nonneg (abs_nonneg _) hd'.le)
+      (div_nonneg (mul_nonneg (abs_nonneg _) hr.1) (pow_nonneg hd'.le 2)))
+      (div_nonneg (mul_nonneg (mul_nonneg (abs_nonneg _) hr.1)
+        (add_nonneg zero_le_one hr.1)) (pow_nonneg hd'.le 3))
   have hb : 0 ≤ Q.b := by
-    dsimp [Q,resolvent,Quad.absCoeffs]
-    have h : 0 < 1-t.r := hd
-    have h0 := hr.1
-    positivity
+    show 0 ≤ abs t.q.b/(1-t.r)+2*abs t.q.c*t.r/(1-t.r)^2
+    exact add_nonneg (div_nonneg (abs_nonneg _) hd'.le)
+      (div_nonneg (mul_nonneg (mul_nonneg (by norm_num) (abs_nonneg _)) hr.1)
+        (pow_nonneg hd'.le 2))
   have hc : 0 ≤ Q.c := by
-    dsimp [Q,resolvent,Quad.absCoeffs]
-    have h : 0 < 1-t.r := hd
+    show 0 ≤ abs t.q.c/(1-t.r)
     positivity
   have hC : 0 ≤ C := add_nonneg (add_nonneg ha hb) hc
   obtain ⟨k,hk⟩ := exists_nat_gt (max 1 (9*C/(eta*delta^3)))
@@ -108,8 +110,7 @@ theorem termError_small (t : Term) (hr : 0 ≤ t.r ∧ t.r < 1)
         (mul_le_mul_of_nonneg_left hQ (by positivity))
     _ = 9*C/((k:ℝ)*delta^3) := by
       rw [hx]
-      field_simp [hk0.ne',hd.ne']
-      <;> ring
+      field_simp [hk0.ne',hd.ne']; ring
     _ < eta := by
       apply (div_lt_iff₀ (by positivity : 0 < (k:ℝ)*delta^3)).2
       nlinarith only [h9]
@@ -150,11 +151,14 @@ lemma raw_mass_zero_ge_one (r B : ℕ → ℝ) (eps : ℕ → ℕ)
   induction d with
   | zero => simp [raw]
   | succ d ih =>
-    simp only [raw,pow_zero,one_mul,zero_mul,zero_add]
-    exact ih.trans (single_le_sum (f := fun j => (raw r B eps d j).z)
-      (fun j _ => by rw [← free_mass r B eps d j 0]; exact
-        free_nonneg r B eps (fun _ => 1) hr (fun _ => zero_le_one) d j 0)
-      (mem_range.mpr (by omega : 0 < eps d+1)))
+    simp only [raw,pow_zero,one_mul]
+    have hnonneg : ∀ j ∈ range (2*0+eps d+1),
+        0 ≤ (raw r B eps d j).z := by
+      intro j _
+      rw [← free_mass r B eps d j 0]
+      exact free_nonneg r B eps (fun _ => 1) hr (fun _ => zero_le_one) d j 0
+    exact ih.trans (Finset.single_le_sum hnonneg
+      (mem_range.mpr (by omega : 0 < 2*0+eps d+1)))
 
 theorem closed_mass_ge_one (r B : ℕ → ℝ) (eps : ℕ → ℕ)
     (hr : ∀ i, 0 ≤ r i ∧ r i < 1) (d : ℕ) :
@@ -169,12 +173,14 @@ theorem closed_mass_ge_one (r B : ℕ → ℝ) (eps : ℕ → ℕ)
   let N := max n 1
   have hsmall : errorAt N M < eta :=
     (error_antitone M hg (le_max_left n 1)).trans_lt hn
-  have hs : 1 ≤ ∑ j ∈ range N,(raw r B eps d j).z :=
-    (raw_mass_zero_ge_one r B eps (fun i => (hr i).1) d).trans
-      (single_le_sum (f := fun j => (raw r B eps d j).z)
-        (fun j _ => by rw [← free_mass r B eps d j 0]; exact
-          free_nonneg r B eps (fun _ => 1) (fun i => (hr i).1)
-            (fun _ => zero_le_one) d j 0)
+  have hs : 1 ≤ ∑ j ∈ range N,(raw r B eps d j).z := by
+    have hnonneg : ∀ j ∈ range N, 0 ≤ (raw r B eps d j).z := by
+      intro j _
+      rw [← free_mass r B eps d j 0]
+      exact free_nonneg r B eps (fun _ => 1) (fun i => (hr i).1)
+        (fun _ => zero_le_one) d j 0
+    exact (raw_mass_zero_ge_one r B eps (fun i => (hr i).1) d).trans
+      (Finset.single_le_sum hnonneg
         (mem_range.mpr (by dsimp [N]; omega)))
   have herr := (all_caps_error r B eps hr d N N le_rfl).1
   change |(∑ j ∈ range N,(raw r B eps d j).z)-closedTotal M| ≤ errorAt N M at herr
@@ -190,16 +196,16 @@ theorem closed_square_nonneg (r B : ℕ → ℝ) (eps : ℕ → ℕ)
   by_contra! h
   change closedTotal Q < 0 at h
   obtain ⟨n,hn⟩ := error_small Q hg (-closedTotal Q/2) (by linarith)
-  have hsum : 0 ≤ ∑ l ∈ range n,(raw r B eps d l).v-2*S*(raw r B eps d l).u+
-      S^2*(raw r B eps d l).z := by
+  have hsum : 0 ≤ ∑ l ∈ range n,((raw r B eps d l).v-2*S*(raw r B eps d l).u+
+      S^2*(raw r B eps d l).z) := by
     apply sum_nonneg
     intro l _
     have hh := free_nonneg r B eps (fun y => y^2) (fun i => (hr i).1) sq_nonneg d l (-S)
     rw [free_square] at hh
     nlinarith only [hh]
   have herr := signed_square_error r B eps hr d n n le_rfl S
-  change |(∑ l ∈ range n,(raw r B eps d l).v-2*S*(raw r B eps d l).u+
-    S^2*(raw r B eps d l).z)-closedTotal Q| ≤ errorAt n Q at herr
+  change |(∑ l ∈ range n,((raw r B eps d l).v-2*S*(raw r B eps d l).u+
+    S^2*(raw r B eps d l).z))-closedTotal Q| ≤ errorAt n Q at herr
   linarith only [hsum,(abs_le.mp herr).2,hn,h]
 
 /-- Arbitrarily large finite comparison boxes are sufficient: the artificial

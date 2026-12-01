@@ -13,6 +13,17 @@ open Swarm.BBFM7.FiniteGeometricSquare
 
 noncomputable section
 
+lemma scale_b (q : Quad) (s : ℝ) : (q.scale s).b = s*q.b := rfl
+lemma scale_c (q : Quad) (s : ℝ) : (q.scale s).c = s*q.c := rfl
+lemma affine_b (q : Quad) (a b : ℝ) :
+    (q.affine a b).b = b*(q.b+2*q.c*a) := rfl
+lemma affine_c (q : Quad) (a b : ℝ) :
+    (q.affine a b).c = q.c*b^2 := rfl
+lemma resolvent_b (r : ℝ) (q : Quad) :
+    (resolvent r q).b = q.b/(1-r)+2*q.c*r/(1-r)^2 := rfl
+lemma resolvent_c (r : ℝ) (q : Quad) :
+    (resolvent r q).c = q.c/(1-r) := rfl
+
 def Good (ts : List Term) : Prop :=
   ∀ t ∈ ts, 0 ≤ t.r ∧ t.r < 1
 
@@ -58,7 +69,7 @@ lemma timesX_eval (s : ℝ) (ts : List Term) (h : LinearTerms ts) (l : ℕ) :
   | cons t ts ih =>
     have ht := h t (by simp)
     have hs : LinearTerms ts := fun u hu => h u (by simp [hu])
-    simp only [timesX,density,Term.eval,Quad.eval,ht,mul_zero,zero_mul,zero_add,
+    simp only [timesX,density,Term.eval,Quad.eval,ht,zero_mul,zero_add,
       add_zero,ih hs]
     ring
 
@@ -69,7 +80,7 @@ lemma timesX2_eval (s : ℝ) (ts : List Term) (h : ConstantTerms ts) (l : ℕ) :
   | cons t ts ih =>
     have ht := h t (by simp)
     have hs : ConstantTerms ts := fun u hu => h u (by simp [hu])
-    simp only [timesX2,density,Term.eval,Quad.eval,ht.1,ht.2,mul_zero,zero_mul,
+    simp only [timesX2,density,Term.eval,Quad.eval,ht.1,ht.2,zero_mul,
       zero_add,add_zero,ih hs]
     ring
 
@@ -152,7 +163,13 @@ lemma carry_constant (r : ℝ) (eps : ℕ) (ts : List Term)
       rcases hu with rfl | rfl
       · exact ⟨rfl,rfl⟩
       · have ht := h t (by simp)
-        simp [Quad.scale,Quad.affine,resolvent,ht.1,ht.2]
+        have hb : (resolvent t.r t.q).b = 0 := by
+          rw [resolvent_b,ht.1,ht.2]
+          simp
+        have hc : (resolvent t.r t.q).c = 0 := by
+          rw [resolvent_c,ht.2]
+          simp
+        simp [scale_b,scale_c,affine_b,affine_c,hb,hc]
     · exact ih (fun v hv => h v (by simp [hv])) u hu
 
 lemma carry_linear (r : ℝ) (eps : ℕ) (ts : List Term)
@@ -167,7 +184,10 @@ lemma carry_linear (r : ℝ) (eps : ℕ) (ts : List Term)
       rcases hu with rfl | rfl
       · rfl
       · have ht := h t (by simp)
-        simp [Quad.scale,Quad.affine,resolvent,ht]
+        have hc : (resolvent t.r t.q).c = 0 := by
+          rw [resolvent_c,ht]
+          simp
+        simp [scale_c,affine_c,hc]
     · exact ih (fun v hv => h v (by simp [hv])) u hu
 
 structure MomentExpansion where
@@ -272,11 +292,9 @@ theorem expansion_exact (r B : ℕ → ℝ) (eps : ℕ → ℕ)
     density (expansion r B eps d).second l=(raw r B eps d l).v := by
   induction d generalizing l with
   | zero =>
-    simp only [expansion,initial,raw,density,Term.eval,Quad.eval,
-      zero_mul,zero_add,add_zero,mul_one]
-    constructor
-    · rfl
-    · constructor <;> ring
+    simp [expansion,initial,raw,density,Term.eval,Quad.eval]
+    left
+    ring
   | succ d ih =>
     have h := step_eval (r (d+1)) (B (d+1)) (eps d) l
       (expansion r B eps d) (expansion_valid r B eps hr d)
@@ -320,8 +338,8 @@ lemma squareTerms_good (M : MomentExpansion) (S : ℝ) (h : Valid M) :
 theorem signed_square_error (r B : ℕ → ℝ) (eps : ℕ → ℕ)
     (hr : ∀ i, 0 ≤ r i ∧ r i < 1) (d K n : ℕ) (hKn : K ≤ n) (S : ℝ) :
     let Q := squareTerms (expansion r B eps d) S
-    |(∑ l ∈ range n, (raw r B eps d l).v-2*S*(raw r B eps d l).u+
-        S^2*(raw r B eps d l).z)-closedTotal Q| ≤ errorAt K Q := by
+    |(∑ l ∈ range n, ((raw r B eps d l).v-2*S*(raw r B eps d l).u+
+        S^2*(raw r B eps d l).z))-closedTotal Q| ≤ errorAt K Q := by
   dsimp only
   have h := density_uniform_error _ (squareTerms_good _ S
     (expansion_valid r B eps hr d)) K n hKn
@@ -341,8 +359,8 @@ theorem normalized_square_cap_le (r B : ℕ → ℝ) (eps : ℕ → ℕ)
       errorAt K (expansion r B eps d).mass)
     (hnum : 0 ≤ closedTotal (squareTerms (expansion r B eps d) S)+
       errorAt K (squareTerms (expansion r B eps d) S)) :
-    (∑ l ∈ range n, (raw r B eps d l).v-2*S*(raw r B eps d l).u+
-      S^2*(raw r B eps d l).z)/(∑ l ∈ range n,(raw r B eps d l).z) ≤
+    (∑ l ∈ range n, ((raw r B eps d l).v-2*S*(raw r B eps d l).u+
+      S^2*(raw r B eps d l).z))/(∑ l ∈ range n,(raw r B eps d l).z) ≤
       (closedTotal (squareTerms (expansion r B eps d) S)+
         errorAt K (squareTerms (expansion r B eps d) S))/
       (closedTotal (expansion r B eps d).mass-errorAt K (expansion r B eps d).mass) := by
@@ -352,8 +370,8 @@ theorem normalized_square_cap_le (r B : ℕ → ℝ) (eps : ℕ → ℕ)
   let U := closedTotal (squareTerms (expansion r B eps d) S)+
     errorAt K (squareTerms (expansion r B eps d) S)
   let Z := ∑ l ∈ range n,(raw r B eps d l).z
-  let P := ∑ l ∈ range n,(raw r B eps d l).v-2*S*(raw r B eps d l).u+
-    S^2*(raw r B eps d l).z
+  let P := ∑ l ∈ range n,((raw r B eps d l).v-2*S*(raw r B eps d l).u+
+    S^2*(raw r B eps d l).z)
   have hL : L ≤ Z := by
     have h := (abs_le.mp hz).1
     dsimp [L,Z]
