@@ -118,6 +118,7 @@ theorem guardValue_eq (w : ℕ) (e : Entry) (D B R xi : ℕ) (hw : 0 < w) :
     guardValue w e D B R xi = (offset w e D B R xi).eval ((2^w:ℕ):ℤ) := by
   have hb : 1 < ((2^w:ℕ):ℤ) := by exact_mod_cast base_gt_one w hw
   unfold guardValue
+  dsimp only
   rw [fastMoments_eq _ _ (ne_of_gt hb),offset_eval,decode_eval]
 
 lemma radix_twice_guard (w : ℕ) (hw : 0 < w) :
@@ -276,6 +277,7 @@ theorem guardCheck_henv (w p : ℕ) (e : Entry) (D B R xi : ℕ) (P : ℝ[X])
         (K:ℝ)*(2*(zcoeff (decode w e.packed) j:ℝ)-
           (zcoeff (decode w e.packed) (j-1):ℝ)-
           (zcoeff (decode w e.packed) (j+1):ℝ)-(deficit w e:ℝ)) := by
+      push_cast
       exact_mod_cast hp
     have hmass := valid_packMass w p e P hw h hcap
     have hE : (deficit w e:ℝ)=(e.upper:ℝ)-(decodeReal w e.packed).eval 1 := by
@@ -286,14 +288,17 @@ theorem guardCheck_henv (w p : ℕ) (e : Entry) (D B R xi : ℕ) (P : ℝ[X])
     dsimp
     unfold second
     apply (mul_le_mul_iff_of_pos_left (show 0 < (2:ℝ)^60 by positivity)).mp
-    convert hpR using 1 <;> norm_num [K] <;> ring
+    convert hpR using 1
+    · rfl
+    · ring
+    · ring
   · have hside : j < -1 ∨ (D:ℤ)+1 < j := by omega
     have hq : (R:ℝ)-((j:ℝ)-(xi:ℝ))^2 ≤ 0 := by
       rcases hside with hl | hu
       · have hR : (R:ℝ) ≤ ((xi:ℝ)+1)^2 := by exact_mod_cast hRlo
         have hj' : (j:ℝ) ≤ -1 := by exact_mod_cast (show j ≤ -1 by omega)
         have hs := mul_nonneg (show 0 ≤ -1-(j:ℝ) by linarith)
-          (show 0 ≤ 2*(xi:ℝ)+1-(j:ℝ) by positivity)
+          (show 0 ≤ 2*(xi:ℝ)+1-(j:ℝ) by linarith [show 0 ≤ (xi:ℝ) by positivity])
         nlinarith only [hR,hs]
       · have hx : xi ≤ D+1 := by omega
         have hcast : ((D+1-xi:ℕ):ℝ)=(D:ℝ)+1-(xi:ℝ) := by

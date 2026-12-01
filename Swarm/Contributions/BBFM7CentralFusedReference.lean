@@ -55,14 +55,14 @@ lemma reference_zero (d : ℕ) (z : ℝ) : reference d 0 z = 1 := by
 theorem reference_step (d m : ℕ) (z : ℝ) (hm : m+1 < 2^d) :
     reference d (m+1) z = carryDen d m z * reference d m z := by
   induction d generalizing m z with
-  | zero => norm_num at hm; omega
+  | zero => omega
   | succ d ih =>
     rw [pow_succ] at hm
     have hpow : 2*(m+1) = 2*m+2 := by omega
     by_cases h : m%2 = 0
     · have hhalf : (m+1)/2 = m/2 := by omega
       simp only [reference, carryDen, ite_eq_left h, mul_one, hhalf, hpow, pow_add]
-      <;> ring
+      ring
     · have hhalf : (m+1)/2 = m/2+1 := by omega
       have hh : m/2+1 < 2^d := by omega
       have hi := ih (m/2) (z^2) hh
@@ -84,7 +84,7 @@ def bern (z : ℝ) : ℝ[X] :=
 
 private lemma inv_prod (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
     (a*b)⁻¹ = a⁻¹*b⁻¹ := by
-  field_simp [ha.ne', hb.ne'] <;> ring
+  field_simp [ha.ne', hb.ne']
 
 theorem scaledRow_zero (d : ℕ) (z : ℝ) : scaledRow d 0 z = 1 := by
   simp [scaledRow, reference_zero, numB_zero, tiltedPoly]
@@ -168,7 +168,7 @@ lemma tailMass_pos (M a : ℕ) (ha : a ≤ M) (z : ℝ) (hz : 0 ≤ z) :
   | base => simp [tailFactor_self]
   | succ m hm ih =>
     rw [tailFactor_top_step m a hm, map_mul]
-    exact mul_pos (jumpMass_pos m z hz) ih
+    exact mul_pos ih (jumpMass_pos m z hz)
 
 /-- Prefixes can retain the scaled row mass by using unit-mass tail factors. -/
 def scaledPrefix (d M a : ℕ) (z : ℝ) : ℝ[X] :=
@@ -199,9 +199,12 @@ theorem rescale_henv (P : ℝ[X]) (a B R xi : ℝ) (ha : 0 < a) (j : ℤ)
     (h : polyMass (C a*P)*B*(R-((j:ℝ)-xi)^2) ≤ second (coeffZ (C a*P)) j) :
     polyMass P*B*(R-((j:ℝ)-xi)^2) ≤ second (coeffZ P) j := by
   rw [polyMass_mul, show polyMass (C a)=a by simp [polyMass]] at h
-  simp only [second, coeffZ_C_mul] at h ⊢
+  have hf : coeffZ (C a*P) = fun k => a*coeffZ P k :=
+    funext (coeffZ_C_mul a P)
+  rw [hf, Swarm.BBFM7.CentralUnconditionalCurvature.second_smul] at h
   apply (mul_le_mul_iff_of_pos_left ha).mp
-  convert h using 1 <;> ring
+  ring_nf at h ⊢
+  exact h
 
 theorem scaledPrefix_henv (d M a : ℕ) (ha : a ≤ M) (z B R xi : ℝ)
     (hz : 0 ≤ z) (j : ℤ)

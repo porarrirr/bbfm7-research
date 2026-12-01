@@ -176,7 +176,6 @@ theorem addChecked_sound (w p : ℕ) (a b e : Entry) (P Q : ℝ[X])
   · have he := Option.some.inj h
     subst e
     exact valid_add w p a b P Q hw ha hb hc
-  · contradiction
 
 theorem mulChecked_sound (w p N : ℕ) (a b e : Entry) (P Q : ℝ[X])
     (hw : 0 < w) (hp : p ≤ w) (ha : Valid w p a P) (hb : Valid w p b Q)
@@ -186,7 +185,6 @@ theorem mulChecked_sound (w p N : ℕ) (a b e : Entry) (P Q : ℝ[X])
   · have he := Option.some.inj h
     subst e
     exact valid_mul w p N a b P Q hw hp ha hb hc
-  · contradiction
 
 def monoEntry (w p n q k : ℕ) : Entry :=
   ⟨(2^p*n/q)*(2^w)^k, ceilDiv (2^p*n) q⟩
@@ -211,12 +209,19 @@ theorem valid_mono (w p n q k : ℕ) (hw : 0 < w) (hq : 0 < q)
   have hdecode : decode w (c*(2^w)^k) = monomial k (c:ℤ) := by
     apply decode_eq_of_eval w _ hw
     · intro i
-      by_cases h : i=k <;> simp [Polynomial.coeff_monomial,h,Ne.symm h]
+      by_cases h : i=k
+      · subst i
+        simp [Polynomial.coeff_monomial]
+      · have h' : k ≠ i := fun hk => h hk.symm
+        simp [Polynomial.coeff_monomial,h']
     · intro i
       have hc' : (c:ℤ) < ((2^w:ℕ):ℤ) := by exact_mod_cast hc
       by_cases h : i=k
-      · simp [Polynomial.coeff_monomial,h,hc']
-      · simp [Polynomial.coeff_monomial,h,Ne.symm h]
+      · subst i
+        simpa [Polynomial.coeff_monomial,Nat.cast_pow] using hc'
+      · have h' : k ≠ i := fun hk => h hk.symm
+        simp only [Polynomial.coeff_monomial,h',ite_false]
+        positivity
     · simp [Polynomial.eval_monomial]
   constructor
   · intro i
@@ -228,14 +233,15 @@ theorem valid_mono (w p n q k : ℕ) (hw : 0 < w) (hq : 0 < q)
       simp [Polynomial.coeff_monomial] at hd ⊢
       have hh : digit w (c*(2^w)^k) k = c := by exact_mod_cast hd
       rw [hh]
-      exact hfloor
-    · have hh : digit w (c*(2^w)^k) i = 0 := by
-        simp [Polynomial.coeff_monomial,h,Ne.symm h] at hd
+      simpa [Nat.cast_pow] using hfloor
+    · have h' : k ≠ i := fun hk => h hk.symm
+      have hh : digit w (c*(2^w)^k) i = 0 := by
+        simp [Polynomial.coeff_monomial,h'] at hd
         exact_mod_cast hd
-      simp [hh,Polynomial.coeff_monomial,h,Ne.symm h]
+      simp [hh,Polynomial.coeff_monomial,h']
   · change ((2^p:ℕ):ℝ)*(monomial k ((n:ℝ)/(q:ℝ))).eval 1 ≤
       (ceilDiv (2^p*n) q:ℝ)
-    simpa [Polynomial.eval_monomial] using hceil
+    simpa [Polynomial.eval_monomial, Nat.cast_pow] using hceil
 
 def packMass (w x : ℕ) : ℕ := x%(2^w-1)
 
@@ -246,7 +252,7 @@ theorem valid_packMass (w p : ℕ) (e : Entry) (P : ℝ[X])
     (h.mass_int hw).trans_lt (by exact_mod_cast hc)
   rw [decodeReal_eval_one]
   unfold packMass
-  exact_mod_cast mass_mod w e.packed hw hm
+  exact congrArg (fun z : ℤ => (z : ℝ)) (mass_mod w e.packed hw hm)
 
 lemma coeffZ_sub' (P Q : ℝ[X]) (j : ℤ) :
     coeffZ (P-Q) j = coeffZ P j-coeffZ Q j := by
