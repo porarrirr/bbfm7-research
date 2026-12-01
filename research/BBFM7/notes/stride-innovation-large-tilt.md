@@ -323,3 +323,11 @@ python3 scripts/check_research.py --base origin/main
 must be run by a Lean-capable environment. Protected sources are
 unchanged. Do not interpret successful scalar CI as proving the
 source-level curvature result.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
