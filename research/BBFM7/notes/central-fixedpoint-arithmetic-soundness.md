@@ -70,12 +70,13 @@ normalization, and original signed correction by integer cross-products.
 This is a diagnostic, not a replay of the 4.95-billion accepted
 coefficient constructions in #162.
 
-Candidate Lean module BBFM7CentralFixedPoint.lean, endpoints
+Kernel-verified Lean module BBFM7CentralFixedPoint.lean, endpoints
 Swarm.BBFM7.CentralFixedPoint.fixedpoint_array_sound and
-curvature_from_fixedpoint. It is separate from #176/#179. The local
-environment has no Lean/Lake/gh and git DNS fails, so the local
-pinned check could not execute; connector operations are substituted.
-CI is required. The module models exact arithmetic, not a verified
+curvature_from_fixedpoint. It is separate from #176/#179. Local pinned
+verification now passes: `python3 scripts/check_research.py --base
+origin/main` completed successfully (3243 jobs; `leanchecker` replayed
+every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The module models exact arithmetic, not a verified
 C++ machine model: a future replay must generate the integer arrays
 from the actual coarse polynomial, prove the local operation
 contracts and machine-width facts or implement the checker with
