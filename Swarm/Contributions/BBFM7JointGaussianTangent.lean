@@ -69,7 +69,9 @@ theorem actual_joint_tangent_budget (d m a b : ℕ) (ha : a ≤ m)
     (fun l => v l*((1-x l)*Real.exp (-x l/2)))
     (fun l => by
       have hp := mul_le_mul_of_nonneg_left (tangent_lower (x l) t ht0 ht1) (hv l)
-      convert hp using 1 <;> ring)
+      calc
+        _ = v l*(Real.exp (-t/2)*(intercept t-slopeCost t*x l)) := by ring
+        _ ≤ _ := hp)
   rw [joint_scale d m a b ha z hz] at hh
   have he : (fun l => intercept t*v l-slopeCost t*(v l*x l)) =
       (fun l => intercept t*v l+(-slopeCost t)*(v l*x l)+0) := by
