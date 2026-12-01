@@ -33,9 +33,9 @@ private lemma var_two_four (z : ℝ) (hz : 3/4 ≤ z) (hz1 : z ≤ 1) :
   have hu2 : z^2 ≤ 1 := by simpa using pow_le_pow_left₀ hz0 hz1 2
   have hu4 : z^4 ≤ 1 := by simpa using pow_le_pow_left₀ hz0 hz1 4
   constructor
-  · exact variance_interval _ (81/256) (9/50) (by norm_num at h2 ⊢; linarith)
+  · exact variance_interval _ (81/256) (9/50) (by norm_num at h2 ⊢ <;> linarith)
       hu2 (by norm_num) (by norm_num) (by norm_num)
-  · exact variance_interval _ (81/256) (9/50) (by norm_num at h4 ⊢; linarith)
+  · exact variance_interval _ (81/256) (9/50) (by norm_num at h4 ⊢ <;> linarith)
       hu4 (by norm_num) (by norm_num) (by norm_num)
 
 private lemma var_eight (z : ℝ) (hz : 3/4 ≤ z) (hz1 : z ≤ 1) :
@@ -43,7 +43,7 @@ private lemma var_eight (z : ℝ) (hz : 3/4 ≤ z) (hz1 : z ≤ 1) :
   have hz0 : 0 ≤ z := by linarith
   have h8 := pow_le_pow_left₀ (show 0 ≤ (3/4:ℝ) by norm_num) hz 8
   have hu8 : z^8 ≤ 1 := by simpa using pow_le_pow_left₀ hz0 hz1 8
-  exact variance_interval _ (1/10) (2/25) (by norm_num at h8 ⊢; linarith)
+  exact variance_interval _ (1/10) (2/25) (by norm_num at h8 ⊢ <;> linarith)
     hu8 (by norm_num) (by norm_num) (by norm_num)
 
 private lemma sin_quarter_half (x : ℝ) (hl : 1/4 ≤ x) (hu : x ≤ 1/2) :
@@ -141,10 +141,10 @@ theorem middle_groups (lam theta : ℝ) (hl : 0 ≤ lam) (hu : lam ≤ 1/4)
     (ht0 : 1/4 ≤ theta) (ht1 : theta ≤ 1/2) :
     let t := Complex.exp ⟨-lam,theta⟩
     let z := Real.exp (-lam)
-    ‖1+t^2‖^2 ≤ Real.exp (-1/25)*(1+z^2)^2 ∧
-    ‖1+t^4‖ ≤ Real.exp (-1/25)*(1+z^4) ∧
-    ‖1+t^4‖^2 ≤ Real.exp (-7/100)*(1+z^4)^2 ∧
-    ‖1+t^8‖ ≤ Real.exp (-7/100)*(1+z^8) := by
+    ‖1+t^2‖^2 ≤ Real.exp (-(1/25:ℝ))*(1+z^2)^2 ∧
+    ‖1+t^4‖ ≤ Real.exp (-(1/25:ℝ))*(1+z^4) ∧
+    ‖1+t^4‖^2 ≤ Real.exp (-(7/100:ℝ))*(1+z^4)^2 ∧
+    ‖1+t^8‖ ≤ Real.exp (-(7/100:ℝ))*(1+z^8) := by
   let z := Real.exp (-lam)
   have hz : 3/4 ≤ z := by dsimp [z]; linarith only [hu,Real.add_one_le_exp (-lam)]
   have hz1 : z ≤ 1 := by dsimp [z]; simpa using Real.exp_le_exp.mpr (show -lam ≤ 0 by linarith)
@@ -178,7 +178,7 @@ theorem middle_groups (lam theta : ℝ) (hl : 0 ≤ lam) (hu : lam ≤ 1/4)
     exact circle_factor_sq lam theta 8 (2*(7/100)) (by norm_num at h8 ⊢; exact h8)
 
 theorem middle_scalar (m : ℕ) (hm : 2048 ≤ m) :
-    (Real.exp (-1/25))^(m/2)*(Real.exp (-7/100))^((m/2)/2) ≤ Real.exp (-(m:ℝ)/30) := by
+    (Real.exp (-(1/25:ℝ)))^(m/2)*(Real.exp (-(7/100:ℝ)))^((m/2)/2) ≤ Real.exp (-(m:ℝ)/30) := by
   have h1 : (m:ℝ) ≤ 2*((m/2:ℕ):ℝ)+1 := by
     exact_mod_cast (show m ≤ 2*(m/2)+1 by omega)
   have h2 : (m:ℝ) ≤ 4*(((m/2)/2:ℕ):ℝ)+3 := by
@@ -197,8 +197,8 @@ theorem middle_family (d m lo q : ℕ) (hm : 2048 ≤ m)
       Real.exp (-(m:ℝ)/30)*evalR (Real.exp (-lam)) (family (d+2) m lo q) := by
   let t : ℂ := Complex.exp ⟨-lam,theta⟩
   let z : ℝ := Real.exp (-lam)
-  let G := Real.exp (-1/25)
-  let H := Real.exp (-7/100)
+  let G := Real.exp (-(1/25:ℝ))
+  let H := Real.exp (-(7/100:ℝ))
   have ht : ‖t‖ = z := Complex.norm_exp _
   have hz : 0 ≤ z := ht ▸ norm_nonneg t
   obtain ⟨g1,g2,g3,g4⟩ := middle_groups lam theta hl hu ht0 ht1
@@ -241,7 +241,7 @@ private lemma upper_cos (theta : ℝ) (ht0 : 1/2 ≤ theta) (ht1 : theta ≤ Rea
 
 private lemma upper_unit (t : ℂ) (z : ℝ) (ht : ‖t‖ = z)
     (hz : 3/4 ≤ z) (hz1 : z ≤ 1) (hre : t.re ≤ (8/9)*z) :
-    ‖1+t‖ ≤ Real.exp (-(2:ℝ)/75)*(1+z) := by
+    ‖1+t‖ ≤ Real.exp (-(2/75:ℝ))*(1+z) := by
   have hv := var_root z hz hz1
   have hn := norm_add_one_sq t z ht
   apply factor_unsquare _ _ (2/75) (norm_nonneg _) (by linarith)
@@ -260,7 +260,7 @@ private lemma upper_ratio (z : ℝ) (hz : 3/4 ≤ z) (hz1 : z ≤ 1) :
 
 private lemma upper_good_scalar (m j q : ℕ) (hm : 2048 ≤ m)
     (hj : m-m/4 ≤ j) (hq : q ≤ 2) :
-    (Real.exp (-(2:ℝ)/75))^(2*j-q) ≤ Real.exp (-(m:ℝ)/30) := by
+    (Real.exp (-(2/75:ℝ)))^(2*j-q) ≤ Real.exp (-(m:ℝ)/30) := by
   have hn : 3*m ≤ 2*(2*j-q)+4 := by omega
   have hnr : 3*(m:ℝ) ≤ 2*((2*j-q:ℕ):ℝ)+4 := by exact_mod_cast hn
   have hmr : (2048:ℝ) ≤ m := by exact_mod_cast hm
