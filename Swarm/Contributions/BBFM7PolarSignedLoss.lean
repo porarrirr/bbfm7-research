@@ -170,7 +170,7 @@ theorem actual_signed_loss (d m : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1/3) 
     jointExpect (d+1) m m 0 z
       (fun l => W z q l*(meanLoss (d+1) z l-1)^2) ≤
         centeredCap a R*M +
-          2*Real.sqrt (hingeSecondCap a R*M)*Real.sqrt (tailSecond d m z q) +
+          2*Real.sqrt (min (hingeSecondCap a R) (centeredCap a R)*M)*Real.sqrt (tailSecond d m z q) +
           tailSecond d m z q ∧
     jointExpect (d+1) m m 0 z
       (fun l => W z q l*max 0 (meanLoss (d+1) z l-1)) ≤
@@ -230,20 +230,33 @@ theorem actual_signed_loss (d m : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1/3) 
     joint_nonneg_all (d+1) m m 0 le_rfl z hz.le _ (fun l => mul_nonneg (hw l) (sq_nonneg _))
   have hH : 0 ≤ E (fun l => w l*(H l)^2) :=
     joint_nonneg_all (d+1) m m 0 le_rfl z hz.le _ (fun l => mul_nonneg (hw l) (sq_nonneg _))
-  have hcap : 0 ≤ hingeSecondCap a R*M := hH.trans hc.2.2
+  have hHle : E (fun l => w l*(H l)^2) ≤ E (fun l => w l*(X l)^2) := by
+    apply joint_mono (d+1) m m 0 le_rfl z hz.le
+    intro l
+    apply mul_le_mul_of_nonneg_left _ (hw l)
+    by_cases hx : 0 ≤ X l
+    · simp [H,max_eq_right hx]
+    · simp [H,max_eq_left (le_of_not_ge hx),sq_nonneg (X l)]
+  have hmin : E (fun l => w l*(H l)^2) ≤ min (hingeSecondCap a R) (centeredCap a R)*M := by
+    by_cases hh : hingeSecondCap a R ≤ centeredCap a R
+    · rw [min_eq_left hh]
+      exact hc.2.2
+    · rw [min_eq_right (le_of_not_ge hh)]
+      exact hHle.trans hc.1
+  have hcap : 0 ≤ min (hingeSecondCap a R) (centeredCap a R)*M := hH.trans hmin
   have hmix : E (fun l => w l*H l*Y l) ≤
-      Real.sqrt (hingeSecondCap a R*M)*Real.sqrt (tailSecond d m z q) := by
+      Real.sqrt (min (hingeSecondCap a R) (centeredCap a R)*M)*Real.sqrt (tailSecond d m z q) := by
     have hsq : (E (fun l => w l*H l*Y l))^2 ≤
-        hingeSecondCap a R*M*tailSecond d m z q := by
-      exact hcs.trans (mul_le_mul_of_nonneg_right hc.2.2 hY)
-    have hprod : (Real.sqrt (hingeSecondCap a R*M)*Real.sqrt (tailSecond d m z q))^2 =
-        hingeSecondCap a R*M*tailSecond d m z q := by
+        min (hingeSecondCap a R) (centeredCap a R)*M*tailSecond d m z q := by
+      exact hcs.trans (mul_le_mul_of_nonneg_right hmin hY)
+    have hprod : (Real.sqrt (min (hingeSecondCap a R) (centeredCap a R)*M)*Real.sqrt (tailSecond d m z q))^2 =
+        min (hingeSecondCap a R) (centeredCap a R)*M*tailSecond d m z q := by
       rw [mul_pow,Real.sq_sqrt hcap,Real.sq_sqrt hY]
-    have hnon : 0 ≤ Real.sqrt (hingeSecondCap a R*M)*Real.sqrt (tailSecond d m z q) := by positivity
+    have hnon : 0 ≤ Real.sqrt (min (hingeSecondCap a R) (centeredCap a R)*M)*Real.sqrt (tailSecond d m z q) := by positivity
     nlinarith only [hsq,hprod,hnon]
   constructor
   · change E (fun l => w l*(meanLoss (d+1) z l-1)^2) ≤
-      centeredCap a R*M+2*Real.sqrt (hingeSecondCap a R*M)*
+      centeredCap a R*M+2*Real.sqrt (min (hingeSecondCap a R) (centeredCap a R)*M)*
         Real.sqrt (tailSecond d m z q)+tailSecond d m z q
     change _ ≤ _+2*E (fun l => w l*H l*Y l)+tailSecond d m z q at he1
     linarith only [he1,hc.1,hmix]
