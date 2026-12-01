@@ -14,6 +14,15 @@ namespace Swarm.BBFM7.IntegratedCellWeight
 
 open Swarm.BBFM7.ExactFourier
 
+/-- Executable rational payment. It has no square root, trigonometric
+call, density calculation or floating-point comparison. -/
+def qPay (a b U L : ℚ) : ℚ :=
+  if 0 ≤ L then L*((b^3-a^3)/3-U^2/12*((b^5-a^5)/5))
+  else L*((b^3-a^3)/3)
+
+def qTotal (x L : ℕ → ℚ) (n : ℕ) (U T : ℚ) : ℚ :=
+  (∑ i ∈ range n, qPay (x i) (x (i+1)) U (L i))-T
+
 noncomputable section
 
 def w2 (a b : ℝ) : ℝ := (b^3-a^3)/3
@@ -94,14 +103,14 @@ theorem integrated_pay (a b U L : ℝ) :
     (∫ t in a..b, if 0 ≤ L then L*(t^2-U^2/12*t^4) else L*t^2) =
       pay a b U L := by
   by_cases h : 0 ≤ L
-  · simp only [pay, if_pos h]
+  · simp only [pay, h, if_true]
     rw [intervalIntegral.integral_const_mul,
       intervalIntegral.integral_sub
         ((continuous_id.pow 2).intervalIntegrable a b)
         ((continuous_const.mul (continuous_id.pow 4)).intervalIntegrable a b),
       intervalIntegral.integral_const_mul, integral_pow, integral_pow]
     norm_num [w2,w4]
-  · simp only [pay, if_neg h]
+  · simp only [pay, h, if_false]
     rw [intervalIntegral.integral_const_mul, integral_pow]
     norm_num [w2]
 
@@ -112,15 +121,16 @@ theorem cell_lower (f : ℝ → ℝ) (hf : Continuous f)
     (hl : 0 < lam) (hU : lam ≤ U) (hb : U*b ≤ 2)
     (hL : ∀ t ∈ Set.Icc a b, L ≤ f t) :
     pay a b U L ≤ ∫ t in a..b, multiplier lam t*f t := by
-  have hg : Continuous (fun t : ℝ => multiplier lam t*f t) := by
+  have hw : Continuous (multiplier lam) := by
     unfold multiplier
     fun_prop
+  have hg : Continuous (fun t : ℝ => multiplier lam t*f t) := hw.mul hf
   have hp : Continuous (fun t : ℝ =>
       if 0 ≤ L then L*(t^2-U^2/12*t^4) else L*t^2) := by
     by_cases h : 0 ≤ L
-    · simp only [if_pos h]
+    · simp only [h, if_true]
       fun_prop
-    · simp only [if_neg h]
+    · simp only [h, if_false]
       fun_prop
   rw [← integrated_pay]
   apply intervalIntegral.integral_mono_on hab
@@ -136,9 +146,10 @@ theorem mesh_lower (f : ℝ → ℝ) (hf : Continuous f)
     (hL : ∀ i < n, ∀ t ∈ Set.Icc (x i) (x (i+1)), L i ≤ f t) :
     (∑ i ∈ range n, pay (x i) (x (i+1)) U (L i)) ≤
       ∫ t in x 0..x n, multiplier lam t*f t := by
-  have hg : Continuous (fun t : ℝ => multiplier lam t*f t) := by
+  have hw : Continuous (multiplier lam) := by
     unfold multiplier
     fun_prop
+  have hg : Continuous (fun t : ℝ => multiplier lam t*f t) := hw.mul hf
   rw [← intervalIntegral.sum_integral_adjacent_intervals
     (fun i _ => hg.intervalIntegrable (μ := volume) (x i) (x (i+1)))]
   apply Finset.sum_le_sum
@@ -147,27 +158,16 @@ theorem mesh_lower (f : ℝ → ℝ) (hf : Continuous f)
   exact cell_lower f hf (x i) (x (i+1)) lam U (L i)
     h.1 h.2.1 hl hU h.2.2 (hL i (Finset.mem_range.mp hi))
 
-/-- Executable rational payment. It has no square root, trigonometric
-call, density calculation or floating-point comparison. -/
-def qPay (a b U L : ℚ) : ℚ :=
-  if 0 ≤ L then L*((b^3-a^3)/3-U^2/12*((b^5-a^5)/5))
-  else L*((b^3-a^3)/3)
-
-def qTotal (x L : ℕ → ℚ) (n : ℕ) (U T : ℚ) : ℚ :=
-  (∑ i ∈ range n, qPay (x i) (x (i+1)) U (L i))-T
-
 theorem qPay_cast (a b U L : ℚ) :
     (qPay a b U L : ℝ) = pay (a : ℝ) b U L := by
   unfold qPay pay w2 w4
   by_cases h : 0 ≤ L
   · have hr : 0 ≤ (L : ℝ) := by exact_mod_cast h
-    simp only [if_pos h, if_pos hr]
-    push_cast
-    ring
+    simp only [h, hr, if_true]
+    push_cast; ring
   · have hr : ¬ 0 ≤ (L : ℝ) := by exact_mod_cast h
-    simp only [if_neg h, if_neg hr]
-    push_cast
-    ring
+    simp only [h, hr, if_false]
+    push_cast; ring
 
 /-- Direct curvature suffices: exact inversion makes the tilted
 coefficient triple arithmetic-concave. AM-GM then gives LC, and
@@ -232,9 +232,10 @@ theorem lc_of_mesh (P : ℤ[X]) (z lam : ℝ) (k : ℕ)
     (phase_continuous P z k).comp (continuous_const.mul continuous_id)
   have hmesh := mesh_lower _ hf (fun i => (x i : ℝ)) (fun i => (L i : ℝ))
     n lam (U : ℝ) hl hU hx hL
-  have hcont : Continuous (fun t : ℝ => multiplier lam t*phase P z k (lam*t)) := by
+  have hw : Continuous (multiplier lam) := by
     unfold multiplier
     fun_prop
+  have hcont : Continuous (fun t : ℝ => multiplier lam t*phase P z k (lam*t)) := hw.mul hf
   have hsum := add_le_add hmesh hT
   rw [intervalIntegral.integral_add_adjacent_intervals
     (hcont.intervalIntegrable (x 0 : ℝ) (x n : ℝ))
