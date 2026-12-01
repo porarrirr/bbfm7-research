@@ -557,8 +557,7 @@ theorem normalized_high_tail (m k : ℕ) (lam theta : ℝ)
   apply (literal_high_phase m k lam theta hl hl8 hm ht_lo ht_hi).trans
   apply mul_le_mul_of_nonneg_left _ (by norm_num)
   apply Real.exp_le_exp.mpr
-  have hm0 : (0:ℝ) ≤ m := Nat.cast_nonneg m
-  linarith only [h,hm4,hm0]
+  linarith only [h,hm4,(Nat.cast_nonneg m : 0 ≤ (m:ℝ))]
 
 /-- Finite-interval antiderivative suffices for the checker tail.
 Dropping the nonnegative upper-endpoint payment avoids an improper
@@ -574,13 +573,14 @@ theorem exponential_tail2_interval (c a b : ℝ) (hc : 0 < c)
     intro s
     have h1 : HasDerivAt (fun x : ℝ => -c*x) (-c*1) s :=
       (hasDerivAt_id s).const_mul (-c)
-    have h2 := (Real.hasDerivAt_exp (-c*s)).comp s h1
+    have h2 : HasDerivAt (fun x : ℝ => Real.exp (-c*x)) (Real.exp (-c*s)*(-c)) s := by
+      simpa [Function.comp_def] using (Real.hasDerivAt_exp (-c*s)).comp s h1
     have h3 := (((hasDerivAt_pow 2 s).div_const c).add
       (((hasDerivAt_id s).const_mul 2).div_const (c^2))).add
       (hasDerivAt_const s (2/c^3:ℝ))
-    exact ((h2.mul h3).neg).congr_deriv (by simp only [Function.comp_apply]; dsimp; field_simp [hc.ne']; ring_nf)
+    exact ((h2.mul h3).neg).congr_deriv (by simp only [Pi.add_apply, id]; field_simp [hc.ne']; ring_nf)
   have hi : IntervalIntegrable (fun s : ℝ => s^2*Real.exp (-c*s)) volume a b :=
-    Continuous.intervalIntegrable (by fun_prop) _ _
+    Continuous.intervalIntegrable (μ := volume) (by fun_prop) _ _
   have he := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun s _ => hd s) hi
   rw [he]
@@ -632,8 +632,8 @@ private theorem normalized_arc_payment (m k : ℕ) (lam a l u c L : ℝ)
   have hmain : (∫ s in l..u,normalizedTailIntegrand m k lam s) ≤
       ∫ s in l..u,L*g s := by
     apply intervalIntegral.integral_mono_on hlu
-      ((normalizedTail_continuous m k lam).intervalIntegrable _ _)
-      ((continuous_const.mul hg).intervalIntegrable _ _)
+      ((normalizedTail_continuous m k lam).intervalIntegrable (μ := volume) _ _)
+      ((continuous_const.mul hg).intervalIntegrable (μ := volume) _ _)
     intro s hs
     have h1 := mul_le_mul_of_nonneg_right
       (normalized_multiplier_le (V m lam) s hv)
@@ -749,7 +749,7 @@ theorem normalized_tail_substitution (m k : ℕ) (lam a b : ℝ)
     change R*theta/R=theta
     field_simp [hr.ne']
   unfold normalizedTailIntegrand
-  dsimp
+  dsimp only
   rw [he]
   ring
 
