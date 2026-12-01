@@ -103,14 +103,15 @@ theorem integrated_pay (a b U L : ℝ) :
     (∫ t in a..b, if 0 ≤ L then L*(t^2-U^2/12*t^4) else L*t^2) =
       pay a b U L := by
   by_cases h : 0 ≤ L
-  · simp only [pay, h, if_true]
-    rw [intervalIntegral.integral_const_mul,
-      intervalIntegral.integral_sub
-        ((continuous_id.pow 2).intervalIntegrable a b)
-        ((continuous_const.mul (continuous_id.pow 4)).intervalIntegrable a b),
+  · simp only [pay, h, ite_true]
+    rw [intervalIntegral.integral_const_mul]
+    have hfc : Continuous (fun x : ℝ => x^2) := by fun_prop
+    have hgc : Continuous (fun x : ℝ => U^2/12*x^4) := by fun_prop
+    rw [intervalIntegral.integral_sub
+      (hfc.intervalIntegrable a b) (hgc.intervalIntegrable a b),
       intervalIntegral.integral_const_mul, integral_pow, integral_pow]
     norm_num [w2,w4]
-  · simp only [pay, h, if_false]
+  · simp only [pay, h, ite_false]
     rw [intervalIntegral.integral_const_mul, integral_pow]
     norm_num [w2]
 
@@ -128,9 +129,9 @@ theorem cell_lower (f : ℝ → ℝ) (hf : Continuous f)
   have hp : Continuous (fun t : ℝ =>
       if 0 ≤ L then L*(t^2-U^2/12*t^4) else L*t^2) := by
     by_cases h : 0 ≤ L
-    · simp only [h, if_true]
+    · simp only [h, ite_true]
       fun_prop
-    · simp only [h, if_false]
+    · simp only [h, ite_false]
       fun_prop
   rw [← integrated_pay]
   apply intervalIntegral.integral_mono_on hab
@@ -163,10 +164,10 @@ theorem qPay_cast (a b U L : ℚ) :
   unfold qPay pay w2 w4
   by_cases h : 0 ≤ L
   · have hr : 0 ≤ (L : ℝ) := by exact_mod_cast h
-    simp only [h, hr, if_true]
+    simp only [h, hr, ite_true]
     push_cast; ring
   · have hr : ¬ 0 ≤ (L : ℝ) := by exact_mod_cast h
-    simp only [h, hr, if_false]
+    simp only [h, hr, ite_false]
     push_cast; ring
 
 /-- Direct curvature suffices: exact inversion makes the tilted
