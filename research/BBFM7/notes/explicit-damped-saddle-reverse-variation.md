@@ -549,3 +549,11 @@ at literal m=2458,k=14, 0<18L<R<19L for the formula in main
 VariationAndSlopeObstructions (L/R about .05508345), not >1.
 This is not a proof of global mixed-slope and does not enter
 any of the above arguments.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

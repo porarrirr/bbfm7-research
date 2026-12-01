@@ -52,3 +52,11 @@ literal mixed slope L/R: 0.05508344952559519
 ```
 
 The recurrence uses nonnegative exponents only, so truncation after k+1 never affects retained coefficients. The last comparison is the literal determinant in `BBFM7VariationSlopeReduction.lean`, not a different sufficient condition.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
