@@ -35,7 +35,7 @@ lemma raw_probability (z x : ℝ) (hz : 0 ≤ z) :
   unfold raw probability centeredPoint cis
   push_cast
   field_simp [hne]
-  <;> ring
+  ring
 
 lemma raw_probability' (z x : ℝ) (hz : 0 ≤ z) :
     raw (probability z) x = (1+centeredPoint z x)/(1+(z:ℂ)) := by
@@ -116,12 +116,8 @@ def layers : ℕ → ℕ → ℝ → ℝ → (ℕ → ℕ) → List Layer
       layers d (m/2) (z^2) (2*w) (fun i => lag (i+1))
 
 lemma range_shift (d : ℕ) :
-    List.range (d+1) = 0 :: (List.range d).map Nat.succ := by
-  induction d with
-  | zero => decide
-  | succ d ih =>
-    rw [List.range_succ (d+1), ih, List.range_succ d]
-    simp
+    List.range (d+1) = 0 :: (List.range d).map Nat.succ :=
+  List.range_succ_eq_map
 
 /-- Exact list order and all capacities, tilts and strides agree with
 the pre-existing retained damping definition. -/
@@ -133,7 +129,7 @@ theorem layers_eq_range (d m : ℕ) (z w : ℝ) (lag : ℕ → ℕ) :
   | zero => rfl
   | succ d ih =>
     rw [layers, ih, range_shift]
-    simp only [List.map_cons, List.map_map, Function.comp_apply,
+    simp only [List.map_cons, List.map_map,
       pow_zero, Nat.div_one, pow_one, mul_one]
     have he : (fun i : ℕ =>
         (⟨m/2/2^i,lag (i+1),0,(z^2)^(2^i:ℕ),(2*w)*(2:ℝ)^i⟩ : Layer)) =
@@ -146,7 +142,8 @@ theorem layers_eq_range (d m : ℕ) (z w : ℝ) (lag : ℕ → ℕ) :
       have hz : (z^2)^(2^i:ℕ) = z^(2^(i+1):ℕ) := by rw [hn, pow_mul]
       have hw : (2*w)*(2:ℝ)^i = w*(2:ℝ)^(i+1) := by rw [pow_succ]; ring
       rw [hdiv,hz,hw]
-    simpa only [he, Nat.succ_eq_add_one]
+    rw [he]
+    rfl
 
 theorem layers_dyadic (d m : ℕ) (z : ℝ) (lag : ℕ → ℕ) :
     layers (d+1) m z 1 lag = dyadicLayers m d 0 z lag := by
@@ -302,11 +299,11 @@ theorem actual_retained_error (d m : ℕ) (z theta D : ℝ) (k : ℕ)
       Real.sin phase*(fs.map toComplex).prod.im -
       Real.cos phase*Real.exp (-(bitsVariance l*theta^2/2))| ≤ _
   rw [← gaussian_product l theta]
-  change _ ≤ D*(sumE fs+pairI fs+|Real.sin phase|*sumI fs)
+  change _ ≤ D*(sumE fs+pairI fs+|Real.sin phase| *sumI fs)
   calc
     _ ≤ retained 1 fs*sumE fs+retained 2 fs*pairI fs+
-        |Real.sin phase|*(retained 1 fs*sumI fs) := hh
-    _ ≤ D*sumE fs+D*pairI fs+|Real.sin phase|*(D*sumI fs) :=
+        |Real.sin phase| *(retained 1 fs*sumI fs) := hh
+    _ ≤ D*sumE fs+D*pairI fs+|Real.sin phase| *(D*sumI fs) :=
       add_le_add (add_le_add (mul_le_mul_of_nonneg_right hd he)
         (mul_le_mul_of_nonneg_right hD hp'))
         (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hd hi) (abs_nonneg _))

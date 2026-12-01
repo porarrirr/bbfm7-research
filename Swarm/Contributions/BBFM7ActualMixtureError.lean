@@ -68,9 +68,9 @@ merged bit counts. The same formula applies to all bit payoffs. -/
 theorem actual_bitSum (d m : ℕ) (z : ℝ) (lag : ℕ → ℕ)
     (f : ℝ × ℝ → ℝ) :
     bitSum f (actualBits d m z lag) =
-      ∑ i ∈ range d, ((2*(levelRow i m-lag i):ℕ):ℝ)*
+      ∑ i ∈ range d, (((2*(levelRow i m-lag i):ℕ):ℝ)*
         f (probability (levelTilt i z),(2:ℝ)^i)+
-      (lag i:ℝ)*f (probability ((levelTilt i z)^2),2*(2:ℝ)^i) := by
+      (lag i:ℝ)*f (probability ((levelTilt i z)^2),2*(2:ℝ)^i)) := by
   rw [actualBits,bitSum_path,layers_eq_range,List.map_map]
   simp only [Function.comp_apply,bitSum_layer,Nat.sub_zero,one_mul,range_map_sum,
     levelRow_div,levelTilt_pow]
@@ -183,7 +183,7 @@ theorem actual_mixture_error (d m : ℕ) (z theta : ℝ) (k : ℕ)
     charProduct (d+1) m z (centeredPoint z theta) l).re
   let G := fun l => shiftedGaussian (actualBits (d+1) m z l) theta (k:ℝ)
   have hpt (l : ℕ → ℕ) (hl : CapOK (d+1) m l) :
-      |F l-G l| ≤ D*(U+T^2/2+|phase l|*T) := by
+      |F l-G l| ≤ D*(U+T^2/2+|phase l| *T) := by
     obtain ⟨hd,he,hi⟩ := hpay l hl
     let bs := actualBits (d+1) m z l
     let fs := factors bs theta
@@ -203,19 +203,19 @@ theorem actual_mixture_error (d m : ℕ) (z theta : ℝ) (k : ℕ)
       nlinarith only [mul_nonneg (sub_nonneg.mpr hi) (add_nonneg hi0 hT)]
     have hpair : pairI fs ≤ T^2/2 :=
       (pairI_le_square fs).trans (by linarith only [hisq])
-    have hsin : |Real.sin (phase l)|*sumI fs ≤ |phase l|*T :=
+    have hsin : |Real.sin (phase l)| *sumI fs ≤ |phase l| *T :=
       mul_le_mul (Real.abs_sin_le_abs (x := phase l)) hi hi0 (abs_nonneg _)
     have hlocal := actual_retained_error d m z theta D k l hz hz1 hl hd
-    change |F l-G l| ≤ D*(sumE fs+pairI fs+|Real.sin (phase l)|*sumI fs) at hlocal
+    change |F l-G l| ≤ D*(sumE fs+pairI fs+|Real.sin (phase l)| *sumI fs) at hlocal
     change sumE fs ≤ U at he
     exact hlocal.trans (mul_le_mul_of_nonneg_left
       (by linarith only [he,hpair,hsin]) hD)
   have hh := joint_abs_cap (d+1) m z hz (fun l => F l-G l)
-    (fun l => D*(U+T^2/2+|phase l|*T)) hpt
+    (fun l => D*(U+T^2/2+|phase l| *T)) hpt
   have e1 : (fun l => F l-G l) = (fun l => 1*F l+(-1)*G l+0) := by
     funext l
     ring
-  have e2 : (fun l => U+T^2/2+|phase l|*T) =
+  have e2 : (fun l => U+T^2/2+|phase l| *T) =
       (fun l => T*|phase l|+0*|phase l|+(U+T^2/2)) := by
     funext l
     ring
