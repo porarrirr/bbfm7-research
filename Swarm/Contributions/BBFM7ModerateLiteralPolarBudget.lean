@@ -36,7 +36,7 @@ private theorem reference_layer (m w : ℕ) (q Q theta : ℝ)
 combined cubic coefficient is bounded by the same cap times the
 maximum of the two costs; no independent lag law is introduced. -/
 private theorem phase_layer (m w l : ℕ) (p q J theta : ℝ)
-    (hl : l ≤ m/w) (hp : 0 ≤ p) (hq : 0 ≤ q) (ht : 0 ≤ theta)
+    (hl : l ≤ m/w) (hp : 0 ≤ p) (_hq : 0 ≤ q) (ht : 0 ≤ theta)
     (hJ : (w:ℝ)^2*max (2*p) (8*q) ≤ J) :
     ((2*(m/w-l):ℕ):ℝ)*(p*((w:ℝ)*theta)^3/6)+
       (l:ℝ)*(q*(2*(w:ℝ)*theta)^3/6) ≤ (m:ℝ)*J*theta^3/6 := by
@@ -80,7 +80,7 @@ theorem literal_retained_budget (m : ℕ) (lo hi a : ℚ) (z theta : ℝ)
   · rw [actual_bitSum]
     simp only [levelRow_div,levelTilt_pow, Nat.sub_zero,Nat.cast_zero,zero_mul,add_zero,amplitudeCost]
     unfold Qbudget
-    rw [Finset.mul_sum,← Finset.sum_mul]
+    rw [Finset.mul_sum,Finset.sum_mul]
     apply Finset.sum_le_sum
     intro i hi'
     have h := hr i (Finset.mem_range.mp hi')
@@ -90,7 +90,7 @@ theorem literal_retained_budget (m : ℕ) (lo hi a : ℚ) (z theta : ℝ)
   · rw [actual_bitSum]
     simp only [levelRow_div,levelTilt_pow,phaseCost]
     unfold Jbudget
-    rw [Finset.mul_sum,← Finset.sum_mul,← Finset.sum_div]
+    rw [Finset.mul_sum,Finset.sum_mul,Finset.sum_div]
     apply Finset.sum_le_sum
     intro i hi'
     have hi9 := Finset.mem_range.mp hi'
