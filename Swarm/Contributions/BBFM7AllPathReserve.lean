@@ -111,7 +111,7 @@ theorem path_group_payment (theta B : ℝ) (l : List Layer)
 
 /-- Retained product with arbitrary omission count, on the actual
 dyadic layer list, uniformly in all allowed lag coordinates.
-The exponent can be negative (then the bound is merely conservative). -/
+If the omission cost exceeds the reserve the bound is conservative. -/
 theorem dyadic_allpath_damping (m d q : ℕ) (z : ℝ) (lag : ℕ → ℕ)
     (hz : 0 ≤ z) (hz1 : z ≤ 1) (hl : ∀ i ≤ d, lag i ≤ m/2^i)
     (hq : q ≤ 2*(m-lag 0)) (theta B : ℝ) (hB : 0 ≤ B) (k : ℕ) :
@@ -150,12 +150,11 @@ theorem child_variance_two_thirds (z : ℝ) (hz : 1/2 ≤ z) (hz1 : z ≤ 1) :
     (2/3)*variance (probability z) ≤ variance (probability (z^2)) := by
   have hz0 : 0 ≤ z := by linarith
   rw [logistic_variance z hz0,logistic_variance (z^2) (sq_nonneg z)]
-  rw [mul_div_assoc]
+  rw [← mul_div_assoc]
   apply (div_le_div_iff₀ (show 0 < (1+z)^2 by positivity)
     (show 0 < (1+z^2)^2 by positivity)).2
   have h0 := mul_nonneg (sub_nonneg.mpr hz) (show 0 ≤ 2*z+4 by linarith)
   have h1 := mul_nonneg (show 0 ≤ z^3 by positivity) (sub_nonneg.mpr hz1)
-  have h2 := mul_nonneg hz0 (show 0 ≤ z^3 by positivity)
   have h3 := mul_nonneg hz0 (show 0 ≤ z^3+2*z^3*(1-z)+2*z^2+3*z-2 by
     nlinarith only [h0,h1,show 0 ≤ z^3 by positivity])
   nlinarith only [h3]
