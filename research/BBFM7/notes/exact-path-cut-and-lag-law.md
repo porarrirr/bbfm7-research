@@ -234,3 +234,11 @@ No end-to-end moment bound, rational central envelope, outer Fourier
 interval certificate, finite scan proof, or terminal theorem is claimed.
 
 At the final recheck PR #180 also appeared with literal dyadic paths and arbitrary-factor complex-modulus normalization, and PR #179 with source-linked finite replay soundness (the actual Boolean certificate evaluation remains unproved). The unique focus of this draft is the exact quotient and shifted coefficient transport for #162; review the path files only as an independent cross-check or a source of the nonconstant leaf cut and reference-mass interfaces. Do not count or merge overlapping modules just to increase the theorem count.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3245 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
