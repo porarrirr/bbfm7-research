@@ -133,17 +133,10 @@ theorem root_stop_quadratic (m : ℕ) (z q a : ℝ)
     intro i
     exact max_le (by positivity) (by nlinarith only [sq_nonneg (a*(i:ℝ)-2)])
   have h := rootMarginal_mono 0 m z q hz.le hq _ _ (fun i _ => hpt i)
-  have he := rootMarginal_linear 0 m z q hz.le (fun i => (i:ℝ)^2)
-    (fun _ => 0) (a^2/4) 0 0
-  simp only [zero_mul, add_zero] at he
-  have he' : (fun i : ℕ => (a^2/4)*(i:ℝ)^2) =
-      (fun i => (a^2/4)*(i:ℝ)^2+0*(0:ℝ)+0) := by funext i; ring
-  rw [he'] at h
-  -- Use the exact linearity equality before simplification of its input.
   have hlin := rootMarginal_linear 0 m z q hz.le (fun i => (i:ℝ)^2)
     (fun _ => 0) (a^2/4) 0 0
+  simp only [zero_mul, add_zero] at hlin
   rw [hlin] at h
-  simp only [zero_mul, add_zero] at h
   have h2 := mul_le_mul_of_nonneg_left (root_geom_moments m z q hz hq hR).2
     (show 0 ≤ a^2/4 by positivity)
   linarith only [h,h2]
