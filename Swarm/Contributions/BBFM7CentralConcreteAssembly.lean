@@ -1,6 +1,7 @@
 import Swarm.Contributions.BBFM7CentralSourceEnvelope
 import Swarm.Contributions.BBFM7CentralWitnessData
 import Swarm.Contributions.BBFM7CentralContiguousCover
+import Swarm.Contributions.BBFM7JointLagMoments
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -12,6 +13,7 @@ source-linked coefficient comparisons remain as a Boolean premise.
 
 open Polynomial Finset BinaryResearch
 open Swarm.BBFM7.SourcePathKernel
+open Swarm.BBFM7.SourcePathKernel.JointMoments
 open Swarm.BBFM7.CentralPathLaw
 open Swarm.BBFM7.CentralUnconditionalCurvature
 open Swarm.BBFM7.CentralWitnessData
@@ -110,7 +112,8 @@ lemma mean_cast (M : ℕ) (y : ℚ) :
     ((meanQ M y : ℚ) : ℝ) = CentralIntervalChain.fineMean M 9 (y : ℝ) := by
   unfold meanQ CentralIntervalChain.fineMean CentralIntervalChain.fineTerm
     CentralIntervalChain.probability
-  push_cast <;> rfl
+  push_cast
+  rfl
 
 lemma xi_at_row (M : ℕ) (w : Witness) :
     xiR M w M = (w.modeAt 32 : ℝ) := by simp [xiR]
@@ -189,10 +192,14 @@ def toEnvelope (M : ℕ) (w : Witness) (hM : 32 ≤ M)
       · positivity
       · unfold widthR; positivity
       · unfold oldBudgetQ at hs
-        exact_mod_cast hs
+        have hh := (Rat.cast_le (K := ℝ)).mpr hs
+        push_cast at hh
+        exact hh
       · unfold widthQ at hr
         unfold widthR
-        exact_mod_cast hr)
+        have hh := (Rat.cast_le (K := ℝ)).mpr hr
+        push_cast at hh
+        exact hh)
 
 lemma envelope_shift (M : ℕ) (w : Witness) (hM : 32 ≤ M)
     (hg : Geometry M w) (hc : WitnessReplay M w) :
@@ -212,7 +219,9 @@ lemma adjacent_real (M : ℕ) (a b : Witness) (h : AdjacentQ M a b) :
       widthR a+widthR b := by
   unfold AdjacentQ tiltQ shiftQ widthQ at h
   unfold tiltR shiftR widthR
-  exact_mod_cast h
+  have hh := (Rat.cast_le (K := ℝ)).mpr h
+  push_cast at hh
+  exact hh
 
 /-- Positive W-th roots of the rational tilts. No floating root appears
 in the certificate; the real root is used only by the analytic theorem. -/
@@ -301,7 +310,10 @@ theorem actual_band_of_replay (s m q : ℕ) (xs : List Witness)
     calc
       m < (M+1)*2^s := hlt
       _ ≤ 512*2^s := Nat.mul_le_mul_right _ (by dsimp [M]; omega)
-      _ = 2^(s+9) := by rw [pow_add]; norm_num <;> ring
+      _ = 2^(s+9) := by
+        rw [pow_add]
+        norm_num
+        ring
   have hrootlast : z n ≤ Real.exp (-(128:ℝ)/(m:ℝ)) := by
     apply CentralContiguousCover.final_root_bound m M (2^s) hM (by positivity) hMW
     rw [hpow]
@@ -326,7 +338,9 @@ theorem actual_band_of_replay (s m q : ℕ) (xs : List Witness)
     rw [hshift 0, hwidth 0, hwfirst]
     unfold shiftR widthR
     unfold shiftQ widthQ at hinitQ
-    exact_mod_cast hinitQ
+    have hh := (Rat.cast_le (K := ℝ)).mpr hinitQ
+    push_cast at hh
+    exact hh
   have hf : (env n).xi M-(env n).gamma-(env n).h ≤
       CentralIntervalChain.fineMean M 9 (y n)-5*((M:ℝ)+1)/128 := by
     rw [hshift n, hwidth n, hwlast]
