@@ -90,7 +90,9 @@ theorem parity_geometric_mgf (w : ℕ → ℝ) (r s u : ℝ) (n : ℕ)
             mul_le_mul_of_nonneg_right
               (pair_payment _ _ r u hr hu (h1 (2*j))) (by positivity)
           _ = _ := by ring
-      _ = _ := by rw [Finset.mul_sum]; rfl
+      _ = C*weighted W (fun i => (u^2)^i) (n+1) := by
+        unfold weighted
+        rw [Finset.mul_sum]
   have htail := geometric_mgf_payment W s (u^2) n hs
     (by nlinarith only [hu, sq_nonneg (u-1)]) hW hWs
   rw [hsum] at htail
@@ -162,7 +164,7 @@ theorem conditional_exp_cap (m a b : ℕ) (ha : a ≤ m) (z t a2 T : ℝ)
   have hb2 : u^2*(1-2*x) ≤ 1 := by
     have h := (le_div_iff₀ hx2).mp (exp_upper_recip (2*x) (by linarith))
     rw [show 2*x=x+x by ring,Real.exp_add] at h
-    simpa only [u,pow_two] using h
+    nlinarith only [h]
   have hcmp : 1-s-2*x ≤ (1-2*x)*(1-s*u^2) := by
     have hh := mul_le_mul_of_nonneg_left hb2 hs
     nlinarith only [hh]
@@ -185,15 +187,15 @@ theorem conditional_exp_cap (m a b : ℕ) (ha : a ≤ m) (z t a2 T : ℝ)
     calc
       _ ≤ (1+r*(1/(1-x)))/(1+r) := by
         apply div_le_div_of_nonneg_right _ hr1.le
-        exact add_le_add_left (mul_le_mul_of_nonneg_left hb1 hr) 1
+        exact add_le_add_right (mul_le_mul_of_nonneg_left hb1 hr) 1
       _ = 1+r*x/((1+r)*(1-x)) := by
         field_simp [ne_of_gt hx1,ne_of_gt hr1]; ring
       _ ≤ 1+r*x/((1+r)*(1-y)) := by
-        apply add_le_add_left
+        apply add_le_add_right
         exact div_le_div_of_nonneg_left (mul_nonneg hr hx)
           (mul_pos hr1 hy1)
           (mul_le_mul_of_nonneg_left (by linarith only [hxy]) hr1.le)
-      _ ≤ _ := Real.add_one_le_exp _
+      _ ≤ _ := by nlinarith only [Real.add_one_le_exp (r*x/((1+r)*(1-y)))]
   have hcapD : D ≤ Real.exp (2*s*x/(1-s-2*y)) := by
     calc
       _ ≤ ((1-2*x)*(1-s))/(1-s-2*x) := by
@@ -202,9 +204,9 @@ theorem conditional_exp_cap (m a b : ℕ) (ha : a ≤ m) (z t a2 T : ℝ)
         nlinarith only [h]
       _ = 1+2*s*x/(1-s-2*x) := by field_simp [ne_of_gt hD]; ring
       _ ≤ 1+2*s*x/(1-s-2*y) := by
-        apply add_le_add_left
+        apply add_le_add_right
         exact div_le_div_of_nonneg_left (by positivity) hD0 (by linarith only [hxy])
-      _ ≤ _ := Real.add_one_le_exp _
+      _ ≤ _ := by nlinarith only [Real.add_one_le_exp (2*s*x/(1-s-2*y))]
   have hb : A/W ≤ Real.exp (t*localBudget z a2 T) := by
     calc
       _ ≤ C*D := hratio
@@ -221,7 +223,12 @@ theorem conditional_exp_cap (m a b : ℕ) (ha : a ≤ m) (z t a2 T : ℝ)
       (fun i => F*u^i) := by
     funext i
     rw [Nat.cast_add, show t*T*(((m-a:ℕ):ℝ)+(i:ℝ)) =
-      t*T*((m-a:ℕ):ℝ)+x*(i:ℝ) by dsimp [x]; ring,Real.exp_add,exp_nat_mul]
+      t*T*((m-a:ℕ):ℝ)+x*(i:ℝ) by dsimp [x]; ring,Real.exp_add]
+    congr 1
+    dsimp [u]
+    rw [← Real.exp_nat_mul x i]
+    congr 1
+    ring
   change weighted w (fun i => Real.exp (t*T*((m-a+i:ℕ):ℝ))) n / W ≤ _
   rw [he,weighted_scale,mul_div_assoc]
   calc
