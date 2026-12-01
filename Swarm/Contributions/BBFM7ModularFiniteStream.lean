@@ -29,17 +29,17 @@ def opVal (b : ℕ) : MaskOp → ℕ
 
 def opsVal (b : ℕ) : List MaskOp → ℕ
   | [] => 1
-  | a::as => opVal b a*opsVal b as
+  | a::ops => opVal b a*opsVal b ops
 
 theorem opVal_eval (b : ℕ) (a : MaskOp) :
     (opVal b a:ℤ) = a.poly.eval (b:ℤ) := by
   cases a <;> simp [opVal,MaskOp.poly]
 
-theorem opsVal_eval (b : ℕ) (as : List MaskOp) :
-    (opsVal b as:ℤ) = (opsPoly as).eval (b:ℤ) := by
-  induction as with
+theorem opsVal_eval (b : ℕ) (ops : List MaskOp) :
+    (opsVal b ops:ℤ) = (opsPoly ops).eval (b:ℤ) := by
+  induction ops with
   | nil => simp [opsVal,opsPoly]
-  | cons a as ih => simp [opsVal,opsPoly,opVal_eval,ih]
+  | cons a ops ih => simp [opsVal,opsPoly,opVal_eval,ih]
 
 /-- Integer evaluation of the checked literal layer recurrence. -/
 theorem value_step (r m b : ℕ) :
@@ -101,13 +101,13 @@ theorem applyWord_spec (p c : ℕ) (a : MaskOp) (x : ℕ) :
 
 def applyWords (p c : ℕ) : List MaskOp → ℕ → ℕ
   | [],x => x
-  | a::as,x => applyWords p c as (applyWord p c a x)
+  | a::ops,x => applyWords p c ops (applyWord p c a x)
 
-theorem applyWords_spec (p c : ℕ) (as : List MaskOp) (x : ℕ) :
-    applyWords p c as (x%c) = (opsVal (2^p) as*x)%c := by
-  induction as generalizing x with
+theorem applyWords_spec (p c : ℕ) (ops : List MaskOp) (x : ℕ) :
+    applyWords p c ops (x%c) = (opsVal (2^p) ops*x)%c := by
+  induction ops generalizing x with
   | nil => simp [applyWords,opsVal]
-  | cons a as ih =>
+  | cons a ops ih =>
     rw [applyWords,applyWord_spec,ih,opsVal]
     congr 1
     ring
@@ -153,8 +153,7 @@ theorem next_rep (m p c r : ℕ) (xs : List ℕ)
       have htop : m+1<2^r := by simpa using hcap
       have hc := carry_false_of_lt r m htop
       have he : applyWords p c (maskOps r m 1) x=value r (m+1) (2^p)%c := by
-        rw [ha,hrec,hc]
-        simp
+        rw [ha,hrec,hc] <;> simp
       exact ⟨by simpa [nextWords,hc] using he,trivial⟩
     | cons y ys =>
       have hcap' : m+1<2^((r+1)+(y::ys).length-1) := by
@@ -173,13 +172,11 @@ theorem next_rep (m p c r : ℕ) (xs : List ℕ)
       by_cases hc : carry r m=true
       · have he : (applyWords p c (maskOps r m 1) x+tail.headD (1%c))%c =
             value r (m+1) (2^p)%c := by
-          rw [ha,hb,←Nat.add_mod,hrec,hc]
-          simp
+          rw [ha,hb,←Nat.add_mod,hrec,hc] <;> simp
         exact ⟨by simpa [nextWords,hc,tail] using he,htnew⟩
       · have hc' : carry r m=false := by cases hh : carry r m <;> simp_all
         have he : applyWords p c (maskOps r m 1) x=value r (m+1) (2^p)%c := by
-          rw [ha,hrec,hc']
-          simp
+          rw [ha,hrec,hc'] <;> simp
         exact ⟨by simpa [nextWords,hc'] using he,htnew⟩
 
 def init (d c : ℕ) : List ℕ := List.replicate d (1%c)
