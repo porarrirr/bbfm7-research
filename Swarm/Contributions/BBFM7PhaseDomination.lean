@@ -43,9 +43,9 @@ theorem geo_ok (K : ℕ) (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1) :
   · intro e
     by_cases h : e+1 ≤ K
     · have h' : e ≤ K := by omega
-      rw [geoTail, if_pos h, geoTail, if_pos h', pow_succ]
+      rw [geoTail, ite_eq_left h, geoTail, ite_eq_left h', pow_succ]
       exact mul_le_of_le_one_right (pow_nonneg hr _) hr1
-    · rw [geoTail, if_neg h]
+    · rw [geoTail, ite_eq_right h]
       unfold geoTail
       split_ifs <;> positivity
 
@@ -62,7 +62,7 @@ theorem average_tail_le {K : ℕ} {T U f : ℕ → ℝ}
     average K T f ≤ average K U f := by
   rw [summation_parts, summation_parts, hT.start, hT.stop, hU.start, hU.stop]
   simp only [one_mul, zero_mul, sub_zero]
-  apply add_le_add_left
+  apply add_le_add_right
   apply sum_le_sum
   intro e he
   exact mul_le_mul_of_nonneg_right (hTU (e+1) (by have := mem_range.mp he; omega))
@@ -106,7 +106,7 @@ theorem independent_mono (cap : ι → ℕ) (cost ratio : ι → ℝ)
     simp only [independent]
     apply average_mono (geo_ok _ _ (hr s) (hr1 s))
     intro e _
-    exact ih (add_le_add_right hxy _)
+    exact ih (add_le_add_left hxy _)
 
 theorem independent_payoff_le (cap : ι → ℕ) (cost ratio : ι → ℝ)
     (hr : ∀ s, 0 ≤ ratio s) (hr1 : ∀ s, ratio s ≤ 1)
@@ -144,8 +144,8 @@ theorem adaptive_le_independent (cap : ι → ℕ) (cost ratio : ι → ℝ)
         apply average_tail_le (hT s a) (geo_ok _ _ (hr s) (hr1 s)) (hbound s a)
         intro e d hed
         apply independent_mono cap cost ratio hr hr1 f hf ss
-        exact add_le_add_left (mul_le_mul_of_nonneg_left
-          (by exact_mod_cast hed) (hc s)) _
+        have hedR : (e : ℝ) ≤ d := by exact_mod_cast hed
+        exact add_le_add_right (mul_le_mul_of_nonneg_left hedR (hc s)) _
 
 /-- Monotone envelope of the shifted square on a nonnegative interval.
 This avoids applying stochastic domination directly to a nonmonotone
@@ -181,7 +181,7 @@ theorem envelope_upper (h z : ℝ) (hz : 0 ≤ z) :
     phaseEnvelope h z ≤ h^2+(z-h)^2 := by
   unfold phaseEnvelope
   rw [max_eq_right hz]
-  exact max_le (by positivity) (by nlinarith [sq_nonneg h])
+  exact max_le (by nlinarith [sq_nonneg (z-h)]) (by nlinarith [sq_nonneg h])
 
 /-- Exact finite geometric moments. These are computed from survival
 differences, including the terminal atom r^K, not a truncated mass
@@ -200,7 +200,7 @@ theorem geoMean_tail (K : ℕ) (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1) :
   simp only [Nat.cast_zero, mul_zero, zero_mul, zero_add, sub_zero]
   apply sum_congr rfl
   intro e he
-  rw [geoTail, if_pos (by have := mem_range.mp he; omega)]
+  rw [geoTail, ite_eq_left (by have := mem_range.mp he; omega)]
   push_cast
   ring
 
@@ -213,7 +213,7 @@ theorem geoSecond_tail (K : ℕ) (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1) :
     zero_mul, zero_add, sub_zero]
   apply sum_congr rfl
   intro e he
-  rw [geoTail, if_pos (by have := mem_range.mp he; omega)]
+  rw [geoTail, ite_eq_left (by have := mem_range.mp he; omega)]
   push_cast
   ring
 
