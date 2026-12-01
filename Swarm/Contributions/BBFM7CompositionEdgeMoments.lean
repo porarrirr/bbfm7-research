@@ -53,6 +53,7 @@ def deficit (H : ℕ → ℕ → ℚ) (M k l : ℕ) : ℚ :=
 
 lemma gap_shift_le (M k l : ℕ) (hM : 2048 ≤ M) (hl : 2*l+1 ≤ k) :
     (degree k l : ℚ)/(2*(M : ℚ)) ≤ a k := by
+  have hMp : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
   have hrk : degree k l+1 ≤ k := by unfold degree; omega
   have hrkq : (degree k l : ℚ)+1 ≤ (k : ℚ) := by exact_mod_cast hrk
   have hm2048 : (2048 : ℚ) ≤ M := by exact_mod_cast hM
@@ -172,15 +173,16 @@ theorem joint_mean_lower99 (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k
       _ ≤ weight 2048 (k-1) l*A*((k : ℚ)/(gap k l)^2) :=
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hA hwgt) hq
       _ = _ := by ring
+  have haeq : CompositionEdge.a 2048 k = a k := by
+    unfold CompositionEdge.a a
+    norm_num
+  have hgeq : CompositionEdge.gap k = gap k := by rfl
   have hmean : CompositionEdge.meanLower 2048 k = 1-a k-D := by
-    unfold CompositionEdge.meanLower CompositionEdge.a CompositionEdge.gap a D count
-    rw [composition_rsum_eq]
-    congr 1
-    apply sum_congr rfl
-    intro l _
-    unfold gap
-    ring
+    unfold CompositionEdge.meanLower
+    rw [composition_rsum_eq, haeq, hgeq]
+    rfl
   rw [hmean]
+  change (1-a k-D)*A ≤ joint H M k 1
   nlinarith only [hpoint,hsum]
 
 theorem slice_error_bound99 (M k l : ℕ) (hk : 1 ≤ k)
