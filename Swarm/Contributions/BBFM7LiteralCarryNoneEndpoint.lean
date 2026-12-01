@@ -49,7 +49,14 @@ theorem coarseLoss_eq_table_tail (D s d : ℕ) (lam z : ℝ) (a b : ℚ)
   unfold coarseLoss
   rw [show D-(s+d)=(19-(cut+13))+(D-(s+d+(19-(cut+13)))) by omega,
     range_split,remainder_table a b cut hcut1 hcut4,List.map_map,real_list_range_sum]
-  simp only [Function.comp_apply,coarseIndex_row,Nat.add_assoc]
+  simp only [Function.comp_apply]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro x hx
+  rw [coarseIndex_row]
+  apply Finset.sum_congr rfl
+  intro x hx
+  rw [show s+d+(19-(cut+13)+x)=s+d+(19-(cut+13))+x by omega]
 
 /-- Literal coarseLoss, not an externally selected coarse remainder,
 is paid by the exact highPay output for both moment choices. -/
@@ -141,7 +148,7 @@ theorem actual_unbounded_dominator_with_carry (D m s p d : ℕ) (lam : ℝ)
   have ha : ∀ r∈table a b,0≤r.ac := by
     intro r h
     rcases List.mem_map.mp h with ⟨j,_,rfl⟩
-    exact_mod_cast weight_nonneg a b j
+    exact le_max_left _ _
   have hlen' : p+d=(uterms (table a b) cut m).length := by
     unfold uterms
     rw [List.length_map,selected_table a b cut hcut1 hcut4,List.length_map,List.length_range,hlen]
