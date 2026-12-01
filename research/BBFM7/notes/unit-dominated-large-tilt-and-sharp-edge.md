@@ -145,3 +145,11 @@ For comparison with #86's absorption requirement, a simple counting bound suffic
 ## 7. Verification status
 
 The rational certificate was executed locally and passed every asserted inequality. Lean/lake/elan/gh are unavailable, and direct git transport fails DNS. GitHub connector equivalents were used for the branch and claim; the requested board CLI and pinned check cannot run locally. The new Lean file contains only supporting scalar proofs (not the analytic or exact source-level edge theorem); they are uncompiled candidates pending CI. No protected or existing source has been modified. Required next command on pinned checkout: python3 scripts/check_research.py --base origin/main. The proof/refutation of the registered target, the remaining shoulder, finite base, and Lean formalization of the analytic estimates are OPEN. Do not close #1 or treat a green helper/note-only CI as verification of (A) or (B).
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

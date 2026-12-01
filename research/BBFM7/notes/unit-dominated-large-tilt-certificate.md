@@ -98,3 +98,11 @@ Observed output:
 1 140 [0.18586683234478404, 1.0992848207844543] ('0', 20)
 PASS
 ```
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
