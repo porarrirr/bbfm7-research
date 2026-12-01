@@ -199,7 +199,6 @@ theorem actual_low_fold (c : Cell) (hc : CellOK c) (U : Option ℚ)
         (lowBu_nonneg _) hg.hvu hg.hv (hg.lowDpos i hi)
         e.ha e.hab e.hal e.hlu e.hub e.hcut hsmall hs hbx hAn0 hAp0 hAn hAp hx)
   rw [h0,h9,←Finset.mul_sum] at hsum4 hsum6 hsumx
-  rw [lowTotal_eq]
   have e := whole_envelope c U hg
   have hsm : R c.m c.lam*(9*c.lam/32)/R c.m c.lam≤9*c.lam/32 := by
     simpa [bcut] using e.hcut
