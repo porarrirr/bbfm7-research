@@ -46,7 +46,7 @@ theorem affineLag_eq (g : ℕ → ℝ) (i : ℕ) :
         omega
       rw [show n+1-j=n-j+1 by omega, pow_succ]
       ring
-    rw [ih, Finset.sum_range_succ, he, Nat.sub_self, pow_zero, one_mul, pow_succ]
+    rw [Finset.sum_range_succ, ih, he, Nat.sub_self, pow_zero, one_mul, pow_succ]
     ring
 
 /-- Signed Gaussian curvature divided by sqrt(pi/2), with t=b². -/
