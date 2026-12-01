@@ -47,7 +47,7 @@ lemma nn_X : Nonneg (X : ℝ[X]) := by
   by_cases h : k = 1
   · subst k
     simp
-  · simp [coeff_X, h]
+  · rw [Polynomial.coeff_X_of_ne_one h]
 
 lemma nn_one : Nonneg (1 : ℝ[X]) := by
   simpa using nn_C (show (0:ℝ) ≤ 1 by norm_num)
@@ -90,12 +90,12 @@ lemma coeffZ_shift (P : ℝ[X]) (j : ℕ) (k : ℤ) :
     · have hj' : j ≤ k.toNat := by omega
       have hs : 0 ≤ k-(j:ℤ) := by omega
       have he : (k-(j:ℤ)).toNat = k.toNat-j := by omega
-      simp [coeffZ, hk, hs, Polynomial.coeff_mul_X_pow', hj', he]
+      simp only [coeffZ, hk, hs, ↓reduceIte, Polynomial.coeff_mul_X_pow', hj', he]
     · have hj' : ¬ j ≤ k.toNat := by omega
       have hs : ¬ 0 ≤ k-(j:ℤ) := by omega
-      simp [coeffZ, hk, hs, Polynomial.coeff_mul_X_pow', hj']
+      simp only [coeffZ, hk, hs, ↓reduceIte, Polynomial.coeff_mul_X_pow', hj']
   · have hs : ¬ 0 ≤ k-(j:ℤ) := by omega
-    simp [coeffZ, hk, hs]
+    simp only [coeffZ, hk, hs, ↓reduceIte]
 
 /-- Finite shifted residual convolution, without normalizing its mass. -/
 theorem coeffZ_mul_residual (P R : ℝ[X]) (k : ℤ) :
@@ -119,12 +119,12 @@ lemma mass_tiltPoly (n : ℕ) (z : ℝ) (hn : 0 < n)
 lemma coeffZ_tiltPoly (n : ℕ) (z : ℝ) (k : ℤ) :
     coeffZ (tiltPoly n z) k = tiltMask n z k := by
   by_cases hk : 0 ≤ k
-  · simp only [coeffZ, tiltMask, hk, if_true, tiltPoly, Polynomial.finsetSum_coeff]
+  · simp only [coeffZ, tiltMask, hk, ↓reduceIte, tiltPoly, Polynomial.finsetSum_coeff]
     by_cases h : k.toNat < n
     · rw [Finset.sum_eq_single k.toNat]
       · simp [coeff_C_mul, coeff_X_pow]
       · intro j _ hj
-        simp [coeff_C_mul, coeff_X_pow, hj, Ne.symm hj]
+        simp [coeff_C_mul, coeff_X_pow, Ne.symm hj]
       · intro hh
         exact (hh (mem_range.mpr h)).elim
     · have hz : tiltWeight n z k.toNat = 0 := by simp [tiltWeight, h]
@@ -134,7 +134,7 @@ lemma coeffZ_tiltPoly (n : ℕ) (z : ℝ) (k : ℤ) :
       have hh : j ≠ k.toNat := by
         have := mem_range.mp hj
         omega
-      simp [coeff_C_mul, coeff_X_pow, hh, Ne.symm hh]
+      simp [coeff_C_mul, coeff_X_pow, Ne.symm hh]
   · simp [coeffZ, tiltMask, hk]
 
 lemma coeffZ_mul_tilt (P : ℝ[X]) (n : ℕ) (z : ℝ) (k : ℤ) :
@@ -200,7 +200,8 @@ theorem polynomial_payment (R : ℝ[X]) (hR : Nonneg R) (n : ℕ) (z : ℝ)
   have he : coeffZ F = fun t => ∑ i ∈ R.support,
       R.coeff i * tripleTilt n z (t-(i:ℤ)) := by
     funext t
-    rw [F, coeffZ_mul_residual, coeffZ_cube]
+    dsimp only [F]
+    rw [coeffZ_mul_residual, coeffZ_cube]
   change |second (coeffZ F) k| ≤ _ ∧ coeffZ F k ≤ _
   rw [hm, he]
   constructor
@@ -250,7 +251,7 @@ lemma geom_normalized (n : ℕ) (z : ℝ) (hn : 0 < n)
   apply sum_congr rfl
   intro j hj
   have hh : tiltMass n z * tiltWeight n z j = z^j := by
-    simp only [tiltWeight, mem_range.mp hj, if_true]
+    simp only [tiltWeight, mem_range.mp hj, ↓reduceIte]
     field_simp [hm.ne']
   rw [mul_pow, ← map_pow, ← mul_assoc, ← map_mul, hh]
 
@@ -286,6 +287,7 @@ theorem prefix_factor (T : ℝ[X]) (hT : Nonneg T) (s l : ℕ → ℕ) (i n : �
     (hi : i ≤ n) (hs : ∀ j < i, 3 ≤ s j) :
     ∃ R : ℝ[X], Nonneg R ∧ path T s l n = dyadic T i ^ 3 * R := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hi
+  clear hi
   induction d with
   | zero =>
     refine ⟨path T (fun j => s j-3) l i, path_nn T hT _ _ _, ?_⟩
