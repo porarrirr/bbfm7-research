@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7CentralConcreteBand
+import Swarm.Contributions.BBFM7CentralConcreteGeometry
 
 /-!
 Executable accepted-only packed replay for the literal #362 data.
@@ -266,7 +267,7 @@ theorem fullReplay_of_packed (hSound : ReplaySound) (h : packedFull = true) :
   unfold replayCheck
   apply decide_eq_true
   intro i
-  have hg := concrete_geometry M hlo hhi
+  have hg := Swarm.BBFM7.CentralConcreteGeometry.concrete_geometry_independent M hlo hhi
   have hw := hg.2.1 i
   have hn : taskTilt (M,i.val) ≤ 4096 := hw.2.1
   obtain ⟨g,hg',he,ht,hcheck⟩ := packedFull_at h M hlo hhi i hn
