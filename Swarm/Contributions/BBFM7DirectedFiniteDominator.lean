@@ -53,7 +53,8 @@ lemma valid_getD (ts : List Term) (h : ∀ t ∈ ts, ValidTerm t) (i : ℕ) :
     ValidTerm (ts.getD i default) := by
   induction ts generalizing i with
   | nil =>
-    cases i <;> norm_num [List.getD, ValidTerm, default, instInhabitedTerm]
+    change ValidTerm { coeff := 0, ratio := 0, cap := 0 }
+    exact ⟨le_rfl,le_rfl,by norm_num⟩
   | cons t ts ih =>
     cases i with
     | zero => rw [List.getD_cons_zero]; exact h t (by simp)
@@ -111,12 +112,14 @@ lemma mean_cons (t : Term) (ts : List Term) :
       (t.coeff:ℝ)*clippedMean (t.ratio:ℝ) t.cap+
       totalMean ts.length (R ts) (K ts) (C ts) := by
   simp only [List.length_cons,totalMean,R,K,C,List.getD_cons_zero,List.getD_cons_succ]
+  rfl
 
 lemma var_cons (t : Term) (ts : List Term) :
     totalVar (t::ts).length (R (t::ts)) (K (t::ts)) (C (t::ts)) =
       (t.coeff:ℝ)^2*(clippedSecond (t.ratio:ℝ) t.cap-clippedMean (t.ratio:ℝ) t.cap^2)+
       totalVar ts.length (R ts) (K ts) (C ts) := by
   simp only [List.length_cons,totalVar,R,K,C,List.getD_cons_zero,List.getD_cons_succ]
+  rfl
 
 /-- Exact list fold invariant, with arbitrary starting mean/variance.
 This is the fold actually executed in the finite branch of #422. -/
@@ -161,15 +164,15 @@ theorem fold_stats_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     have h2 : 0 ≤ (step p t).2.2 := add_nonneg hpV
       ((mul_nonneg (mul_nonneg hc hc) hgV).trans (le_up _))
     have hl : ((step p t).1:ℝ) ≤ x+(t.coeff:ℝ)*M := by
-      change ((p.1+down (t.coeff*g.1)):ℝ) ≤ _
+      dsimp [step,g]
       push_cast
       linarith only [hpl,hlow]
     have hu : x+(t.coeff:ℝ)*M ≤ ((step p t).2.1:ℝ) := by
-      change _ ≤ ((p.2.1+up (t.coeff*g.2.1)):ℝ)
+      dsimp [step,g]
       push_cast
       linarith only [hpu,hhigh]
     have hv' : y+(t.coeff:ℝ)^2*V ≤ ((step p t).2.2:ℝ) := by
-      change _ ≤ ((p.2.2+up (t.coeff*t.coeff*g.2.2)):ℝ)
+      dsimp [step,g]
       push_cast
       linarith only [hpv,hvar]
     have hh := ih (step p t) (x+(t.coeff:ℝ)*M) (y+(t.coeff:ℝ)^2*V)
@@ -178,6 +181,35 @@ theorem fold_stats_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     rw [List.foldl_cons,mean_cons,var_cons]
     simpa only [M,V,add_assoc] using hh
 
+
+lemma foldl_congr_rows {α} (l : List Row) (f g : α → Row → α) (init : α)
+    (hfg : ∀ acc r, r ∈ l → f acc r = g acc r) :
+    l.foldl f init = l.foldl g init := by
+  induction l generalizing init with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [List.foldl_cons,List.foldl_cons,← hfg init x (by simp)]
+    exact ih (f init x) (fun acc y hy => hfg acc y (by simp [hy]))
+
+lemma stats_eq_dominator_fold (rs : List Row) (cut : ℕ) (U : ℚ) :
+    stats rs cut U =
+      (selected rs cut).foldl (fun (ml,mh,var) r =>
+        let c := sumQ (((selected rs cut).filter (fun s => r.j≤s.j)).map
+          (fun s => s.ac/(2:ℚ)^(s.j-r.j)))
+        let rho := r.rho
+        let (a,b,v) := geom rho (⌊U/r.tl⌋:ℤ).toNat
+        (ml+down (c*a),mh+up (c*b),var+up (c*c*v)))
+        (initial rs cut U,initial rs cut U,0) := by
+  unfold stats terms
+  rw [List.foldl_map]
+  apply foldl_congr_rows
+  intro acc r hr
+  cases acc with
+  | mk ml rest =>
+    cases rest with
+    | mk mh var =>
+      rfl
+
 /-- Definitionally the same scalar result as dominator on a finite
 count band. Neither its algorithm nor its accepted thresholds change. -/
 theorem finite_dominator_eq (rs : List Row) (N U : ℚ) (cut : ℕ) :
@@ -185,9 +217,9 @@ theorem finite_dominator_eq (rs : List Row) (N U : ℚ) (cut : ℕ) :
       let p := stats rs cut U
       let q := roundedPay p.1 p.2.1 p.2.2
       (q.1+1/40,q.2.1+1/40,q.2.2+1/40) := by
-  unfold dominator stats terms selected remainder initial coeff roundedPay
-  simp only [List.foldl_map,step]
-  rfl
+  rw [stats_eq_dominator_fold]
+  simp only [dominator,roundedPay,initial,selected,remainder]
+  norm_num
 
 /-- Direct soundness of the finite-count dominator outputs for the
 affine comparison score, before transporting the omitted-level residual.
@@ -211,8 +243,12 @@ theorem finite_dominator_payoffs (rs : List Row) (N U : ℚ) (cut : ℕ)
   dsimp only at hstats
   simp only [zero_add] at hstats
   let p := stats rs cut U
-  have hr0 (i : ℕ) : 0 ≤ R ts i := by exact_mod_cast (valid_getD ts hv i).2.1
-  have hr1 (i : ℕ) : R ts i ≤ 1 := by exact_mod_cast (valid_getD ts hv i).2.2.le
+  have hr0 (i : ℕ) : 0 ≤ R ts i := by
+    dsimp [R]
+    exact_mod_cast (valid_getD ts hv i).2.1
+  have hr1 (i : ℕ) : R ts i ≤ 1 := by
+    dsimp [R]
+    exact_mod_cast (valid_getD ts hv i).2.2.le
   have h := roundedPay_sound ts.length (R ts) (K ts) hr0 hr1 (C ts) (x:ℝ)
     p.1 p.2.1 p.2.2 hstats.1 hstats.2.1 hstats.2.2.1
     hstats.2.2.2.1 hstats.2.2.2.2
@@ -220,7 +256,7 @@ theorem finite_dominator_payoffs (rs : List Row) (N U : ℚ) (cut : ℕ)
   rw [finite_dominator_eq]
   dsimp only
   push_cast
-  exact ⟨add_le_add_right h.1 _,add_le_add_right h.2.1 _,add_le_add_right h.2.2 _⟩
+  exact ⟨add_le_add_left h.1 _,add_le_add_left h.2.1 _,add_le_add_left h.2.2 _⟩
 
 #print axioms finite_dominator_eq
 #print axioms finite_dominator_payoffs
