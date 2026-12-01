@@ -75,7 +75,7 @@ theorem boundedGuard_sound (D xi R B : ℕ) (s : State) (P : ℝ[X])
   have hVcoeff (i : ℤ) : coeffZ V i =
       (S:ℝ)*coeffZ P i-(zcoeff Q i:ℝ) := by
     by_cases hi : 0 ≤ i
-    · simp [V,Q,coeffZ,zcoeff,hi,decodeReal,coeff_sub,coeff_C_mul,coeff_map]
+    · simp [V,Q,coeffZ,zcoeff,hi,decodeReal,coeff_sub,coeff_map]
     · simp [coeffZ,zcoeff,hi]
   have hS : 0 < (S:ℝ) := by norm_num [S]
   by_cases hj : -1 ≤ j ∧ j ≤ (D:ℤ)+1
@@ -114,9 +114,9 @@ theorem boundedGuard_sound (D xi R B : ℕ) (s : State) (P : ℝ[X])
       exact hh.trans (by rw [hEreal]; linarith only [hrep.2])
     have hfloor : (A:ℝ) ≤ c*(L:ℝ) := by
       dsimp [A,c]
-      have h := floor_ratio (B*L) (2^60) (by decide)
-      push_cast at h
-      simpa only [mul_div_assoc, div_mul_eq_mul_div, mul_comm (L:ℝ)] using h
+      rw [div_mul_eq_mul_div]
+      apply (le_div_iff₀ (by positivity : 0 < (2:ℝ)^60)).2
+      exact_mod_cast Nat.div_mul_le_self (B*L) (2^60)
     have hfloor' : c*(L:ℝ) ≤ (A:ℝ)+1 := by
       have h0 := Nat.mod_add_div (B*L) (2^60)
       have h1 := Nat.mod_lt (B*L) (by decide : 0 < 2^60)
