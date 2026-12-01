@@ -1,4 +1,4 @@
-import Mathlib
+import Mathlib.Tactic
 
 /-! Finite tail replacement for the untruncated geometric stages in #160.
 The last atom of a capped geometric law is replaced by two nonnegative
@@ -29,7 +29,7 @@ theorem stagePay_mono (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
     · simp [stagePay]
       have hp : 0 < 1+r := by linarith
       exact add_le_add
-        (mul_le_mul_of_nonneg_left (h 0) (div_nonneg zero_le_one hp.le))
+        (mul_le_mul_of_nonneg_left (h 0) (inv_nonneg.mpr hp.le))
         (mul_le_mul_of_nonneg_left (h ((1+r)/(1-r))) (div_nonneg hr hp.le))
   | succ K ih =>
     rw [stagePay, stagePay]
@@ -67,17 +67,18 @@ theorem stagePay_dominates (r : ℝ) (hr : 0 ≤ r) (hr1 : r < 1)
     have hp : 0 < 1+r := by linarith
     have hd : 0 < 1-r := by linarith
     have hw : 1/(1+r)+r/(1+r) = 1 := by
-      field_simp [hp.ne'] <;> ring
+      field_simp [hp.ne']
     calc
       f 0 = (1/(1+r))*f 0 + (r/(1+r))*f 0 := by
         rw [← add_mul, hw, one_mul]
-      _ ≤ _ := add_le_add_left
-        (mul_le_mul_of_nonneg_left (hf (div_nonneg hp.le hd.le))
-          (div_nonneg hr hp.le)) _
+      _ ≤ _ := by
+        simpa [one_div] using add_le_add_right
+          (mul_le_mul_of_nonneg_left (hf (div_nonneg hp.le hd.le))
+            (div_nonneg hr hp.le)) ((1+r)⁻¹*f 0)
   | succ K ih =>
     rw [stagePay, stagePay]
-    exact add_le_add_left (mul_le_mul_of_nonneg_left
-      (ih (fun e => f (e+1)) (fun _ _ h => hf (add_le_add_right h 1))) hr) _
+    exact add_le_add_right (mul_le_mul_of_nonneg_left
+      (ih (fun e => f (e+1)) (fun _ _ h => hf (add_le_add_left h 1))) hr) _
 
 /-- Exact mean and central variance by the one-step mixture identity. -/
 def stageMoments (r : ℝ) (full : Bool) : ℕ → ℝ × ℝ
@@ -100,8 +101,9 @@ theorem stagePay_square (r : ℝ) (hr : 0 ≤ r)
     | true =>
       have hp : 1+r ≠ 0 := by linarith
       have hd : 1-r ≠ 0 := by have h := hfull rfl; linarith
-      simp only [stagePay, stageMoments, if_true, Prod.fst, Prod.snd]
-      field_simp [hp, hd] <;> ring
+      simp [stagePay, stageMoments]
+      field_simp [hp, hd]
+      ring
   | succ K ih =>
     rw [stagePay]
     have he : (fun e : ℝ => A+(a+c*(e+1))^2) =
@@ -156,7 +158,7 @@ theorem lagPay_mono (r b : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
     apply ih
     · linarith
     · exact add_le_add hx (mul_le_mul_of_nonneg_left
-        (add_le_add_right hp e) (hb w))
+        (add_le_add_left hp e) (hb w))
 
 /-- Arbitrary mixed replacement of capped stages is sound for every
 increasing payoff; rho=1 is allowed only in the deterministic capped case. -/
@@ -178,8 +180,8 @@ theorem lagPay_dominates (r b : ℕ → ℝ) (K : ℕ → ℕ → ℕ)
       dsimp only [f]
       apply lagPay_mono r b K full F hr hr1 hb hF
       · linarith
-      · exact add_le_add_left (mul_le_mul_of_nonneg_left
-          (add_le_add_left he p) (hb w)) x
+      · exact add_le_add_right (mul_le_mul_of_nonneg_left
+          (add_le_add_right he p) (hb w)) x
     rw [lagPay, lagPay]
     change _ ≤ stagePay (r w) (full w) (K m w) f
     calc
@@ -254,7 +256,7 @@ theorem stagePay_nonneg_support (r : ℝ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
       have hd : 0 < 1-r := by have hh := hfull rfl; linarith
       simp [stagePay]
       exact add_le_add
-        (mul_le_mul_of_nonneg_left (h 0 le_rfl) (div_nonneg zero_le_one hp.le))
+        (mul_le_mul_of_nonneg_left (h 0 le_rfl) (inv_nonneg.mpr hp.le))
         (mul_le_mul_of_nonneg_left (h _ (div_nonneg hp.le hd.le))
           (div_nonneg hr hp.le))
   | succ K ih =>
@@ -294,7 +296,9 @@ theorem signedEnvelope_mono (h : ℝ) : Monotone (signedEnvelope h) := by
     · have hh := mul_nonneg (le_max_left 0 x) (sub_nonneg.mpr hs)
       exact (show (max 0 x-h)^2 ≤ h^2 by nlinarith only [hh]).trans
         (le_max_left _ _)
-    · have hh := mul_nonneg (sub_nonneg.mpr hxy')
+    · have hs' : 2*h < max 0 x := lt_of_not_ge hs
+      have hy0 : 0 ≤ max 0 y := le_max_left _ _
+      have hh := mul_nonneg (sub_nonneg.mpr hxy')
         (show 0 ≤ max 0 y+max 0 x-2*h by linarith)
       exact (show (max 0 x-h)^2 ≤ (max 0 y-h)^2 by nlinarith only [hh]).trans
         (le_max_right _ _)
