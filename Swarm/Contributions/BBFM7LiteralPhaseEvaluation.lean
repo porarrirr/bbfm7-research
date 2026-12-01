@@ -31,10 +31,10 @@ theorem cis_pow (x : ℝ) (n : ℕ) : cis x ^ n = cis ((n : ℝ)*x) := by
     rw [pow_succ, ih, ← cis_add, Nat.cast_succ, add_mul, one_mul]
 
 theorem cis_re (x : ℝ) : (cis x).re = Real.cos x := by
-  simp [cis, Complex.exp_mul_I]
+  simp [cis, Complex.exp_mul_I, Complex.cos_ofReal_re]
 
 theorem cis_im (x : ℝ) : (cis x).im = Real.sin x := by
-  simp [cis, Complex.exp_mul_I]
+  simp [cis, Complex.exp_mul_I, Complex.sin_ofReal_re]
 
 def point (z theta : ℝ) : ℂ := (z : ℂ) * cis theta
 
@@ -48,7 +48,7 @@ theorem factor_polar (t : ℂ) (w : ℕ) :
 
 theorem point_pow (z theta : ℝ) (w : ℕ) :
     point z theta ^ w = ((z^w : ℝ) : ℂ)*cis ((w:ℝ)*theta) := by
-  rw [point, mul_pow, cis_pow, Complex.ofReal_pow]
+  rw [point, mul_pow, cis_pow, ← Complex.ofReal_pow]
 
 /-- In the strict positive tilt the right-half-plane branch is automatic
 at every positive stride, for all frequencies, including above pi. -/
@@ -65,9 +65,15 @@ theorem angle_arctan (z theta : ℝ) (w : ℕ) (hz : 0 ≤ z) (hz1 : z < 1)
     rw [pow_succ]
     exact (mul_le_mul_of_nonneg_right hv hz).trans_lt (by simpa only [one_mul] using hz1)
   have hre : a.re = 1+z^w*Real.cos ((w:ℝ)*theta) := by
-    simp [a, point_pow, Complex.mul_re, cis_re]
+    dsimp [a]
+    rw [point_pow]
+    simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, cis_re, cis_im,
+      zero_mul, sub_zero]
   have him : a.im = z^w*Real.sin ((w:ℝ)*theta) := by
-    simp [a, point_pow, Complex.mul_im, cis_im]
+    dsimp [a]
+    rw [point_pow]
+    simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, cis_re, cis_im,
+      zero_mul, add_zero, zero_add]
   have hlow := mul_le_mul_of_nonneg_left (Real.neg_one_le_cos ((w:ℝ)*theta)) hp
   have ha : 0 < a.re := by rw [hre]; linarith
   have harg : |a.arg| < Real.pi/2 :=
@@ -135,7 +141,7 @@ theorem rotated_paths (t : ℂ) (d m a w : ℕ) (h : ℝ) :
   | zero => simp [paths, pay, cis_re]
   | succ d ih =>
     simp only [paths, map_sum, map_mul, map_pow, map_add, map_one,
-      evalC_X, pay, mul_sum, Complex.sum_re]
+      evalC_X, pay, mul_sum, Complex.re_sum]
     apply sum_congr rfl
     intro j hj
     rw [← mul_assoc, rotated_layer, mul_assoc, Complex.re_ofReal_mul]
@@ -164,7 +170,7 @@ private theorem rotated_core_layer (t : ℂ) (m j : ℕ) (h : ℝ) :
 theorem rotated_core (t : ℂ) (d m : ℕ) (h : ℝ) :
     (cis h*evalC t (rootCore d m)).re = corePay t Real.cos d m h := by
   simp only [rootCore, map_sum, map_mul, map_pow, map_add, map_one,
-    evalC_X, corePay, mul_sum, Complex.sum_re]
+    evalC_X, corePay, mul_sum, Complex.re_sum]
   apply sum_congr rfl
   intro j hj
   rw [← mul_assoc, rotated_core_layer, mul_assoc, Complex.re_ofReal_mul]
@@ -227,7 +233,7 @@ theorem core_cosine_square (t : ℂ) (d m : ℕ) (h : ℝ) :
   rw [rotated_core]
   have hm := corePay_mono t (fun x => (1:ℝ)*1+(-1/2)*x^2)
     Real.cos (fun x => by
-      have hx := Real.one_sub_sq_div_two_le_cos x
+      have hx := Real.one_sub_sq_div_two_le_cos (x := x)
       linarith only [hx]) d m h
   rw [corePay_linear] at hm
   linarith only [hm]
@@ -241,7 +247,7 @@ theorem paths_cosine_square (t : ℂ) (d m a w : ℕ) (h : ℝ) :
   rw [rotated_paths]
   have hm := pay_mono t (fun x => (1:ℝ)*1+(-1/2)*x^2)
     Real.cos (fun x => by
-      have hx := Real.one_sub_sq_div_two_le_cos x
+      have hx := Real.one_sub_sq_div_two_le_cos (x := x)
       linarith only [hx]) d m a w h
   rw [pay_linear] at hm
   linarith only [hm]
@@ -377,9 +383,14 @@ theorem core_modulus_mass (t : ℂ) (hA : ∀ w, complexA t w ≠ 0)
     have hn : ((complexA t 1)^2)^(m-(j+1)) ≠ 0 :=
       pow_ne_zero _ (pow_ne_zero _ (hA 1))
     field_simp [hn]
-    all_goals ring
-  rw [← he]
-  ring
+  calc
+    _ = (complexA t 1^2*(complexA t 1^(2*j)*complexB t 1^(m-(j+1))))*
+        (weightedBase (complexA t) d (m/2) 2*
+          mass (factorRatio (complexA t) (complexB t)) d (m/2) ((j+1)/2) 2) := by ring
+    _ = (complexA t 1^(2*m)*(factorRatio (complexA t) (complexB t) 1)^(m-(j+1)))*
+        (weightedBase (complexA t) d (m/2) 2*
+          mass (factorRatio (complexA t) (complexB t)) d (m/2) ((j+1)/2) 2) := by rw [he]
+    _ = _ := by ring
 
 
 end
