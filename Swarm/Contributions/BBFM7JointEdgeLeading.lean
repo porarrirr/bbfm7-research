@@ -41,8 +41,7 @@ theorem reverse_step (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmono : Monotone
     have hp := leading_forward_zero w hmono M
     have hR : 1/(M : ℚ) ≤ R M k := by
       unfold R
-      apply (div_le_div_iff_of_pos_right hm).2
-      linarith
+      exact div_le_div_of_nonneg_right (by linarith) hm.le
     have h := (le_div_iff₀ hm).2 (by simpa only [mul_comm] using hp)
     calc
       _ ≤ 1/(M : ℚ)*leading w M 1 := by
