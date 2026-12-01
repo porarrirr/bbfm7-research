@@ -70,8 +70,8 @@ lemma angularCost_nonneg (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
 lemma angle_den_bound (p t T : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
     (ht : 0 ≤ t) (hT : t ≤ T) :
     denominator p T ≤ 1-2*angularCost p t := by
-  have ht2 : t^2 ≤ T^2 := by nlinarith only
-    [mul_nonneg (sub_nonneg.mpr hT) (show 0 ≤ T+t by linarith)]
+  have ht2 : t^2 ≤ T^2 := by
+    nlinarith only [mul_nonneg (sub_nonneg.mpr hT) (show 0 ≤ T+t by linarith)]
   have hc : 2*(1-Real.cos t) ≤ t^2 := by
     linarith [Real.one_sub_sq_div_two_le_cos (x := t)]
   have hm : 2*(1-Real.cos t) ≤ min 4 (T^2) :=
@@ -89,7 +89,7 @@ theorem raw_polar (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
       amplitude p t/realPart p t := by
     rw [show 1+(imagPart p t/realPart p t)^2 =
         (realPart p t^2+imagPart p t^2)/realPart p t^2 by
-          field_simp [hr.ne']; ring,
+          field_simp [hr.ne'],
       Real.sqrt_div (by positivity), Real.sqrt_sq_eq_abs, abs_of_pos hr]
     rfl
   apply Complex.ext
@@ -116,8 +116,15 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
   have hd : realPart p t^2+imagPart p t^2 = 1-2*angularCost p t := by
     rw [← amplitude_sq, amplitude, Real.sq_sqrt (by positivity)]
   have hR : HasDerivAt (realPart p) (-p*Real.sin t) t := by
-    convert (hasDerivAt_const t (1-p)).add
-      ((Real.hasDerivAt_cos t).const_mul p) using 1 <;> simp [realPart] <;> ring
+    have hcos := (Real.hasDerivAt_cos t).const_smul p
+    have hh := hcos.const_add (1-p)
+    have hf : realPart p = fun x : ℝ => 1-p+(p • Real.cos) x := by
+      funext x
+      simp [realPart, smul_eq_mul]
+    have hd : -p*Real.sin t = p • -Real.sin t := by
+      simp [smul_eq_mul, mul_neg]
+    rw [hf,hd]
+    exact hh
   have hI : HasDerivAt (imagPart p) (p*Real.cos t) t :=
     (Real.hasDerivAt_sin t).const_mul p
   have hh := ((hI.div hR hr.ne').arctan).sub ((hasDerivAt_id t).const_mul p)
@@ -135,7 +142,7 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
           p*(realPart p t^2+imagPart p t^2))/
           (realPart p t^2+imagPart p t^2) := by
         field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]
-        <;> ring
+        ring
       _ = _ := by rw [hnum,hd]
   convert hh using 1 <;> first | rfl | simpa using he.symm
 
@@ -164,7 +171,16 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
   have hfd (s : ℝ) : HasDerivAt f
       (-(variance p*(1-2*p)*(1-Real.cos s))/(1-2*angularCost p s)+K*s^2/2) s := by
     have hpow : HasDerivAt (fun y : ℝ => K*y^3/6) (K*s^2/2) s := by
-      convert ((hasDerivAt_id s).pow 3).const_mul (K/6) using 1 <;> simp <;> ring
+      have hh := ((hasDerivAt_id s).pow 3).const_smul (K/6)
+      have hf : (fun y : ℝ => K*y^3/6) = (K/6) • id^3 := by
+        funext x
+        simp [smul_eq_mul]
+        ring
+      have hd : K*s^2/2 = (K/6) • (↑3*id s^(3-1)*1) := by
+        simp [smul_eq_mul]
+        ring
+      rw [hf,hd]
+      exact hh
     exact (phaseError_deriv p s hp hp1).add hpow
   have hf : Differentiable ℝ f := fun s => (hfd s).differentiableAt
   have hmono : MonotoneOn f (Set.Icc 0 t) := by
@@ -195,7 +211,7 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
   rw [he] at h
   linarith
 
-lemma square_order (a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b)
+lemma square_order (a b : ℝ) (_ha : 0 ≤ a) (hb : 0 ≤ b)
     (h : a^2 ≤ b^2) : a ≤ b := by
   by_contra! hn
   have hh := mul_pos (sub_pos.mpr hn) (show 0 < a+b by linarith)
@@ -218,7 +234,8 @@ theorem log_one_sub_lower (x : ℝ) (hx : x < 1) :
   rw [Real.log_inv] at h
   have he : (1-x)⁻¹-1=x/(1-x) := by field_simp [hp.ne']; ring
   rw [he] at h
-  linarith
+  rw [neg_div]
+  exact neg_le.mp h
 
 theorem amplitude_lower (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
     (ht : 0 ≤ t) :
@@ -312,8 +329,9 @@ theorem merge_amplitude (z t : ℝ) (hz : 0 ≤ z) (hz1 : z ≤ 1/3) :
       (4*variance (probability z)-8*variance (probability (z^2)))*
         (1-Real.cos t)+4*(variance (probability (z^2))-
         variance (probability z)^2)*(1-Real.cos t)^2 := by
-    rw [amplitude_sq,amplitude_sq,Real.cos_two_mul]
+    rw [amplitude_sq,amplitude_sq]
     unfold angularCost
+    rw [Real.cos_two_mul]
     ring
   have h1 := merge_variance z hz hz1
   have h2 := merge_variance_square z hz

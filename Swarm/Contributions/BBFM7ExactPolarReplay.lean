@@ -1,5 +1,6 @@
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Exp
 import Mathlib.Data.Nat.Sqrt
+import Mathlib.Tactic
 
 /-!
 Directed rational budget for the exact-polar large-tilt argument.
@@ -9,9 +10,9 @@ real-to-rational analytic transport is a remaining obligation.
 -/
 namespace Swarm.BBFM7.ExactPolarReplay
 set_option maxRecDepth 1000000
-set_option maxHeartbeats 0
+set_option maxHeartbeats 2000000
 
-def grid : ℕ := 10^16
+def grid : ℕ := 10^12
 def down (x : ℚ) : ℚ := ((⌊x*(grid:ℚ)⌋:ℤ):ℚ)/(grid:ℚ)
 def up (x : ℚ) : ℚ := -down (-x)
 def sl (x : ℚ) : ℚ := (Nat.sqrt ((x.num.toNat*grid*grid)/x.den):ℚ)/grid
@@ -47,7 +48,9 @@ theorem expSquares_sound (n : ℕ) (q : ℚ) (u : ℝ)
       ring
     rw [he]
     exact (pow_le_pow_left₀ (Real.exp_pos _).le ih 2).trans
-      (by exact_mod_cast le_up ((expSquares n q)^2))
+      (by
+        rw [← Rat.cast_pow (expSquares n q) 2]
+        exact Rat.cast_le.mpr (le_up _))
 
 theorem expUpper_sound (x : ℚ) (hx : 0≤x) :
     Real.exp (-(x:ℝ))≤(expUpper x:ℝ) := by
@@ -62,7 +65,7 @@ theorem expUpper_sound (x : ℚ) (hx : 0≤x) :
     rfl
   have hround : ((1/(1+x/(2:ℚ)^32):ℚ):ℝ) ≤
       (up (1/(1+x/(2:ℚ)^32)):ℝ) := by
-    exact_mod_cast le_up (1/(1+x/(2:ℚ)^32))
+    exact Rat.cast_le.mpr (le_up _)
   rw [hrat] at hround
   have hh := expSquares_sound 32 _ u (hseed.trans hround)
   have he : (2:ℝ)^32*u=(x:ℝ) := by
@@ -170,7 +173,7 @@ theorem tail_guards :
     128*64^3*(1/3:ℚ)^63 < pad ∧
     4*64*(1/3:ℚ)^63 < pad ∧
     1200*49^2*(3/8:ℚ)^24 < 1/1000 := by
-  decide +kernel
+  norm_num [pad]
 
 theorem accept0 : accept 0=true := by decide +kernel
 theorem accept1 : accept 1=true := by decide +kernel
@@ -249,7 +252,7 @@ theorem square_segment (A B L U N : ℝ)
       A^2*(N-L)*(U-N)/(L*U*N) := by
     dsimp [q,r]
     field_simp [hL.ne',hU.ne',hN.ne',hwidth.ne']
-    <;> ring
+    ring
   have hdiff : 0≤A^2*(N-L)*(U-N)/(L*U*N) :=
     div_nonneg (mul_nonneg (mul_nonneg (sq_nonneg A) (sub_nonneg.mpr hl))
       (sub_nonneg.mpr hu)) (by positivity)
