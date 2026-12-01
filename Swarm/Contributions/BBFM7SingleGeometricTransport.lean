@@ -40,11 +40,11 @@ theorem capVar_le_varCap (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1) :
       (geomVar_le_ratio r K hr (lt_of_le_of_ne hr1 h))
 
 lemma slope_nonneg (d : ℕ) (C : ℕ → ℝ) (hC : ∀ i, 0 ≤ C i) :
-    0 ≤ slope d C := by
+    0 ≤ SingleGeometricMoments.slope d C := by
   induction d generalizing C with
-  | zero => simp [slope]
+  | zero => simp [SingleGeometricMoments.slope]
   | succ d ih =>
-    rw [slope]
+    rw [SingleGeometricMoments.slope]
     exact add_nonneg (hC 0) (div_nonneg (ih _ (fun i => hC (i+1))) (by norm_num))
 
 /-- Replace each exact capped comparison mean by a directed upper value. -/
@@ -52,7 +52,7 @@ def meanUpper : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ
   | 0, _, _ => 0
   | d+1, C, mu =>
     meanUpper d (fun i => C (i+1)) (fun i => mu (i+1)) +
-      slope d (fun i => C (i+1))/2 + slope (d+1) C * mu 0
+      SingleGeometricMoments.slope d (fun i => C (i+1))/2 + SingleGeometricMoments.slope (d+1) C * mu 0
 
 /-- Replace each exact capped comparison variance by a directed upper value,
 without comparing variances of stochastically ordered laws. -/
@@ -60,7 +60,7 @@ def varUpper : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ
   | 0, _, _ => 0
   | d+1, C, v =>
     varUpper d (fun i => C (i+1)) (fun i => v (i+1)) +
-      slope (d+1) C ^ 2 * v 0
+      SingleGeometricMoments.slope (d+1) C ^ 2 * v 0
 
 private lemma childCap (U i : ℕ) :
     (U/2)/2^i = U/2^(i+1) := by
@@ -100,7 +100,7 @@ theorem rewardVar_le_upper (d U : ℕ) (T : ℕ → ℕ → ℝ) (C v : ℕ → 
       simpa using hv 0 (by omega)
     have ht := ih (U/2) (fun i => T (i+1)) (fun i => C (i+1))
       (fun i => v (i+1)) hs
-    have hp := mul_le_mul_of_nonneg_left h0 (sq_nonneg (slope (d+1) C))
+    have hp := mul_le_mul_of_nonneg_left h0 (sq_nonneg (SingleGeometricMoments.slope (d+1) C))
     simp only [rewardVar, varUpper]
     exact add_le_add ht hp
 
@@ -163,7 +163,7 @@ def lossWeight (z : ℝ) (i : ℕ) : ℝ :=
 
 lemma meanLoss_eq_lagPay (d : ℕ) (z : ℝ) (l : ℕ → ℕ) :
     meanLoss d z l = lagPay d (lossWeight z) l := by
-  rw [lagPay_eq_sum] <;> rfl
+  rw [lagPay_eq_sum]; rfl
 
 /-- The prefix of the actual source mean-loss is bounded by the single
 geometric comparison at the corresponding finite capacity. -/
