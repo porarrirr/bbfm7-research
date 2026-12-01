@@ -55,7 +55,8 @@ theorem repeatDigits_eq (b a n : ℕ) (hb : 1 < b) :
   have hp : Nat.ofDigits b (List.replicate n 1)*(b-1) = b^n-1 := by omega
   unfold repeatDigits
   rw [← hp, Nat.mul_div_cancel _ (by omega : 0 < b-1), rep_scale]
-  exact Nat.mul_comm _ _
+  rw [one_mul]
+  exact (Nat.mul_comm _ _).trans (rep_scale b a n).symm
 
 private lemma radix_gt_one (w : ℕ) (hw : 0 < w) : 1 < (2 : ℕ)^w := by
   have h : (2 : ℕ)^1 ≤ 2^w := Nat.pow_le_pow_right (by norm_num) hw
@@ -168,7 +169,12 @@ theorem deficit_pair {ι : Type*} [DecidableEq ι] (s : Finset ι)
     rcases hk with rfl | rfl <;> assumption
   have hh := Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun k hk _ => sub_nonneg.mpr (h k hk))
-  simpa [hij] using hh
+  have hpair : ∑ k ∈ ({i,j} : Finset ι), (p k-l k) =
+      (p i-l i)+(p j-l j) := by
+    simp [hij]
+    ring
+  rw [hpair] at hh
+  exact hh
 
 theorem curvature_deficit (p l : ℤ → ℝ) (j : ℤ) (E : ℝ)
     (hc : l j ≤ p j)
