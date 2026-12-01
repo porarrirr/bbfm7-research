@@ -213,7 +213,7 @@ theorem prefixWeight_product (r : ℕ → ℝ) (t h m a w : ℕ) (l : ℕ → �
     simp [prefixWeight, Nat.mul_comm]
   | succ h ih =>
     rw [prefixWeight,ih]
-    rw [Finset.prod_range_succ']
+    rw [Finset.prod_range_succ' (fun i => r (w*2^i)^l i) (h+1)]
     simp only [pow_zero,Nat.mul_one]
     have he (i : ℕ) : 2*w*2^i=w*2^(i+1) := by
       rw [pow_succ]
