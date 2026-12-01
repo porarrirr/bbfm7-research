@@ -63,14 +63,23 @@ theorem batched_step (r q b : ℕ) :
       have hc : batched 1 ((q+1)/2) b =
           (1+b)^(2*(q+1))*((1+b^2)^(2*(q/2+1))*
             packedEven ((q/2+1)/2) ((b^2)^2)) := by
-        rw [batched_succ 0,batched_base,hd]
-        norm_num
-        rw [show 4*(q/2+1)=2*(q+1) by omega]
+        have hpow : (2:ℕ)^(0+2)*((q+1)/2)=2*(q+1) := by
+          change 4*((q+1)/2)=2*(q+1)
+          omega
+        rw [batched_succ 0,hpow,batched_base,hd]
       rw [batched_base (q+1),batched_base q]
-      simp only [he,ite_false,factor,pow_zero,pow_one]
-      rw [hc,hd,packedEven]
-      simp only [hp,pow_add,show 2*(q/2)+2=2*(q/2+1) by omega]
-      ring
+      simp only [he,ite_false,factor]
+      rw [hc,hd]
+      change (1+b)^(2*(q+1))*packedEven (q/2+1) (b^2) =
+        (1+b)^2*packedJump (q/2) (b^2)*
+          ((1+b)^(2*q)*packedEven (q/2) (b^2)) +
+        (1+b)^(2*(q+1))*((1+b^2)^(2*(q/2+1))*
+          packedEven ((q/2+1)/2) ((b^2)^2))
+      have hsmooth : (1+b)^(2*(q+1))=(1+b)^2*(1+b)^(2*q) := by
+        rw [hp,pow_add]
+        exact Nat.mul_comm _ _
+      rw [packedEven,show 2*(q/2)+2=2*(q/2+1) by omega,hsmooth,mul_add]
+      ac_rfl
   | succ r ih =>
     have hp : 2^(r+2)*(q+1)=2^(r+2)*q+2^(r+2) := by ring
     have hj : (b^2)^(2^(r+1))=b^(2^(r+2)) := by
@@ -80,7 +89,7 @@ theorem batched_step (r q b : ℕ) :
       ring
     rw [batched_succ r (q+1) b,batched_succ r q b,ih q (b^2),hj]
     by_cases he : q%2=0
-    · simp only [he,ite_true,mul_one,add_zero,factor,hp,pow_add]
+    · simp only [he,ite_true,mul_one,add_zero,factor,pow_add]
       ring
     · have hs : 2^(r+3)*((q+1)/2)=2^(r+2)*(q+1) := by
         rw [show r+3=(r+2)+1 by omega,pow_succ (2:ℕ) (r+2),mul_assoc,
