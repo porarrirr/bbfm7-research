@@ -35,9 +35,8 @@ local notation "G" => CentralPackedEngine.guard
 
 lemma shift_cast (x i : ℕ) :
     ((CentralPackedEngine.shift x i : ℕ) : ℤ) = (x : ℤ)*(b : ℤ)^i := by
-  rw [CentralPackedEngine.shift, Nat.shiftLeft_eq, pow_mul]
-  push_cast
-  rfl
+  simp only [CentralPackedEngine.shift, Nat.shiftLeft_eq, CentralPackedEngine.radix,
+    Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, pow_mul]
 
 lemma mom_double (r : ℤ) (k : ℕ) :
     mom0 r (2*k) = mom0 r k+r^k*mom0 r k ∧
@@ -55,22 +54,23 @@ lemma mom_double (r : ℤ) (k : ℕ) :
   constructor
   · rw [Finset.sum_range_add]
     congr 1
-    simp only [Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum]
-    rw [mul_add, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    push_cast
-    rw [pow_add]
-    ring
+    calc
+      _ = ∑ i ∈ Finset.range k, r^k*((i : ℤ)*r^i+(k : ℤ)*r^i) := by
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [pow_add, Nat.cast_add]
+        ring
+      _ = _ := by simp only [Finset.mul_sum, Finset.sum_add_distrib]
   · rw [Finset.sum_range_add]
     congr 1
-    rw [mul_add, mul_add]
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro i _
-    push_cast
-    rw [pow_add]
-    ring
+    calc
+      _ = ∑ i ∈ Finset.range k, r^k*((i : ℤ)^2*r^i+
+          (2*(k : ℤ))*((i : ℤ)*r^i)+(k : ℤ)^2*r^i) := by
+        apply Finset.sum_congr rfl
+        intro i _
+        rw [pow_add, Nat.cast_add]
+        ring
+      _ = _ := by simp only [Finset.mul_sum, Finset.sum_add_distrib]
 
 lemma mom_succ (r : ℤ) (k : ℕ) :
     mom0 r (k+1) = mom0 r k+r^k ∧
@@ -200,9 +200,10 @@ theorem engine_guard_implies (D p B R xi f : ℕ)
     rw [← hg, ← hh, ← ht, Nat.cast_sub hsub]
     change _ = (lhs : ℤ)-(rhs : ℤ)
     dsimp only [lhs, rhs]
-    rw [Nat.cast_add, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Nat.cast_sub h2]
+    simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_sub h2,
+      Nat.cast_sub (show 1 ≤ b by norm_num [CentralPackedEngine.radix]), Nat.cast_one]
     dsimp only [l2,r2,c]
-    push_cast [Nat.cast_sub (show 1 ≤ b by norm_num [CentralPackedEngine.radix])]
+    push_cast
     ring
   have he : e = CentralPackedEnvelope.missingMass p := rfl
   have hv0 : 0 ≤ guardValue p D xi R A e := by rw [hv]; positivity
@@ -221,7 +222,7 @@ theorem engine_guard_sound (p D B R xi f : ℕ) (P : ℝ[X])
     (hsupp : ∀ k, D < k → P.coeff k = 0)
     (hD : D ≤ 10000) (hf : D+3 < 2^f)
     (hc : CentralPackedEngine.packedGuard D p B R xi
-      (CentralPackedEngine.moments f (D+3)) = true) :
+      (CentralPackedEngine.moments f (D+3)) = true) (j : ℤ) :
     (B : ℝ)/2^60*((R : ℝ)-((j : ℝ)-(xi : ℝ))^2) ≤ second (coeffZ P) j := by
   obtain ⟨hxi,hB,hB',hR,hguard⟩ := engine_guard_implies D p B R xi f hf hc
   let L := decode 161 p
@@ -235,8 +236,7 @@ theorem engine_guard_sound (p D B R xi f : ℕ) (P : ℝ[X])
     have hz : digit 161 p k = 0 := by
       exact_mod_cast (le_antisymm hd (show 0 ≤ (digit 161 p k : ℝ) by positivity))
     change (decode 161 p).coeff k = 0
-    rw [decode_coeff _ _ _ (by decide),hz]
-    rfl
+    rw [decode_coeff _ _ _ (by decide),hz] <;> rfl
   have hA : B*2^20 ≤ CentralPackedDigits.scale := by
     exact (Nat.mul_le_mul_right (2^20) hB').trans (by norm_num [CentralPackedDigits.scale])
   have he : CentralPackedEnvelope.missingMass p ≤ CentralPackedDigits.scale := Nat.sub_le _ _
@@ -280,8 +280,7 @@ theorem engine_guard_sound (p D B R xi f : ℕ) (P : ℝ[X])
   have hcheck : sourceGuardCheck p D xi R B = true := by
     unfold sourceGuardCheck
     rw [decide_eq_true (show D ≤ 10000 ∧ xi ≤ D ∧ R ≤ 10^9 ∧ B ≤ 2^60 ∧
-      R ≤ (xi+1)^2 ∧ R ≤ (D+1-xi)^2 from ⟨hD,hxi,hR.le,hB',hrl,hrr⟩),hguard]
-    rfl
+      R ≤ (xi+1)^2 ∧ R ≤ (D+1-xi)^2 from ⟨hD,hxi,hR.le,hB',hrl,hrr⟩),hguard] <;> rfl
   exact sourceGuardCheck_sound p D xi R B P hx hm hsupp hcheck j
 
 end Swarm.BBFM7.CentralPackedEngineBridge
