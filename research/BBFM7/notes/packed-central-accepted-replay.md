@@ -257,3 +257,25 @@ The verifier checks envelope curvature; radius, center drift, interval
 overlap, and endpoint acceptance remain the exact rational checks of the
 generator. The standalone input format above differs only from the
 executed diagnostic's colon-separated extra tail-radius fields.
+
+## Full accepted-only external replay (updated)
+
+The complete 256-row run finished, with zero assertion failures:
+
+    rows=256 accepted=6469 proposals=23508 unique_tilts=1270
+    accepted_full=1349445669 central_window=664311168 weight=664738122
+    min_h8=85 min_B_integer=65536
+
+Counts agree with #162's 23508 proposed certificates, but only the
+6469 accepted witnesses are needed. All overlap and endpoint checks
+passed. The independent scalar-tail replay reduces the scalar envelope
+comparisons by 86.57% relative to the original 4948437054 construction
+count. The full list is retained in the session's reproducibility bundle
+(including all 33 packed modes per witness, source code and generated Lean
+witness data). A shared-tilt packed replay additionally passed all 256
+rows at numerator 4096 (8448 prefixes) and the 22 rows using numerator
+4094 (726 prefixes), with maximum deficit 76512/2^80. This does not mean
+all 6469 certificates have passed the packed checker, nor that any of
+them have been accepted by Lean. BBFM7CentralPackedRow256 includes the
+31 literal accepted witnesses and a closed scalar acceptance proof
+candidate for their drift, radius, overlap and endpoint tests; request CI.
