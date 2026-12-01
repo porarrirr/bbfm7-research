@@ -104,13 +104,13 @@ theorem centered_square (w : ℕ → ℝ) (n : ℕ) (a r : ℝ)
       _ = _ := by field_simp [hd.ne']
   have hh := mul_le_mul_of_nonneg_left hV (sq_nonneg a)
   have hmax := mul_le_mul_of_nonneg_right (le_max_right 0 c) (mul_nonneg ha hU)
-  have hU' := mul_le_mul_of_nonneg_left h.1
-    (mul_nonneg (le_max_left 0 c) ha)
+  have hU' : max 0 c*a*U ≤ max 0 c*a*(g1 r*S) :=
+    mul_le_mul_of_nonneg_left h.1 (mul_nonneg (le_max_left 0 c) ha)
   have he : (fun i : ℕ => (a*(i:ℝ)-1)^2) =
       (fun i => a^2*(i:ℝ)^2 + (-2*a)*(i:ℝ)+1) := by funext i; ring
   rw [he,weighted_add,weighted_add,weighted_scale,weighted_scale]
   change a^2*V+(-2*a)*U+S ≤ (1+max 0 c*a*g1 r)*S
-  dsimp [c] at hmax ⊢
+  dsimp [c] at hmax hU' ⊢
   nlinarith only [hh,hmax,hU']
 
 /-- Finite shift: no infinite geometric law or monotonicity of the
@@ -126,11 +126,11 @@ theorem hinge_shift (w : ℕ → ℝ) (n h : ℕ) (a r : ℝ)
   have hp (i : ℕ) : hinge a i ≤ a*shifted h (fun j => (j:ℝ)) i := by
     unfold hinge shifted
     by_cases hi : h ≤ i
-    · rw [if_pos hi,Nat.cast_sub hi]
+    · simp only [hi,ite_true,Nat.cast_sub hi]
       apply max_le
       · exact mul_nonneg ha (sub_nonneg.mpr (by exact_mod_cast hi))
       · nlinarith only [hh]
-    · rw [if_neg hi,mul_zero]
+    · simp only [hi,ite_false,mul_zero]
       apply max_le le_rfl
       have hle : (i:ℝ) ≤ (h:ℝ) := by exact_mod_cast (by omega : i ≤ h)
       linarith only [mul_le_mul_of_nonneg_left hle ha,hh]
@@ -195,15 +195,16 @@ theorem hinge_caps (w : ℕ → ℝ) (n : ℕ) (a r : ℝ)
       _ ≤ _ := by
         apply Real.exp_le_exp.mpr
         have he : -(1-a)/(a/(1-r)) = -(1-r)*((1-a)/a) := by
-          field_simp [ha.ne',hd.ne']
+          field_simp [ha.ne',hd.ne'] <;> ring
         rw [he]
         nlinarith only [mul_le_mul_of_nonneg_left hh' hd.le]
   have hbound := hinge_shift w n h a r ha.le hh hr hr1 hw hz hs
   have hS := wnonneg w (fun _ => 1) (n+1) hw (fun _ => by norm_num)
   have h1 : 0 ≤ a*g1 r*weighted w (fun _ => 1) (n+1) := by
-    unfold g1; positivity
+    exact mul_nonneg (mul_nonneg ha.le (div_nonneg hr hd.le)) hS
   have h2 : 0 ≤ a^2*g2 r*weighted w (fun _ => 1) (n+1) := by
-    unfold g2; positivity
+    exact mul_nonneg (mul_nonneg (sq_nonneg a)
+      (div_nonneg (mul_nonneg hr (by linarith)) (sq_nonneg _))) hS
   constructor
   · have he := mul_le_mul_of_nonneg_right hexp h1
     unfold hingeFirstCap
