@@ -63,7 +63,7 @@ theorem actual_root_stop_budget (m : ℕ) (z : ℝ) (t : ℕ) (u : ℝ)
     (lossCoeff_nonneg z 0 hz (by linarith)) hu hu1 hcut
   unfold rootAdverseBudget
   dsimp only
-  rcases le_total (lossCoeff z 0^2*geomSecond (rho z*polarQ z)/4)
+  rcases le_total ((lossCoeff z 0)^2*geomSecond (rho z*polarQ z)/4)
       (stopBudget (rho z*polarQ z) (lossCoeff z 0) t u) with h | h
   · rw [min_eq_left h]; exact h1
   · rw [min_eq_right h]; exact h2
@@ -183,8 +183,7 @@ theorem actual_adverse_at_saddle (d m k : ℕ) (z : ℝ) (t : ℕ) (u : ℝ)
       (fun l => polarQ z^(l 0)*max 0 (meanLoss (d+1) z l-1)) := by
     funext l
     rw [hk]
-    congr 2
-    ring
+    congr 2 <;> ring
   rw [he]
   exact actual_weighted_adverse d m z t u hz hz1 hu hu1 hcut
 
