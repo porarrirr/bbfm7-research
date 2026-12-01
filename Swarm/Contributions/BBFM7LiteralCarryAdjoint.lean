@@ -40,11 +40,14 @@ lemma adj_step (a : ℕ → ℝ) (n j : ℕ) (hj : j<n) :
   unfold adj
   rw [show n-j=(n-(j+1))+1 by omega,Finset.sum_range_succ']
   simp only [Nat.add_zero,pow_zero,div_one]
-  congr 1
-  rw [Finset.sum_div]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [show j+(k+1)=j+1+k by omega,pow_succ]
+  have hs : (∑ k ∈ range (n-(j+1)),a (j+(k+1))/2^(k+1)) =
+      (∑ k ∈ range (n-(j+1)),a (j+1+k)/2^k)/2 := by
+    rw [Finset.sum_div]
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [show j+(k+1)=j+1+k by omega,pow_succ]
+    ring
+  rw [hs]
   ring
 
 /-- The centered forward recurrence is dual to the backward adjoint.
@@ -128,7 +131,7 @@ theorem actual_window_step (m s p d : ℕ) (l : ℕ → ℕ)
   by_cases hpad : j<p
   · have hs0 : s=0 := hsp.resolve_right (by omega)
     rw [window_before m s p d l j hpad]
-    simp [state,predecessor,hs0,show j+1≤p by omega,show j≤p by omega] <;> norm_num
+    simp [state,predecessor,hs0,show j+1≤p by omega,show j≤p by omega]
   · let i := j-p
     have hj' : j=p+i := by dsimp [i]; omega
     have hi : i<d := by dsimp [i]; omega
@@ -140,7 +143,7 @@ theorem actual_window_step (m s p d : ℕ) (l : ℕ → ℕ)
       cases s with
       | zero =>
         rw [actual_root_excess]
-        simp [predecessor] <;> linarith
+        simp [predecessor]
       | succ s =>
         simpa [predecessor,Nat.succ_eq_add_one] using actual_lag_step m l s
     | succ i =>
@@ -239,7 +242,8 @@ lemma prevWeight_eq (a b : ℚ) (cut : ℕ) (hcut1 : 1≤cut) (hcut4 : cut≤4) 
 lemma uinitial_eq (a b : ℚ) (cut : ℕ) (hcut1 : 1≤cut) (hcut4 : cut≤4) :
     (uinitial (table a b) cut:ℝ)=∑ j ∈ range (cut+13),weight a b j := by
   unfold uinitial
-  rw [selected_table a b cut hcut1 hcut4,List.map_map,sumQ_range] <;> rfl
+  rw [selected_table a b cut hcut1 hcut4,List.map_map,sumQ_range]
+  rfl
 
 def fineLoss (s : ℕ) (lam z : ℝ) (l : ℕ → ℕ) : ℝ :=
   ∑ i ∈ range s,lossCoeff lam z i*(l i:ℝ)

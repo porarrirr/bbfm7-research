@@ -52,7 +52,8 @@ lemma literal_loss_formula (lam : ℝ) (i : ℕ) :
   have he : (Real.exp (-(lam*(2:ℝ)^i)))^2=
       Real.exp (-(2*(lam*(2:ℝ)^i))) := by
     rw [pow_two,←Real.exp_add]
-    congr 1 <;> ring
+    congr 1
+    ring
   rw [he,probability_exp_neg,scale_succ]
   unfold scaleAt
   ring
@@ -138,13 +139,13 @@ theorem actual_tail_64 (D m i h : ℕ) (lam : ℝ) (hl : 0<lam)
     (l : ℕ → ℕ) (hcap : CapOK D m l) (hd : i+h≤D)
     (ht : 64≤scaleAt lam i) (hN : (m:ℝ)*lam≤400) :
     (∑ j ∈ range h,lossCoeff lam (Real.exp (-lam)) (i+j)*(l (i+j):ℝ))≤1/10^8 := by
-  have h := actual_tail_telescope D m i h lam hl l hcap hd
+  have htel := actual_tail_telescope D m i h lam hl l hcap hd
   have hp := (prob_decay (scaleAt lam i)).trans
     ((Real.exp_le_exp.mpr (by linarith : -scaleAt lam i≤ -64)).trans exp64_upper)
   have hN0 : 0≤(m:ℝ)*lam := by positivity
   have hlast := p_nonneg (scaleAt lam (i+h))
   calc
-    _≤2*((m:ℝ)*lam)*(p (scaleAt lam i)-p (scaleAt lam (i+h))) := h
+    _≤2*((m:ℝ)*lam)*(p (scaleAt lam i)-p (scaleAt lam (i+h))) := htel
     _≤2*((m:ℝ)*lam)*p (scaleAt lam i) :=
       mul_le_mul_of_nonneg_left (by linarith only [hlast]) (by positivity)
     _≤800*(3/8:ℝ)^64 := by
@@ -287,7 +288,7 @@ lemma actual_fine_coeff_sum (lam : ℝ) (hl : 0≤lam) (s : ℕ)
 lemma fine_prob_lower (lam : ℝ) (hl : 0≤lam) (i : ℕ)
     (ht : scaleAt lam i≤1/4096) :
     (1/3:ℝ)≤SmallTilt.prob (levelTilt i (Real.exp (-lam))) := by
-  change (1/3:ℝ)≤probability (levelTilt i (Real.exp (-lam)))
+  change (1/3:ℝ)≤RetainedFourier.GoodPath.probability (levelTilt i (Real.exp (-lam)))
   rw [levelTilt_exp_neg,ReferenceVariance.D_eq,probability_exp_neg]
   change (1/3:ℝ)≤p (scaleAt lam i)
   have hp := logistic_upper (scale_nonneg lam hl i)
@@ -301,7 +302,11 @@ lemma predecessor_norm (D m s : ℕ) (lam : ℝ) (hl : 0<lam)
   cases s with
   | zero =>
     unfold actualNorm
-    simp only [predecessor,if_pos rfl,zero_pow (by norm_num : 2≠0)]
+    have hp0 : predecessor 0=(fun _ : ℕ → ℕ => (0:ℝ)) := by
+      funext l
+      simp [predecessor]
+    rw [hp0]
+    simp only [zero_pow (by norm_num : 2≠0)]
     rw [joint_const D m m 0 le_rfl _ (Real.exp_pos _).le 0,Real.sqrt_zero]
     norm_num
   | succ s =>
@@ -309,7 +314,8 @@ lemma predecessor_norm (D m s : ℕ) (lam : ℝ) (hl : 0<lam)
     have ht := (scale_mono lam hl.le (Nat.le_succ s)).trans hs'
     have hh := actual_fine_lag_norm D m s (Real.exp (-lam)) (Real.exp_pos _)
       (Real.exp_le_one_iff.mpr (by linarith)) (by omega) (fine_prob_lower lam hl.le s ht)
-    simpa [predecessor,Nat.succ_eq_add_one] using hh
+    change actualNorm D m (Real.exp (-lam)) (fun l => (l s:ℝ))≤8
+    exact hh
 
 /-- Analytic fine payment of the unchanged normalized checker.
 No fine coefficient sum or preceding-lag norm is a hypothesis. -/
@@ -368,7 +374,7 @@ lemma row_ac_upper (a b : ℚ) (j : ℕ) (hb0 : 0≤b) (hb1 : b≤1) :
     · change 0≤tu^2/2+1/(grid:ℚ)
       positivity
     · refine (up_le_grid _).trans ?_
-      apply add_le_add_right
+      apply add_le_add_left
       calc
         _≤2*tu*(tu/4) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by positivity)
         _=tu^2/2 := by ring
@@ -377,7 +383,9 @@ lemma row_ac_upper (a b : ℚ) (j : ℕ) (hb0 : 0≤b) (hb1 : b≤1) :
     linarith only [hrow,hs]
   unfold weight
   have hh : ((row a b j).ac:ℝ)≤((w^2/2+1/(grid:ℚ)):ℝ) := by exact_mod_cast hq
-  simpa [w,grid] using hh
+  have hg20 : ((1/(grid:ℚ)):ℝ)=1/(10^20:ℝ) := by norm_num [grid]
+  rw [hg20] at hh
+  simpa [w] using hh
 
 theorem prevWeight_uniform (a b : ℚ) (cut : ℕ) (hcut1 : 1≤cut) (hcut4 : cut≤4)
     (hb0 : 0≤b) (hb1 : b≤1) :
@@ -458,7 +466,9 @@ theorem actual_finite_dominator_with_carry (D m s p d : ℕ) (lam : ℝ)
   have ha : ∀ r∈table a b,0≤r.ac := by
     intro r h
     rcases List.mem_map.mp h with ⟨j,_,rfl⟩
-    exact_mod_cast weight_nonneg a b j
+    have hw := weight_nonneg a b j
+    dsimp [weight] at hw
+    exact_mod_cast hw
   have ht : ∀ r∈table a b,0<r.tl := by
     intro r h
     rcases List.mem_map.mp h with ⟨j,_,rfl⟩

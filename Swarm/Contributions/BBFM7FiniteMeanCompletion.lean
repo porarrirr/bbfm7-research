@@ -36,7 +36,7 @@ theorem clipped_mean_completion (r : ℝ) (K : ℕ) (hr1 : r<1) :
   unfold missing infMean
   rw [pow_succ]
   field_simp [show 1-r≠0 by linarith]
-  <;> ring
+  ring
 
 /-- Exact variance deficit: no measure, infinite sum or limit. -/
 theorem clipped_variance_gap (r : ℝ) (K : ℕ) (hr1 : r<1) :
@@ -46,10 +46,10 @@ theorem clipped_variance_gap (r : ℝ) (K : ℕ) (hr1 : r<1) :
   unfold infVar
   rw [pow_succ]
   field_simp [show 1-r≠0 by linarith]
-  <;> ring
+  ring
 
 theorem clipped_var_le_inf (r : ℝ) (K : ℕ) (hr : 0≤r) (hr1 : r<1) :
-    clippedSecond r K-clippedMean r K^2≤infVar r := by
+    clippedSecond r K-clippedMean r K^2 ≤ infVar r := by
   have h := clipped_variance_gap r K hr1
   have hp : 0≤r^(K+1)*((2*(K:ℝ)+1)*(1-r)+r^(K+1))/(1-r)^2 := by
     apply div_nonneg _ (sq_nonneg _)
@@ -174,11 +174,13 @@ lemma meanTotal_cons (t : Term) (ts : List Term) :
     meanTotal (t::ts).length (R (t::ts)) (C (t::ts)) =
       (t.coeff:ℝ)*infMean (t.ratio:ℝ)+meanTotal ts.length (R ts) (C ts) := by
   simp only [List.length_cons,meanTotal,R,C,List.getD_cons_zero,List.getD_cons_succ]
+  rfl
 
 lemma varTotal_cons (t : Term) (ts : List Term) :
     varTotal (t::ts).length (R (t::ts)) (C (t::ts)) =
       (t.coeff:ℝ)^2*infVar (t.ratio:ℝ)+varTotal ts.length (R ts) (C ts) := by
   simp only [List.length_cons,varTotal,R,C,List.getD_cons_zero,List.getD_cons_succ]
+  rfl
 
 theorem ufold_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     (hv : ∀ t ∈ ts, ValidTerm t) (hp0 : 0≤p.1) (hpV : 0≤p.2.2)
@@ -210,17 +212,17 @@ theorem ufold_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     have h2 : 0≤(ustep p t).2.2 := add_nonneg hpV
       ((mul_nonneg (mul_nonneg hc hc) hv0).trans (le_up _))
     have h3 : ((ustep p t).1:ℝ)≤x+(t.coeff:ℝ)*infMean (t.ratio:ℝ) := by
-      change ((p.1+down (t.coeff*a)):ℝ)≤_
+      dsimp [ustep]
       push_cast
       rw [←haR]
       linarith only [hl,hlow]
     have h4 : x+(t.coeff:ℝ)*infMean (t.ratio:ℝ)≤((ustep p t).2.1:ℝ) := by
-      change _≤((p.2.1+up (t.coeff*a)):ℝ)
+      dsimp [ustep]
       push_cast
       rw [←haR]
       linarith only [hu,hhigh]
     have h5 : y+(t.coeff:ℝ)^2*infVar (t.ratio:ℝ)≤((ustep p t).2.2:ℝ) := by
-      change _≤((p.2.2+up (t.coeff*t.coeff*v)):ℝ)
+      dsimp [ustep]
       push_cast
       rw [←hvR]
       linarith only [hV,hvar]
@@ -255,9 +257,9 @@ theorem actual_window_unbounded_pay (D m s p d : ℕ) (z : ℝ) (hz : 0<z)
     rcases List.mem_map.mp h with ⟨r,hm,rfl⟩
     exact ha r (List.mem_filter.mp hm).1)
   have hv := uterms_valid rs cut m ha hr
-  have hr0 (i : ℕ) : 0≤R ts i := by exact_mod_cast (valid_getD ts hv i).2.1
-  have hr1 (i : ℕ) : R ts i<1 := by exact_mod_cast (valid_getD ts hv i).2.2
-  have hc (i : ℕ) : 0≤C ts i := by exact_mod_cast (valid_getD ts hv i).1
+  have hr0 (i : ℕ) : 0≤R ts i := by dsimp [R]; exact_mod_cast (valid_getD ts hv i).2.1
+  have hr1 (i : ℕ) : R ts i<1 := by dsimp [R]; exact_mod_cast (valid_getD ts hv i).2.2
+  have hc (i : ℕ) : 0≤C ts i := by dsimp [C]; exact_mod_cast (valid_getD ts hv i).1
   have hs := ufold_sound ts (x,x,0) (x:ℝ) 0 hv hx le_rfl le_rfl le_rfl (by norm_num)
   dsimp only at hs
   simp only [zero_add] at hs
