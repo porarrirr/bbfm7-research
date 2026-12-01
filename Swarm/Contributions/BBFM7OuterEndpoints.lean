@@ -46,7 +46,8 @@ private lemma p_mono {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
   apply sub_nonneg.mp
   have hy : 0 ≤ y := hx.trans hxy
   rw [p_diff x y hx hy]
-  exact div_nonneg (sub_nonneg.mpr hxy) (by positivity)
+  exact div_nonneg (sub_nonneg.mpr hxy)
+    (mul_nonneg (by linarith) (by linarith))
 
 private lemma term_mono (m i : ℕ) {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :
     term m i x ≤ term m i y := by
@@ -382,7 +383,6 @@ private lemma moderate_cover (m : ℕ) (hm : 8192 ≤ m) (hm' : m ≤ 1048576) :
     (by norm_num) (continuousOn_moderate m _ _ (by norm_num) (by norm_num))
     (large_cover m hm).1
   · unfold moderateShift largeShift
-    norm_num
     linarith
   · intro t ht
     exact @Admissible.moderate m t hm' ht.1 ht.2
