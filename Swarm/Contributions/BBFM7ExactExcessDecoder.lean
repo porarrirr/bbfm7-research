@@ -68,6 +68,8 @@ lemma conditional_congr_support (m a : ℕ) (z : ℝ)
     apply Finset.sum_congr rfl
     intro i hi
     have hii := Finset.mem_range.mp hi
+    change excessWeight m a 0 z i * f (m-a+i) =
+      excessWeight m a 0 z i * g (m-a+i)
     rw [h (m-a+i) (by omega) (by omega)]
   rw [hnum]
 
