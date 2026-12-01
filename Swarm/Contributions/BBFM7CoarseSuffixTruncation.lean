@@ -54,9 +54,9 @@ theorem cut_le (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
     apply sum_le_sum
     intro j _
     by_cases h : m-j ≤ 64
-    · rw [if_pos h]
+    · simp only [h, ↓reduceIte]
       exact mul_le_mul_of_nonneg_left (ih _ _ _) (pow_nonneg (hr w) _)
-    · rw [if_neg h]
+    · simp only [h, ↓reduceIte]
       exact mul_nonneg (pow_nonneg (hr w) _)
         (mass_nonneg r hr d (m/2) (j/2) (2*w))
 
@@ -83,7 +83,8 @@ theorem local_bad_le (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
       intro j hj hnot
       have hj' := mem_range.mp hj
       have hn : ¬ j < a-32+1 := fun h => hnot (mem_range.mpr h)
-      simp [f, show m-j ≤ 64 by omega]
+      have hm64 : m - j ≤ 64 := by omega
+      simp only [f, hm64, ↓reduceIte]
     have ht := conditional_lag_tail r hr d m 0 a 32 w ha (by omega) ha32
     have ht' : (∑ j ∈ range (a-32+1),
         r w^(m-j)*mass r d (m/2) (j/2) (2*w)) ≤
@@ -96,10 +97,10 @@ theorem local_bad_le (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
         apply sum_le_sum
         intro j _
         by_cases h : m-j ≤ 64
-        · simp only [f, if_pos h]
+        · simp only [f, h, ↓reduceIte]
           exact mul_nonneg (pow_nonneg (hr w) _)
             (mass_nonneg r hr d (m/2) (j/2) (2*w))
-        · simp [f, h]
+        · simp only [f, h, ↓reduceIte, le_rfl]
       _ ≤ r w^32*mass r (d+1) m a w := ht'
       _ ≤ _ := mul_le_mul_of_nonneg_right
         (pow_le_pow_left₀ (hr w) (hsmall hm) 32) (mass_nonneg r hr (d+1) m a w)
@@ -140,13 +141,13 @@ theorem cut_loss (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w) (cap : ℕ)
         intro j hj
         have hj' : j ≤ a := by have := mem_range.mp hj; omega
         by_cases h : m-j ≤ 64
-        · rw [if_pos h, if_pos h, zero_add, ← mul_sub]
+        · simp only [h, ↓reduceIte, zero_add]; rw [← mul_sub]
           have he := ih (m/2) (j/2) (2*w) (by omega) (by omega) hc'
           have hp := mul_le_mul_of_nonneg_left he (pow_nonneg (hr w) (m-j))
           calc
             _ ≤ r w^(m-j)*(((d:ℝ)*eps)*mass r d (m/2) (j/2) (2*w)) := hp
             _ = _ := by ring
-        · rw [if_neg h, if_neg h, sub_zero]
+        · simp only [h, ↓reduceIte, sub_zero]
           have hn : 0 ≤ ((d:ℝ)*eps)*(r w^(m-j)*mass r d (m/2) (j/2) (2*w)) :=
             mul_nonneg (mul_nonneg (Nat.cast_nonneg d) eps_nonneg)
               (mul_nonneg (pow_nonneg (hr w) _) (mass_nonneg r hr d _ _ _))
@@ -155,7 +156,7 @@ theorem cut_loss (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w) (cap : ℕ)
         unfold localBad
         rw [sum_add_distrib, ← mul_sum, ← mass_step]
       _ ≤ eps*mass r (d+1) m a w+((d:ℝ)*eps)*mass r (d+1) m a w :=
-        add_le_add_right hb _
+        add_le_add hb le_rfl
       _ = _ := by push_cast; ring
 
 /-- A generic normalized complex group, with the original real path
@@ -205,7 +206,7 @@ theorem cut_norm (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
     apply sum_le_sum
     intro j _
     by_cases h : m-j ≤ 64
-    · rw [if_pos h, if_pos h, norm_mul]
+    · simp only [h, ↓reduceIte]; rw [norm_mul]
       exact mul_le_mul (cw_norm r hr g hg m j w) (ih _ _ _)
         (norm_nonneg _) (pow_nonneg (hr w) _)
     · simp [h]
@@ -222,10 +223,10 @@ theorem diff_norm (r : ℕ → ℝ) (hr : ∀ w, 0 ≤ r w)
     apply sum_le_sum
     intro j _
     by_cases h : m-j ≤ 64
-    · rw [if_pos h, if_pos h, ← mul_sub, ← mul_sub, norm_mul]
+    · simp only [h, ↓reduceIte]; rw [← mul_sub, ← mul_sub, norm_mul]
       exact mul_le_mul (cw_norm r hr g hg m j w) (ih _ _ _)
         (norm_nonneg _) (pow_nonneg (hr w) _)
-    · rw [if_neg h, if_neg h, sub_zero, sub_zero, norm_mul]
+    · simp only [h, ↓reduceIte, sub_zero]; rw [norm_mul]
       exact mul_le_mul (cw_norm r hr g hg m j w) (full_norm r hr g hg d _ _ _)
         (norm_nonneg _) (pow_nonneg (hr w) _)
 
@@ -281,7 +282,7 @@ parameter, including at levels of arbitrarily small tilt. -/
 theorem ratio_small (t : ℝ) (ht : 0 ≤ t) (ht' : t ≤ 3/4) :
     (1+Real.exp (-t)^2)/(1+Real.exp (-t))^2 ≤ (3:ℝ)/5 := by
   have hz : (25:ℝ)/64 ≤ Real.exp (-t) := by
-    have hh : (5:ℝ)/8 ≤ 1+(-t/2) := by linarith
+    have hh : (5:ℝ)/8 ≤ (-t/2)+1 := by linarith
     have he : (5:ℝ)/8 ≤ Real.exp (-t/2) :=
       hh.trans (Real.add_one_le_exp (-t/2))
     have hs := pow_le_pow_left₀ (show 0 ≤ (5:ℝ)/8 by norm_num) he 2
@@ -324,7 +325,7 @@ lemma group_norm (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) (m j w : ℕ) :
     ‖group t z m j w‖ ≤ 1 := by
   have hz : 0 ≤ z := ht ▸ norm_nonneg t
   have hf (v : ℕ) : ‖(1+t^v)/(1+(z:ℂ)^v)‖ ≤ 1 := by
-    have he : (1+(z:ℂ)^v) = (↑(1+z^v):ℂ) := by push_cast
+    have he : (1+(z:ℂ)^v) = (↑(1+z^v):ℂ) := by push_cast; rfl
     rw [norm_div, he, Complex.norm_of_nonneg (show 0 ≤ 1+z^v by positivity)]
     exact (div_le_one (show 0 < 1+z^v by positivity)).mpr (factor_bound t z ht v)
   rw [group, norm_mul, norm_pow, norm_pow]

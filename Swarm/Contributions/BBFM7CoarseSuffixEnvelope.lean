@@ -60,7 +60,7 @@ theorem cut_scale (r : ℕ → ℝ) (b : ℕ → ℕ → ℝ) (hb : ∀ m w, 0 <
     apply sum_congr rfl
     intro j _
     by_cases h : m-j ≤ 64
-    · simp only [if_pos h]
+    · simp only [h, ↓reduceIte]
       rw [ih, cw_scale r b hb g m j w]
       ring
     · simp [h]
@@ -99,7 +99,7 @@ def unitNorm (t : ℂ) (z : ℝ) (w : ℕ) : ℝ :=
 theorem unitNorm_le (t : ℂ) (z : ℝ) (ht : ‖t‖ = z) (w : ℕ) :
     unitNorm t z w ≤ 1 := by
   have hz : 0 ≤ z := ht ▸ norm_nonneg t
-  have hcast : (1+(z:ℂ)^w) = (↑(1+z^w):ℂ) := by push_cast
+  have hcast : (1+(z:ℂ)^w) = (↑(1+z^w):ℂ) := by push_cast; rfl
   rw [unitNorm,norm_div,hcast,Complex.norm_of_nonneg (show 0 ≤ 1+z^w by positivity)]
   exact (div_le_one (show 0 < 1+z^w by positivity)).mpr (factor_bound t z ht w)
 
