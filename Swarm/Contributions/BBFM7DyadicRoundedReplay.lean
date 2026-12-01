@@ -116,7 +116,7 @@ theorem trigStep_sound (p : ℕ) (a : TrigState) (x : ℝ) (h : a.Valid x) :
   have hcb' : |(a.c : ℝ)| ≤ 1 := by exact_mod_cast hcb
   obtain ⟨hc', hs'⟩ := trig_double_step x a.c a.s a.err hc hs hcb'
   have hc'' : |Real.cos (2*x) - ((2*a.c^2-1 : ℚ) : ℝ)| ≤ 4*(a.err : ℝ) := by
-    simpa only [Rat.cast_sub, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat] using hc'
+    simpa only [Rat.cast_sub, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat, Rat.cast_one] using hc'
   have hs'' : |Real.sin (2*x) - ((2*a.s*a.c : ℚ) : ℝ)| ≤ 4*(a.err : ℝ) := by
     simpa only [Rat.cast_mul, Rat.cast_ofNat] using hs'
   have he : 4*(a.err : ℝ) + (quantum p : ℝ) ≤

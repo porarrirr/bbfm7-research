@@ -89,7 +89,7 @@ theorem exp_bounds_sound (q : ℚ) (n m : ℕ)
     have he : Real.exp (q : ℝ) = (Real.exp ((-q : ℚ) : ℝ))⁻¹ := by
       push_cast
       rw [Real.exp_neg, inv_inv]
-    simp only [expBounds, if_neg h, Rat.cast_inv, he]
+    simp only [expBounds, h, ↓reduceIte, Rat.cast_inv, he]
     exact ⟨by simpa [one_div] using one_div_le_one_div_of_le (Real.exp_pos _) hu,
       by simpa [one_div] using one_div_le_one_div_of_le hpR hl⟩
 
@@ -175,16 +175,16 @@ def pairComplex (a : ℚ × ℚ) : ℂ := ⟨a.1, a.2⟩
 theorem imag_term_cast (q : ℚ) (n : ℕ) :
     pairComplex (imagTerm q n) = ((q : ℂ)*Complex.I)^n := by
   induction n with
-  | zero => ext <;> simp [imagTerm, pairComplex]
+  | zero => apply Complex.ext <;> simp [imagTerm, pairComplex]
   | succ n ih =>
     rw [pow_succ, ← ih]
-    apply Complex.ext <;> simp [imagTerm, pairComplex, Complex.mul_re, Complex.mul_im] <;> ring
+    apply Complex.ext <;> simp [imagTerm, pairComplex, Complex.mul_re, Complex.mul_im]
 
 theorem trig_poly_cast (q : ℚ) (n : ℕ) :
     pairComplex (trigPoly q n) =
       ∑ i ∈ Finset.range n, ((q : ℂ)*Complex.I)^i / (i.factorial : ℂ) := by
   induction n with
-  | zero => ext <;> simp [trigPoly, pairComplex]
+  | zero => apply Complex.ext <;> simp [trigPoly, pairComplex]
   | succ n ih =>
     rw [Finset.sum_range_succ, ← ih, ← imag_term_cast]
     apply Complex.ext <;> simp [trigPoly, pairComplex]
@@ -196,9 +196,9 @@ theorem trig_poly_sound (q : ℚ) (n : ℕ)
     (h : |q| / ((n : ℚ)+1) ≤ 1/2) :
     |Real.cos q - ((trigPoly q n).1 : ℝ)| ≤ (trigError q n : ℝ) ∧
     |Real.sin q - ((trigPoly q n).2 : ℝ)| ≤ (trigError q n : ℝ) := by
-  have hR : |(q : ℝ)| / ((n : ℝ)+1) ≤ 1/2 := by exact_mod_cast h
+  have hR : |(q : ℝ)| / ((n : ℝ)+1) ≤ 1/2 := by simpa using (Rat.cast_le (K := ℝ)).mpr h
   have hnrm : ‖(q : ℂ)*Complex.I‖ = |(q : ℝ)| := by
-    simp [norm_mul, Complex.norm_ratCast]
+    simp
   have harg : ‖(q : ℂ)*Complex.I‖ / (n.succ : ℝ) ≤ 1/2 := by
     simpa [hnrm, Nat.cast_succ] using hR
   have hh := Complex.exp_bound' (x := (q : ℂ)*Complex.I) (n := n) harg
@@ -236,18 +236,18 @@ private theorem product_error (a b c d e : ℝ)
     (ha : |a| ≤ 1) (hd : |d| ≤ 1)
     (h1 : |a-c| ≤ e) (h2 : |b-d| ≤ e) :
     |a*b-c*d| ≤ 2*e := by
-  have hA : |a|*|b-d| ≤ e := by
+  have hA : |a| * |b-d| ≤ e := by
     calc
-      _ ≤ 1*|b-d| := mul_le_mul_of_nonneg_right ha (abs_nonneg _)
+      _ ≤ 1 * |b-d| := mul_le_mul_of_nonneg_right ha (abs_nonneg _)
       _ ≤ e := by simpa using h2
-  have hB : |a-c|*|d| ≤ e := by
+  have hB : |a-c| * |d| ≤ e := by
     calc
-      _ ≤ |a-c|*1 := mul_le_mul_of_nonneg_left hd (abs_nonneg _)
+      _ ≤ |a-c| * 1 := mul_le_mul_of_nonneg_left hd (abs_nonneg _)
       _ ≤ e := by simpa using h1
   calc
-    |a*b-c*d| = |a*(b-d)+(a-c)*d| := by congr 1 <;> ring
-    _ ≤ |a*(b-d)|+|(a-c)*d| := abs_add_le _ _
-    _ = |a|*|b-d|+|a-c|*|d| := by rw [abs_mul, abs_mul]
+    |a*b-c*d| = |a*(b-d)+(a-c)*d| := by congr 1; ring
+    _ ≤ |a*(b-d)| + |(a-c)*d| := abs_add_le _ _
+    _ = |a| * |b-d| + |a-c| * |d| := by rw [abs_mul, abs_mul]
     _ ≤ 2*e := by linarith
 
 theorem trig_double_step (x c s e : ℝ)
@@ -262,12 +262,12 @@ theorem trig_double_step (x c s e : ℝ)
   constructor
   · rw [Real.cos_two_mul]
     calc
-      _ = |2*(Real.cos x*Real.cos x-c*c)| := by congr 1 <;> ring
+      _ = |2*(Real.cos x*Real.cos x-c*c)| := by congr 1; ring
       _ = 2*|Real.cos x*Real.cos x-c*c| := by rw [abs_mul]; norm_num
       _ ≤ _ := by linarith
   · rw [Real.sin_two_mul]
     calc
-      _ = |2*(Real.sin x*Real.cos x-s*c)| := by congr 1 <;> ring
+      _ = |2*(Real.sin x*Real.cos x-s*c)| := by congr 1; ring
       _ = 2*|Real.sin x*Real.cos x-s*c| := by rw [abs_mul]; norm_num
       _ ≤ _ := by linarith
 
@@ -333,14 +333,14 @@ theorem atan_lower_check_sound (x a : ℚ) (n : ℕ)
   apply arctan_lower _ _ haR (by linarith)
   by_cases hx : 0 ≤ x
   · have hxR : 0 ≤ (x : ℝ) := by exact_mod_cast hx
-    simp only [if_pos hx] at htest
+    simp only [hx, ↓reduceIte] at htest
     have ht : ((trigPoly a n).2 : ℝ) + (trigError a n : ℝ) ≤
         (x : ℝ) * (((trigPoly a n).1 : ℝ) - (trigError a n : ℝ)) := by
       exact_mod_cast htest
     exact (by linarith : Real.sin a ≤ ((trigPoly a n).2 : ℝ) + (trigError a n : ℝ)).trans
       (ht.trans (mul_le_mul_of_nonneg_left (by linarith) hxR))
   · have hxR : (x : ℝ) ≤ 0 := by exact_mod_cast (le_of_not_ge hx)
-    simp only [if_neg hx] at htest
+    simp only [hx, ↓reduceIte] at htest
     have ht : ((trigPoly a n).2 : ℝ) + (trigError a n : ℝ) ≤
         (x : ℝ) * (((trigPoly a n).1 : ℝ) + (trigError a n : ℝ)) := by
       exact_mod_cast htest
@@ -360,14 +360,14 @@ theorem atan_upper_check_sound (x a : ℚ) (n : ℕ)
   apply arctan_upper _ _ haR (by linarith)
   by_cases hx : 0 ≤ x
   · have hxR : 0 ≤ (x : ℝ) := by exact_mod_cast hx
-    simp only [if_pos hx] at htest
+    simp only [hx, ↓reduceIte] at htest
     have ht : (x : ℝ) * (((trigPoly a n).1 : ℝ) + (trigError a n : ℝ)) ≤
         ((trigPoly a n).2 : ℝ) - (trigError a n : ℝ) := by
       exact_mod_cast htest
     exact (mul_le_mul_of_nonneg_left (by linarith) hxR).trans
       (ht.trans (by linarith))
   · have hxR : (x : ℝ) ≤ 0 := by exact_mod_cast (le_of_not_ge hx)
-    simp only [if_neg hx] at htest
+    simp only [hx, ↓reduceIte] at htest
     have ht : (x : ℝ) * (((trigPoly a n).1 : ℝ) - (trigError a n : ℝ)) ≤
         ((trigPoly a n).2 : ℝ) - (trigError a n : ℝ) := by
       exact_mod_cast htest
@@ -376,12 +376,19 @@ theorem atan_upper_check_sound (x a : ℚ) (n : ℕ)
 
 -- Small closed, kernel-reducible acceptance checks. These are examples,
 -- not the large #160 certificate.
-example : sqrtCheck 2 (1414213/1000000) (1414214/1000000) = true := by decide
-example : logCheck 2 (6931/10000) (6932/10000) 12 1 = true := by decide
-example : logCheck (1/2) (-6932/10000) (-6931/10000) 12 1 = true := by decide
-example : atanLowerCheck 1 (7853/10000) 12 = true := by decide
-example : atanUpperCheck 1 (7854/10000) 12 = true := by decide
-example : atanLowerCheck (-1) (-7854/10000) 12 = true := by decide
-example : atanUpperCheck (-1) (-7853/10000) 12 = true := by decide
+example : sqrtCheck 2 (1414213/1000000) (1414214/1000000) = true := by
+  norm_num [sqrtCheck]
+example : logCheck 2 (6931/10000) (6932/10000) 12 1 = true := by
+  norm_num [logCheck, expBounds, positiveExpBounds, expUpper, expPoly, Finset.sum_range_succ, Nat.factorial]
+example : logCheck (1/2) (-6932/10000) (-6931/10000) 12 1 = true := by
+  norm_num [logCheck, expBounds, positiveExpBounds, expUpper, expPoly, Finset.sum_range_succ, Nat.factorial]
+example : atanLowerCheck 1 (7853/10000) 12 = true := by
+  norm_num [atanLowerCheck, trigPoly, imagTerm, trigError, Nat.factorial]
+example : atanUpperCheck 1 (7854/10000) 12 = true := by
+  norm_num [atanUpperCheck, trigPoly, imagTerm, trigError, Nat.factorial]
+example : atanLowerCheck (-1) (-7854/10000) 12 = true := by
+  norm_num [atanLowerCheck, trigPoly, imagTerm, trigError, Nat.factorial]
+example : atanUpperCheck (-1) (-7853/10000) 12 = true := by
+  norm_num [atanUpperCheck, trigPoly, imagTerm, trigError, Nat.factorial]
 
 end Swarm.BBFM7.RationalTranscendentals
