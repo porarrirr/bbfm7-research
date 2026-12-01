@@ -25,3 +25,7 @@ physical and integral witnesses are checked one field at a time.
 No native proof shortcuts. No local lean/lake/gh, direct git DNS failed.
 Mandatory local checker and axiom audit not run. Exact-head Research
 verification is required; external arithmetic does not prove the target.
+
+## Analytic connection
+
+AdaptiveScalar.cell_margin targets the exact #479 lowBudget with >1/5 reserve, using Real.sum_le_exp_of_nonneg at 7 and Real.pi_lt_d4 (both checked in the pinned Mathlib source). AdaptiveScalar.normalized_phase_and_scalar transports all four normalized coefficients, cutoff, variance upper and high rate simultaneously. Its only remaining inputs are continuous actual source bounds on V, C, Q, R, and root, as targeted by #521/#524/#525; it takes no assumed scalar guard. The exact rate lower bound is the two-layer #508 reserve. Real caps are compared with the original rational row expressions by kernel candidate checks. The duplicate closedTail/closedEven/lowBudget/lowComparison formulas are isolated from the failed #479 build and are definitionally the same; an importing adapter can use change/rfl. This is a partial source-proof dependency, not the complete source coefficient theorem. Local verifier unavailable; no kernel pass claimed.

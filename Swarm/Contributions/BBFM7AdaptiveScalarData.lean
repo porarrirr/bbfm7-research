@@ -52,14 +52,14 @@ def data (j : Fin 10) : Cell ℚ :=
   | 8 => mkCell 2306425 2516437 4692176 314353 580498 23486 24294489 1361303288 9223960 263668 206402 101 29002 2249 44 1253567 1726250 1 17 10 391 3760701 18803505 18623023 176576443 2343923232
   | _ => mkCell 2378334 2565791 4948617 351189 562500 29777 25298221 1522133760 9753633 260600 196211 98 27814 2130 41 1253567 1736382 1 12 10 307 3760701 18803505 19175992 183960016 2470683255
 
-def castCell (c : Cell ℚ) : Cell ℝ :=
+noncomputable def castCell (c : Cell ℚ) : Cell ℝ :=
   ⟨(c.L:ℝ), (c.U:ℝ), (c.J:ℝ), (c.Q4:ℝ), (c.root:ℝ), (c.child:ℝ), (c.sn:ℝ), (c.v0:ℝ), (c.s0:ℝ), (c.d:ℝ), (c.dh:ℝ), (c.qq:ℝ), (c.c2:ℝ), (c.c4:ℝ), (c.c6:ℝ), (c.b0:ℝ), (c.bd:ℝ), (c.e0:ℝ), (c.eh:ℝ), (c.t0:ℝ), (c.th:ℝ), (c.i04:ℝ), (c.i06:ℝ), (c.id4:ℝ), (c.id6:ℝ), (c.id8:ℝ)⟩
 
-def realData (j : Fin 10) : Cell ℝ := castCell (data j)
+noncomputable def realData (j : Fin 10) : Cell ℝ := castCell (data j)
 def count (j : Fin 10) : ℚ := (baseNum j.val:ℚ)/288
 def normWitness (j : Fin 10) : ℚ := (witness j.val:ℚ)/1000
-def realCount (j : Fin 10) : ℝ := (count j:ℝ)
-def realWitness (j : Fin 10) : ℝ := (normWitness j:ℝ)
+noncomputable def realCount (j : Fin 10) : ℝ := (count j:ℝ)
+noncomputable def realWitness (j : Fin 10) : ℝ := (normWitness j:ℝ)
 
 def reserveRate {α : Type} [Field α] (c : Cell α) : α :=
   (191/192)*c.root+(11/3)*(1-2/2048)*c.child
