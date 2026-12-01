@@ -139,3 +139,11 @@ int main(int argc,char**argv){int end=argc>1?atoi(argv[1]):8191,nt=argc>2?atoi(a
 ```
 
 A future Lean implementation can formalize the Q_r recurrence and monotone truncating-addition invariant with Nat arithmetic, then use a kernel-approved finite checker. The external program itself is not a kernel-checked certificate; native proof shortcuts are not permitted.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3358 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

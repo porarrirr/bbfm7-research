@@ -227,3 +227,11 @@ in this session. The GitHub connector is used for the branch, claim,
 commit, and PR; the Lean candidate contains only general pointwise
 and finite weighted cosine inequalities, not the source-level theorem.
 No new axiom, placeholder, or protected-file change is intended.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3358 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

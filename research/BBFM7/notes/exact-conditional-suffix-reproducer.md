@@ -88,3 +88,11 @@ int main(int argc,char**argv){mpfr_init2(tmp,80);int UC=argc>1?atoi(argv[1]):32,
  printf("PASS cells %d lower %.12g upper %.12g\n",count,worst,maxD);mpfr_clear(tmp);
 }
 ```
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3358 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

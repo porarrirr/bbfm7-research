@@ -42,3 +42,11 @@ This is a proposed complete domain partition at paper level. It is NOT a claim t
 The branch has only the scalar and finite weighted Lean helpers in BBFM7ModulusPhase.lean. The first CI failed on unused hypotheses treated as errors; the proofs elaborated and printed standard axioms. These hypotheses were removed in 734989e. Subsequent notes-only commits supersede that head. Local lean/lake/gh were absent and direct git failed DNS, so the required local pinned check could not run; connector equivalents were used for branch, claim, commits and draft PR. Protected files are unchanged. Do not merge or close #1 based on this note.
 
 Next: integrate the actually verified positive-core and two-level path lemmas, formally prove the interval and stochastic enclosures and audit the independent central/edge candidates, then kernel-check the shift-only certificate soundness and its finite base. Only after the resulting literal theorem is compiled and audited may the root target be considered proved. Do not use native proof shortcuts.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3358 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.

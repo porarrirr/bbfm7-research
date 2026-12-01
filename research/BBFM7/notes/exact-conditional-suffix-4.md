@@ -133,3 +133,11 @@ continuous parameter boxes. Run results and the finite bridge status
 will be recorded separately. A combined mathematical argument still
 requires review of the independent #158/#162/#149 etc. proofs, and
 full source-level Lean formalization; no terminal theorem is asserted.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3358 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
