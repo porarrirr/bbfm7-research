@@ -1,3 +1,4 @@
+import Mathlib.Data.Real.Basic
 import Mathlib.Tactic
 
 /-! Finite geometric resolvents for the carry-constrained comparison law.
@@ -90,6 +91,7 @@ theorem square_finite_le (r A B : ℝ) (hr : 0 ≤ r) (hr1 : r < 1)
     rw [show q = (⟨A^2,2*A*B,B^2⟩ : Quad) by rfl,square_resolvent r A B _ (ne_of_lt hr1)]
     positivity
   simp only [zero_add,he] at h
+  simp only [zero_add] at htail
   have hupper : (∑ j ∈ range n, r^j*(A+B*(j:ℝ))^2) ≤
       (resolvent r q).eval 0 := by linarith only [h,htail]
   rw [show q = (⟨A^2,2*A*B,B^2⟩ : Quad) by rfl,square_resolvent r A B 0 (ne_of_lt hr1)] at hupper
