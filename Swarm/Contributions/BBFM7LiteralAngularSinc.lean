@@ -7,7 +7,7 @@ all-stride omission payment are proved analytically; no independence
 or free damping assumption is used. The remaining inputs of the final
 transport are scalar inequalities for the outward coefficient table. -/
 
-open Finset Set
+open Finset Set Polynomial BinaryResearch
 open scoped BigOperators
 
 namespace Swarm.BBFM7.LiteralAngularSinc
@@ -266,7 +266,7 @@ private lemma group_recover (M L o g : ℝ) (hL : 0 ≤ L) (hLM : L ≤ M) :
     nlinarith only [mul_nonneg hL (sub_nonneg.mpr h)]
   · have h' : g ≤ o := le_of_not_ge h
     rw [min_eq_right h',max_eq_right (sub_nonneg.mpr h')]
-    nlinarith only []
+    ring_nf <;> rfl
 
 /-- Transport any outward lower group coefficients from the sinc box
 into the literal signed factor list, retaining all positive original
@@ -492,7 +492,7 @@ theorem actual_signed_recovered_error (d m : ℕ) (lam B theta V D B3 B4 : ℝ)
     exact actual_normalized_reserve d m 2 lam B theta V D o g c l hl hV ht hcut hcap ho hg
       (by simpa using hD) hc
   have hR1 := (retained_mono fs hv 1).trans hR2
-  have hR0 : 0 ≤ R := by unfold R recovered; positivity
+  have hR0 : 0 ≤ R := by dsimp [R,recovered]; positivity
   have hraw := raw_nonneg fs hv
   have hT : sumI fs ≤ T := by
     change sumI (signedFactors bs theta) ≤ T
@@ -542,7 +542,7 @@ theorem source_signed_recovered_lower (d m k : ℕ) (lam B theta V D B3 B4 : ℝ
           (B4*theta^4/24+(B3*theta^3/6)^2/2+
             (theta/lam)*max 0 (lam*meanLoss (d+1) (Real.exp (-lam)) l-4)*
               (B3*theta^3/6))) ≤
-      ExactFourier.phase (BBFM.numB (2*m)) (Real.exp (-lam)) k theta := by
+      ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k theta := by
   have h := actual_source_signed_lower d m lam theta k hd hl ht hsmall hk
   have hp := joint_mono_cap (d+1) m m 0 le_rfl (Real.exp (-lam)) (Real.exp_pos _).le
     (signedPathError (d+1) m lam theta)
