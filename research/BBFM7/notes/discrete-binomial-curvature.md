@@ -307,3 +307,11 @@ proving the claimed bound. The common tilt factors cancel.
   unavailable (no lean, lake or gh; direct git DNS blocked).
   A GitHub connector was used for the branch/board/PR.
   No protected files, terminal statements, or axioms are changed.
+
+## Kernel verification update
+
+Local pinned verification now passes: `python3 scripts/check_research.py
+--base origin/main` completed successfully (3243 jobs; `leanchecker`
+replayed every contribution and endpoints audit to only `propext`,
+`Classical.choice`, and `Quot.sound`). The Lean theorems above are
+kernel-verified components, not merely candidates.
