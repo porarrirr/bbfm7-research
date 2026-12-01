@@ -87,7 +87,8 @@ theorem sin_ge_sinc7 (x : ℝ) (hx : 0 ≤ x) :
   nlinarith only [h0]
 
 theorem sinc7_nonneg (x : ℝ) (hx : 0 ≤ x) (h2 : x ≤ 2) : 0 ≤ sinc7 x := by
-  have hx2 : x^2 ≤ (4:ℝ) := by simpa using pow_le_pow_left₀ hx h2 2
+  have hx2' := pow_le_pow_left₀ hx h2 2
+  have hx2 : x^2 ≤ (4:ℝ) := by nlinarith only [hx2']
   have hh := mul_nonneg (show 0 ≤ x^4 by positivity) (show 0 ≤ 42-x^2 by linarith)
   unfold sinc7
   nlinarith only [hx2, hh]
@@ -96,7 +97,8 @@ theorem sinc7_antitone {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) (hy : y ≤ 2)
     sinc7 y ≤ sinc7 x := by
   have hy0 := hx.trans hxy
   have hx2 := pow_le_pow_left₀ hx hxy 2
-  have hy2 : y^2 ≤ (4:ℝ) := by simpa using pow_le_pow_left₀ hy0 hy 2
+  have hy2' := pow_le_pow_left₀ hy0 hy 2
+  have hy2 : y^2 ≤ (4:ℝ) := by nlinarith only [hy2']
   have hbr : 0 ≤ (1/6:ℝ)-(x^2+y^2)/120+(x^4+x^2*y^2+y^4)/5040 := by
     nlinarith only [hx2,hy2,show 0 ≤ x^4+x^2*y^2+y^4 by positivity]
   have h := mul_nonneg (sub_nonneg.mpr hx2) hbr
@@ -122,7 +124,6 @@ theorem logistic_variance_scaled (t : ℝ) (ht : 0 ≤ t) :
     linarith only [h]
   have he2 : (64/9:ℝ) ≤ Real.exp 2 := by
     have h := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 8/3) he1 2
-    rw [pow_two, ← Real.exp_add] at h
     norm_num at h ⊢
     exact h
   have hlin : t/2 ≤ Real.exp (t/2-1) := by
@@ -166,7 +167,7 @@ theorem actual_angular_omission (d m : ℕ) (lam theta : ℝ) (lag : ℕ → ℕ
     angular theta a ≤ variance a.1*((a.2*theta)^2/2) :=
       mul_le_mul_of_nonneg_left hcos hv
     _ = (variance a.1*(lam*a.2)^2/2)*(theta/lam)^2 := by
-      field_simp [hl.ne'] <;> ring
+      field_simp [hl.ne']
     _ ≤ (9/32)*(theta/lam)^2 :=
       mul_le_mul_of_nonneg_right (by linarith only [hvscale]) (sq_nonneg _)
 
@@ -237,7 +238,7 @@ theorem angular_group_sinc (lam B theta : ℝ) (i : ℕ)
       4*variance (probability ((levelTilt i z)^2))*(sinc7 (B*lam*w))^2 else 0) ≤
       angular theta (probability ((levelTilt i z)^2),2*w)
   by_cases hB : B*lam*w ≤ 2
-  · simp only [if_pos hB]
+  · simp only [ite_eq_left hB]
     have h1 := cosine_sinc_box (w*theta/2) (B*lam*w/2)
       (by positivity) (by linarith only [hbw]) (by linarith only [hB])
     have h2 := cosine_sinc_box (w*theta) (B*lam*w) htheta hbw hB
@@ -247,7 +248,7 @@ theorem angular_group_sinc (lam B theta : ℝ) (i : ℕ)
     have h2' := mul_le_mul_of_nonneg_left h2 hv2
     unfold angular
     constructor <;> dsimp only <;> nlinarith only [h1',h2']
-  · simp only [if_neg hB]
+  · simp only [ite_eq_right hB]
     simp only [mul_zero]
     exact ⟨mul_nonneg (by norm_num) (angular_nonneg _ _ hp.1 hp.2),
       angular_nonneg _ _ hq.1 hq.2⟩
@@ -259,14 +260,15 @@ def groupExtra (d m : ℕ) (o g : ℕ → ℝ) (lag : ℕ → ℕ) : ℝ :=
   ∑ i ∈ range d, ((levelRow i m:ℝ)-(lag i:ℝ))*((2:ℝ)^i)^2/2*
     max 0 (o i-g i)
 
-private lemma group_recover (M L o g : ℝ) (hL : 0 ≤ L) (hLM : L ≤ M) :
+private lemma group_recover (M L o g : ℝ) (hL : 0 ≤ L) (_hLM : L ≤ M) :
     M*min o g+(M-L)*max 0 (o-g) ≤ (M-L)*o+L*g := by
   by_cases h : o ≤ g
   · rw [min_eq_left h,max_eq_left (sub_nonpos.mpr h)]
     nlinarith only [mul_nonneg hL (sub_nonneg.mpr h)]
   · have h' : g ≤ o := le_of_not_ge h
     rw [min_eq_right h',max_eq_right (sub_nonneg.mpr h')]
-    ring_nf <;> rfl
+    ring_nf
+    rfl
 
 /-- Transport any outward lower group coefficients from the sinc box
 into the literal signed factor list, retaining all positive original
@@ -359,7 +361,7 @@ lemma groupExtra_fraction (d m : ℕ) (o g : ℕ → ℝ) (l : ℕ → ℕ)
     simp [lagFraction,hM,hL0]
   · have hp : (levelRow i m:ℝ) ≠ 0 := by exact_mod_cast hM
     unfold lagFraction
-    field_simp [hp] <;> ring
+    field_simp [hp]
 
 /-- The scalar comparisons in the fixed normalized-frequency table
 are sufficient: no pointwise or stochastic damping hypotheses remain.
@@ -396,13 +398,13 @@ theorem actual_normalized_reserve (d m k : ℕ) (lam B theta V D : ℝ)
   have hp := mul_le_mul_of_nonneg_left hsum (sq_nonneg theta)
   rw [mul_pow,Real.sq_sqrt hV.le]
   have hcorr : (k:ℝ)*(9/32)*(theta/lam)^2 =
-      theta^2*((k:ℝ)*(9/32)/lam^2) := by field_simp [hl.ne'] <;> ring
+      theta^2*((k:ℝ)*(9/32)/lam^2) := by field_simp [hl.ne']
   rw [hcorr]
   nlinarith only [hp]
 
 /-- Exact signed Taylor weights, as used in the rational tables. -/
 def cubicWeight (a : ℝ × ℝ) : ℝ :=
-  variance a.1*|1-2*a.1|*|a.2|^3
+  variance a.1*|1-2*a.1| * |a.2|^3
 
 def fourthWeight (a : ℝ × ℝ) : ℝ :=
   fourthCost (variance a.1)*a.2^4
@@ -437,7 +439,7 @@ theorem sumI_exact_weight (bs : List (ℝ × ℝ)) (theta : ℝ) (ht : 0 ≤ the
   induction bs with
   | nil => simp [signedFactors,sumI,bitSum]
   | cons a bs ih =>
-    change variance a.1*|1-2*a.1|*|a.2*theta|^3/6+
+    change variance a.1*|1-2*a.1| * |a.2*theta|^3/6+
       sumI (signedFactors bs theta) =
       theta^3/6*(cubicWeight a+bitSum cubicWeight bs)
     rw [ih,abs_mul,abs_of_nonneg ht,mul_pow]
@@ -516,7 +518,9 @@ theorem actual_signed_recovered_error (d m : ℕ) (lam B theta V D B3 B4 : ℝ)
   have hp := mul_le_mul hR2 hpair hraw.2.2 hR0
   have hi := mul_le_mul hR1 hT hraw.1 hR0
   have hX : 0 ≤ X := by
-    dsimp [X]; exact mul_nonneg (div_nonneg ht hl.le) (le_max_left _ _)
+    change 0 ≤ (theta/lam)*max 0 (lam*meanLoss (d+1) z l-4)
+    exact mul_nonneg (div_nonneg ht hl.le)
+      (le_max_left 0 (lam*meanLoss (d+1) z l-4))
   have hx := mul_le_mul_of_nonneg_left hi hX
   change retained 1 fs*sumE fs+retained 2 fs*pairI fs+
     X*(retained 1 fs*sumI fs) ≤ R*(U+T^2/2+X*T)
@@ -583,14 +587,14 @@ theorem angular_box_coeff (lam B tu vl vl2 o g : ℝ) (i : ℕ)
   have ha := mul_le_mul hv hs1 (sq_nonneg _) (hv0.trans hv)
   have hb' := mul_le_mul hv2 hs2 (sq_nonneg _) (hv20.trans hv2)
   unfold original merged
-  simp only [if_pos hcut']
+  simp only [ite_eq_left hcut']
   constructor <;> nlinarith only [ho,hg,ha,hb']
 
 /-- Actual floor capacity, uniform in the row and depth. This is the
 source of the factor t_lower*(1-t_upper/N0) in the rational table. -/
 theorem normalized_floor_payment (m i : ℕ) (lam N0 tl tu : ℝ)
     (hl : 0 < lam) (hN0 : 0 < N0) (hN : N0 ≤ (m:ℝ)*lam)
-    (htl0 : 0 ≤ tl) (htl : tl ≤ lam*(2:ℝ)^i)
+    (_htl0 : 0 ≤ tl) (htl : tl ≤ lam*(2:ℝ)^i)
     (htu : lam*(2:ℝ)^i ≤ tu) (hu : tu ≤ N0) :
     ((m:ℝ)*lam)*(tl*(1-tu/N0)) ≤
       lam^2*(levelRow i m:ℝ)*((2:ℝ)^i)^2 := by
@@ -662,12 +666,12 @@ theorem scalar_table_transport (d m k : ℕ) (lam N0 V vu D : ℝ)
   have hq0 : 0 ≤ (k:ℝ)*(9/32)/N0 := by positivity
   have hq := mul_le_mul_of_nonneg_right hN hq0
   have hcancel : N0*((k:ℝ)*(9/32)/N0) = (k:ℝ)*(9/32) := by
-    field_simp [hN0.ne'] <;> ring
+    field_simp [hN0.ne']
   rw [hcancel] at hq
   constructor
-  · apply (mul_le_mul_left₀ (sq_pos_of_pos hl)).1
+  · apply (mul_le_mul_iff_right₀ (sq_pos_of_pos hl)).1
     have hcancel2 : lam^2*((k:ℝ)*(9/32)/lam^2) = (k:ℝ)*(9/32) := by
-      field_simp [hl.ne'] <;> ring
+      field_simp [hl.ne']
     dsimp [N] at *
     nlinarith only [hs,hh,hdV,hq,hcancel2]
   · intro i hi
@@ -675,7 +679,7 @@ theorem scalar_table_transport (d m k : ℕ) (lam N0 V vu D : ℝ)
     have h2 := mul_le_mul_of_nonneg_left (hextra i hi) hNpos.le
     have h3 := mul_le_mul_of_nonneg_right (ha i hi)
       (show 0 ≤ max 0 (o i-g i)/2 by positivity)
-    apply (mul_le_mul_left₀ (sq_pos_of_pos hl)).1
+    apply (mul_le_mul_iff_right₀ (sq_pos_of_pos hl)).1
     dsimp [N] at *
     nlinarith only [h1,h2,h3]
 
