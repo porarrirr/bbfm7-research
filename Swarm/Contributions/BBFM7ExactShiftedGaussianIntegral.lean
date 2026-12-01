@@ -25,7 +25,8 @@ private def sm (d b : ℝ) (r : ℕ) (x : ℝ) : ℝ := x^r * g d x * Real.sin (
 
 private theorem g_moment_integrable {d : ℝ} (hd : 0 < d) (r : ℕ) :
     Integrable (fun x : ℝ => x^r * g d x) := by
-  have hr : (-1 : ℝ) < (r : ℝ) := by positivity
+  have hr0 : 0 ≤ (r : ℝ) := Nat.cast_nonneg r
+  have hr : (-1 : ℝ) < (r : ℝ) := by linarith only [hr0]
   simpa only [Real.rpow_natCast, g] using integrable_rpow_mul_exp_neg_mul_sq hd hr
 
 private theorem cm_integrable {d : ℝ} (hd : 0 < d) (b : ℝ) (r : ℕ) :
@@ -97,7 +98,7 @@ theorem cosine_transform {d : ℝ} (hd : 0 < d) (b : ℝ) :
   have hreal (x : ℝ) : (f x).re = g d x * Real.cos (b*x) := by
     dsimp [f]
     rw [← Complex.exp_add, Complex.exp_re]
-    simp [g, pow_two, Complex.mul_re, Complex.mul_im, mul_assoc]
+    simp [g, pow_two, Complex.mul_re, Complex.mul_im]
   have hre := integral_re hf
   change (∫ x : ℝ, (f x).re) = (∫ x : ℝ, f x).re at hre
   simp_rw [hreal] at hre
@@ -190,7 +191,9 @@ theorem shifted_curvature {a : ℝ} (ha : 0 < a) (b : ℝ) :
     (∫ x : ℝ in Ioi 0, x^2 * Real.exp (-(a/2)*x^2) * Real.cos (b*x)) =
       Real.sqrt (Real.pi/(a/2))/(2*a) * (1-b^2/a) * Real.exp (-b^2/(2*a)) := by
   rw [halfline_curvature (show 0 < a/2 by positivity) b]
-  have he : -b^2/(4*(a/2)) = -b^2/(2*a) := by ring_nf
+  have he : -b^2/(4*(a/2)) = -b^2/(2*a) := by
+    congr 1
+    ring
   rw [he]
   field_simp [ha.ne']
   ring
@@ -215,14 +218,14 @@ theorem shifted_curvature_normalized {a : ℝ} (ha : 0 < a) (b : ℝ) :
       ring
     have hL0 : 0 ≤ Real.sqrt (Real.pi/(a/2)) * Real.sqrt a := by positivity
     have hR0 : 0 ≤ 2 * Real.sqrt (Real.pi/2) := by positivity
-    nlinarith only [hL, hR, hL0, hR0]
+    have heq := congrArg Real.sqrt (hL.trans hR.symm)
+    simpa only [Real.sqrt_sq hL0, Real.sqrt_sq hR0] using heq
   have hfactor : Real.sqrt (Real.pi/(a/2))/(2*a) =
       Real.sqrt (Real.pi/2) * (1/Real.sqrt a)^3 := by
     field_simp [ha.ne', hs.ne']
     calc
-      _ = (Real.sqrt (Real.pi/(a/2)) * Real.sqrt a) * a := by
-        rw [← hsq]
-        ring
+      _ = (Real.sqrt (Real.pi/(a/2)) * Real.sqrt a) * (Real.sqrt a)^2 := by ring
+      _ = (Real.sqrt (Real.pi/(a/2)) * Real.sqrt a) * a := by rw [hsq]
       _ = _ := by rw [hsqrt]; ring
   rw [hfactor]
 
