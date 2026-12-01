@@ -55,6 +55,21 @@ lemma tail_with_columns (m s L : ℕ) (hs : s ≤ m) :
       exact append_column _ _ _ ih (uniform_column L)
   simpa only [Nat.sub_add_cancel hs] using hpow s
 
+/-- A nonnegative completion with constant coefficient one never
+decreases any coefficient. Work with abstract polynomials so convolution
+expansion cannot unfold the coefficient of the left factor. -/
+lemma coeff_le_completion (P Q : ℤ[X]) (hp : ∀ i, 0 ≤ P.coeff i)
+    (hq : ∀ i, 0 ≤ Q.coeff i) (hz : Q.coeff 0 = 1) (k : ℕ) :
+    P.coeff k ≤ (P*Q).coeff k := by
+  have hconv : (P*Q).coeff k =
+      ∑ i ∈ range (k+1), P.coeff i * Q.coeff (k-i) := by
+    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  rw [hconv]
+  calc
+    _ = P.coeff k * Q.coeff (k-k) := by rw [Nat.sub_self, hz, mul_one]
+    _ ≤ _ := single_le_sum (fun i _ => mul_nonneg (hp i) (hq (k-i)))
+      (show k ∈ range (k+1) by simp)
+
 lemma partition_block (m s : ℕ) (hs : s ≤ m) (p : Nat.Partition s) (k : ℕ) :
     (tailHalf m s * hBPartition s p).coeff k ≤ (m.multichoose k : ℤ) := by
   let P := tailHalf m s * hBPartition s p
@@ -67,12 +82,9 @@ lemma partition_block (m s : ℕ) (hs : s ≤ m) (p : Nat.Partition s) (k : ℕ)
   have he : P*Q = tailHalf m s * (uniform (2^(s+1)))^s := by
     dsimp [P,Q]
     rw [mul_assoc, complete, fullBits_eq_uniform]
+  change P.coeff k ≤ _
   calc
-    _ = P.coeff k * Q.coeff (k-k) := by rw [Nat.sub_self, hz, mul_one]
-    _ ≤ (P*Q).coeff k := by
-      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-      exact single_le_sum (fun i _ => mul_nonneg (hp i) (hq (k-i)))
-        (show k ∈ range (k+1) by simp)
+    _ ≤ (P*Q).coeff k := coeff_le_completion P Q hp hq hz k
     _ ≤ _ := by
       rw [he]
       exact (tail_with_columns m s (2^(s+1)) hs k).2
