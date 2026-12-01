@@ -71,8 +71,8 @@ theorem partition_half_bound (m j : ℕ) (hj : j ≤ m) (p : Nat.Partition j) (k
     _ = P.coeff k * Q.coeff (k-k) := by
       rw [Nat.sub_self, show Q.coeff 0 = 1 from complement_zero j p, mul_one]
     _ ≤ (P*Q).coeff k := by
-      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-      exact single_le_sum (fun i _ => mul_nonneg (hP i) (hQ (k-i)))
+      conv_rhs => rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+      exact Finset.single_le_sum (fun i _ => mul_nonneg (hP i) (hQ (k-i)))
         (show k ∈ range (k+1) by simp)
     _ ≤ _ := by rw [he]; exact (completed_tail m j hj (2^(j+1)) k).2
 
@@ -88,10 +88,18 @@ theorem literal_halfBlock_multichoose (m j : ℕ) (hj : j ≤ m) (k : ℕ) :
 theorem source_majorant (M s l : ℕ) (hs : s ≤ M) :
     Swarm.BBFM7.DirectSourceEdge.H M s l ≤
       (M.multichoose l : ℚ)*Swarm.BBFM7.DirectSourceEdge.w s := by
-  unfold Swarm.BBFM7.DirectSourceEdge.H Swarm.BBFM7.DirectSourceEdge.w
   have h := literal_halfBlock_multichoose M s hs l
-  rw [mul_comm] at h
-  exact_mod_cast h
+  have hq : (((tailHalf M s * numB s).coeff l : ℤ) : ℚ) ≤
+      (M.multichoose l : ℚ) * Swarm.BBFM7.DirectSourceEdge.w s := by
+    unfold Swarm.BBFM7.DirectSourceEdge.w
+    have hcast : (((tailHalf M s * numB s).coeff l : ℤ) : ℚ) ≤
+        ((b s * (M.multichoose l : ℤ) : ℤ) : ℚ) :=
+      Int.cast_le.mpr h
+    rw [Int.cast_mul, Int.cast_natCast] at hcast
+    calc
+      _ ≤ (b s : ℚ)*(M.multichoose l : ℚ) := hcast
+      _ = _ := mul_comm _ _
+  exact hq
 
 end Swarm.BBFM7.CompositionSourceColumns
 

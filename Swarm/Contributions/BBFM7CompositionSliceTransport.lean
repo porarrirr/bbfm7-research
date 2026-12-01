@@ -25,7 +25,7 @@ lemma multi_nonneg (M l : ℕ) : 0 ≤ multi M l := by
 
 lemma multi_step (M l : ℕ) (hM : 0 < M) :
     multi M (l+1) = ((M : ℚ)+l)/((l : ℚ)+1)*multi M l := by
-  have h := Nat.succ_mul_choose_eq (M+l-1) l
+  have h := Nat.add_one_mul_choose_eq (M+l-1) l
   have he : M+l-1+1 = M+l := by omega
   have he' : M+(l+1)-1 = M+l := by omega
   have hnat : M.multichoose (l+1)*(l+1) = (M+l)*M.multichoose l := by
@@ -58,11 +58,11 @@ lemma rho_scaled (M t : ℕ) (hM : 2048 ≤ M) (ht : 1 ≤ t) (ht' : t ≤ 100) 
   have htt : (t : ℚ) ≤ 100 := by exact_mod_cast ht'
   by_cases he : t=1
   · subst t
-    simp only [reverseRatio, if_pos rfl, Nat.cast_ofNat]
-    field_simp [hm.ne']
-    <;> norm_num
+    rw [reverseRatio, ite_eq_left rfl, mul_one_div_cancel hm.ne',
+      reverseRatio, ite_eq_left rfl]
+    norm_num
   · have htq : (1 : ℚ) < t := by exact_mod_cast (show 1 < t by omega)
-    simp only [reverseRatio, if_neg he, Nat.cast_ofNat]
+    simp only [reverseRatio, ite_eq_right he, Nat.cast_ofNat]
     have hd0 : 0 < ((t : ℚ)-1)*(4096-(t : ℚ)) :=
       mul_pos (by linarith) (by linarith)
     have hdM : 0 < ((t : ℚ)-1)*(2*(M : ℚ)-(t : ℚ)) :=
@@ -108,7 +108,7 @@ lemma multiplier_fixed (M l t v : ℕ) (hM : 2048 ≤ M)
   have hdiv := div_le_div_of_nonneg_right hstep (show 0 ≤ (l : ℚ)+1 by positivity)
   have h1 : (((M : ℚ)+l)/((l : ℚ)+1))*reverseRatio M t ≤
       (((2048 : ℚ)+l)/((l : ℚ)+1))*reverseRatio 2048 t := by
-    convert hdiv using 1 <;> ring
+    simpa only [div_mul_eq_mul_div] using hdiv
   exact mul_le_mul h1 (rho_fixed M v hM hv hv') hvM
     (mul_nonneg (by positivity) ht0)
 
@@ -120,12 +120,13 @@ theorem leading_reverse (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmw : Monoton
   have hM : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)
   by_cases he : t=1
   · subst t
-    simp only [Nat.sub_self, reverseRatio, if_pos rfl]
+    rw [Nat.sub_self, reverseRatio, ite_eq_left rfl]
     have h := leading_forward_zero w hmw M
-    apply (mul_le_mul_iff_right₀ hM).mp
     calc
-      _ ≤ leading w M 1 := by simpa only [mul_comm] using h
-      _ = _ := by field_simp [hM.ne']
+      _ = (1/(M : ℚ))*((M : ℚ)*leading w M 0) := by
+        field_simp [hM.ne']
+      _ ≤ (1/(M : ℚ))*leading w M 1 :=
+        mul_le_mul_of_nonneg_left h (by positivity)
   · have htq : (1 : ℚ) < t := by exact_mod_cast (show 1 < t by omega)
     have htMq : (t : ℚ) < 2*(M : ℚ) := by exact_mod_cast htM
     have hd : 0 < ((t : ℚ)-1)*(2*(M : ℚ)-(t : ℚ)) :=
@@ -135,11 +136,9 @@ theorem leading_reverse (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmw : Monoton
     push_cast at h
     have hh : ((t : ℚ)-1)*(2*(M : ℚ)-(t : ℚ))*leading w M (t-1) ≤
         (t : ℚ)^2*leading w M t := by nlinarith only [h]
-    rw [reverseRatio, if_neg he]
-    apply (mul_le_mul_iff_right₀ hd).mp
-    calc
-      _ ≤ (t : ℚ)^2*leading w M t := by simpa only [mul_comm] using hh
-      _ = _ := by field_simp [hd.ne']
+    rw [reverseRatio, ite_eq_right he, div_mul_eq_mul_div]
+    apply (le_div_iff₀ hd).mpr
+    simpa only [mul_comm] using hh
 
 lemma weight_nonneg (r l : ℕ) (hr : r ≤ 100) (hl : 2*l ≤ r) :
     0 ≤ weight 2048 r l := by

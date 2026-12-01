@@ -81,7 +81,9 @@ theorem edge_margin99 (M k : ℕ) (hk : 4 ≤ k) (hM : 2048 ≤ M) (hk' : k ≤ 
   have hfixed := CompositionEdge.fixed2048 k hk hk'
   have hm : 0 ≤ m := hfixed.1.le
   have hpay : (k : ℚ)*W+((k : ℚ)+1)*Q ≤ (1-1/32)*m^2 := by
-    convert hfixed.2 using 1 <;> norm_num
+    dsimp [W,Q,m]
+    convert hfixed.2 using 1
+    ring
   have hA : 0 ≤ A := coeff_nonneg M (k-1) H env.nonneg
   have hB : 0 ≤ B := coeff_nonneg M k H env.nonneg
   have hMq : 0 < (M : ℚ) := by exact_mod_cast (show 0 < M by omega)

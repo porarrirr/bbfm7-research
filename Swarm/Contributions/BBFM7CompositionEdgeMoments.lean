@@ -114,7 +114,8 @@ lemma deficit_bound (M k l : ℕ) (hM : 2048 ≤ M) (hk : k ≤ 99)
       have hdom := mul_le_mul_of_nonneg_right (hmajor s hsM l) (C_nonneg (2*s) r)
       have hdom' : H s l*C (2*s) r ≤ multi M l*mass w r s := by
         unfold mass
-        convert hdom using 1 <;> ring
+        rw [← mul_assoc]
+        exact hdom
       exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hdom' hK)
         (div_nonneg (sub_nonneg.mpr hsq) hm.le)
     _ = (multi M l*K)*(mom1 (mass w r) M/(M : ℚ)) := by
@@ -125,7 +126,7 @@ lemma deficit_bound (M k l : ℕ) (hM : 2048 ≤ M) (hk : k ≤ 99)
       ring
     _ ≤ (multi M l*K)*(leading w M r/gap k l) :=
       mul_le_mul_of_nonneg_left h1 (mul_nonneg (multi_nonneg _ _) hK)
-    _ = _ := by dsimp [K,r]; field_simp [hg.ne']; ring
+    _ = _ := by dsimp [K,r]; field_simp [hg.ne']
 
 /-- All occupied slices contribute to the mean. The deficit is charged
 against the fixed-row composition bound without assuming H is monotone. -/
@@ -149,7 +150,8 @@ theorem joint_mean_lower99 (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k
     apply sum_le_sum
     intro s _
     have hp := occupied_deficit_point M k l s hM hk' hl'
-    have h := mul_le_mul_of_nonneg_right hp (mul_nonneg (env.nonneg s l) (C_nonneg _ _))
+    have h := mul_le_mul_of_nonneg_right hp (mul_nonneg (env.nonneg s l)
+      (C_nonneg (2*s) (degree k l)))
     simpa only [pow_zero,pow_one,mul_one] using (show
       (1-a k)*(H s l*C (2*s) (degree k l)) ≤
         H s l*C (2*s) (degree k l)*u M k l s+
@@ -180,7 +182,11 @@ theorem joint_mean_lower99 (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k
   have hmean : CompositionEdge.meanLower 2048 k = 1-a k-D := by
     unfold CompositionEdge.meanLower
     rw [composition_rsum_eq, haeq, hgeq]
-    rfl
+    dsimp [D,count]
+    congr 1
+    apply sum_congr rfl
+    intro l _
+    ring
   rw [hmean]
   change (1-a k-D)*A ≤ joint H M k 1
   nlinarith only [hpoint,hsum]
@@ -314,7 +320,8 @@ lemma varianceTerm_eq (k l : ℕ) (hl : 2*l+1 ≤ k) :
     unfold gap at hg
     linarith
   unfold CompositionEdge.varianceTerm CompositionEdge.gap CompositionEdge.a term gap a
-  field_simp [hk.ne',hgap,hp] <;> ring
+  field_simp [hk.ne',hgap,hp]
+  ring
 
 theorem joint_error99 (M k : ℕ) (hM : 2048 ≤ M) (hk : 4 ≤ k) (hk' : k ≤ 99)
     (w : ℕ → ℚ) (hw : ∀ s, 0 ≤ w s) (hmw : Monotone w)
