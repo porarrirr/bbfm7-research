@@ -257,9 +257,13 @@ theorem actual_low_phase (m k : ℕ) (lam theta S : ℝ)
       exact ⟨root_retained d m (by omega) z theta hz hz1 ht ht8 l hc,he,hi⟩)
   have hg := actual_gaussian_lower m k lam theta hm hl hu hz S hS0 hS hk
   have he := (abs_le.mp h).1
-  change Real.exp (-10*(m:ℝ)*theta^2)-D*
-    ((m:ℝ)*theta^2/500000+U+T^2/2+A*T) ≤ _
-  linarith only [hg,he]
+  have hfin : Real.exp (-10*(m:ℝ)*theta^2)-D*
+      ((m:ℝ)*theta^2/500000+U+T^2/2+A*T) ≤
+      jointPhase (d+1) m z k theta := by
+    change Real.exp (-10*(m:ℝ)*theta^2)-D*((m:ℝ)*theta^2/500000) ≤
+      mixGaussian (d+1) m z theta k at hg
+    linarith only [hg,he]
+  convert hfin using 1 <;> dsimp [D,U,T,A] <;> ring
 
 #print axioms actual_phase_square
 #print axioms actual_gaussian_lower
