@@ -114,15 +114,19 @@ theorem actual_weighted_adverse (d m : ℕ) (z : ℝ) (t : ℕ) (u : ℝ)
   have hroot : E U ≤ rootAdverseBudget z t u*S := by
     change jointExpect (d+1) m m 0 z
       (fun l => q^(l 0)*max 0 (lossCoeff z 0*(l 0:ℝ)-1)) ≤ _
-    rw [rootMarginal_eq_joint (d+1) 0 m (by omega) z q hz.le]
+    have hmr := rootMarginal_eq_joint (d+1) 0 m (by omega) z q hz.le
+      (fun x => max 0 (lossCoeff z 0*(x:ℝ)-1))
+    rw [hmr]
     exact actual_root_stop_budget m z t u hz hz1 hu hu1 hcut
   have hchild : ∀ i ∈ range d, E (G i) ≤
       (lossCoeff z (i+1)*clippedFirst m z (i+1))*S := by
     intro i hi
     change jointExpect (d+1) m m 0 z
       (fun l => q^(l 0)*(lossCoeff z (i+1)*(l (i+1):ℝ))) ≤ _
-    rw [rootMarginal_eq_joint (d+1) (i+1) m (by
-      have := mem_range.mp hi; omega) z q hz.le]
+    have hmc := rootMarginal_eq_joint (d+1) (i+1) m (by
+      have := mem_range.mp hi; omega) z q hz.le
+      (fun x => lossCoeff z (i+1)*(x:ℝ))
+    rw [hmc]
     rw [rootMarginal_scale (i+1) m z q (lossCoeff z (i+1)) hz.le]
     calc
       _ ≤ lossCoeff z (i+1)*(clippedFirst m z (i+1)*S) :=
@@ -153,7 +157,8 @@ theorem actual_weighted_adverse (d m : ℕ) (z : ℝ) (t : ℕ) (u : ℝ)
   have hpay := joint_mono_cap (d+1) m m 0 le_rfl z hz.le
     (fun l => W l*max 0 (meanLoss (d+1) z l-1))
     (fun l => U l+∑ i ∈ range d, G i l) (fun l _ => hpw l)
-  change E (fun l => W l*max 0 (meanLoss (d+1) z l-1)) ≤ _ at hpay
+  change E (fun l => W l*max 0 (meanLoss (d+1) z l-1)) ≤
+    E (fun l => U l+∑ i ∈ range d, G i l) at hpay
   rw [hsumE] at hpay
   have hfinal : E (fun l => W l*max 0 (meanLoss (d+1) z l-1)) ≤
       adverseBudget d m z t u*S := calc
@@ -183,7 +188,8 @@ theorem actual_adverse_at_saddle (d m k : ℕ) (z : ℝ) (t : ℕ) (u : ℝ)
       (fun l => polarQ z^(l 0)*max 0 (meanLoss (d+1) z l-1)) := by
     funext l
     rw [hk]
-    congr 2 <;> ring
+    congr 2
+    ring
   rw [he]
   exact actual_weighted_adverse d m z t u hz hz1 hu hu1 hcut
 

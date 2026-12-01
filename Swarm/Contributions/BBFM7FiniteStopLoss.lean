@@ -31,7 +31,11 @@ theorem finite_nat_stop (w : ℕ → ℝ) (r : ℝ) (n t : ℕ)
       r^t*(geomFirst r*weighted w (fun _ => 1) (n+1)) := by
   induction t with
   | zero =>
-    simpa [natStop] using (finite_geom_bounds w r n hr hR hw hs).1
+    have hns : natStop 0 = fun i : ℕ => (i : ℝ) := by
+      funext i
+      simp [natStop]
+    rw [hns]
+    simpa using (finite_geom_bounds w r n hr hR hw hs).1
   | succ t ih =>
     have h := affine_test w (natStop (t+1)) r n hr hw
       (fun i => Nat.cast_nonneg _) (by simp [natStop]) hs
@@ -69,8 +73,8 @@ theorem finite_fractional_stop (w : ℕ → ℝ) (r : ℝ) (n t : ℕ) (u : ℝ)
     (hs : ∀ i, w (i+1) ≤ r*w i) (hu : 0 ≤ u) (hu1 : u ≤ 1) :
     weighted w (fun i => max 0 ((i:ℝ)-(t:ℝ)-u)) (n+1) ≤
       ((1-u)*r^t+u*r^(t+1))*geomFirst r*weighted w (fun _ => 1) (n+1) := by
-  have he : (fun i => max 0 ((i:ℝ)-(t:ℝ)-u)) =
-      (fun i => (1-u)*natStop t i+u*natStop (t+1) i) := by
+  have he : (fun i : ℕ => max 0 ((i:ℝ)-(t:ℝ)-u)) =
+      (fun i : ℕ => (1-u)*natStop t i+u*natStop (t+1) i) := by
     funext i; exact fractional_stop_eq i t u hu hu1
   rw [he, weighted_add, weighted_scale, weighted_scale]
   have h0 := mul_le_mul_of_nonneg_left
