@@ -15,6 +15,7 @@ open Polynomial BinaryResearch
 open Swarm.BBFM7.CentralPathLaw
 open Swarm.BBFM7.SourcePathKernel
 open Swarm.BBFM7.TiltedUniformLoss
+open Swarm.BBFM7.LiteralDeficiency
 
 namespace Swarm.BBFM7.CommonScaleCarry
 open Swarm.BBFM7.ShiftStream
@@ -61,9 +62,9 @@ theorem reference_step (d m : ℕ) (z : ℝ) :
   | succ d ih =>
     rw [reference, reference, stepDenom, show 2*(m+1)=2*m+2 by omega, pow_add]
     by_cases he : m%2=0
-    · rw [if_pos he, show (m+1)/2=m/2 by omega]
+    · rw [ite_eq_left he, show (m+1)/2=m/2 by omega]
       ring
-    · rw [if_neg he, show (m+1)/2=m/2+1 by omega, ih]
+    · rw [ite_eq_right he, show (m+1)/2=m/2+1 by omega, ih]
       ring
 
 theorem reference_zero (d : ℕ) (z : ℝ) : reference d 0 z = 1 := by
@@ -105,22 +106,25 @@ theorem localFactor_expanded (r : ℕ) (z : ℝ) :
   | succ r =>
     simp only [localFactor, Nat.succ_ne_zero, ite_false, tiltedPoly_pow, tiltedPoly_one_add_X]
     have he : C (2*z*((1+z)^2)⁻¹) =
-        2*C z*C (((1+z)^2)⁻¹) := by simp [map_mul]; ring
+        2*C z*C (((1+z)^2)⁻¹) := by simp only [map_mul, map_ofNat]; ring
     rw [he, map_mul, map_pow]
     ring
 
 theorem localFactor_mass (r : ℕ) (z : ℝ) (hz : 0 ≤ z) :
     0 ≤ polyMass (localFactor r z) ∧ polyMass (localFactor r z) ≤ 1 := by
   have hd : 0 < (1+z)^2 := pow_pos (by linarith) _
-  cases r with
-  | zero =>
-    have he : polyMass (localFactor 0 z) = (1+z^2)/(1+z)^2 := by
-      simp [localFactor, tiltedPoly_one_add_X_sq, polyMass, div_eq_mul_inv, mul_comm]
+  rw [localFactor_expanded]
+  simp only [polyMass, eval_add, eval_mul, eval_C, eval_X, eval_pow, one_pow, mul_one]
+  by_cases hr : r=0
+  · rw [ite_eq_left hr]
+    have he : ((1+z)^2)⁻¹+0+z^2*((1+z)^2)⁻¹ = (1+z^2)/(1+z)^2 := by
+      ring
     rw [he]
     exact ⟨by positivity, (div_le_iff₀ hd).2 (by nlinarith)⟩
-  | succ r =>
-    have he : polyMass (localFactor (r+1) z) = 1 := by
-      simp [localFactor, tiltedPoly_pow, tiltedPoly_one_add_X, polyMass, hd.ne']
+  · rw [ite_eq_right hr]
+    have he : ((1+z)^2)⁻¹+2*z*((1+z)^2)⁻¹+z^2*((1+z)^2)⁻¹ = 1 := by
+      field_simp [hd.ne']
+      <;> ring
     rw [he]
     norm_num
 
@@ -134,7 +138,7 @@ theorem normalizedMask_mass (d r m : ℕ) (z : ℝ) (hz : 0 ≤ z) :
     rw [normalizedMask, polyMass_mul]
     by_cases he : m%2=0
     · simpa [he, polyMass] using h
-    · rw [if_neg he, polyMass_comp_X_pow]
+    · rw [ite_eq_right he, polyMass_comp_X_pow]
       have hh := ih (r-1) (m/2) (z^2) (sq_nonneg z)
       exact ⟨mul_nonneg h.1 hh.1,
         (mul_le_mul h.2 hh.2 hh.1 (by norm_num : (0:ℝ) ≤ 1)).trans_eq (one_mul 1)⟩
@@ -159,10 +163,10 @@ theorem normalizedMask_eq (d r m : ℕ) (z : ℝ) (hz : 0 ≤ z)
       have h1 : (1+z)^2 ≠ 0 := (pow_pos (by linarith) _ : 0 < (1+z)^2).ne'
       have hC : C ((stepDenom (d+1) m z)⁻¹) =
           C (((1+z)^2)⁻¹)*C ((stepDenom d (m/2) (z^2))⁻¹) := by
-        rw [stepDenom, if_neg he, ← map_mul]
+        rw [stepDenom, ite_eq_right he, ← map_mul]
         congr 1
         field_simp [h1, hD.ne']
-      rw [normalizedMask, if_neg he, ih (r-1) (m/2) (z^2) (sq_nonneg z) hhalf,
+      rw [normalizedMask, ite_eq_right he, ih (r-1) (m/2) (z^2) (sq_nonneg z) hhalf,
         mul_comp, C_comp, hC]
       cases r with
       | zero =>
@@ -203,11 +207,11 @@ theorem scaledLayer_step (d r m : ℕ) (z : ℝ) (hz : 0 ≤ z)
   rw [row_step r m, tiltedPoly_add, tiltedPoly_mul]
   cases hc : carry r m with
   | false =>
-    simp only [hc, Bool.false_eq_true, ite_false, tiltedPoly_zero, add_zero]
+    simp only [Bool.false_eq_true, ite_false, tiltedPoly_zero, add_zero]
     rw [hC]
     ring
   | true =>
-    simp only [hc, ite_true]
+    simp only [ite_true]
     rw [hC]
     ring
 
@@ -254,10 +258,10 @@ theorem prefixScaled_step (d M a : ℕ) (ha : a ≤ M) (z : ℝ) (hz : 0 ≤ z) 
   have hJ := jumpMass_pos M z hz
   unfold prefixScaled normJump prefixNumerator
   rw [tailFactor_top_step M a ha, map_mul, tiltedPoly_mul, tiltedPoly_mul]
-  have he : (reference d a z * (mass z (jump M)*mass z (tailFactor M a)))⁻¹ =
+  have he : (reference d a z * (mass z (tailFactor M a)*mass z (jump M)))⁻¹ =
       (mass z (jump M))⁻¹*(reference d a z*mass z (tailFactor M a))⁻¹ := by
     field_simp [hR.ne', hT.ne', hJ.ne']
-  rw [he, map_mul]
+  rw [he, map_mul, tiltedPoly_mul]
   ring
 
 /-- Positive scale cancels from the exact signed envelope required by #345. -/

@@ -30,9 +30,9 @@ theorem maskPass_ok (D d r m n q w : ℕ) (s : State)
   | zero => exact hc
   | succ d ih =>
     by_cases he : m%2=0
-    · rw [maskPass, if_pos he] at hc
+    · rw [maskPass, ite_eq_left he] at hc
       exact State.apply_ok _ _ _ hc
-    · rw [maskPass, if_neg he] at hc
+    · rw [maskPass, ite_eq_right he] at hc
       exact State.apply_ok _ _ _ (ih _ _ _ _ _ _ hc)
 
 theorem jumpPass_ok (D d m n q w : ℕ) (s : State)
@@ -41,9 +41,9 @@ theorem jumpPass_ok (D d m n q w : ℕ) (s : State)
   | zero => exact hc
   | succ d ih =>
     by_cases he : m%2=0
-    · rw [jumpPass, if_pos he] at hc
+    · rw [jumpPass, ite_eq_left he] at hc
       exact State.apply_ok _ _ _ hc
-    · rw [jumpPass, if_neg he] at hc
+    · rw [jumpPass, ite_eq_right he] at hc
       exact State.apply_ok _ _ _ (ih _ _ _ _ _ hc)
 
 noncomputable section
@@ -73,7 +73,7 @@ theorem maskPass_rep (D d r m n q w : ℕ) (s : State) (P : ℝ[X])
         (squareFactor_rep n q w r hq) ht
       have hh := ih (r-1) (m/2) (n*n) (q*q) (2*w) t (P*H) (Nat.mul_pos hq hq) htr hn
       rw [ratTilt_square] at hh
-      rw [maskPass, if_neg he, normalizedMask, if_neg he, mul_comp, comp_sq_stride]
+      rw [maskPass, ite_eq_right he, normalizedMask, ite_eq_right he, mul_comp, comp_sq_stride]
       change (maskPass D d (r-1) (m/2) (n*n) (q*q) (2*w) t).Rep _
       convert hh using 1
       dsimp [H]
@@ -93,7 +93,7 @@ theorem jumpPass_rep (D d m n q w : ℕ) (s : State) (P : ℝ[X])
     by_cases he : m%2=0
     · have ht : t.ok=true := by simpa [jumpPass,he,t] using hc
       have hr : t.Rep (P*H) := State.apply_rep D s _ P H hs hf ht
-      rw [jumpPass, if_pos he, normJump_even m _ he, comp_sq_stride]
+      rw [jumpPass, ite_eq_left he, normJump_even m _ he, comp_sq_stride]
       simpa [t,H,mul_comm] using hr
     · have hhalf : m/2+1 < 2^d := by rw [pow_succ] at hm; omega
       have hn : (jumpPass D d (m/2) (n*n) (q*q) (2*w) t).ok=true := by
@@ -102,7 +102,7 @@ theorem jumpPass_rep (D d m n q w : ℕ) (s : State) (P : ℝ[X])
       have htr : t.Rep (P*H) := State.apply_rep D s _ P H hs hf ht
       have hh := ih (m/2) (n*n) (q*q) (2*w) t (P*H) (Nat.mul_pos hq hq) hhalf htr hn
       rw [ratTilt_square] at hh
-      rw [jumpPass, if_neg he, normJump_odd m _ (ratTilt_nonneg _ _) he,
+      rw [jumpPass, ite_eq_right he, normJump_odd m _ (ratTilt_nonneg _ _) he,
         mul_comp, comp_sq_stride, comp_sq_stride]
       change (jumpPass D d (m/2) (n*n) (q*q) (2*w) t).Rep _
       convert hh using 1
