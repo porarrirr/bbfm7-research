@@ -25,6 +25,18 @@ def run(*args):
     subprocess.run(args, cwd=ROOT, check=True)
 
 
+def replay_contributions(contributions):
+    """Replay every contribution in a fresh process to bound retained memory."""
+    # leanchecker schedules all requested modules as tasks in one process.
+    # Even with LEAN_NUM_THREADS=1, process-local allocations can accumulate.
+    # Process exit releases imported environments and replay allocations.
+    # Do not skip any module or continue after a nonzero checker exit.
+    total = len(contributions)
+    for index, module in enumerate(contributions, 1):
+        print(f"Kernel replay {index}/{total}: {module}", flush=True)
+        run("lake", "env", "leanchecker", module)
+
+
 def check_scope(base):
     merge_base = subprocess.check_output(
         ["git", "merge-base", base, "HEAD"], cwd=ROOT, text=True,
@@ -81,8 +93,7 @@ def main():
     run("lake", "build", "Swarm", *("+" + module for module in sorted(
         {problem["module"] for problem in problems.values()}
     )))
-    if contributions:
-        run("lake", "env", "leanchecker", *contributions)
+    replay_contributions(contributions)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "Audit.lean"
         path.write_text(
