@@ -39,7 +39,7 @@ theorem pivot_cell_cover (u : ℝ) (hu0 : 1/2 ≤ u) (hu1 : u ≤ 1) :
     norm_num
     linarith only [hu1]
   obtain ⟨i,hi,hl,hr⟩ := closed_grid_cover 127 (256*u-128) hx hxu
-  refine ⟨i, by omega, ?_, ?_⟩
+  refine ⟨i, by exact_mod_cast Nat.lt_succ_of_le hi, ?_, ?_⟩
   · push_cast
     linarith only [hl]
   · push_cast at hr ⊢
@@ -81,7 +81,7 @@ duplicate fixed interval. -/
 theorem middle_grid_literal :
     (9/32:ℚ)::((List.range 33).map (fun i => (i:ℚ)/16)).filter
       (fun s => s>(9/32:ℚ)) =
-      (9/32:ℚ)::((List.range 28).map (fun i => ((i+5:ℕ):ℚ)/16)) := by decide
+      (9/32:ℚ)::((List.range 28).map (fun i => ((i+5:ℕ):ℚ)/16)) := by decide +kernel
 
 def clipEdge (L U x : ℝ) : ℝ := max L (min U x)
 

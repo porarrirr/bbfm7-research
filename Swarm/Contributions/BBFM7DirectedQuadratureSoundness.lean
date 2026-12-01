@@ -42,16 +42,19 @@ theorem sqrtDown_positive_of_half_grid (d : ℚ)
   have hz : sqrtDown d = 0 := le_antisymm h h0
   have hs := (sqrtRound_sound d hd0).2
   rw [sqrtUp,hz,zero_add] at hs
-  have hsR : Real.sqrt (d:ℝ) ≤ 1/(grid:ℝ) := by exact_mod_cast hs
+  have hsR : Real.sqrt (d:ℝ) ≤ 1/(grid:ℝ) := by simpa using hs
   have hq := pow_le_pow_left₀ (Real.sqrt_nonneg (d:ℝ)) hsR 2
   rw [Real.sq_sqrt (by exact_mod_cast hd0 : (0:ℝ) ≤ d)] at hq
-  have hdR : (1:ℝ)/(2*(grid:ℝ)) ≤ (d:ℝ) := by exact_mod_cast hd
+  have hcast : (((1:ℚ)/(2*(grid:ℚ))):ℝ) = (1:ℝ)/(2*(grid:ℝ)) := by norm_num
+  have hdR : (1:ℝ)/(2*(grid:ℝ)) ≤ (d:ℝ) := by
+    rw [← hcast]
+    exact_mod_cast hd
   norm_num [grid] at hdR hq
   linarith only [hdR,hq]
 
-theorem damp_positive_grid (gs : List Group) (N : ℚ) (omit : ℕ) (vu : ℚ)
-    (h : 0 < damp gs N omit vu) :
-    1/(grid:ℚ) ≤ damp gs N omit vu := by
+theorem damp_positive_grid (gs : List Group) (N : ℚ) (omitted : ℕ) (vu : ℚ)
+    (h : 0 < damp gs N omitted vu) :
+    1/(grid:ℚ) ≤ damp gs N omitted vu := by
   unfold damp at h ⊢
   exact down_positive_grid _ h
 
@@ -77,8 +80,9 @@ theorem secant_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
     ring
   have hw : (w:ℝ) = secantMass r (a:ℝ) (b:ℝ) := by
     simp [w,secantMass,hv,hv2,pow_two]
-  have hEa := (expBox_sound (d*a*a) (by positivity)).2
-  have hEb := (expBox_sound (d*b*b) (by positivity)).2
+  have hb : 0 ≤ b := ha.trans hab
+  have hEa := (expBox_sound (d*a*a) (mul_nonneg (mul_nonneg hd ha) ha)).2
+  have hEb := (expBox_sound (d*b*b) (mul_nonneg (mul_nonneg hd hb) hb)).2
   have hEa' : Real.exp (-(d:ℝ)*(a:ℝ)^2) ≤ ((expBox (d*a*a)).2:ℝ) := by
     convert hEa using 2
     push_cast
@@ -101,7 +105,7 @@ theorem arc_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
   have hac : a ≤ c := by dsimp [c]; linarith
   have hcb : c ≤ b := by dsimp [c]; linarith
   have hF : Continuous (fun s : ℝ => s^r*Real.exp (-(d:ℝ)*s^2)) := by fun_prop
-  have h := intervalIntegral.integral_add_adjacent_intervals
+  have h := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
     (hF.intervalIntegrable (a:ℝ) (c:ℝ))
     (hF.intervalIntegrable (c:ℝ) (b:ℝ))
   rw [← h]
@@ -201,7 +205,7 @@ theorem tail_sound_even (d a : ℚ) (hd : 1/(2*(grid:ℚ)) ≤ d)
     push_cast
     apply le_min
     · have hm := setIntegral_mono_set (gauss_moment_integrable hdR 0)
-        (ae_of_all _ (fun s : ℝ => by positivity : 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2)))
+        (ae_of_all _ (fun s : ℝ => (by positivity : 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2))))
         (Filter.Eventually.of_forall (fun s (hs : s ∈ Ioi (a:ℝ)) => haR.le.trans_lt hs))
       exact hm.trans (by simpa using gaussianI_sound_even d hd 0)
     · exact (gaussian_tail_zero_upper hdR haR).trans
@@ -237,15 +241,15 @@ theorem moment_interval_sound_even (d a : ℚ) (b : Option ℚ) (n : ℕ)
     rw [moment,intervalIntegral.integral_of_le hlu]
     have hdom := (gauss_moment_integrable hdR (2*n)).mono_set (Ioi_subset_Ioi haR)
     have hm := setIntegral_mono_set hdom
-      (ae_of_all _ (fun s : ℝ => by rw [pow_mul]; positivity))
+      (ae_of_all _ (fun s : ℝ => (by rw [pow_mul]; positivity : 0 ≤ s^(2*n)*Real.exp (-(d:ℝ)*s^2))))
       (Filter.Eventually.of_forall (fun s (hs : s∈Ioc l u) => hal.trans_lt hs.1))
     exact hm.trans (tail_sound_even d a hd ha n)
   | some b =>
     have hu := hub b rfl
     have hab : a ≤ b := by exact_mod_cast hal.trans (hlu.trans hu)
-    have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
+    have hsplit1 := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
       (hF.intervalIntegrable (a:ℝ) l) (hF.intervalIntegrable l u)
-    have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
+    have hsplit2 := intervalIntegral.integral_add_adjacent_intervals (μ := volume)
       (hF.intervalIntegrable (a:ℝ) u) (hF.intervalIntegrable u (b:ℝ))
     have hnon (x y : ℝ) (hxy : x ≤ y) :
         0 ≤ ∫ s in x..y,s^(2*n)*Real.exp (-(d:ℝ)*s^2) := by
