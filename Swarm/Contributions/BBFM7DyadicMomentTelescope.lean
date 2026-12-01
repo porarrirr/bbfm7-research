@@ -2,6 +2,7 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Tactic
 
 /-! All-depth deterministic moment payments for the literal dyadic path
@@ -39,28 +40,54 @@ def P3 (t x : ℝ) : ℝ := (1+t)*x^3/3-x^4/4
 
 lemma neg_exp_deriv (x : ℝ) :
     HasDerivAt (fun y : ℝ => Real.exp (-y)) (-Real.exp (-x)) x := by
-  convert (Real.hasDerivAt_exp (-x)).comp x ((hasDerivAt_id x).neg) using 1 <;> first | rfl | (funext y; rfl) | ring
+  apply ((Real.hasDerivAt_exp (-x)).comp x ((hasDerivAt_id x).neg)).congr_deriv
+  simp
 
 lemma H2_deriv (x : ℝ) : HasDerivAt H2 (-x*Real.exp (-x)) x := by
   have h : HasDerivAt (fun y : ℝ => 1+y) 1 x := by
-    convert (hasDerivAt_const x (1:ℝ)).add (hasDerivAt_id x) using 1 <;> norm_num
-  convert h.mul (neg_exp_deriv x) using 1 <;> first | rfl | (funext y; unfold H2; ring) | (unfold H2; ring)
+    change HasDerivAt ((fun _ : ℝ => 1) + id) 1 x
+    exact ((hasDerivAt_const x (1:ℝ)).add (hasDerivAt_id x)).congr_deriv (by simp)
+  unfold H2
+  apply (h.mul (neg_exp_deriv x)).congr_deriv
+  ring
 
 lemma H3_deriv (x : ℝ) : HasDerivAt H3 (-x^2*Real.exp (-x)) x := by
   have h : HasDerivAt (fun y : ℝ => 2+2*y+y^2) (2+2*x) x := by
-    convert ((hasDerivAt_const x (2:ℝ)).add ((hasDerivAt_id x).const_mul 2)).add
-      ((hasDerivAt_id x).pow 2) using 1 <;> ring
-  convert h.mul (neg_exp_deriv x) using 1 <;> first | rfl | (funext y; unfold H3; ring) | (unfold H3; ring)
+    have hf : (fun y : ℝ => 2+2*y+y^2) =ᶠ[nhds x]
+        (((fun _ : ℝ => 2) + fun y => 2*id y) + id^2) := by
+      filter_upwards with y
+      simp
+    apply ((((hasDerivAt_const x (2:ℝ)).add ((hasDerivAt_id x).const_mul 2)).add
+      ((hasDerivAt_id x).pow 2)).congr_of_eventuallyEq hf).congr_deriv
+    simp only [id_eq]
+    ring
+  unfold H3
+  apply (h.mul (neg_exp_deriv x)).congr_deriv
+  ring
 
 lemma P2_deriv (t x : ℝ) : HasDerivAt (P2 t) (x*(1+t-x)) x := by
-  convert (((hasDerivAt_id x).pow 2).const_mul ((1+t)/2)).sub
-    (((hasDerivAt_id x).pow 3).const_mul (1/3)) using 1
-  all_goals first | rfl | (funext y; unfold P2; ring) | ring
+  unfold P2
+  have hf : (fun x => (1+t)*x^2/2 - x^3/3) =ᶠ[nhds x]
+      ((fun y => (1+t)/2*(id^2) y) - fun y => 1/3*(id^3) y) := by
+    filter_upwards with y
+    simp
+    ring
+  apply ((((hasDerivAt_id x).pow 2).const_mul ((1+t)/2)).sub
+    (((hasDerivAt_id x).pow 3).const_mul (1/3))).congr_of_eventuallyEq hf |>.congr_deriv
+  simp only [id_eq]
+  ring
 
 lemma P3_deriv (t x : ℝ) : HasDerivAt (P3 t) (x^2*(1+t-x)) x := by
-  convert (((hasDerivAt_id x).pow 3).const_mul ((1+t)/3)).sub
-    (((hasDerivAt_id x).pow 4).const_mul (1/4)) using 1
-  all_goals first | rfl | (funext y; unfold P3; ring) | ring
+  unfold P3
+  have hf : (fun x => (1+t)*x^3/3 - x^4/4) =ᶠ[nhds x]
+      ((fun y => (1+t)/3*(id^3) y) - fun y => 1/4*(id^4) y) := by
+    filter_upwards with y
+    simp
+    ring
+  apply ((((hasDerivAt_id x).pow 3).const_mul ((1+t)/3)).sub
+    (((hasDerivAt_id x).pow 4).const_mul (1/4))).congr_of_eventuallyEq hf |>.congr_deriv
+  simp only [id_eq]
+  ring
 
 lemma tangent_exp (t x : ℝ) :
     Real.exp (-t)*(1+t-x) ≤ Real.exp (-x) := by
@@ -108,8 +135,8 @@ theorem step_two (t : ℝ) (ht : 0 ≤ t) :
   let f := fun x => -H2 x-Real.exp (-t)*P2 t x
   have hd (x : ℝ) : HasDerivAt f
       (x*(Real.exp (-x)-Real.exp (-t)*(1+t-x))) x := by
-    convert ((H2_deriv x).neg).sub ((P2_deriv t x).const_mul (Real.exp (-t)))
-      using 1 <;> ring
+    apply (((H2_deriv x).neg).sub ((P2_deriv t x).const_mul (Real.exp (-t)))).congr_deriv
+    ring
   have hm : MonotoneOn f (Icc (3*t/5) (6*t/5)) :=
     monotone_from_deriv hd (fun x hx =>
       mul_nonneg (by linarith [hx.1]) (sub_nonneg.mpr (tangent_exp t x)))
@@ -134,8 +161,8 @@ theorem step_three (t : ℝ) (ht : 0 ≤ t) :
   let f := fun x => -H3 x-Real.exp (-t)*P3 t x
   have hd (x : ℝ) : HasDerivAt f
       (x^2*(Real.exp (-x)-Real.exp (-t)*(1+t-x))) x := by
-    convert ((H3_deriv x).neg).sub ((P3_deriv t x).const_mul (Real.exp (-t)))
-      using 1 <;> ring
+    apply (((H3_deriv x).neg).sub ((P3_deriv t x).const_mul (Real.exp (-t)))).congr_deriv
+    ring
   have hm : MonotoneOn f (Icc (3*t/5) (6*t/5)) :=
     monotone_from_deriv hd (fun x _ =>
       mul_nonneg (sq_nonneg x) (sub_nonneg.mpr (tangent_exp t x)))
@@ -254,7 +281,8 @@ lemma split_two (g : ℕ → ℝ) (d : ℕ) :
   induction d with
   | zero => norm_num [sum_range_succ]
   | succ d ih =>
-    rw [show d+1+2=(d+2)+1 by omega,sum_range_succ,sum_range_succ,ih]
+    rw [show d+1+2=(d+2)+1 by omega,sum_range_succ,ih]
+    rw [sum_range_succ]
     ring
 
 lemma D_mono (a : ℕ) (z : ℝ) (hz : 0 ≤ z) {d e : ℕ} (h : d ≤ e) :
@@ -364,6 +392,7 @@ theorem literal_list_moment (m d q r : ℕ) (z : ℝ) (lag : ℕ → ℕ) :
   | succ d ih =>
     rw [List.range_succ,List.flatMap_append,List.map_append,List.sum_append,ih]
     simp [pathMoment,sum_range_succ,List.map_append,List.sum_append,replicate_moment]
+    ring
 
 lemma cap_payment (m i : ℕ) : ((m/W i:ℕ):ℝ)*w i ≤ (m:ℝ) := by
   have h := Nat.div_mul_le_self m (W i)
@@ -458,7 +487,9 @@ theorem moment_nonneg (m d q r : ℕ) (z : ℝ) (hz : 0 ≤ z) (lag : ℕ → �
   have hZ (j : ℕ) : 0 ≤ Z z j := by unfold Z; positivity
   have hp (j : ℕ) := prob_nn (Z z j) (hZ j)
   have hw (j : ℕ) := (w_pos j).le
-  positivity
+  exact add_nonneg
+    (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hp i)) (pow_nonneg (hw i) r))
+    (mul_nonneg (mul_nonneg (Nat.cast_nonneg _) (hp (i+1))) (pow_nonneg (hw (i+1)) r))
 
 /-- Squared form of the normalized third and fourth moment budgets (J).
 The reference variance lower bound is the only remaining analytic input;
@@ -500,7 +531,7 @@ theorem literal_small_normalized (m d q : ℕ) (l V : ℝ) (hl : 0 < l)
         dsimp [A]
         have h : 0 ≤ (m:ℝ)^2/l^2 := by positivity
         have he : (m:ℝ)*l*((1000/63)*(m:ℝ)/l^3) =
-            (1000/63)*((m:ℝ)^2/l^2) := by field_simp [ne_of_gt hl]; ring
+            (1000/63)*((m:ℝ)^2/l^2) := by field_simp [ne_of_gt hl]
         rw [he]
         have he' : 72*((m:ℝ)/(2*l))^2 = 18*((m:ℝ)^2/l^2) := by
           field_simp [ne_of_gt hl]; ring
