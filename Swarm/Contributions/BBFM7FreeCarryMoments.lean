@@ -34,7 +34,7 @@ lemma geom_eq (b : ℝ) (n : ℕ) (hb : b ≠ 1) :
   have h := geom_mul b n
   have hn : 1-b ≠ 0 := sub_ne_zero.mpr (Ne.symm hb)
   apply (eq_div_iff hn).2
-  linarith only [h]
+  simpa only [mul_comm] using h
 
 /-- The exact carry constraint j <= 2*l+eps is retained, including both
 parities. No continuous approximation of the carry is used. -/
@@ -75,7 +75,7 @@ theorem clipped_endpoint (x : ℝ) (hx : 0 ≤ x) :
     1-(128/125:ℝ)*x ≤ (125/64:ℝ)*(1-x)*Real.exp (-x/2) := by
   by_cases h : x ≤ 1
   · have hh := mul_le_mul_of_nonneg_left (Real.add_one_le_exp (-x/2))
-      (show 0 ≤ (125/64:ℝ)*(1-x) by positivity)
+      (mul_nonneg (by norm_num : (0:ℝ) ≤ 125/64) (sub_nonneg.mpr h))
     have hq : 0 ≤ (125/128:ℝ)*x^2-(30491/16000:ℝ)*x+61/64 := by
       nlinarith only [sq_nonneg (x-(30491/31250:ℝ))]
     nlinarith only [hh,hq]
