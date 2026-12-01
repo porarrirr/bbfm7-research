@@ -16,7 +16,7 @@ open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointMoments.TruncatedComparison
 open SourcePathKernel.JointFourier.CenteredBits
 open OuterDependentMoments ExcessDecoder SourceDeficitWindow
-open ClippedGeometricLaw ClippedDeficitPayment DirectedFiniteDominator
+open ClippedGeometricLaw ClippedDeficitPayment DirectedFiniteDominator DirectedDeficitArithmetic
 open DirectedScalarReplay SourceDeficitPayment FiniteCarryResidual
 open FiniteMeanCompletion
 
@@ -28,6 +28,19 @@ def finePay (rs : List Row) (cut : ℕ) : ℚ :=
 def highPay (rs : List Row) (N : ℚ) (cut : ℕ) (first : Bool) : ℚ :=
   1/10^8+sumQ ((remainder rs cut).map (fun r => coarseNorm r N first))
 
+lemma ustats_fold_direct (rs : List Row) (cut m : ℕ) :
+    ustats rs cut m =
+      let sel := rs.filter (fun r => r.j≤cut+12)
+      let x := sumQ (sel.map Row.ac)
+      sel.foldl (fun x r =>
+        let c := sumQ ((sel.filter (fun s => r.j≤s.j)).map (fun s => s.ac/(2:ℚ)^(s.j-r.j)))
+        let rho := r.rho
+        let g := (rho/(1-rho),rho/(1-rho),rho/(1-rho)^2)
+        (x.1+down (c*g.1),x.2.1+up (c*g.2.1),x.2.2+up (c*c*g.2.2))) (x,x,0) := by
+  unfold ustats uinitial selected coeff
+  rfl
+
+set_option maxHeartbeats 2000000 in
 theorem dominator_none_eq (rs : List Row) (N : ℚ) (cut m : ℕ) :
     dominator rs N cut 4 none =
       let p := ustats rs cut m
@@ -37,10 +50,12 @@ theorem dominator_none_eq (rs : List Row) (N : ℚ) (cut m : ℕ) :
       (up ((q.1+f)/rt+highPay rs N cut false),
        up ((q.2.1+f)/rt+highPay rs N cut true),
        up ((q.2.2+f)/rt+highPay rs N cut false)) := by
-  unfold dominator ustats uinitial uterms selected remainder
-    coeff roundedPay finePay highPay
-  simp only [List.foldl_map,ustep]
-  rfl
+  unfold dominator
+  dsimp only
+  rw [← ustats_fold_direct rs cut m]
+  rw [roundedPay_explicit]
+  unfold finePay highPay selected remainder
+  norm_num
 
 
 lemma normalize_payment (u v w rt root : ℝ) (hrt : 0<rt) (hroot : rt≤root)
@@ -49,8 +64,8 @@ lemma normalize_payment (u v w rt root : ℝ) (hrt : 0<rt) (hroot : rt≤root)
   have hr : 0<root := hrt.trans_le hroot
   calc
     u/root≤(v+root*w)/root := div_le_div_of_nonneg_right h hr.le
-    _ = v/root+w := by field_simp [ne_of_gt hr]; ring
-    _ ≤ v/rt+w := add_le_add_right (div_le_div_of_nonneg_left hv hrt hroot) _
+    _ = v/root+w := by field_simp [ne_of_gt hr]
+    _ ≤ v/rt+w := add_le_add_left (div_le_div_of_nonneg_left hv hrt hroot) _
 
 /-- Source endpoint for the unchanged none branch. No limit, signed-moment
 premise, infinite comparator, or independent source lag is used.
@@ -86,14 +101,18 @@ theorem actual_unbounded_dominator_budget (D m s p d : ℕ) (lam z n : ℝ)
   let f := (finePay rs cut:ℝ)
   let root := Real.sqrt n
   have hv := uterms_valid rs cut m ha hr
-  have hc (i : ℕ) : 0≤C ts i := by exact_mod_cast (valid_getD ts hv i).1
+  have hc (i : ℕ) : 0≤C ts i := by
+    dsimp [C]
+    exact_mod_cast (valid_getD ts hv i).1
   have hxQ : 0≤uinitial rs cut := by
     unfold uinitial
     apply sumQ_nonneg
     intro a ha'
     rcases List.mem_map.mp ha' with ⟨r,hm,rfl⟩
     exact ha r (List.mem_filter.mp hm).1
-  have hx : 0≤x := by exact_mod_cast hxQ
+  have hx : 0≤x := by
+    dsimp [x]
+    exact_mod_cast hxQ
   have hZ (l : ℕ → ℕ) : 0≤Z l := score_nonneg _ _ _ hx hc _
   have hX (l : ℕ → ℕ) : 0≤X l := scaledLoss_nonneg D lam z hl hz hz1 l
   have hpay := actual_window_unbounded_pay D m s p d z hz hD rs cut ha hr hlen hK hR
@@ -149,11 +168,20 @@ theorem actual_unbounded_dominator_budget (D m s p d : ℕ) (lam z n : ℝ)
     jointExpect D m m 0 z (fun l => adverse (X l))/root≤_ ∧
     actualNorm D m z (fun l => adverse (X l))/root≤_
   exact ⟨(normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqA hf0) hA').trans
-      (by exact_mod_cast le_up ((Q.1+finePay rs cut)/sqrtDown N+highPay rs N cut false)),
+      (by
+        have hu := le_up_real ((Q.1+finePay rs cut)/sqrtDown N+highPay rs N cut false)
+        push_cast at hu
+        simpa [Q,P,f] using hu),
     (normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqAn hf0) hAn').trans
-      (by exact_mod_cast le_up ((Q.2.1+finePay rs cut)/sqrtDown N+highPay rs N cut true)),
+      (by
+        have hu := le_up_real ((Q.2.1+finePay rs cut)/sqrtDown N+highPay rs N cut true)
+        push_cast at hu
+        simpa [Q,P,f] using hu),
     (normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqAp hf0) hAp').trans
-      (by exact_mod_cast le_up ((Q.2.2+finePay rs cut)/sqrtDown N+highPay rs N cut false))⟩
+      (by
+        have hu := le_up_real ((Q.2.2+finePay rs cut)/sqrtDown N+highPay rs N cut false)
+        push_cast at hu
+        simpa [Q,P,f] using hu)⟩
 
 /-- Exact unbounded fine payment, rather than the finite band's fixed
 1/40. The remaining scalar sum is the geometric fine-level sum and

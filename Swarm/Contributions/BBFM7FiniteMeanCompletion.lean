@@ -148,7 +148,7 @@ theorem completed_roundedPay (n : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : 
 /-- Unbounded branch uses arbitrary finite caps for semantics, but the
 scalar fold is independent of those caps, exactly as in #422. -/
 def uterms (rs : List Row) (cut m : ℕ) : List Term :=
-  (selected rs cut).map (fun r => ⟨coeff (selected rs cut) r,r.rho,m⟩)
+  (selected rs cut).map (fun r => ⟨coeff (rs.filter (fun r => r.j≤cut+12)) r,r.rho,m⟩)
 
 def uinitial (rs : List Row) (cut : ℕ) : ℚ :=
   sumQ ((selected rs cut).map Row.ac)
@@ -158,9 +158,14 @@ def ustep (p : ℚ × ℚ × ℚ) (t : Term) : ℚ × ℚ × ℚ :=
   let v := t.ratio/(1-t.ratio)^2
   (p.1+down (t.coeff*a),p.2.1+up (t.coeff*a),p.2.2+up (t.coeff*t.coeff*v))
 
-def ustats (rs : List Row) (cut m : ℕ) : ℚ × ℚ × ℚ :=
+def ustats (rs : List Row) (cut _m : ℕ) : ℚ × ℚ × ℚ :=
+  let sel := selected rs cut
   let x := uinitial rs cut
-  (uterms rs cut m).foldl ustep (x,x,0)
+  sel.foldl (fun x r =>
+    let c := coeff sel r
+    let rho := r.rho
+    let g := (rho/(1-rho),rho/(1-rho),rho/(1-rho)^2)
+    (x.1+down (c*g.1),x.2.1+up (c*g.2.1),x.2.2+up (c*c*g.2.2))) (x,x,0)
 
 theorem uterms_valid (rs : List Row) (cut m : ℕ)
     (ha : ∀ r ∈ rs, 0≤r.ac)
@@ -243,6 +248,21 @@ theorem ufold_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
     rw [List.foldl_cons,meanTotal_cons,varTotal_cons]
     simpa only [add_assoc] using hh
 
+theorem ustats_eq_uterm_fold (rs : List Row) (cut m : ℕ) :
+    ustats rs cut m = (uterms rs cut m).foldl ustep (uinitial rs cut,uinitial rs cut,0) := by
+  unfold ustats uterms selected uinitial
+  rw [List.foldl_map]
+  have hfun : (fun x r =>
+      let c := coeff (rs.filter (fun r => r.j≤cut+12)) r
+      let rho := r.rho
+      let g := (rho/(1-rho),rho/(1-rho),rho/(1-rho)^2)
+      (x.1+down (c*g.1),x.2.1+up (c*g.2.1),x.2.2+up (c*c*g.2.2))) =
+      (fun x r => ustep x ⟨coeff (rs.filter (fun r => r.j≤cut+12)) r,r.rho,m⟩) := by
+    funext x r
+    rfl
+  dsimp only
+  rw [hfun]
+
 /-- Exact pre-normalization payment of the U=none branch, on the
 actual source window (not on an abstract independent actual lag law).
 The cap m is sufficient at all physical levels, including absent rows. -/
@@ -279,6 +299,7 @@ theorem actual_window_unbounded_pay (D m s p d : ℕ) (z : ℝ) (hz : 0<z)
     dsimp [C]
     exact_mod_cast (valid_getD ts hv i).1
   have hs := ufold_sound ts (x,x,0) (x:ℝ) 0 hv hx le_rfl le_rfl le_rfl (by norm_num)
+  rw [← ustats_eq_uterm_fold rs cut m] at hs
   dsimp only at hs
   simp only [zero_add] at hs
   have hpay := completed_roundedPay ts.length (R ts) (K ts) (C ts) (x:ℝ)
