@@ -300,7 +300,7 @@ theorem encoded_score (h : ℕ) (B : ℕ → ℝ) (eps a g : ℕ → ℕ) :
   rw [he]
   have hc (i : ℕ) : (accum eps a g i : ℝ) =
       ∑ j ∈ range (i+1), ((g j : ℝ)+(forced eps a j : ℝ)) := by
-    simp [accum, Nat.cast_sum, Nat.cast_add]
+    simp only [accum, Nat.cast_sum, Nat.cast_add]
   simp_rw [hc]
   rw [triangular_sum]
   unfold residueScore incrementScore suffixScore
@@ -389,7 +389,7 @@ theorem moments_shift {α : Type*} (s : Finset α) (u X : α → ℝ) (c w : ℝ
   have h2 (a : α) : w*u a*(X a+c)^2 =
       w*(u a*(X a)^2+2*c*(u a*X a)+c^2*u a) := by ring
   unfold moments shiftMoments
-  simp_rw [h1, h2, ← Finset.mul_sum, Finset.sum_add_distrib]
+  simp_rw [h1, h2, ← Finset.mul_sum, Finset.sum_add_distrib, ← Finset.mul_sum]
 
 lemma sum_split {α : Type*} (s : Finset α) (p : α → Prop)
     [DecidablePred p] (f g : α → ℝ) :
