@@ -107,6 +107,19 @@ theorem actual_central_band (m q d k : ℕ) (hm : 512 ≤ m) (hq : q ≤ 2)
     F.coeff (k-1)*F.coeff (k+1) < F.coeff k^2 :=
   actual_central_band_concrete fullReplay_true m q d k hm hq hd hk hklo hkhi
 
+/-- Original numerator endpoint over the entire concrete central band.
+The acceptance proof is supplied by the complete literal rolling replay. -/
+theorem actual_numB_central_lc (m d k : ℕ) (hm : 512 ≤ m)
+    (hd : m < 2^d) (hk : 1 ≤ k)
+    (hklo : CentralIntervalChain.fineMean m d (Real.exp (-(128:ℝ)/(m:ℝ))) -
+      5*(m:ℝ)/128 ≤ (k:ℝ))
+    (hkhi : (k:ℝ) ≤ (BinaryResearch.center (2*m):ℝ)) :
+    (numB (2*m)).coeff (k-1)*(numB (2*m)).coeff (k+1) <
+      (numB (2*m)).coeff k^2 :=
+  actual_numB_central_lc_concrete fullReplay_true m d k hm hd hk hklo hkhi
+
+#print axioms actual_numB_central_lc
+
 #print axioms rollingFull_true
 #print axioms fullReplay_true
 #print axioms actual_central_band
