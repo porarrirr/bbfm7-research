@@ -69,7 +69,7 @@ theorem gaussian_tail_mills (d b : ℝ) (hd : 0 < d) (hb : 0 < b) :
     (∫ s in Ioi b, s^2 * Real.exp (-d*s^2)) ≤
       Real.exp (-d*b^2)*(b/(2*d)+1/(4*d^2*b)) := by
   have hi : Integrable (fun s : ℝ => s^2 * Real.exp (-d*s^2)) := by
-    simpa only [Real.rpow_natCast] using
+    simpa only [Real.rpow_two] using
       integrable_rpow_mul_exp_neg_mul_sq hd (s := (2:ℝ)) (by norm_num)
   have hlim := intervalIntegral_tendsto_integral_Ioi b hi.integrableOn
     (tendsto_id : Tendsto (fun x : ℝ => x) atTop atTop)
@@ -87,7 +87,7 @@ theorem mills_le_ledger (d b : ℝ) (hd : 0 < d) (hb : 0 < b) :
   have he : b*b/(2*d*b)+2*b/(2*d*b)^2+2/(2*d*b)^3 -
       (b/(2*d)+1/(4*d^2*b)) = 1/(4*d^2*b)+2/(2*d*b)^3 := by
     field_simp [hd.ne',hb.ne']
-    <;> ring
+    ring
   have hp : 0 ≤ 1/(4*d^2*b)+2/(2*d*b)^3 := by positivity
   linarith only [he,hp]
 
@@ -110,14 +110,13 @@ theorem normalized_slab (V d A B b : ℝ)
       ∫ s in r*A..r*B, g s := by
     have hsub : (∫ s in r*A..r*B, g s) = r*(∫ t in A..B, g (r*t)) := by
       rw [hcomp, smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ hr.ne', one_mul]
-    rw [hsub, ← intervalIntegral.integral_const_mul]
     have hf : (fun t : ℝ => g (r*t)) =
         fun t => r^2*(t^2*Real.exp (-d*V*t^2)) := by
       funext t
       dsimp [g]
       rw [mul_pow, hr2]
       ring
-    rw [hf, intervalIntegral.integral_const_mul]
+    rw [hsub, hf, intervalIntegral.integral_const_mul]
     ring
   have hmono : (∫ t in A..B, 2*(1-Real.cos t)*Real.exp (-d*V*t^2)) ≤
       ∫ t in A..B, t^2*Real.exp (-d*V*t^2) := by
