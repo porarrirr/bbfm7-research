@@ -40,7 +40,7 @@ theorem coverage (test : ℚ → ℚ → Bool) (t : Tree) (a b : ℚ)
     have hab : a ≤ b := by exact_mod_cast ha.trans hb
     have hac : a ≤ c := by dsimp [c]; linarith only [hab]
     have hcb : c ≤ b := by dsimp [c]; linarith only [hab]
-    change accepted test l a c && accepted test r c b = true at h
+    change (accepted test l a c && accepted test r c b) = true at h
     have hl : accepted test l a c = true := (Bool.and_eq_true.mp h).1
     have hr : accepted test r c b = true := (Bool.and_eq_true.mp h).2
     by_cases hx : x ≤ (c:ℝ)
