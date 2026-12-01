@@ -251,13 +251,17 @@ theorem secondResidual_shape_of_third (n : ℕ) (hc : 2<center n)
       show c-1-1=c-2 by omega]
     ring
   have hpay : |B|≤U.coeff (c-1)-U.coeff (c-2) := by
-    dsimp [B,U]
-    rw [show c-1=center n-2 by dsimp [c]; omega,
-      show c-2=center n-3 by dsimp [c]; omega]
+    dsimp [B,U,c]
+    rw [show center n-1-1=center n-2 by omega,
+      show center n-1-2=center n-3 by omega]
     exact hs
   have hsign : -|B|≤(-1 : ℤ)^c*B := by
     have h := abs_le.mp (le_refl |B|)
-    rcases neg_one_pow_eq_or ℤ c with hs | hs <;> rw [hs] <;> linarith
+    rcases neg_one_pow_eq_or ℤ c with hs | hs
+    · rw [hs]
+      linarith
+    · rw [hs]
+      linarith
   have hm (k : ℕ) (hk : 2*k<2*c) : T.coeff k≤T.coeff (k+1) := by
     by_cases hmid : k+1=c
     · rw [hmid,show k=c-1 by omega]

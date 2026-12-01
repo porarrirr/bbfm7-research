@@ -14,6 +14,11 @@ lemma sign_square (c : ℕ) : (-1 : ℤ)^c * (-1 : ℤ)^c = 1 := by
   rw [← pow_add, ← two_mul, pow_mul]
   norm_num
 
+lemma scalar_pow_mul (b q : ℤ) (u v : ℕ) :
+    C b * X^u * (C q * X^v) = C (b*q) * (X^u * X^v) := by
+  rw [mul_assoc, X_pow_mul, ← mul_assoc, ← mul_assoc, ← C_mul, mul_assoc,
+    mul_comm (X^v) (X^u)]
+
 lemma sign_pred (c : ℕ) (hc : 0 < c) :
     (-1 : ℤ)^(c-1) = -(-1 : ℤ)^c := by
   have h : (-1 : ℤ)^c = (-1 : ℤ)^(c-1)*(-1) := by
@@ -239,16 +244,12 @@ theorem thirdResidual_recurrence (m : ℕ) (hm : 1 ≤ m) :
   have he1 :
       C b*X^(center (2*m)-1)*(jump m+C (jumpLength m : ℤ)*X^(jumpLength m-1)) =
       C b*X^(center (2*m)-1)*jump m+C (b*(jumpLength m : ℤ))*X^(center (2*m+2)-1) := by
-    rw [← hp1]
-    simp only [map_mul]
-    ring
+    rw [mul_add, scalar_pow_mul, hp1]
   have he2 :
       C a*X^center (2*m)*(secondCorrection m-C ((secondCorrection m).eval (-1))*X^(jumpLength m-2)) =
       C a*X^center (2*m)*secondCorrection m-
         C (a*(secondCorrection m).eval (-1))*X^(center (2*m+2)-1) := by
-    rw [← hp2]
-    simp only [map_mul]
-    ring
+    rw [mul_sub, scalar_pow_mul, hp2]
   rw [he1, he2, hb]
   dsimp only [a]
   simp only [map_add, map_mul, map_neg]

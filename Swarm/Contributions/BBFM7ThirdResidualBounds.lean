@@ -211,7 +211,7 @@ lemma thirdPerturbation_low (m k : ℕ) (hk : k < center (2*m)-1) :
 
 lemma shifted_coeff_abs_bound (P : ℤ[X]) (s : ℕ) (a M : ℤ) (hM : 0 ≤ M)
     (hP : ∀ j, |P.coeff j| ≤ M) (k : ℕ) :
-    |(C a*X^s*P).coeff k| ≤ |a| *M := by
+    abs ((C a*X^s*P).coeff k) ≤ |a| * M := by
   rw [mul_assoc,coeff_C_mul,coeff_X_pow_mul']
   split_ifs with hk
   · rw [abs_mul]
@@ -235,9 +235,7 @@ theorem thirdPerturbation_bound (m : ℕ) (hm : 1 ≤ m) (k : ℕ) :
     ((-1 : ℤ)^center (2*m)*A) (12*q^4) (by positivity)
     (fun j => thirdCorrection_coeff_bound m j) k
   simp only [abs_mul,abs_pow,abs_neg,abs_one,one_pow,one_mul,abs_of_nonneg hA] at h1 h2
-  have hBq : |B| * q ≤ (16*(m : ℤ)^3*A)*q :=
-    mul_le_mul_of_nonneg_right hB hq
-  have h1' := h1.trans hBq
+  have h1' := h1.trans (mul_le_mul_of_nonneg_right hB hq)
   have hcube : q^3 ≤ (2*((m : ℤ)+1))^3 := by
     exact pow_le_pow_left₀ hq hlo _
   have hmcube : (m : ℤ)^3 ≤ ((m : ℤ)+1)^3 :=
