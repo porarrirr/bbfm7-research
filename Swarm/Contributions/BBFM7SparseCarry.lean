@@ -123,7 +123,7 @@ theorem initial_rep : initial.Rep (1:ℝ[X]) := by
       have hcoeff : (1 : ℝ[X]).coeff (k+1) = 0 := calc
         _ = (C (1 : ℝ)).coeff (k+1) :=
           congrArg (fun P : ℝ[X] => P.coeff (k+1)) hC.symm
-        _ = 0 := by rw [coeff_C, if_neg (Nat.succ_ne_zero k)]
+        _ = 0 := by rw [coeff_C, ite_eq_right (Nat.succ_ne_zero k)]
       simp at hc
       change (digit 161 S (k+1):ℝ) ≤ (S:ℝ)*(1:ℝ[X]).coeff (k+1)
       rw [hcoeff, mul_zero]
