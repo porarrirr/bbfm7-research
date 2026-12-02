@@ -516,7 +516,7 @@ theorem single_layer_gaussian (depth m j : ℕ) (z V D C s : ℝ)
     _ ≤ _ := by
       rw [one_mul,div_pow,Real.sq_sqrt hV.le]
       apply Real.exp_le_exp.mpr
-      convert neg_le_neg h4 using 1 <;> ring
+      convert neg_le_neg h4 using 1 <;> first | rfl | ring
 
 /-- This is the actual same-law angular reward mean used by #418. -/
 theorem lag_fraction_mean (depth m j : ℕ) (hj : j < depth)

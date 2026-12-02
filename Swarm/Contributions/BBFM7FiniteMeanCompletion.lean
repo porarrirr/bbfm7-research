@@ -1,293 +1,245 @@
-import Swarm.Contributions.BBFM7FiniteCarryResidual
+import Swarm.Contributions.BBFM7SourceDeficitPayment
 
-/-! The U=none comparator in DirectedScalarReplay does not require
-an infinite probability space or a limiting argument. Complete the
-mean of a finite clipped geometric by a nonnegative deterministic
-translation, retaining its smaller variance. Only the artificial
-comparator is a product; the source law remains jointExpect. -/
-
-open Finset
-open scoped BigOperators
+/-! The unbounded-count branch of the directed certificate needs the
+geometric mean and a variance upper bound, not an infinite probability
+space. Translate each finite clipped comparator by its missing mean.
+This keeps the variance unchanged and increases every monotone payoff.
+The actual dyadic paths remain dependent. -/
 
 namespace Swarm.BBFM7.FiniteMeanCompletion
 
 open DirectedExp DirectedScalarReplay ClippedGeometricLaw
-open DirectedDeficitArithmetic ClippedDeficitPayment
-open DirectedFiniteDominator ExcessDecoder SourceDeficitWindow SourceDeficitPayment
-open SourcePathKernel SourcePathKernel.JointMoments
-open SourcePathKernel.JointMoments.AggregateLoss
-open SourcePathKernel.JointMoments.TruncatedComparison
-open SourcePathKernel.JointFourier.CenteredBits
-open OuterDependentMoments
+open ClippedDeficitPayment DirectedFiniteDominator SourceDeficitWindow
+open DirectedDeficitArithmetic
+open ExcessDecoder
 
 noncomputable section
 
 def infMean (r : ℝ) : ℝ := r/(1-r)
 def infVar (r : ℝ) : ℝ := r/(1-r)^2
-def missing (r : ℝ) (K : ℕ) : ℝ := r^(K+1)/(1-r)
 
-lemma missing_nonneg (r : ℝ) (K : ℕ) (hr : 0≤r) (hr1 : r<1) :
-    0≤missing r K :=
-  div_nonneg (pow_nonneg hr _) (sub_nonneg.mpr hr1.le)
+theorem clipped_mean_var_bound (r : ℝ) (hr : 0 ≤ r) (hr1 : r < 1) (K : ℕ) :
+    clippedMean r K ≤ infMean r ∧
+    clippedSecond r K-(clippedMean r K)^2 ≤ infVar r := by
+  have hd : 0 < 1-r := sub_pos.mpr hr1
+  have hm0 : 0 ≤ infMean r := div_nonneg hr hd.le
+  have hv0 : 0 ≤ infVar r := div_nonneg hr (sq_nonneg _)
+  have heM : r*(1+infMean r)=infMean r := by
+    unfold infMean
+    field_simp [ne_of_gt hd]
+    ring
+  have he1 : 1+infMean r=1/(1-r) := by
+    unfold infMean
+    field_simp [ne_of_gt hd]
+    ring
+  have heV : r*infVar r+r*(1-r)*(1+infMean r)^2=infVar r := by
+    rw [he1]
+    unfold infVar
+    field_simp [ne_of_gt hd]
+    ring
+  induction K with
+  | zero => simpa [clippedMean,clippedSecond] using And.intro hm0 hv0
+  | succ K ih =>
+    have hM := mul_le_mul_of_nonneg_left (add_le_add_right ih.1 1) hr
+    have hsq := pow_le_pow_left₀ (show 0≤1+clippedMean r K by
+      linarith only [clippedMean_nonneg r hr K]) (add_le_add_right ih.1 1) 2
+    have hV := add_le_add (mul_le_mul_of_nonneg_left ih.2 hr)
+      (mul_le_mul_of_nonneg_left hsq (mul_nonneg hr hd.le))
+    constructor
+    · rw [clippedMean_shift,← heM]
+      exact hM
+    · calc
+        clippedSecond r (K+1)-(clippedMean r (K+1))^2 =
+            r*(clippedSecond r K-(clippedMean r K)^2)+
+            r*(1-r)*(1+clippedMean r K)^2 := by
+              rw [clippedSecond_shift,clippedMean_shift]
+              ring
+        _ ≤ r*infVar r+r*(1-r)*(1+infMean r)^2 := hV
+        _ = infVar r := heV
 
-theorem clipped_mean_completion (r : ℝ) (K : ℕ) (hr1 : r<1) :
-    clippedMean r K+missing r K=infMean r := by
-  rw [clippedMean_closed r hr1]
-  unfold missing infMean
-  rw [pow_succ]
-  field_simp [show 1-r≠0 by linarith]
-  <;> ring
-
-/-- Exact variance deficit: no measure, infinite sum or limit. -/
-theorem clipped_variance_gap (r : ℝ) (K : ℕ) (hr1 : r<1) :
-    infVar r-(clippedSecond r K-clippedMean r K^2)=
-      r^(K+1)*((2*(K:ℝ)+1)*(1-r)+r^(K+1))/(1-r)^2 := by
-  rw [clippedSecond_closed r hr1,clippedMean_closed r hr1]
-  unfold infVar
-  rw [pow_succ]
-  field_simp [show 1-r≠0 by linarith]
-  <;> ring
-
-theorem clipped_var_le_inf (r : ℝ) (K : ℕ) (hr : 0≤r) (hr1 : r<1) :
-    clippedSecond r K-clippedMean r K^2≤infVar r := by
-  have h := clipped_variance_gap r K hr1
-  have hp : 0≤r^(K+1)*((2*(K:ℝ)+1)*(1-r)+r^(K+1))/(1-r)^2 := by
-    apply div_nonneg _ (sq_nonneg _)
-    exact mul_nonneg (pow_nonneg hr _)
-      (add_nonneg (mul_nonneg (by positivity) (sub_nonneg.mpr hr1.le)) (pow_nonneg hr _))
-  linarith only [h,hp]
-
-def missingTotal : ℕ → (ℕ → ℝ) → (ℕ → ℕ) → (ℕ → ℝ) → ℝ
-  | 0, _, _, _ => 0
-  | n+1, r, K, c => c 0*missing (r 0) (K 0)+
-      missingTotal n (fun i => r (i+1)) (fun i => K (i+1)) (fun i => c (i+1))
-
-def meanTotal : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ
+def meanSum : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ
   | 0, _, _ => 0
-  | n+1, r, c => c 0*infMean (r 0)+meanTotal n (fun i => r (i+1)) (fun i => c (i+1))
+  | d+1, r, c => c 0*infMean (r 0)+meanSum d (fun i => r (i+1)) (fun i => c (i+1))
 
-def varTotal : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ
+def varSum : ℕ → (ℕ → ℝ) → (ℕ → ℝ) → ℝ
   | 0, _, _ => 0
-  | n+1, r, c => c 0^2*infVar (r 0)+varTotal n (fun i => r (i+1)) (fun i => c (i+1))
+  | d+1, r, c => c 0^2*infVar (r 0)+varSum d (fun i => r (i+1)) (fun i => c (i+1))
 
-theorem missingTotal_nonneg (n : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ)
+lemma meanSum_congr (d : ℕ) (r₁ r₂ : ℕ → ℝ) (c₁ c₂ : ℕ → ℝ)
+    (hr : ∀ i, r₁ i=r₂ i) (hc : ∀ i, c₁ i=c₂ i) :
+    meanSum d r₁ c₁=meanSum d r₂ c₂ := by
+  induction d generalizing r₁ r₂ c₁ c₂ with
+  | zero => rfl
+  | succ d ih =>
+    simp only [meanSum,hr 0,hc 0]
+    congr 1
+    exact ih _ _ _ _ (fun i => hr (i+1)) (fun i => hc (i+1))
+
+lemma varSum_congr (d : ℕ) (r₁ r₂ : ℕ → ℝ) (c₁ c₂ : ℕ → ℝ)
+    (hr : ∀ i, r₁ i=r₂ i) (hc : ∀ i, c₁ i=c₂ i) :
+    varSum d r₁ c₁=varSum d r₂ c₂ := by
+  induction d generalizing r₁ r₂ c₁ c₂ with
+  | zero => rfl
+  | succ d ih =>
+    simp only [varSum,hr 0,hc 0]
+    congr 1
+    exact ih _ _ _ _ (fun i => hr (i+1)) (fun i => hc (i+1))
+
+theorem finite_moments_le (d : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ)
     (hr : ∀ i, 0≤r i) (hr1 : ∀ i, r i<1) (hc : ∀ i, 0≤c i) :
-    0≤missingTotal n r K c := by
-  induction n generalizing r K c with
-  | zero => exact le_rfl
-  | succ n ih =>
-    exact add_nonneg (mul_nonneg (hc 0) (missing_nonneg _ _ (hr 0) (hr1 0)))
-      (ih _ _ _ (fun i => hr (i+1)) (fun i => hr1 (i+1)) (fun i => hc (i+1)))
+    totalMean d r K c≤meanSum d r c ∧ totalVar d r K c≤varSum d r c := by
+  induction d generalizing r K c with
+  | zero => simp [totalMean,totalVar,meanSum,varSum]
+  | succ d ih =>
+    have h := clipped_mean_var_bound (r 0) (hr 0) (hr1 0) (K 0)
+    have ht := ih (fun i => r (i+1)) (fun i => K (i+1)) (fun i => c (i+1))
+      (fun i => hr (i+1)) (fun i => hr1 (i+1)) (fun i => hc (i+1))
+    exact ⟨add_le_add (mul_le_mul_of_nonneg_left h.1 (hc 0)) ht.1,
+      add_le_add (mul_le_mul_of_nonneg_left h.2 (sq_nonneg _)) ht.2⟩
 
-theorem totalMean_completed (n : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ)
-    (hr1 : ∀ i, r i<1) :
-    totalMean n r K c+missingTotal n r K c=meanTotal n r c := by
-  induction n generalizing r K c with
-  | zero => simp [totalMean,missingTotal,meanTotal]
-  | succ n ih =>
-    simp only [totalMean,missingTotal,meanTotal]
-    rw [show c 0*clippedMean (r 0) (K 0)+
-        totalMean n (fun i => r (i+1)) (fun i => K (i+1)) (fun i => c (i+1))+
-        (c 0*missing (r 0) (K 0)+
-        missingTotal n (fun i => r (i+1)) (fun i => K (i+1)) (fun i => c (i+1))) =
-        c 0*(clippedMean (r 0) (K 0)+missing (r 0) (K 0))+
-        (totalMean n (fun i => r (i+1)) (fun i => K (i+1)) (fun i => c (i+1))+
-        missingTotal n (fun i => r (i+1)) (fun i => K (i+1)) (fun i => c (i+1))) by ring]
-    rw [clipped_mean_completion _ _ (hr1 0),ih _ _ _ (fun i => hr1 (i+1))]
-
-theorem totalVar_le_inf (n : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ)
-    (hr : ∀ i, 0≤r i) (hr1 : ∀ i, r i<1) :
-    totalVar n r K c≤varTotal n r c := by
-  induction n generalizing r K c with
-  | zero => exact le_rfl
-  | succ n ih =>
-    exact add_le_add
-      (mul_le_mul_of_nonneg_left (clipped_var_le_inf _ _ (hr 0) (hr1 0)) (sq_nonneg _))
-      (ih _ _ _ (fun i => hr (i+1)) (fun i => hr1 (i+1)))
-
-lemma affine_translate_le (n : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ)
-    (x t : ℝ) (ht : 0≤t) (hx : 0≤x) (hc : ∀ i, 0≤c i)
-    (hr : ∀ i, 0≤r i) (hr1 : ∀ i, r i≤1)
-    (f : ℝ → ℝ) (hf : ∀ a b, 0≤a → a≤b → f a≤f b) :
-    affineEval n r K c x f≤affineEval n r K c (x+t) f := by
-  rw [affineEval_eq,affineEval_eq]
-  apply clipJoint_mono n r K hr hr1
-  intro e
-  apply hf _ _ (score_nonneg _ _ _ hx hc _)
-  unfold score
-  linarith
-
-/-- Soundness of the unchanged signed payment using the unbounded
-geometric mean and variance, uniformly in arbitrary finite caps. -/
-theorem completed_roundedPay (n : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ) (c : ℕ → ℝ)
-    (x : ℝ) (hr : ∀ i, 0≤r i) (hr1 : ∀ i, r i<1)
-    (hc : ∀ i, 0≤c i) (hx : 0≤x)
+/-- All three signed payments, on an arbitrary finite clipped product,
+from the infinite-mean/variance formula used by the executable checker.
+The proof uses no limit theorem or infinite product law. -/
+theorem finite_payoffs_from_infinite_moments (d : ℕ) (r : ℕ → ℝ) (K : ℕ → ℕ)
+    (c : ℕ → ℝ) (x : ℝ) (hx : 0≤x)
+    (hr : ∀ i, 0≤r i) (hr1 : ∀ i, r i<1) (hc : ∀ i, 0≤c i)
     (ml mh v : ℚ) (hl0 : 0≤ml) (hv0 : 0≤v)
-    (hl : (ml:ℝ)≤x+meanTotal n r c)
-    (hu : x+meanTotal n r c≤(mh:ℝ)) (hv : varTotal n r c≤(v:ℝ)) :
-    Real.sqrt (affineEval n r K c x signedEnvelope)≤((roundedPay ml mh v).1:ℝ) ∧
-    affineEval n r K c x adverse≤((roundedPay ml mh v).2.1:ℝ) ∧
-    Real.sqrt (affineEval n r K c x adverseSquare)≤((roundedPay ml mh v).2.2:ℝ) := by
-  let t := missingTotal n r K c
-  have ht : 0≤t := missingTotal_nonneg n r K c hr hr1 hc
-  have hmean : x+t+totalMean n r K c=x+meanTotal n r c := by
-    have h := totalMean_completed n r K c hr1
-    dsimp [t]
-    linarith only [h]
-  have hr' (i : ℕ) : r i≤1 := (hr1 i).le
-  have h := roundedPay_sound n r K hr hr' c (x+t) ml mh v hl0 hv0
-    (by rw [hmean]; exact hl) (by rw [hmean]; exact hu)
-    ((totalVar_le_inf n r K c hr hr1).trans hv)
-  exact ⟨(Real.sqrt_le_sqrt (affine_translate_le n r K c x t ht hx hc hr hr'
-    signedEnvelope signedEnvelope_mono)).trans h.1,
-    (affine_translate_le n r K c x t ht hx hc hr hr' adverse
-      (fun a b _ hab => adverse_mono a b hab)).trans h.2.1,
-    (Real.sqrt_le_sqrt (affine_translate_le n r K c x t ht hx hc hr hr'
-      adverseSquare (fun a b _ hab => adverseSquare_mono a b hab))).trans h.2.2⟩
+    (hl : (ml:ℝ)≤x+meanSum d r c) (hu : x+meanSum d r c≤(mh:ℝ))
+    (hv : varSum d r c≤(v:ℝ)) :
+    Real.sqrt (affineEval d r K c x signedEnvelope)≤((roundedPay ml mh v).1:ℝ) ∧
+    affineEval d r K c x adverse≤((roundedPay ml mh v).2.1:ℝ) ∧
+    Real.sqrt (affineEval d r K c x adverseSquare)≤((roundedPay ml mh v).2.2:ℝ) := by
+  have hm := finite_moments_le d r K c hr hr1 hc
+  let x' := x+meanSum d r c-totalMean d r K c
+  have hxx : x≤x' := by dsimp [x']; linarith only [hm.1]
+  have he : x'+totalMean d r K c=x+meanSum d r c := by dsimp [x']; ring
+  have hp := roundedPay_sound d r K hr (fun i => (hr1 i).le) c x' ml mh v
+    hl0 hv0 (by rw [he]; exact hl) (by rw [he]; exact hu) (hm.2.trans hv)
+  have hmono (f : ℝ → ℝ) (hf : ∀ a b, 0≤a → a≤b → f a≤f b) :
+      affineEval d r K c x f≤affineEval d r K c x' f := by
+    rw [affineEval_eq,affineEval_eq]
+    apply clipJoint_mono d r K hr (fun i => (hr1 i).le)
+    intro e
+    apply hf _ _ (score_nonneg d c x hx hc e)
+    unfold score
+    exact add_le_add_left hxx _
+  exact ⟨(Real.sqrt_le_sqrt (hmono signedEnvelope signedEnvelope_mono)).trans hp.1,
+    (hmono adverse (fun a b _ h => adverse_mono a b h)).trans hp.2.1,
+    (Real.sqrt_le_sqrt (hmono adverseSquare (fun a b _ h =>
+      adverseSquare_mono a b h))).trans hp.2.2⟩
 
-/-- Unbounded branch uses arbitrary finite caps for semantics, but the
-scalar fold is independent of those caps, exactly as in #422. -/
-def uterms (rs : List Row) (cut m : ℕ) : List Term :=
-  (selected rs cut).map (fun r => ⟨coeff (selected rs cut) r,r.rho,m⟩)
+def unboundedStep (p : ℚ × ℚ × ℚ) (t : Term) : ℚ × ℚ × ℚ :=
+  (p.1+down (t.coeff*(t.ratio/(1-t.ratio))),
+   p.2.1+up (t.coeff*(t.ratio/(1-t.ratio))),
+   p.2.2+up (t.coeff*t.coeff*(t.ratio/(1-t.ratio)^2)))
 
-def uinitial (rs : List Row) (cut : ℕ) : ℚ :=
+def unboundedInitial (rs : List Row) (cut : ℕ) : ℚ :=
   sumQ ((selected rs cut).map Row.ac)
 
-def ustep (p : ℚ × ℚ × ℚ) (t : Term) : ℚ × ℚ × ℚ :=
-  let a := t.ratio/(1-t.ratio)
-  let v := t.ratio/(1-t.ratio)^2
-  (p.1+down (t.coeff*a),p.2.1+up (t.coeff*a),p.2.2+up (t.coeff*t.coeff*v))
+def unboundedStats (rs : List Row) (cut : ℕ) : ℚ × ℚ × ℚ :=
+  let x := unboundedInitial rs cut
+  (terms rs cut 0).foldl unboundedStep (x,x,0)
 
-def ustats (rs : List Row) (cut m : ℕ) : ℚ × ℚ × ℚ :=
-  let x := uinitial rs cut
-  (uterms rs cut m).foldl ustep (x,x,0)
-
-theorem uterms_valid (rs : List Row) (cut m : ℕ)
-    (ha : ∀ r ∈ rs, 0≤r.ac)
-    (hr : ∀ r ∈ selected rs cut, 0≤r.rho ∧ r.rho<1) :
-    ∀ t ∈ uterms rs cut m, ValidTerm t := by
-  intro t ht
-  rcases List.mem_map.mp ht with ⟨r,hm,rfl⟩
-  exact ⟨selected_ac_nonneg rs cut r ha,hr r hm⟩
-
-lemma meanTotal_cons (t : Term) (ts : List Term) :
-    meanTotal (t::ts).length (R (t::ts)) (C (t::ts)) =
-      (t.coeff:ℝ)*infMean (t.ratio:ℝ)+meanTotal ts.length (R ts) (C ts) := by
-  simp only [List.length_cons,meanTotal,R,C,List.getD_cons_zero,List.getD_cons_succ]
-
-lemma varTotal_cons (t : Term) (ts : List Term) :
-    varTotal (t::ts).length (R (t::ts)) (C (t::ts)) =
-      (t.coeff:ℝ)^2*infVar (t.ratio:ℝ)+varTotal ts.length (R ts) (C ts) := by
-  simp only [List.length_cons,varTotal,R,C,List.getD_cons_zero,List.getD_cons_succ]
-
-theorem ufold_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
-    (hv : ∀ t ∈ ts, ValidTerm t) (hp0 : 0≤p.1) (hpV : 0≤p.2.2)
-    (hl : (p.1:ℝ)≤x) (hu : x≤(p.2.1:ℝ)) (hV : y≤(p.2.2:ℝ)) :
-    let q := ts.foldl ustep p
-    0≤q.1 ∧ 0≤q.2.2 ∧ (q.1:ℝ)≤x+meanTotal ts.length (R ts) (C ts) ∧
-      x+meanTotal ts.length (R ts) (C ts)≤(q.2.1:ℝ) ∧
-      y+varTotal ts.length (R ts) (C ts)≤(q.2.2:ℝ) := by
+theorem fold_unbounded_sound (ts : List Term) (p : ℚ × ℚ × ℚ) (x y : ℝ)
+    (hv : ∀ t ∈ ts, ValidTerm t)
+    (hp0 : 0≤p.1) (hpV : 0≤p.2.2)
+    (hpl : (p.1:ℝ)≤x) (hpu : x≤(p.2.1:ℝ)) (hpv : y≤(p.2.2:ℝ)) :
+    let q := ts.foldl unboundedStep p
+    0≤q.1 ∧ 0≤q.2.2 ∧
+    (q.1:ℝ)≤x+meanSum ts.length (R ts) (C ts) ∧
+    x+meanSum ts.length (R ts) (C ts)≤(q.2.1:ℝ) ∧
+    y+varSum ts.length (R ts) (C ts)≤(q.2.2:ℝ) := by
   induction ts generalizing p x y with
   | nil =>
-    simpa only [List.foldl_nil,List.length_nil,meanTotal,varTotal,add_zero] using
-      And.intro hp0 (And.intro hpV (And.intro hl (And.intro hu hV)))
+    simpa only [List.foldl_nil,List.length_nil,meanSum,varSum,add_zero] using
+      And.intro hp0 (And.intro hpV (And.intro hpl (And.intro hpu hpv)))
   | cons t ts ih =>
-    rcases hv t (by simp) with ⟨hc,hr,hr1⟩
-    let a : ℚ := t.ratio/(1-t.ratio)
-    let v : ℚ := t.ratio/(1-t.ratio)^2
-    have ha : 0≤a := div_nonneg hr (sub_nonneg.mpr hr1.le)
-    have hv0 : 0≤v := div_nonneg hr (sq_nonneg _)
-    have haR : (a:ℝ)=infMean (t.ratio:ℝ) := by simp [a,infMean]
-    have hvR : (v:ℝ)=infVar (t.ratio:ℝ) := by simp [v,infVar]
-    have hlow : (down (t.coeff*a):ℝ)≤(t.coeff:ℝ)*(a:ℝ) := by
-      exact_mod_cast down_le (t.coeff*a)
-    have hhigh : (t.coeff:ℝ)*(a:ℝ)≤(up (t.coeff*a):ℝ) := by
-      exact_mod_cast le_up (t.coeff*a)
-    have hvar : (t.coeff:ℝ)^2*(v:ℝ)≤(up (t.coeff*t.coeff*v):ℝ) := by
-      rw [pow_two]
-      exact_mod_cast le_up (t.coeff*t.coeff*v)
-    have h1 : 0≤(ustep p t).1 := add_nonneg hp0 (down_nonneg _ (mul_nonneg hc ha))
-    have h2 : 0≤(ustep p t).2.2 := add_nonneg hpV
-      ((mul_nonneg (mul_nonneg hc hc) hv0).trans (le_up _))
-    have h3 : ((ustep p t).1:ℝ)≤x+(t.coeff:ℝ)*infMean (t.ratio:ℝ) := by
-      change ((p.1+down (t.coeff*a)):ℝ)≤_
+    obtain ⟨hc,hr,hr1⟩ := hv t (by simp)
+    let M := t.ratio/(1-t.ratio)
+    let V := t.ratio/(1-t.ratio)^2
+    have hM : 0≤M := div_nonneg hr (sub_nonneg.mpr hr1.le)
+    have hV : 0≤V := div_nonneg hr (sq_nonneg _)
+    have h1 : 0≤(unboundedStep p t).1 := add_nonneg hp0
+      (down_nonneg _ (mul_nonneg hc hM))
+    have h2 : 0≤(unboundedStep p t).2.2 := add_nonneg hpV
+      ((mul_nonneg (mul_nonneg hc hc) hV).trans (le_up _))
+    have hl : ((unboundedStep p t).1:ℝ)≤x+(t.coeff:ℝ)*(M:ℝ) := by
+      dsimp [unboundedStep]
+      have h : (down (t.coeff*M):ℝ)≤(t.coeff:ℝ)*(M:ℝ) := by exact_mod_cast down_le (t.coeff*M)
       push_cast
-      rw [←haR]
-      linarith only [hl,hlow]
-    have h4 : x+(t.coeff:ℝ)*infMean (t.ratio:ℝ)≤((ustep p t).2.1:ℝ) := by
-      change _≤((p.2.1+up (t.coeff*a)):ℝ)
+      linarith only [hpl,h]
+    have hu : x+(t.coeff:ℝ)*(M:ℝ)≤((unboundedStep p t).2.1:ℝ) := by
+      dsimp [unboundedStep]
+      have h : (t.coeff:ℝ)*(M:ℝ)≤(up (t.coeff*M):ℝ) := by exact_mod_cast le_up (t.coeff*M)
       push_cast
-      rw [←haR]
-      linarith only [hu,hhigh]
-    have h5 : y+(t.coeff:ℝ)^2*infVar (t.ratio:ℝ)≤((ustep p t).2.2:ℝ) := by
-      change _≤((p.2.2+up (t.coeff*t.coeff*v)):ℝ)
+      linarith only [hpu,h]
+    have hv' : y+(t.coeff:ℝ)^2*(V:ℝ)≤((unboundedStep p t).2.2:ℝ) := by
+      dsimp [unboundedStep]
+      have h : (t.coeff:ℝ)*(t.coeff:ℝ)*(V:ℝ)≤(up (t.coeff*t.coeff*V):ℝ) := by
+        exact_mod_cast le_up (t.coeff*t.coeff*V)
       push_cast
-      rw [←hvR]
-      linarith only [hV,hvar]
-    have hh := ih (ustep p t) _ _ (fun u hm => hv u (by simp [hm])) h1 h2 h3 h4 h5
+      linarith only [hpv,h]
+    have hh := ih (unboundedStep p t) (x+(t.coeff:ℝ)*(M:ℝ))
+      (y+(t.coeff:ℝ)^2*(V:ℝ)) (fun u hu => hv u (by simp [hu])) h1 h2 hl hu hv'
     dsimp only at hh ⊢
-    rw [List.foldl_cons,meanTotal_cons,varTotal_cons]
+    rw [List.foldl_cons]
+    have hm : meanSum (t::ts).length (R (t::ts)) (C (t::ts)) =
+        (t.coeff:ℝ)*(M:ℝ)+meanSum ts.length (R ts) (C ts) := by
+      rw [List.length_cons,meanSum]
+      congr 1
+      · simp [R,C,M,infMean]
+    have hvv : varSum (t::ts).length (R (t::ts)) (C (t::ts)) =
+        (t.coeff:ℝ)^2*(V:ℝ)+varSum ts.length (R ts) (C ts) := by
+      rw [List.length_cons,varSum]
+      congr 1
+      · simp [R,C,V,infVar]
+    rw [hm,hvv]
     simpa only [add_assoc] using hh
 
-/-- Exact pre-normalization payment of the U=none branch, on the
-actual source window (not on an abstract independent actual lag law).
-The cap m is sufficient at all physical levels, including absent rows. -/
-theorem actual_window_unbounded_pay (D m s p d : ℕ) (z : ℝ) (hz : 0<z)
-    (hD : s+d≤D) (rs : List Row) (cut : ℕ)
-    (ha : ∀ r ∈ rs, 0≤r.ac)
-    (hr : ∀ r ∈ selected rs cut, 0≤r.rho ∧ r.rho<1)
-    (hlen : p+d=(uterms rs cut m).length)
-    (hK : ∀ i<d, levelRow (s+i) m≤K (uterms rs cut m) (p+i))
-    (hR : ∀ i<d, rho (levelTilt (s+i) z)≤R (uterms rs cut m) (p+i)) :
-    let ts := uterms rs cut m
-    let x := (uinitial rs cut:ℝ)
-    let Z := fun l => score (p+d) (C ts) x (windowExcess m s p d l)
-    let st := ustats rs cut m
-    let q := roundedPay st.1 st.2.1 st.2.2
-    actualNorm D m z (fun l => Real.sqrt (signedEnvelope (Z l)))≤(q.1:ℝ) ∧
-    jointExpect D m m 0 z (fun l => adverse (Z l))≤(q.2.1:ℝ) ∧
-    actualNorm D m z (fun l => adverse (Z l))≤(q.2.2:ℝ) := by
-  let ts := uterms rs cut m
-  let x := uinitial rs cut
-  let st := ustats rs cut m
-  have hx : 0≤x := sumQ_nonneg _ (by
-    intro a h
-    rcases List.mem_map.mp h with ⟨r,hm,rfl⟩
-    exact ha r (List.mem_filter.mp hm).1)
-  have hv := uterms_valid rs cut m ha hr
-  have hr0 (i : ℕ) : 0≤R ts i := by exact_mod_cast (valid_getD ts hv i).2.1
-  have hr1 (i : ℕ) : R ts i<1 := by exact_mod_cast (valid_getD ts hv i).2.2
-  have hc (i : ℕ) : 0≤C ts i := by exact_mod_cast (valid_getD ts hv i).1
-  have hs := ufold_sound ts (x,x,0) (x:ℝ) 0 hv hx le_rfl le_rfl le_rfl (by norm_num)
-  dsimp only at hs
-  simp only [zero_add] at hs
-  have hpay := completed_roundedPay ts.length (R ts) (K ts) (C ts) (x:ℝ)
-    hr0 hr1 hc (by exact_mod_cast hx) st.1 st.2.1 st.2.2 hs.1 hs.2.1
-    hs.2.2.1 hs.2.2.2.1 hs.2.2.2.2
-  have hr' (i : ℕ) : R ts i≤1 := (hr1 i).le
-  have hF := source_window_score_le D m s p d z hz hD (R ts) (K ts) (C ts) (x:ℝ)
-    (by exact_mod_cast hx) hc hr0 hr' hK hR signedEnvelope signedEnvelope_mono
-  have hA := source_window_score_le D m s p d z hz hD (R ts) (K ts) (C ts) (x:ℝ)
-    (by exact_mod_cast hx) hc hr0 hr' hK hR adverse (fun a b _ h => adverse_mono a b h)
-  have hB := source_window_score_le D m s p d z hz hD (R ts) (K ts) (C ts) (x:ℝ)
-    (by exact_mod_cast hx) hc hr0 hr' hK hR adverseSquare (fun a b _ h => adverseSquare_mono a b h)
-  rw [←hlen] at hpay
-  dsimp only
-  unfold actualNorm
-  have hsq : (fun l => (Real.sqrt (signedEnvelope
-      (score (p+d) (C ts) (x:ℝ) (windowExcess m s p d l))))^2) =
-      (fun l => signedEnvelope (score (p+d) (C ts) (x:ℝ) (windowExcess m s p d l))) := by
-    funext l
-    apply Real.sq_sqrt
-    unfold signedEnvelope
-    exact (by norm_num : (0:ℝ)≤16).trans (le_max_left _ _)
-  rw [hsq]
-  exact ⟨(Real.sqrt_le_sqrt hF).trans hpay.1,hA.trans hpay.2.1,
-    (Real.sqrt_le_sqrt hB).trans hpay.2.2⟩
+theorem unbounded_initial_nonneg (rs : List Row) (cut : ℕ)
+    (ha : ∀ r∈rs, 0≤r.ac) : 0≤unboundedInitial rs cut := by
+  unfold unboundedInitial
+  apply sumQ_nonneg
+  intro x hx
+  rcases List.mem_map.mp hx with ⟨r,hr,rfl⟩
+  exact ha r (List.mem_filter.mp hr).1
 
-#print axioms clipped_variance_gap
-#print axioms completed_roundedPay
-#print axioms actual_window_unbounded_pay
+/-- The *same* fold as the none branch of the directed checker,
+with arbitrary finite comparison caps K. -/
+theorem unbounded_stats_payoffs (rs : List Row) (cut : ℕ) (K : ℕ → ℕ)
+    (ha : ∀ r∈rs, 0≤r.ac)
+    (hr : ∀ r∈selected rs cut, 0≤r.rho ∧ r.rho<1) :
+    let ts := terms rs cut 0
+    let x := (unboundedInitial rs cut:ℝ)
+    let p := unboundedStats rs cut
+    let q := roundedPay p.1 p.2.1 p.2.2
+    Real.sqrt (affineEval ts.length (R ts) K (C ts) x signedEnvelope)≤(q.1:ℝ) ∧
+    affineEval ts.length (R ts) K (C ts) x adverse≤(q.2.1:ℝ) ∧
+    Real.sqrt (affineEval ts.length (R ts) K (C ts) x adverseSquare)≤(q.2.2:ℝ) := by
+  let ts := terms rs cut 0
+  let x := unboundedInitial rs cut
+  have hx := unbounded_initial_nonneg rs cut ha
+  have hv := terms_valid rs cut 0 ha hr
+  have hh := fold_unbounded_sound ts (x,x,0) (x:ℝ) 0 hv hx (by norm_num)
+    le_rfl le_rfl (by norm_num)
+  dsimp only at hh
+  simp only [zero_add] at hh
+  exact finite_payoffs_from_infinite_moments ts.length (R ts) K (C ts) (x:ℝ)
+    (by exact_mod_cast hx)
+    (fun i => by unfold R; exact_mod_cast (valid_getD ts hv i).2.1)
+    (fun i => by unfold R; exact_mod_cast (valid_getD ts hv i).2.2)
+    (fun i => by unfold C; exact_mod_cast (valid_getD ts hv i).1)
+    _ _ _ hh.1 hh.2.1 hh.2.2.1 hh.2.2.2.1 hh.2.2.2.2
+
+def finePay (rs : List Row) (cut : ℕ) : ℚ :=
+  4/(3*4096^2)+8*sumQ ((selected rs cut).map (fun r => r.ac/(2:ℚ)^(r.j+1)))
+
+def highPay (rs : List Row) (N : ℚ) (cut : ℕ) (first : Bool) : ℚ :=
+  1/10^8+sumQ ((remainder rs cut).map (fun r => coarseNorm r N first))
+
+#print axioms clipped_mean_var_bound
+#print axioms finite_payoffs_from_infinite_moments
+#print axioms unbounded_stats_payoffs
 
 end
 end Swarm.BBFM7.FiniteMeanCompletion

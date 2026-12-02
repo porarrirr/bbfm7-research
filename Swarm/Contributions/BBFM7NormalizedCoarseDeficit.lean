@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7FiniteMeanCompletion
+import Swarm.Contributions.BBFM7FiniteCarryResidual
 
 /-! The four normalized coarse-level bounds in DirectedScalarReplay
 are consequences of the actual marginal moment and finite capacity
@@ -17,7 +18,7 @@ open RetainedFourier.GoodPath
 
 noncomputable section
 
-private lemma le_of_sq {x y : ℝ} (hx : 0≤x) (hy : 0≤y) (h : x^2≤y^2) : x≤y := by
+private lemma le_of_sq {x y : ℝ} (_hx : 0≤x) (hy : 0≤y) (h : x^2≤y^2) : x≤y := by
   by_contra! hbad
   have hp := mul_pos (sub_pos.mpr hbad) (show 0<x+y by linarith)
   nlinarith only [h,hp]
@@ -59,7 +60,9 @@ theorem four_bounds (q a p t N C y : ℝ)
     calc
       (2*t*w)^2 = (2*t)^2*w^2 := by ring
       _ ≤ (2*t)^2*(p*(3/2)/t) := mul_le_mul_of_nonneg_left hw3 (sq_nonneg _)
-      _ = 6*t*p := by field_simp [ne_of_gt ht] <;> ring
+      _ = 6*t*p := by
+        field_simp [ne_of_gt ht]
+        ring
       _ ≤ 9*(t*y) := by
         nlinarith only [mul_nonneg ht.le (sub_nonneg.mpr hy),mul_nonneg ht.le hy0]
       _ = (3*Real.sqrt (t*y))^2 := by
@@ -71,7 +74,7 @@ theorem four_bounds (q a p t N C y : ℝ)
     calc
       (a/p*w)^2 = (a/p)^2*w^2 := by ring
       _ ≤ (a/p)^2*(p*C/t) := mul_le_mul_of_nonneg_left hw2 (sq_nonneg _)
-      _ = a^2*(C/(p*t)) := by field_simp [ne_of_gt hp,ne_of_gt ht] <;> ring
+      _ = a^2*(C/(p*t)) := by field_simp [ne_of_gt hp,ne_of_gt ht]
       _ = (a*Real.sqrt (C/(p*t)))^2 := by rw [mul_pow,Real.sq_sqrt hCpt]
   unfold fourBounds
   have hprod : a/p*q≤2*t*C := mul_le_mul hA2 hqC hq (by positivity)
@@ -125,8 +128,8 @@ theorem actual_coarse_layer_bounds (D m i : ℕ) (lam : ℝ)
   have ha : 0≤a := lossCoeff_nonneg lam z hl.le hz hz1 i
   have hpy : p≤Real.exp (-t) := by
     dsimp [p,z,t]
-    rw [tilt_exp]
-    exact prob_le_tilt _ (Real.exp_pos _).le
+    rw [tilt_exp,← neg_mul]
+    exact prob_le_tilt (Real.exp (-lam*(2:ℝ)^i)) (Real.exp_pos _).le
   have ha' : a≤2*t*p := by
     have hprob : probability (levelTilt i z)=p := rfl
     have hnon := (probability_bounds ((levelTilt i z)^2) (sq_nonneg _)).1
@@ -149,6 +152,15 @@ theorem actual_coarse_layer_bounds (D m i : ℕ) (lam : ℝ)
   have hQc : Q≤7/8+(45/32)*Real.exp (-t/2)+(1/2)*Real.exp (-t) := by
     have h := actual_norm_budget i m 0 lam hl.le
     rw [←joint_marginal D i m m 0 hi le_rfl z hz.le (fun l => (p*(l:ℝ))^2)] at h
+    have he1 : Real.exp (-lam*(2:ℝ)^i/2) = Real.exp (-t/2) := by
+      congr 1
+      dsimp [t]
+      ring
+    have he2 : Real.exp (-lam*(2:ℝ)^i) = Real.exp (-t) := by
+      congr 1
+      dsimp [t]
+      ring
+    rw [he1,he2] at h
     exact h
   have hQC : Q≤C := le_min hQ74 hQc
   have hMC : M≤min C (3/2) := le_min (hMQ.trans hQC) hM3
