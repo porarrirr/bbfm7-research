@@ -54,8 +54,8 @@ theorem low_partition (A S : ℝ) (hA : 0≤A) (hAS : A≤S)
     rw [← hv]
   · have he : i=8 := by omega
     subst i
-    simp only [lowEdge,show (8:ℕ)≤8 by decide,if_true,
-      show ¬ (8+1:ℕ)≤8 by decide,if_false,
+    simp only [lowEdge,show (8:ℕ)≤8 by decide,ite_true,
+      show ¬ (8+1:ℕ)≤8 by decide,ite_false,
       show ¬ (8:ℕ)<8 by decide]
     have h8 : lowGrid 8=B := by norm_num [lowGrid,B]
     have h9 : B≤lowGrid 9 := by norm_num [lowGrid,B]
@@ -95,11 +95,10 @@ theorem mid_grid_mono (i j : ℕ) (h : i≤j) : midGrid i≤midGrid j := by
     · simp [hj]
     · have hjR : (1:ℝ)≤j := by exact_mod_cast (show 1≤j by omega)
       simp [midGrid,hj,B]
-      push_cast
       linarith only [hjR]
   · have hj : j≠0 := by omega
     have hR : (i:ℝ)≤j := by exact_mod_cast h
-    simp only [midGrid,hi,hj,if_false]
+    simp only [midGrid,hi,hj,ite_false]
     push_cast
     linarith only [hR]
 
@@ -120,7 +119,7 @@ theorem middle_partition (A S : ℝ) (hA : 0≤A) (hAS : A≤S)
   have hLU : B*S≤2*S := mul_le_mul_of_nonneg_right (by norm_num [B]) hS
   have hstart : B*A≤B*S := mul_le_mul_of_nonneg_left hAS hB
   refine ⟨?_,by simp [midEdge],?_⟩
-  · simp only [midEdge,show (0:ℕ)≤28 by decide,if_true,midGrid]
+  · simp only [midEdge,show (0:ℕ)≤28 by decide,ite_true,midGrid]
     unfold clipEdge
     exact max_eq_left ((min_le_right _ _).trans hstart)
   intro i hi
@@ -151,7 +150,7 @@ theorem middle_partition (A S : ℝ) (hA : 0≤A) (hAS : A≤S)
     have h28 : midGrid 28=2 := by norm_num [midGrid]
     have h29 : 2≤midGrid 29 := by norm_num [midGrid]
     rw [hleft]
-    simp only [midEdge,show ¬ (28+1:ℕ)≤28 by decide,if_false,
+    simp only [midEdge,show ¬ (28+1:ℕ)≤28 by decide,ite_false,
       show ¬ (28:ℕ)<28 by decide, h28,min_eq_left h29]
     refine ⟨(clipEdge_bounds (B*S) (2*S) (2*A) hLU).2, Or.inr ⟨?_,?_,le_rfl⟩⟩
     · unfold clipEdge
