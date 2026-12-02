@@ -92,7 +92,7 @@ theorem binomial_comp_square_strict (P : ℤ[X]) (c r : ℕ)
   let Q : ℤ[X] := (1+X)^2*P.comp (X^2)
   have hQshape : HasShape Q (4*c+2) := by
     have h := binomial_comp_square_shape P (2*c) 2 (by omega) hshape
-    convert h using 1 <;> omega
+    convert h using 1; omega
   have hQ0 : 0<Q.coeff 0 := by
     dsimp [Q]
     rw [mul_coeff_zero,coeff_one_add_X_pow,comp_square_coeff]
@@ -103,7 +103,7 @@ theorem binomial_comp_square_strict (P : ℤ[X]) (c r : ℕ)
     dsimp [Q]
     rw [← mul_assoc,← pow_add,Nat.sub_add_cancel hr]
   rw [he] at h
-  convert h using 1 <;> omega
+  convert h using 1; omega
 
 open BinaryCertificate in
 lemma strict_of_list (n : ℕ) (p : List ℕ) (hp : listPoly p=numB n)
@@ -169,7 +169,7 @@ first-difference PC obligation. -/
 theorem strict_even (m : ℕ) (hm : 6≤m) :
     StrictLower (numB (2*m)) (2*center (2*m)) := by
   induction m using Nat.strong_induction_on with
-  | h m ih =>
+  | ind m ih =>
     by_cases hsmall : m≤49
     · exact strict_base_even m hm hsmall
     · have hhalf := ih (m/2) (by omega) (by omega)
