@@ -610,16 +610,16 @@ private theorem cert9 : Cert (data 9) := by
   · decide +kernel
 
 theorem cert_all (i : Fin 10) : Cert (data i) := by
-  fin_cases i
-  · exact cert0
-  · exact cert1
-  · exact cert2
-  · exact cert3
-  · exact cert4
-  · exact cert5
-  · exact cert6
-  · exact cert7
-  · exact cert8
-  · exact cert9
+  match i with
+  | ⟨0, _⟩ => exact cert0
+  | ⟨1, _⟩ => exact cert1
+  | ⟨2, _⟩ => exact cert2
+  | ⟨3, _⟩ => exact cert3
+  | ⟨4, _⟩ => exact cert4
+  | ⟨5, _⟩ => exact cert5
+  | ⟨6, _⟩ => exact cert6
+  | ⟨7, _⟩ => exact cert7
+  | ⟨8, _⟩ => exact cert8
+  | ⟨9, _⟩ => exact cert9
 
 end Swarm.BBFM7.AdaptivePolarScalar

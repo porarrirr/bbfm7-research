@@ -10,7 +10,7 @@ import Swarm.Contributions.BBFM7LargeShiftCellMatchCell8
 import Swarm.Contributions.BBFM7LargeShiftCellMatchCell9
 
 namespace Swarm.BBFM7.LargeShiftCellMatch
-theorem matches (i : Fin 10) : Matches i := by
+theorem «matches» (i : Fin 10) : Matches i := by
   fin_cases i
   · exact Cell0.matched
   · exact Cell1.matched
@@ -25,4 +25,4 @@ theorem matches (i : Fin 10) : Matches i := by
 
 end Swarm.BBFM7.LargeShiftCellMatch
 
-#print axioms Swarm.BBFM7.LargeShiftCellMatch.matches
+#print axioms Swarm.BBFM7.LargeShiftCellMatch.«matches»

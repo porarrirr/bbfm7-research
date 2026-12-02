@@ -86,6 +86,7 @@ theorem major_tail (n : ℕ) :
     rw [he]
     linarith only [ih,h]
 
+set_option maxRecDepth 4096 in
 theorem tail_pad (n : ℕ) :
     (∑ j ∈ range n, 32*major (6+j)) ≤ (1/10^12:ℝ) := by
   rw [← Finset.mul_sum]

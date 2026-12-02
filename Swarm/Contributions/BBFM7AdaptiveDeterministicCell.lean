@@ -116,12 +116,6 @@ theorem positive_guards : ∀ j : Fin 10, ∀ i : Fin 7,
     linarith only [h,h']
 
 
-/-- Cast an abstract rational comparison before exposing its arithmetic.
-This prevents the cast tactic from normalizing the directed floor itself. -/
-lemma cast_le_real {a b : ℚ} (h : a≤b) : (a:ℝ)≤(b:ℝ) := by
-  exact_mod_cast h
-
-set_option maxHeartbeats 2000000 in
 theorem cell_ratio_cast (j : Fin 10) (z : ℝ)
     (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) (w : ℕ) :
     (rlo j.val w:ℝ) ≤ ratio z w ∧ ratio z w ≤ (rhi j.val w:ℝ) := by
@@ -129,29 +123,29 @@ theorem cell_ratio_cast (j : Fin 10) (z : ℝ)
     unfold cellLo
     positivity
   have h := ratio_cell _ z _ hl hlz hzu w
-  have hL := cast_le_real (downQ_le ((cellLo j.val)^(w-1)/(1+(cellHi j.val)^w)^2))
-  change (rlo j.val w:ℝ) ≤
-    ((((cellLo j.val)^(w-1)/(1+(cellHi j.val)^w)^2):ℚ):ℝ) at hL
-  push_cast at hL
-  change (rlo j.val w:ℝ) ≤ lowRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w at hL
-  have hU := cast_le_real (le_upQ ((cellHi j.val)^(w-1)/(1+(cellLo j.val)^w)^2))
-  change ((((cellHi j.val)^(w-1)/(1+(cellLo j.val)^w)^2):ℚ):ℝ) ≤
-    (rhi j.val w:ℝ) at hU
-  push_cast at hU
-  change highRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w ≤ (rhi j.val w:ℝ) at hU
+  have hL : (rlo j.val w:ℝ) ≤ lowRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w := by
+    unfold rlo lowRatio
+    have hq : (downQ ((cellLo j.val)^(w-1)/(1+(cellHi j.val)^w)^2) : ℝ) ≤
+        (((cellLo j.val)^(w-1)/(1+(cellHi j.val)^w)^2 : ℚ) : ℝ) :=
+      Rat.cast_le.mpr (downQ_le _)
+    simpa [Rat.cast_div, Rat.cast_pow, Rat.cast_add, Rat.cast_one] using hq
+  have hU : highRatio (cellLo j.val:ℝ) (cellHi j.val:ℝ) w ≤ (rhi j.val w:ℝ) := by
+    unfold rhi highRatio
+    have hq : (((cellHi j.val)^(w-1)/(1+(cellLo j.val)^w)^2 : ℚ) : ℝ) ≤
+        (upQ ((cellHi j.val)^(w-1)/(1+(cellLo j.val)^w)^2) : ℝ) :=
+      Rat.cast_le.mpr (le_upQ _)
+    simpa [Rat.cast_div, Rat.cast_pow, Rat.cast_add, Rat.cast_one] using hq
   exact ⟨hL.trans h.1,h.2.trans hU⟩
-
-lemma cellHi_real_le (j : Fin 10) : (cellHi j.val:ℝ)≤1/3 := by
-  have h := cast_le_real (cellHi_le j)
-  norm_num at h
-  exact h
 
 private lemma cell_range (j : Fin 10) (z : ℝ)
     (hlz : (cellLo j.val:ℝ) ≤ z) (hzu : z ≤ (cellHi j.val:ℝ)) :
     0 ≤ (cellLo j.val:ℝ) ∧ 0 ≤ z ∧ z ≤ 1/3 ∧
     (cellHi j.val:ℝ) ≤ 1/3 := by
   have hl : 0 ≤ (cellLo j.val:ℝ) := by unfold cellLo; positivity
-  have hu : (cellHi j.val:ℝ) ≤ 1/3 := cellHi_real_le j
+  have hu : (cellHi j.val:ℝ) ≤ 1/3 := by
+    have h := Rat.cast_le (K := ℝ).mpr (cellHi_le j)
+    norm_num at h
+    exact h
   exact ⟨hl,hl.trans hlz,hzu.trans hu,hu⟩
 
 private lemma phase_cell (j : Fin 10) (z : ℝ)
@@ -261,6 +255,8 @@ theorem row_cost_cell (j : Fin 10) (z : ℝ)
         ((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(4*(dlow j.val w:ℝ))) =
         (w:ℝ)^3*((rhi j.val w:ℝ)*((cellHi j.val:ℝ)*(rhi j.val w:ℝ))/(dlow j.val w:ℝ)) := by ring
     rw [he] at hc'
+    simp only [one_mul] at hq'
+    dsimp [x]
     calc
       _ = (w:ℝ)^3*(ratio z w*(z*ratio z w)/den z w) := by ring
       _ ≤ _ := by linarith only [hq',hc']
