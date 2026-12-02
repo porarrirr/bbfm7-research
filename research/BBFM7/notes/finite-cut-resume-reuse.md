@@ -25,6 +25,54 @@ for request in '948 1023 32' '1024 1024 1' '1025 1151 48'; do
 done
 ```
 
+For the new block through row 1280, first build the checkpoint-only part of
+the 96-row pilot. Then check four 32-row windows from those states.
+`generate.py` and `verify.sh` are from the pilot driver.
+
+```sh
+pilot="$work/m1280"
+out="$work/fill-1153-1280"
+"$work/python/bin/python" "$work/generate.py" "$pilot" 1153 1280 5119 4817 96
+awk '/M[0-9]+$/' "$pilot/build-order.txt" > "$pilot/checkpoints.txt"
+mv "$pilot/checkpoints.txt" "$pilot/build-order.txt"
+bash "$work/verify.sh" "$pilot" 12000
+python3 "$work/fill.py" "$pilot" "$out" 1153 1280 5119 4817 32
+for artifact in "$pilot/"*.olean; do
+  ln -s "$artifact" "$out/"
+done
+bash "$work/verify.sh" "$out" 12000
+```
+
+Join the result with the compiled `FiniteThrough1152CutoffAudit` module.
+Set `LEAN_PATH` to include the two pilot directories, the lower proof
+directory, its imported dependencies and `$(lake env printenv LEAN_PATH)`.
+Build this module with `lean -j1 -M6144 -DwarningAsError=true -o
+FiniteThrough1280.olean FiniteThrough1280.lean` and replay it with
+`leanchecker FiniteThrough1280`.
+
+```lean
+import FiniteThrough1152CutoffAudit
+import BBFM7ResumeFill1153To1280Result
+
+namespace Swarm.BBFM7.LazyCarry.BitReplay.Resume
+
+theorem sourceFiniteThrough1280 (m k : ℕ) (hm : 3 ≤ m) (hhi : m ≤ 1280)
+    (hk : 1 ≤ k) (hregion : m < 512 ∨ k < finiteCut m) :
+    Swarm.BBFM7Structural.CoefficientLC (numB (2*m)) k := by
+  by_cases hlo : m ≤ 1152
+  · exact sourceFiniteThrough1152 m k hm hlo hk hregion
+  exact p1153To1280FillSource m k (by omega) hhi hk (hregion.resolve_left (by omega))
+
+theorem finiteInteriorThrough1280 (m k : ℕ) (hm : 3 ≤ m) (hhi : m ≤ 1280)
+    (hk : 2 ≤ k) (_hinterior : k + 1 < BinaryResearch.center (2*m))
+    (hregion : m < 512 ∨ k < Swarm.BBFM7.TerminalCutAudit.finiteCut m) :
+    Swarm.BBFM7Structural.CoefficientLC (numB (2*m)) k :=
+  sourceFiniteThrough1280 m k hm hhi (by omega) (by rwa [assemblyCutoff_eq])
+
+#print axioms finiteInteriorThrough1280
+end Swarm.BBFM7.LazyCarry.BitReplay.Resume
+```
+
 ```python
 """Check a new row interval using checkpoints from a completed pilot."""
 from pathlib import Path

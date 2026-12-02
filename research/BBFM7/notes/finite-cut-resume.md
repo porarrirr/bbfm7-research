@@ -97,6 +97,31 @@ the earlier isolated result. Windows ending at 1072, 1120 and 1151 close
 [The reuse driver](finite-cut-resume-reuse.md) reproduces the adjacent
 comparison windows without building new checkpoint candidates.
 
+## Continuous range through row 1280
+
+`sourceFiniteThrough1280` extends the joined proof with the checked windows
+1153–1184, 1185–1216, 1217–1248 and 1249–1280. The first three windows reuse
+checkpoint 1152 and the fourth uses checkpoint 1248. The checkpoint stream
+uses `p=5119`, `N=4817`, `d=11`, and 96-row transitions from row zero to
+1248. Each transition and comparison passed the ordinary kernel and
+`leanchecker`.
+
+On macOS arm64 with `-M12000`, the 13 checkpoint modules took 717.47 seconds
+to build and 577.64 seconds to replay, with peak RSS of 12,054,496 KiB and
+10,477,216 KiB respectively. The four comparison modules and their aggregate
+took 276.35 and 417.75 seconds, with peak RSS of 10,339,776 KiB and
+10,165,696 KiB. These totals exclude generator time and the earlier range
+through 1152. The joined `finiteInteriorThrough1280` passed independent
+replay and depends only on `propext`, `Classical.choice` and `Quot.sound`.
+
+`BBFM7LazyCarryCutResumeProject.lean` also proves that a verified state at
+digit capacity `N` can start a block at any smaller capacity. The kernel
+proof reduces the value root, cache words and fixed factors modulo the
+smaller power of the same radix using divisibility of the moduli. The mass
+stream and cache-length bounds carry over. The original checker still
+enforces the mass guard and the digit capacity for both adjacent coefficients
+at every row.
+
 ## Upper-row experiment
 
 For `m=2047`, the replay uses `p=8174`, `N=9014` and `d=11`. The
