@@ -2,6 +2,7 @@ import Swarm.Contributions.BBFM7ModerateHighArcCore
 import Swarm.Contributions.BBFM7ModerateHighArcLedger
 import Swarm.Contributions.BBFM7ModerateHighArcVolume
 import Swarm.Contributions.BBFM7OuterFourierDamping
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-! High arc of the literal numerator. The root bad event is paid by
 the exact root mass comparison with ceil(m/2), and the good event by
@@ -143,7 +144,9 @@ theorem accepted_high_arc (m M k : ℕ) (U : Option ℕ) (c : Cell) (z theta : �
   have hzh : z≤(hi:ℝ) := by unfold hi; push_cast; exact hh
   have hg := (ModerateLiteralPolarBudget.accepted_polar_guards M U c ha).1 0 (by decide)
   have hv := row_zero_variance lo hi z hlo hzl hzh hg
-  exact actual_high_arc m M k z _ theta hM hm hz (by exact_mod_cast hv.1) hv.2 ht htπ
+  have hv0q : 0≤((rows lo hi).headD default).v := hv.1
+  have hv0 : 0≤(((rows lo hi).headD default).v:ℝ) := by exact_mod_cast hv0q
+  exact actual_high_arc m M k z _ theta hM hm hz hv0 hv.2 ht htπ
 
 /-- Apply the sign-safe integral transport to the original phase,
 with the exact accepted cell's reference variance and both rates.
@@ -153,11 +156,11 @@ theorem accepted_high_integral (n m M k : ℕ) (U : Option ℕ) (c : Cell)
     (hl : (1/3:ℝ)+5*(c.l:ℝ)/(9*4096)≤z)
     (hh : z≤(1/3:ℝ)+5*(c.u:ℝ)/(9*4096))
     (ha : accept M U c=true) :
-    let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
-    let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
-    let vu := ModerateReferenceVariance.upper lo hi
-    let c0 := rootRate M lo hi
-    let v0 := rootV lo hi
+    let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096);
+    let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096);
+    let vu := ModerateReferenceVariance.upper lo hi;
+    let c0 := rootRate M lo hi;
+    let v0 := rootV lo hi;
     -(Real.exp (-(c0:ℝ)*(M:ℝ))+Real.exp (-(v0:ℝ)*(M:ℝ)))*
       (Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)))^3/3 ≤
       (Real.sqrt (refVariance (9+n) m z))^3 *
@@ -172,10 +175,15 @@ theorem accepted_high_integral (n m M k : ℕ) (U : Option ℕ) (c : Cell)
   have hm' : (M:ℝ)≤m := by exact_mod_cast hm
   have hvar := ModerateReferenceVariance.accepted_reference_variance n m M U c z hm hz hz1 hl hh ha
   have hV : refVariance (9+n) m z≤(vu:ℝ)*(m:ℝ) := by
+    dsimp [vu,lo,hi]
     simpa only [mul_comm] using hvar.2.2
   have hguards := accepted_high_guards M U c ha
-  have hc : (2:ℝ)≤(c0:ℝ)*(M:ℝ) := by exact_mod_cast hguards.1
-  have hv : (2:ℝ)≤(v0:ℝ)*(M:ℝ) := by exact_mod_cast hguards.2
+  have hc : (2:ℝ)≤(c0:ℝ)*(M:ℝ) := by
+    dsimp [c0,lo,hi]
+    exact_mod_cast hguards.1
+  have hv : (2:ℝ)≤(v0:ℝ)*(M:ℝ) := by
+    dsimp [v0,lo,hi]
+    exact_mod_cast hguards.2
   have h := ModerateHighArcVolume.signed_high_integral
     (ExactFourier.phase (numB (2*m)) z k)
     (refVariance (9+n) m z) (m:ℝ) (M:ℝ) (c0:ℝ) (v0:ℝ) (vu:ℝ)
@@ -185,7 +193,12 @@ theorem accepted_high_integral (n m M k : ℕ) (U : Option ℕ) (c : Cell)
         Real.exp (-(c0:ℝ)*(m:ℝ))+Real.exp (-(v0:ℝ)*(m:ℝ))
       have hcast : (c0:ℝ)=rate (M:ℝ) (v0:ℝ) := rate_cast M lo hi
       rw [hcast]
-      simpa only [neg_mul,mul_comm] using hp)
+      have hratecomm : (-(rate (M:ℝ) (v0:ℝ)))*(m:ℝ) =
+          (-(m:ℝ))*rate (M:ℝ) (v0:ℝ) := by ring
+      have hvcomm : (-(v0:ℝ))*(m:ℝ) = (-(m:ℝ))*(v0:ℝ) := by ring
+      rw [hratecomm,hvcomm]
+      dsimp [v0,lo,hi,rootV]
+      exact hp)
   exact h
 
 

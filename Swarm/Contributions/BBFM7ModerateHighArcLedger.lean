@@ -33,7 +33,7 @@ theorem accepted_high_guards (M : ℕ) (U : Option ℕ) (c : Cell)
     unfold marginData
     dsimp only
     simp only [lo,hi] at h'
-    simp only [if_neg h']
+    simp only [ite_eq_right h']
     split_ifs <;> simp
   simp [accept,hn] at ha
 
