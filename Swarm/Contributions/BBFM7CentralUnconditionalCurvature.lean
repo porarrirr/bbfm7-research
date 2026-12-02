@@ -46,6 +46,8 @@ open scoped BigOperators
 
 namespace Swarm.BBFM7.CentralUnconditionalCurvature
 
+set_option maxRecDepth 4096
+
 noncomputable section
 
 /-! ### 1. Signed-index second difference and 3-uniform shifted transport -/
@@ -508,31 +510,38 @@ def CoarseEnvelope.ofOldSlack (M : ℕ) (y B R2 gamma h Dminus Dplus : ℝ) (xi 
 (cutoff failure + first deficiency + 131-mask exceptional labels) is `< 10^(-19)` and
 its curvature loss `(4 / (3/8)^3) * T_bad` is `< 10^(-18) < 2^(-45)`. -/
 private lemma uniform_bad_budget :
-    63 * (4 / 9 : ℝ) ^ 65 + 16 * 63 * (4 / 9 : ℝ) ^ 257 + 1 / (10 : ℝ) ^ 20 ≤
-      2 / (10 : ℝ) ^ 20 := by
-  have h1 : (4 / 9 : ℝ) ^ 65 ≤ 1 / (10 : ℝ) ^ 22 := by
-    have h5 : (4 / 9 : ℝ) ^ 5 ≤ 18 / 1000 := by norm_num
-    have h65 : (4 / 9 : ℝ) ^ 65 = ((4 / 9 : ℝ) ^ 5) ^ 13 := by rw [← pow_mul]
+    let T : ℝ := 63 * (4 / 9 : ℝ) ^ 65 + 16 * 63 * (4 / 9 : ℝ) ^ 257 + 1 / (10 : ℝ) ^ 20
+    T < 1 / (10 : ℝ) ^ 19 ∧ (4 / (3 / 8 : ℝ) ^ 3) * T < (2 : ℝ) ^ (-44 : ℤ) / 2 := by
+  intro T
+  have h1 : (4 / 9 : ℝ) ^ 65 < 1 / (10 : ℝ) ^ 22 := by
+    have h5 : (4 / 9 : ℝ) ^ 5 < 18 / 1000 := by norm_num
+    have h65 : (4 / 9 : ℝ) ^ 65 = ((4 / 9 : ℝ) ^ 5) ^ 13 := by ring
     rw [h65]
     calc
-      ((4 / 9 : ℝ) ^ 5) ^ 13 ≤ (18 / 1000 : ℝ) ^ 13 :=
-        pow_le_pow_left₀ (pow_nonneg (by norm_num) _) h5 13
-      _ ≤ 1 / (10 : ℝ) ^ 22 := by norm_num
-  have h2 : (4 / 9 : ℝ) ^ 257 ≤ 1 / (10 : ℝ) ^ 25 := by
+      ((4 / 9 : ℝ) ^ 5) ^ 13 < (18 / 1000 : ℝ) ^ 13 :=
+        pow_lt_pow_left₀ h5 (by positivity) (by norm_num)
+      _ < 1 / (10 : ℝ) ^ 22 := by norm_num
+  have h2 : (4 / 9 : ℝ) ^ 257 < 1 / (10 : ℝ) ^ 25 := by
     have hle : (4 / 9 : ℝ) ^ 257 ≤ (4 / 9 : ℝ) ^ 65 * (4 / 9 : ℝ) ^ 10 := by
       rw [← pow_add]
       exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
-    have h10 : (4 / 9 : ℝ) ^ 10 ≤ 1 / 1000 := by norm_num
+    have h10 : (4 / 9 : ℝ) ^ 10 < 1 / 1000 := by norm_num
+    have hmul : (4 / 9 : ℝ) ^ 65 * (4 / 9 : ℝ) ^ 10 < (1 / (10 : ℝ) ^ 22) * (1 / 1000) :=
+      mul_lt_mul'' h1 h10 (by positivity) (by positivity)
+    have hnum : (1 / (10 : ℝ) ^ 22) * (1 / 1000 : ℝ) = 1 / (10 : ℝ) ^ 25 := by norm_num
+    exact lt_of_le_of_lt hle (hnum ▸ hmul)
+  have hT : T < 2 / (10 : ℝ) ^ 20 := by
     calc
-      (4 / 9 : ℝ) ^ 257 ≤ (4 / 9 : ℝ) ^ 65 * (4 / 9 : ℝ) ^ 10 := hle
-      _ ≤ (1 / (10 : ℝ) ^ 22) * (1 / 1000) :=
-        mul_le_mul h1 h10 (pow_nonneg (by norm_num) _) (by norm_num)
-      _ = 1 / (10 : ℝ) ^ 25 := by norm_num
-  calc
-    63 * (4 / 9 : ℝ) ^ 65 + 16 * 63 * (4 / 9 : ℝ) ^ 257 + 1 / (10 : ℝ) ^ 20
-      ≤ 63 * (1 / (10 : ℝ) ^ 22) + 16 * 63 * (1 / (10 : ℝ) ^ 25) + 1 / (10 : ℝ) ^ 20 := by
-        gcongr
-    _ ≤ 2 / (10 : ℝ) ^ 20 := by norm_num
+      T = 63 * (4 / 9 : ℝ) ^ 65 + 16 * 63 * (4 / 9 : ℝ) ^ 257 + 1 / (10 : ℝ) ^ 20 := rfl
+      _ < 63 * (1 / (10 : ℝ) ^ 22) + 16 * 63 * (1 / (10 : ℝ) ^ 25) + 1 / (10 : ℝ) ^ 20 := by
+            gcongr
+      _ < 2 / (10 : ℝ) ^ 20 := by norm_num
+  constructor
+  · exact lt_trans hT (by norm_num)
+  · calc
+      (4 / (3 / 8 : ℝ) ^ 3) * T < (4 / (3 / 8 : ℝ) ^ 3) * (2 / (10 : ℝ) ^ 20) := by
+            exact mul_lt_mul_of_pos_left hT (by norm_num)
+      _ < (2 : ℝ) ^ (-44 : ℤ) / 2 := by norm_num
 
 /-! ### 4. Modular helper lemmas for the central curvature proof -/
 
@@ -1668,10 +1677,10 @@ theorem actual_central_curvature_and_turan (s m q : ℕ) (hs : 1 ≤ s) (hM : 25
           = ∑ idx : Fin P.length, (env.B * (env.R2 * wGood idx - goodSqErr idx) - badCharge idx) := by
             rw [Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.mul_sum, ← Finset.sum_sub_distrib]
         _ ≤ _ := Finset.sum_le_sum (fun idx _ => hpath_curv idx)
-    have hT_le := uniform_bad_budget
+    obtain ⟨hT19, hloss44⟩ := uniform_bad_budget
     have hmiss_strict : env.R2 * (1 - ∑ idx : Fin P.length, wGood idx) < 1 / 2 := by
       have h1 : 1 - ∑ idx : Fin P.length, wGood idx < 1 / (10 : ℝ) ^ 19 :=
-        lt_of_le_of_lt (hmiss_le.trans hT_le) (by norm_num)
+        lt_of_le_of_lt hmiss_le hT19
       have h2 := mul_le_mul_of_nonneg_left h1.le env.hR0
       have h3 : env.R2 * (1 / (10 : ℝ) ^ 19) < (10 : ℝ) ^ 9 * (1 / (10 : ℝ) ^ 19) :=
         mul_lt_mul_of_pos_right env.hRmax (by positivity)
@@ -1679,9 +1688,7 @@ theorem actual_central_curvature_and_turan (s m q : ℕ) (hs : 1 ≤ s) (hM : 25
       linarith only [h2, h3, h4]
     have hloss_strict : (∑ idx : Fin P.length, badCharge idx) < env.B / 2 := by
       have h1 : (∑ idx : Fin P.length, badCharge idx) < (2 : ℝ) ^ (-44 : ℤ) / 2 :=
-        lt_of_le_of_lt
-          (hloss_le.trans (mul_le_mul_of_nonneg_left hT_le (by norm_num)))
-          (by norm_num)
+        lt_of_le_of_lt hloss_le hloss44
       have h2 : (2 : ℝ) ^ (-44 : ℤ) / 2 ≤ env.B / 2 :=
         div_le_div_of_nonneg_right env.hB (by norm_num)
       exact lt_of_lt_of_le h1 h2
