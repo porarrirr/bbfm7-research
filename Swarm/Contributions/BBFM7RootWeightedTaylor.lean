@@ -58,10 +58,7 @@ private lemma layers_no_deletions (d m : ℕ) (z w : ℝ) (l : ℕ → ℕ) :
   induction d generalizing m z w l with
   | zero => rfl
   | succ d ih =>
-    rw [layers, deletedTotal]
-    simp only [List.map_cons, List.sum_cons]
-    norm_num
-    exact ih _ _ _ _
+    simpa [layers, deletedTotal] using ih (m/2) (z^2) (2*w) (fun i => l (i+1))
 
 /-- On a literal path the cost of losing original root bits is at most
 2*c*lag(0), while the exact deterministic reserve of every deeper
@@ -87,7 +84,9 @@ theorem actual_retained_recovered (d m j : ℕ) (z theta B : ℝ)
     intro a ha
     apply hok
     rw [layers]
-    simpa using List.mem_cons_of_mem _ ha
+    rw [show (2*1:ℝ)=2 by norm_num]
+    change a ∈ ⟨m,lag 0,0,z,1⟩ :: tail
+    exact List.mem_cons_of_mem _ ha
   have htail := path_group_payment theta B tail ht
   have hdel : deletedTotal tail = 0 := layers_no_deletions _ _ _ _ _
   rw [hdel, zero_mul, sub_zero] at htail
@@ -112,9 +111,12 @@ theorem actual_retained_recovered (d m j : ℕ) (z theta B : ℝ)
     exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hn)
   have hbits : recoveredReserve d m z theta B - 2*c*(lag 0:ℝ) ≤
       bitTotal theta B bs := by
-    have hbs : bs = layerBits ⟨m,lag 0,0,z,1⟩ ++ pathBits tail := by
-      simp [bs,actualBits,tail,layers,pathBits]
-    rw [hbs,bitTotal_append]
+    dsimp [bs,actualBits]
+    rw [layers]
+    rw [show (2*1:ℝ)=2 by norm_num]
+    change _ ≤ bitTotal theta B
+      (layerBits ⟨m,lag 0,0,z,1⟩ ++ pathBits tail)
+    rw [bitTotal_append]
     unfold recoveredReserve
     change 2*(m:ℝ)*c + _ - 2*c*(lag 0:ℝ) ≤ _
     linarith only [hroot, htail]
@@ -298,7 +300,7 @@ theorem actual_mixture_error_recovered (d m k : ℕ) (z theta B : ℝ)
   have hC : 0 ≤ C := by dsimp [C]; positivity
   have hD : 0 ≤ D := Real.exp_nonneg _
   have hpt (l : ℕ → ℕ) (hl : CapOK (d+1) m l) :
-      |F l-G l| ≤ D*W l*(C+|phase l| * T) := by
+      |F l-G l| ≤ D*W l*(C+|phase l| *T) := by
     let fs := factors (actualBits (d+1) m z l) theta
     obtain ⟨hi,he,hf⟩ := actual_costs d m z theta hz.le hz1 l hl
     change sumI fs ≤ T at hi
@@ -318,11 +320,11 @@ theorem actual_mixture_error_recovered (d m k : ℕ) (z theta B : ℝ)
     exact hloc.trans (mul_le_mul_of_nonneg_left
       (by dsimp [C]; linarith only [he,hpair,hsin]) (mul_nonneg hD hn))
   have hh := joint_abs_cap (d+1) m z hz.le (fun l => F l-G l)
-    (fun l => D*W l*(C+|phase l| * T)) hpt
+    (fun l => D*W l*(C+|phase l| *T)) hpt
   have e1 : (fun l => F l-G l) = (fun l => 1*F l+(-1)*G l+0) := by
     funext l
     ring
-  have e2 : (fun l => D*W l*(C+|phase l| * T)) =
+  have e2 : (fun l => D*W l*(C+|phase l| *T)) =
       (fun l => D*(C*W l+T*(W l*|phase l|)+0)) := by
     funext l
     ring
@@ -428,12 +430,12 @@ theorem recovered_gain_large (d m : ℕ) (z theta B : ℝ)
   have hgain : 1 ≤ 2*(m:ℝ)*c-(m:ℝ)*g := by
     nlinarith only [hmV,h1,h2]
   rw [← layers_dyadic]
-  have hexp : groupTotal theta B (layers (d+1) m z 1 (fun _ => 0)) =
-      (m:ℝ)*g + groupTotal theta B (layers d (m/2) (z^2) 2 (fun _ => 0)) := by
-    rw [layers]
-    simp [groupTotal,g]
-  rw [hexp]
-  unfold recoveredReserve
+  rw [layers]
+  rw [show (2*1:ℝ)=2 by norm_num]
+  change (m:ℝ)*g +
+      groupTotal theta B (layers d (m/2) (z^2) 2 (fun _ => 0)) + 1 ≤
+    2*(m:ℝ)*c +
+      groupTotal theta B (layers d (m/2) (z^2) 2 (fun _ => 0))
   linarith only [hgain]
 
 theorem recovered_half_common (d m : ℕ) (z theta B : ℝ)
