@@ -92,7 +92,7 @@ is only an identity of short lists, not curvature acceptance. -/
 lemma middlePairs :
     let xs := bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)
     xs.zip (xs.drop 1++[2]) = (List.range 29).map (fun i => (midBreak i,midEnd i)) := by
-  decide
+  decide +kernel
 
 lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).e6=min (lowTotal c U).1 (lowReward c bcut 0 (wholeUpper c U) 3 1) ∧
@@ -104,12 +104,22 @@ lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
     VlowerTable VupperTable VlowerTerm bcut
   exact ⟨rfl,rfl,rfl⟩
 
+private lemma filter_rows (a b : ℚ) :
+    (List.map (row a b) (List.range 19)).filter (fun r => decide (r.j ≥ 9)) =
+      (List.range 10).map (fun j => row a b (9+j)) := by
+  have hj : ∀ q, (row a b q).j = q := fun _ => rfl
+  simp only [List.range_succ, List.range_zero, List.nil_append, List.map_append, List.map_cons,
+    List.map_nil, List.filter_append, List.filter_cons, List.filter_nil, hj]
+  norm_num
+
 lemma middleLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).t2=midTotal c U+highPay c := by
   unfold L literalLedger midTotal highPay smin vl VlowerTable VlowerTerm
     midPay midLower midUpper smax vu VupperTable rows
-  rw [middlePairs]
-  simp only [List.map_map,Function.comp_apply]
+  have hm := middlePairs
+  dsimp only [bcut] at hm ⊢
+  erw [hm]
+  simp only [List.map_map,Function.comp_def,smin,vl,VlowerTable,VlowerTerm,filter_rows]
   ring
 
 /-- Positivity of a rounded upper integral is not assumed for an
@@ -131,7 +141,7 @@ lemma actual_reward_nonneg (c : Cell) (hc : CellOK c) (B : ℚ) (q : ℕ)
   exact h.trans (by simpa only [onePayment] using hpay)
 
 lemma up_mono (x y : ℚ) (h : x≤y) : up x≤up y := by
-  unfold up down
+  unfold DirectedScalarReplay.up down
   have hg : (0:ℚ)≤grid := by norm_num [grid]
   have hfloor : ⌊-y*(grid:ℚ)⌋≤⌊-x*(grid:ℚ)⌋ :=
     Int.floor_mono (mul_le_mul_of_nonneg_right (neg_le_neg h) hg)
