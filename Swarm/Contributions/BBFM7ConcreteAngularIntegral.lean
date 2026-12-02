@@ -45,9 +45,9 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
     push_cast
     rfl
   have hv2 : (v2:ℝ)=SlabQuadrature.mass (r+2) (a:ℝ) (b:ℝ) := by
-    unfold mass v2
+    unfold SlabQuadrature.mass v2
     push_cast
-    rfl
+    ring
   have hw : (w:ℝ)=SlabQuadrature.secantMass r (a:ℝ) (b:ℝ) := by
     unfold w SlabQuadrature.secantMass
     push_cast
@@ -57,12 +57,12 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
   have eA := (expBox_sound (d*a*a) (by positivity)).2
   have eB := (expBox_sound (d*b*b) (by have := ha.trans hab; positivity)).2
   have hA : Real.exp (-(d:ℝ)*(a:ℝ)^2)≤((expBox (d*a*a)).2:ℝ) := by
-    convert eA using 2 <;> push_cast <;> ring
+    convert eA using 2; push_cast; ring
   have hB : Real.exp (-(d:ℝ)*(b:ℝ)^2)≤((expBox (d*b*b)).2:ℝ) := by
-    convert eB using 2 <;> push_cast <;> ring
+    convert eB using 2; push_cast; ring
   unfold secantReal secant
-  rw [if_neg (ne_of_lt habR),if_neg h]
-  change _≤(up ((expBox (d*a*a)).2*(v-w)+(expBox (d*b*b)).2*w):ℝ)
+  rw [ite_eq_right (ne_of_lt habR),ite_eq_right h]
+  change _≤(DirectedScalarReplay.up ((expBox (d*a*a)).2*(v-w)+(expBox (d*b*b)).2*w):ℝ)
   apply le_trans _ (ru _)
   push_cast
   rw [hv,hw]
@@ -71,7 +71,7 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
 
 private lemma tail_step (d a : ℚ) (ha : a≠0) (n : ℕ) :
     tail d a (2*(n+1)) =
-      up ((a^(2*n+1)*(expBox (d*a*a)).2+
+      DirectedScalarReplay.up ((a^(2*n+1)*(expBox (d*a*a)).2+
         ((2*n+1:ℕ):ℚ)*tail d a (2*n))/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
@@ -83,7 +83,8 @@ private lemma full_eq (d : ℝ) (hd : 0<d) (n : ℕ) :
     evenTail d 0 n = ∫ s in Ioi (0:ℝ),s^(2*n)*Real.exp (-d*s^2) := by
   induction n with
   | zero =>
-    simp [evenTail,gauss_moment_0]
+    simp [evenTail]
+    simpa [neg_mul] using (integral_gaussian_Ioi d).symm
   | succ n ih =>
     rw [evenTail,ih,show 2*(n+1)=2*n+2 by omega,gauss_moment_step hd (2*n)]
     rw [zero_pow (by omega : 2*n+1≠0)]
@@ -105,18 +106,22 @@ theorem evenTail_le_directed (d a : ℚ) (n : ℕ)
   have haR : (0:ℝ)<a := by exact_mod_cast ha'
   have he : Real.exp (-(d:ℝ)*(a:ℝ)^2)≤((expBox (d*a*a)).2:ℝ) := by
     have h := (expBox_sound (d*a*a) (by positivity)).2
-    convert h using 2 <;> push_cast <;> ring
+    convert h using 2 ; push_cast; ring
   induction n with
   | zero =>
     have h0 : Real.sqrt (Real.pi/(d:ℝ))/2≤(gaussianI d 0:ℝ) := by
       have h := gaussianI_sound_even d hd 0
-      simpa [gauss_moment_0] using h
+      have hg : (∫ s in Ioi (0:ℝ), Real.exp (-((d:ℝ)*s^2)))=Real.sqrt (Real.pi/(d:ℝ))/2 := by
+        have := integral_gaussian_Ioi (d:ℝ)
+        simp only [neg_mul] at this
+        exact this
+      simpa [hg] using h
     have h1 : Real.exp (-(d:ℝ)*(a:ℝ)^2)/(2*(d:ℝ)*(a:ℝ))≤
         ((expBox (d*a*a)).2:ℝ)/(2*(d:ℝ)*(a:ℝ)) :=
       div_le_div_of_nonneg_right he (by positivity)
     have hzR : (a:ℝ)≠0 := haR.ne'
-    simp only [evenTail,if_neg hzR,Nat.mul_zero]
-    rw [show tail d a 0=up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) by simp [tail,haz]]
+    simp only [evenTail,ite_eq_right hzR,Nat.mul_zero]
+    rw [show tail d a 0=DirectedScalarReplay.up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) by simp [tail,haz] ]
     apply le_trans _ (ru _)
     push_cast [Rat.cast_min]
     exact min_le_min h0 h1
@@ -195,7 +200,7 @@ theorem literal_middle_arc (c : Cell) (hc : CellOK c) (k : ℕ) (B a : ℚ)
     (hal : (a:ℝ)≤l) (hlu : l≤u)
     (hub : ∀ v, b=some v → u≤(v:ℝ))
     (hcut : u/R c.m c.lam≤(B:ℝ)*c.lam) :
-    (∫ s in l..u,normalizedTailIntegrand c.m k c.lam s)≤
+    (∫ s in l..u,LiteralHighTail128.normalizedTailIntegrand c.m k c.lam s)≤
       (DirectedScalarReplay.reward (groups (rows c) (some B)) c.N a b
         (damp (groups (rows c) (some B)) c.N 0 (vu c)) 2 (vu c) 1:ℝ) := by
   obtain ⟨w,hw,hbeta,_,hpay⟩ := directed_reward_witness c hc (some B) hB 0 hvu hd
@@ -205,7 +210,7 @@ theorem literal_middle_arc (c : Cell) (hc : CellOK c) (k : ℕ) (B a : ℚ)
     cases b with
     | none => simp at h
     | some x =>
-      simp only [Option.map_some,Option.some.injEq] at h
+      simp at h
       rw [← h]
       exact hub x rfl
   have hcut' : u/R c.m c.lam≤w.beta*c.lam := by rw [hbeta]; exact hcut
