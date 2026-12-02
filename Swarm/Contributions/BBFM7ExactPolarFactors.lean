@@ -14,6 +14,7 @@ open SourcePathKernel.JointFourier.CenteredBits
 
 noncomputable section
 set_option maxHeartbeats 2000000
+set_option linter.unnecessarySeqFocus false
 
 def realPart (p t : ℝ) : ℝ := 1-p+p*Real.cos t
 def imagPart (p t : ℝ) : ℝ := p*Real.sin t
@@ -116,8 +117,8 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
   have hd : realPart p t^2+imagPart p t^2 = 1-2*angularCost p t := by
     rw [← amplitude_sq, amplitude, Real.sq_sqrt (by positivity)]
   have hR : HasDerivAt (realPart p) (-p*Real.sin t) t := by
-    convert (hasDerivAt_const t (1-p)).add ((Real.hasDerivAt_cos t).const_mul p) using 1
-    all_goals first | rfl | ring
+    convert (hasDerivAt_const t (1-p)).add
+      ((Real.hasDerivAt_cos t).const_mul p) using 1 <;> first | rfl | ring
   have hI : HasDerivAt (imagPart p) (p*Real.cos t) t :=
     (Real.hasDerivAt_sin t).const_mul p
   have hh := ((hI.div hR hr.ne').arctan).sub ((hasDerivAt_id t).const_mul p)
@@ -165,10 +166,10 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
       (-(variance p*(1-2*p)*(1-Real.cos s))/(1-2*angularCost p s)+K*s^2/2) s := by
     have hpow : HasDerivAt (fun y : ℝ => K*y^3/6) (K*s^2/2) s := by
       convert ((hasDerivAt_id s).pow 3).const_mul (K/6) using 1
-      all_goals first
-        | rfl
-        | (funext y; change K*y^3/6 = (K/6)*y^3; ring)
-        | (change K*s^2/2 = (K/6)*(3*s^2*1); ring)
+      all_goals
+        first
+        | (funext y; simp only [Pi.pow_apply, id_eq]; ring)
+        | (simp only [id_eq]; ring)
     exact (phaseError_deriv p s hp hp1).add hpow
   have hf : Differentiable ℝ f := fun s => (hfd s).differentiableAt
   have hmono : MonotoneOn f (Set.Icc 0 t) := by
