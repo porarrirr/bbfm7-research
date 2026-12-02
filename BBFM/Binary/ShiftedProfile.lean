@@ -35,7 +35,7 @@ def shiftedSeries (p : ℕ) (h : ℝ) : ℝ⟦X⟧ := PowerSeries.mk (shiftedPro
     PowerSeries.coeff k (shiftedSeries p h) = shiftedProfile p h k := by
   simp [shiftedSeries]
 
-def eulerSeries (A : ℝ⟦X⟧) : ℝ⟦X⟧ := X * PowerSeries.derivative ℝ A
+def eulerSeries (A : ℝ⟦X⟧) : ℝ⟦X⟧ := X * PowerSeries.derivative A
 
 @[simp] lemma eulerSeries_coeff (A : ℝ⟦X⟧) (k : ℕ) :
     PowerSeries.coeff k (eulerSeries A) = k * PowerSeries.coeff k A := by
