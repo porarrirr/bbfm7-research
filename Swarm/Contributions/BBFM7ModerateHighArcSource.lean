@@ -1,5 +1,6 @@
 import Swarm.Contributions.BBFM7ModerateHighArcCore
-import Swarm.Contributions.BBFM7ModerateReferenceVariance
+import Swarm.Contributions.BBFM7ModerateHighArcLedger
+import Swarm.Contributions.BBFM7ModerateHighArcVolume
 import Swarm.Contributions.BBFM7OuterFourierDamping
 
 /-! High arc of the literal numerator. The root bad event is paid by
@@ -10,7 +11,8 @@ open scoped BigOperators Interval
 namespace Swarm.BBFM7.ModerateHighArcSource
 open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointFourier
-open ModerateHighArc SingleGeometricLedger
+open ModerateHighArc SingleGeometricLedger ModerateHighArcLedger
+open SourcePathKernel.JointFourier.CenteredBits
 noncomputable section
 
 /-- Exact high-frequency modulus bound on the literal dyadic family.
@@ -121,26 +123,6 @@ theorem actual_high_arc (m M k : ℕ) (z v theta : ℝ)
   rw [div_le_iff₀ (by rw [← hmass_eq]; exact hmass_pos)]
   exact hnorm_poly
 
-/-- Identify the exact row-zero variance of the original accepted
-rational cell with a lower bound for the actual root variance. -/
-theorem row_zero_variance (lo hi : ℚ) (z : ℝ)
-    (hl : 0≤(lo:ℝ)) (hzl : (lo:ℝ)≤z) (hzh : z≤(hi:ℝ))
-    (hg : rowGood (row lo hi 0)=true) :
-    0≤((rows lo hi).headD default).v ∧
-      (((rows lo hi).headD default).v:ℝ)≤z/(1+z)^2 := by
-  have hhead : (rows lo hi).headD default=row lo hi 0 := rfl
-  rw [hhead]
-  have hg' := hg
-  simp only [rowGood,decide_eq_true_eq] at hg'
-  refine ⟨hg'.2.2.2.2.2.2.2.1,?_⟩
-  have h := (ModerateLedgerPolarRows.row_enclosures lo hi z 0 hl hzl hzh hg).2.2.2.2.1
-  simp only [pow_zero,pow_one] at h
-  unfold ModerateLedgerPolarRows.var ModerateLedgerPolarRows.prob at h
-  have he : z/(1+z)*(1-z/(1+z))=z/(1+z)^2 := by
-    field_simp [show 1+z≠0 by linarith]
-    ring
-  rwa [he] at h
-
 /-- The exact accepted-cell high arc: no analytic variance bound or
 exception-probability premise remains in this wrapper. -/
 theorem accepted_high_arc (m M k : ℕ) (U : Option ℕ) (c : Cell) (z theta : ℝ)
@@ -163,9 +145,53 @@ theorem accepted_high_arc (m M k : ℕ) (U : Option ℕ) (c : Cell) (z theta : �
   have hv := row_zero_variance lo hi z hlo hzl hzh hg
   exact actual_high_arc m M k z _ theta hM hm hz (by exact_mod_cast hv.1) hv.2 ht htπ
 
+/-- Apply the sign-safe integral transport to the original phase,
+with the exact accepted cell's reference variance and both rates.
+The right side is the signed curvature, not its absolute value. -/
+theorem accepted_high_integral (n m M k : ℕ) (U : Option ℕ) (c : Cell)
+    (z : ℝ) (hm : M≤m) (hz : 0<z) (hz1 : z≤8/9)
+    (hl : (1/3:ℝ)+5*(c.l:ℝ)/(9*4096)≤z)
+    (hh : z≤(1/3:ℝ)+5*(c.u:ℝ)/(9*4096))
+    (ha : accept M U c=true) :
+    let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+    let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+    let vu := ModerateReferenceVariance.upper lo hi
+    let c0 := rootRate M lo hi
+    let v0 := rootV lo hi
+    -(Real.exp (-(c0:ℝ)*(M:ℝ))+Real.exp (-(v0:ℝ)*(M:ℝ)))*
+      (Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)))^3/3 ≤
+      (Real.sqrt (refVariance (9+n) m z))^3 *
+        (∫ t in (1:ℝ)..Real.pi, ExactFourier.curve (numB (2*m)) z k t) := by
+  let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+  let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+  let vu := ModerateReferenceVariance.upper lo hi
+  let c0 := rootRate M lo hi
+  let v0 := rootV lo hi
+  have hM : 2048≤M := (ModerateReferenceVariance.accepted_variance_guards M U c ha).1
+  have hM' : (0:ℝ)<M := by exact_mod_cast (by omega : 0<M)
+  have hm' : (M:ℝ)≤m := by exact_mod_cast hm
+  have hvar := ModerateReferenceVariance.accepted_reference_variance n m M U c z hm hz hz1 hl hh ha
+  have hV : refVariance (9+n) m z≤(vu:ℝ)*(m:ℝ) := by
+    simpa only [mul_comm] using hvar.2.2
+  have hguards := accepted_high_guards M U c ha
+  have hc : (2:ℝ)≤(c0:ℝ)*(M:ℝ) := by exact_mod_cast hguards.1
+  have hv : (2:ℝ)≤(v0:ℝ)*(M:ℝ) := by exact_mod_cast hguards.2
+  have h := ModerateHighArcVolume.signed_high_integral
+    (ExactFourier.phase (numB (2*m)) z k)
+    (refVariance (9+n) m z) (m:ℝ) (M:ℝ) (c0:ℝ) (v0:ℝ) (vu:ℝ)
+    hM' hm' hV hc hv (ExactFourier.phase_continuous _ _ _) (fun t ht => by
+      have hp := accepted_high_arc m M k U c z t hm hz hl hh ha ht.1 ht.2
+      change |ExactFourier.phase (numB (2*m)) z k t| ≤
+        Real.exp (-(c0:ℝ)*(m:ℝ))+Real.exp (-(v0:ℝ)*(m:ℝ))
+      have hcast : (c0:ℝ)=rate (M:ℝ) (v0:ℝ) := rate_cast M lo hi
+      rw [hcast]
+      simpa only [neg_mul,mul_comm] using hp)
+  exact h
+
+
 end
+#print axioms accepted_high_integral
 #print axioms family_high
 #print axioms actual_high_arc
-#print axioms row_zero_variance
 #print axioms accepted_high_arc
 end Swarm.BBFM7.ModerateHighArcSource
