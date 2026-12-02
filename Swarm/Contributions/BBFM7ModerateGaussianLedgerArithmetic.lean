@@ -81,28 +81,35 @@ theorem gaussianTail_arithmetic (d b : ℚ) (hd : 0 < d) (hb : 0 < b) :
   push_cast
   ring
 
+private theorem volume_bound (u s e : ℚ → ℚ) (c vu : ℚ) (M : ℕ) (hc : 0 ≤ c) (hv : 0 ≤ vu)
+    (hu : ∀ x : ℚ, (x:ℝ) ≤ (u x:ℝ))
+    (hs : ∀ x : ℚ, 0 ≤ x → Real.sqrt (x:ℝ) ≤ (s x:ℝ))
+    (he : ∀ x : ℚ, 0 ≤ x → Real.exp (-(x:ℝ)) ≤ (e x:ℝ)) :
+    Real.exp (-(c:ℝ)*(M:ℝ))*(Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)))^3/3
+      ≤ (u (e (c*M)*((22/7:ℚ)*s (vu*M))^3/3):ℝ) := by
+  have hpi : Real.pi ≤ (22/7:ℝ) := by linarith only [Real.pi_lt_d4]
+  have hroot := hs (vu*(M:ℚ)) (by positivity)
+  push_cast at hroot
+  have hprod : Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)) ≤
+      (22/7:ℝ)*(s (vu*(M:ℚ)):ℝ) :=
+    mul_le_mul hpi hroot (Real.sqrt_nonneg _) (by norm_num)
+  have hpow := pow_le_pow_left₀ (show 0 ≤ Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)) by positivity) hprod 3
+  have hexp := he (c*(M:ℚ)) (by positivity)
+  push_cast at hexp
+  have he0 : 0 ≤ (e (c*(M:ℚ)):ℝ) := (Real.exp_pos _).le.trans hexp
+  have hh := div_le_div_of_nonneg_right
+    (mul_le_mul hexp hpow (by positivity) he0) (by norm_num : (0:ℝ) ≤ 3)
+  have hu' := hu (e (c*M)*((22/7:ℚ)*s (vu*M))^3/3)
+  push_cast at hu'
+  simpa only [neg_mul] using hh.trans hu'
+
 /-- Exact upper bound on the normalized high-frequency volume
 payment at the lower row endpoint, valid for any natural M. -/
 theorem volume_arithmetic (c vu : ℚ) (M : ℕ) (hc : 0 ≤ c) (hv : 0 ≤ vu) :
     Real.exp (-(c:ℝ)*(M:ℝ))*(Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)))^3/3
-      ≤ (volume c vu M:ℝ) := by
-  have hpi : Real.pi ≤ (22/7:ℝ) := by linarith only [Real.pi_lt_d4]
-  have hroot := (sqrt_enclosure (vu*(M:ℚ)) (by positivity)).2.le
-  push_cast at hroot
-  have hprod : Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)) ≤
-      (22/7:ℝ)*(su (vu*(M:ℚ)):ℝ) :=
-    mul_le_mul hpi hroot (Real.sqrt_nonneg _) (by norm_num)
-  have hpow := pow_le_pow_left₀ (show 0 ≤ Real.pi*Real.sqrt ((vu:ℝ)*(M:ℝ)) by positivity) hprod 3
-  have hexp := expUpper_sound (c*(M:ℚ)) (by positivity)
-  push_cast at hexp
-  have he0 : 0 ≤ (expUpper (c*(M:ℚ)):ℝ) := (Real.exp_pos _).le.trans hexp
-  have hh := div_le_div_of_nonneg_right
-    (mul_le_mul hexp hpow (by positivity) he0) (by norm_num : (0:ℝ) ≤ 3)
-  have hu : (((expUpper (c*M)*((22/7:ℚ)*su (vu*M))^3/3):ℚ):ℝ) ≤
-      (volume c vu M:ℝ) := by
-    exact_mod_cast (le_up (expUpper (c*M)*((22/7:ℚ)*su (vu*M))^3/3))
-  push_cast at hu
-  exact hh.trans hu
+      ≤ (volume c vu M:ℝ) :=
+  volume_bound up su expUpper c vu M hc hv up_real
+    (fun x hx => (sqrt_enclosure x hx).2.le) expUpper_sound
 
 end
 #print axioms expUpper_sound
