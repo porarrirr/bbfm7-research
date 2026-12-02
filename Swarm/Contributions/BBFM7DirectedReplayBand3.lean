@@ -1,0 +1,15 @@
+import Swarm.Contributions.BBFM7AdaptiveLiteralCover
+
+namespace Swarm.BBFM7.DirectedScalarReplay
+
+set_option maxHeartbeats 0
+set_option maxRecDepth 1000000
+
+/-- Replay the identical rational evaluator on the coarsened closed boxes. -/
+theorem adaptive_band3_accepted (i : Fin 55) :
+    adaptiveAccepted 3 i.val = true := by
+  fin_cases i <;> decide +kernel
+
+#print axioms adaptive_band3_accepted
+
+end Swarm.BBFM7.DirectedScalarReplay
