@@ -319,7 +319,6 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
         _ ≤ (slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ) := hh
         _ = _ := by
           field_simp [ne_of_gt hqR]
-          all_goals ring
 
 end
 end Swarm.BBFM7.BellmanExactBreakpoints

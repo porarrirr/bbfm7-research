@@ -135,7 +135,7 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
           p*(realPart p t^2+imagPart p t^2))/
           (realPart p t^2+imagPart p t^2) := by
         field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]
-        <;> ring
+        ring
       _ = _ := by rw [hnum,hd]
   convert hh using 1 <;> first | rfl | simpa using he.symm
 

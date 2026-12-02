@@ -329,16 +329,19 @@ theorem actual_polar_real (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ
   have hc : centerFactor k theta = cis (-(k:ℝ)*theta) := by
     simp [centerFactor,cis]
   rw [hc]
-  rw [show cis (-(k:ℝ)*theta)*((ampList (actualBits d m z l) theta:ℂ)*
-    cis ((refMean d m z-meanLoss d z l)*theta+errorList (actualBits d m z l) theta)) =
-      (ampList (actualBits d m z l) theta:ℂ)*cis
-        ((refMean d m z-meanLoss d z l-(k:ℝ))*theta+
-          errorList (actualBits d m z l) theta) by
-      rw [show (refMean d m z-meanLoss d z l-(k:ℝ))*theta+
-        errorList (actualBits d m z l) theta =
-        -(k:ℝ)*theta+((refMean d m z-meanLoss d z l)*theta+
-          errorList (actualBits d m z l) theta) by ring,cis_add]
-      ring]
+  have hcis : cis (-(k:ℝ)*theta)*((ampList (actualBits d m z l) theta:ℂ)*
+      cis ((refMean d m z-meanLoss d z l)*theta+errorList (actualBits d m z l) theta)) =
+        (ampList (actualBits d m z l) theta:ℂ)*cis
+          ((refMean d m z-meanLoss d z l-(k:ℝ))*theta+
+            errorList (actualBits d m z l) theta) := by
+    calc cis (-(k:ℝ)*theta)*((ampList (actualBits d m z l) theta:ℂ)*
+          cis ((refMean d m z-meanLoss d z l)*theta+errorList (actualBits d m z l) theta))
+      _ = (ampList (actualBits d m z l) theta:ℂ)*(cis (-(k:ℝ)*theta)*
+          cis ((refMean d m z-meanLoss d z l)*theta+errorList (actualBits d m z l) theta)) := by ring
+      _ = (ampList (actualBits d m z l) theta:ℂ)*cis (-(k:ℝ)*theta+
+          ((refMean d m z-meanLoss d z l)*theta+errorList (actualBits d m z l) theta)) := by rw [← cis_add]
+      _ = _ := by congr 2; ring
+  rw [hcis]
   simp [pathAmp,actualBits,Complex.mul_re,cis_re]
 
 def literalPayment (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ) : ℝ :=
@@ -384,7 +387,7 @@ theorem actual_source_polar_lower (d m : ℕ) (z theta : ℝ) (k : ℕ)
       change B-F l ≤ _
       dsimp [F,B,literalPayment]
       change 0 ≤ pathAmp (d+1) m z 1 theta l at ha
-      change _ ≤ pathAmp (d+1) m z 1 theta l * _ at hcos
+      change pathAmp (d+1) m z 1 theta l * _ ≤ pathAmp (d+1) m z 1 theta l * _ at hcos
       nlinarith only [href,hneg,hcos])
   have he : jointExpect (d+1) m m 0 z (fun l => B-F l) =
       B-jointExpect (d+1) m m 0 z F := by

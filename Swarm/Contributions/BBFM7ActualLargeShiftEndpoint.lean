@@ -261,7 +261,10 @@ theorem actual_large_shift_lc (m k : ℕ) (z : ℝ)
     dsimp [N]
     linarith only [h]
   have hNlo : (c.n:ℝ)≤N := by
-    have h : (c.n:ℝ)≤max 49 (2048*(c.lo:ℝ)/288) := by exact_mod_cast hc.n_floor
+    have h : (c.n:ℝ)≤max 49 (2048*(c.lo:ℝ)/288) := by
+      have h' := Rat.cast_le (K := ℝ).mpr hc.n_floor
+      push_cast at h'
+      exact h'
     exact h.trans (max_le (show 49≤N from hN) hml)
   have hL : N*(c.vl:ℝ)≤V := by
     have h : (c.vl:ℝ)≤(AdaptiveDeterministicBudget.varianceLo j:ℝ) := by
