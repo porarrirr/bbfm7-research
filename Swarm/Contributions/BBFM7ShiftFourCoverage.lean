@@ -298,7 +298,7 @@ private lemma continuous_moderate (m : ℕ) :
   unfold OuterEndpoints.moderateShift
   apply (continuous_mean_interval m _ _ (by norm_num)).sub
   exact continuousOn_const.div (continuousOn_const.sub continuousOn_id)
-    (fun z hz => ne_of_gt (sub_pos.mpr (hz.2.trans_lt (by norm_num))))
+    (fun z hz => ne_of_gt (sub_pos.mpr (hz.2.trans_lt (by norm_num : (8 / 9 : ℝ) < 1))))
 
 theorem saddle_at_eighth (m : ℕ) (hm : 0 < m) (c : ℝ) :
     saddle m c ((m:ℝ)/8) = OuterEndpoints.meanL m (1/8) - 8*c := by
