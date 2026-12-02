@@ -1,3 +1,5 @@
+import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic
 import Swarm.Contributions.BBFM7BellmanExactIntegerReplay
 
 namespace Swarm.BBFM7.BellmanExactBreakpoints
@@ -298,7 +300,7 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
       (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
     have h2 : (r.v,r.c)∈endpoints j := List.mem_cons_of_mem _
       (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
-    exact ⟨by exact_mod_cast (check_endpoint j hj _ h1).1,hin _ h1,hin _ h2⟩
+    exact ⟨Nat.cast_pos.mpr (check_endpoint j hj (r.s, r.c) h1).1, hin (r.s, r.c) h1, hin (r.v, r.c) h2⟩
   · intro x hx hbx
     obtain ⟨p,hp,rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
     obtain ⟨hq,hguard⟩ := check_endpoint j hj p hp
