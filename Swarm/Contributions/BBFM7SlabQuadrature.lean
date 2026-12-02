@@ -327,7 +327,7 @@ theorem evenMoment_sound (d a l u : ℝ) (b : Option ℝ) (n : ℕ)
       show 0 ≤ s^(2*n)*Real.exp (-d*s^2) from
         mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
           (Real.exp_pos _).le)))
-      (Filter.Eventually.of_forall (fun s hs => hal.trans_lt hs.1))).trans
+      (Filter.Eventually.of_forall (fun s hs => hal.trans_lt (Set.mem_Ioc.mp hs).1))).trans
         (evenTail_sound d a hd ha n)
   | some b =>
     have hub := hb b rfl

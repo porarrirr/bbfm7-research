@@ -12,7 +12,7 @@ open scoped BigOperators Interval
 
 namespace Swarm.BBFM7.LiteralLowArcTable
 
-open ReferenceVariance RetainedFourier RetainedFourier.SignedError RetainedFourier.GoodPath
+open ReferenceVariance RetainedFourier RetainedFourier.SignedError
 open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointFourier.CenteredBits
@@ -37,7 +37,7 @@ theorem actual_table_reference_lower (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ)
   have hd : p+7 ≤ d := pivot_depth m p lam u hl (hN0R.trans hN) hpiv hu1
   let f : ℕ → ℝ := fun i =>
     lam^2*(2*(levelRow i m:ℝ)*((2:ℝ)^i)^2*
-      variance (probability (levelTilt i (Real.exp (-lam)))))
+      variance (RetainedFourier.GoodPath.probability (levelTilt i (Real.exp (-lam)))))
   have hf0 (i : ℕ) : 0 ≤ f i := by
     dsimp [f]
     rw [(tilt_probability i lam).1]
@@ -105,8 +105,7 @@ theorem actual_table_reference_lower (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ)
     (fun i _ _ => hf0 i)
   have he : (∑ i ∈ range d,f i)=lam^2*V m lam := by
     rw [← refVariance_eq_V m lam]
-    unfold refVariance
-    rw [Finset.mul_sum]
+    simp only [refVariance,Finset.mul_sum,f,d]
   exact hsum.trans (hmid.trans (hfull.trans_eq he))
 
 def adverse (d _m : ℕ) (lam : ℝ) (l : ℕ→ℕ) : ℝ :=
@@ -117,33 +116,36 @@ def ret2 (d m : ℕ) (lam theta : ℝ) (l : ℕ→ℕ) : ℝ :=
 
 lemma sumI_cost (bs : List (ℝ×ℝ)) (theta : ℝ) (ht : 0≤theta) :
     sumI (signedFactors bs theta) =
-      theta^3/6*bitSum (fun a => cubicCost a.1* |a.2|^3) bs := by
+      theta^3/6*bitSum (fun a => cubicCost a.1*|a.2|^3) bs := by
   induction bs with
   | nil => simp [signedFactors,sumI,bitSum]
   | cons a bs ih =>
-    change variance a.1* |1-2*a.1| * |a.2*theta|^3/6+
+    change variance a.1 * |1-2*a.1| * |a.2*theta| ^ 3 / 6+
       sumI (signedFactors bs theta) = _
     rw [ih,abs_mul,abs_of_nonneg ht,mul_pow]
-    change _ = theta^3/6*(variance a.1* |1-2*a.1| * |a.2|^3+
-      bitSum (fun a => cubicCost a.1* |a.2|^3) bs)
+    unfold cubicCost
+    change _ = theta^3/6*(variance a.1 * |1-2*a.1| * |a.2| ^ 3+
+      bitSum (fun a => cubicCost a.1*|a.2|^3) bs)
     simp only [cubicCost]
     ring
 
 lemma sumE_cost (bs : List (ℝ×ℝ)) (theta : ℝ) :
     sumE (signedFactors bs theta) =
-      theta^4/24*bitSum (fun a => fourthCost' a.1* |a.2|^4) bs := by
+      theta^4/24*bitSum (fun a => fourthCost' a.1*|a.2|^4) bs := by
   induction bs with
   | nil => simp [signedFactors,sumE,bitSum]
   | cons a bs ih =>
     change fourthCost (variance a.1)*(a.2*theta)^4/24+
       sumE (signedFactors bs theta) = _
     rw [ih]
-    change _ = theta^4/24*(fourthCost (variance a.1)* |a.2|^4+
-      bitSum (fun a => fourthCost' a.1* |a.2|^4) bs)
-    rw [show |a.2|^4=a.2^4 by
-      rw [show (4:ℕ)=2*2 by decide,pow_mul,sq_abs]
-      ring]
-    simp only [fourthCost']
+    change _ = theta^4/24*(fourthCost (variance a.1)*|a.2|^4+
+      bitSum (fun a => fourthCost' a.1*|a.2|^4) bs)
+    have habs : |a.2| ^ 4 = a.2 ^ 4 := by
+      calc
+        _ = (|a.2| ^ 2)^2 := by ring
+        _ = (a.2 ^ 2)^2 := by rw [sq_abs]
+        _ = _ := by ring
+    rw [habs]
     ring
 
 /-- Normalization without any stochastic comparison: s²=beta² lambda² V.
@@ -302,28 +304,25 @@ theorem actual_table_signed_error_count (a b N0 : ℚ) (p m : ℕ)
   have hX : 0≤X := le_max_left _ _
   have h1 : sumE fs≤A4*s^4/(24*C*v0^2) := by
     rw [hE]
-    have hh := div_le_div_of_nonneg_right hnorm.1 (by norm_num : (0:ℝ)≤24)
     calc
-      beta^4*C4/24 = C4*beta^4/24 := by ring
-      _ ≤ (A4*s^4/(C*v0^2))/24 := hh
-      _ = A4*s^4/(24*C*v0^2) := by ring
+      _ = (C4*beta^4)/24 := by ring
+      _ ≤ (A4*s^4/(C*v0^2))/24 := div_le_div_of_nonneg_right hnorm.1 (by norm_num)
+      _ = _ := by rw [div_div, show C*v0^2*(24:ℝ)=24*C*v0^2 by ring]
   have h2 : pairI fs≤A3^2*s^6/(72*C*v0^3) := by
     have hh := pairI_le_square fs
     rw [hI] at hh
-    have h := div_le_div_of_nonneg_right hnorm.2.1 (by norm_num : (0:ℝ)≤72)
     calc
-      pairI fs ≤ (beta^3*C3/6)^2/2 := hh
-      _ = C3^2*beta^6/72 := by ring
-      _ ≤ (A3^2*s^6/(C*v0^3))/72 := h
-      _ = A3^2*s^6/(72*C*v0^3) := by ring
+      _ ≤ (beta^3*C3/6)^2/2 := hh
+      _ = (C3^2*beta^6)/72 := by ring
+      _ ≤ (A3^2*s^6/(C*v0^3))/72 := div_le_div_of_nonneg_right hnorm.2.1 (by norm_num)
+      _ = _ := by rw [div_div, show C*v0^3*(72:ℝ)=72*C*v0^3 by ring]
   have h3 : beta*X*sumI fs≤X*A3*s^4/(6*C*v0^2) := by
     rw [hI]
     have hh := mul_le_mul_of_nonneg_left hnorm.2.2 hX
-    have hh' := div_le_div_of_nonneg_right hh (by norm_num : (0:ℝ)≤6)
     calc
-      beta*X*(beta^3*C3/6) = X*(C3*beta^4)/6 := by ring
-      _ ≤ (X*(A3*s^4/(C*v0^2)))/6 := hh'
-      _ = X*A3*s^4/(6*C*v0^2) := by ring
+      _ = X*(C3*beta^4)/6 := by ring
+      _ ≤ X*(A3*s^4/(C*v0^2))/6 := div_le_div_of_nonneg_right hh (by norm_num)
+      _ = _ := by rw [mul_div_assoc,div_div, show C*v0^2*(6:ℝ)=6*C*v0^2 by ring]; ring
   have he := mul_le_mul hR1 h1 hraw.2.1 hR
   have hp' := mul_le_mul_of_nonneg_left h2 hR
   have hi := mul_le_mul hR1 h3

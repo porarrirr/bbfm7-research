@@ -397,6 +397,7 @@ lemma exp_point_seven_gt_two : (2:ℝ) < Real.exp (7/10) := by
   norm_num [sum_range_succ, Nat.factorial] at h
   linarith
 
+set_option maxRecDepth 10000 in
 theorem high_tail_scalar (m : ℝ) (hm : 8192 ≤ m) :
     (16/3:ℝ)*m^3*Real.exp (-m/150) < 1/10^11 := by
   have hp : (2:ℝ)^78 ≤ (Real.exp (7/10))^78 :=
