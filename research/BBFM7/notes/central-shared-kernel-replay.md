@@ -39,3 +39,16 @@ retains its independently replayed five-shard form.
 (3,632,988,160 bytes maximum RSS). Independent `leanchecker` replay took
 75.76 s (2,110,111,744 bytes maximum RSS). The theorem depends only on
 `propext`, `Classical.choice` and `Quot.sound`.
+
+Two more columns were checked with the bounded checker and independently
+replayed on the same toolchain.
+
+| Tilt numerator | Coarse rows | Timeline starts | Guards | Build (max RSS) | Replay (max RSS) |
+| ---: | --- | --- | ---: | --- | --- |
+| 2618 | 256–307 | 224–307 | 1716 | 26.28 s (4,107,173,888 bytes) | 67.87 s (2,963,570,688 bytes) |
+| 2694 | 256–329 | 224–329 | 2442 | 34.44 s (4,074,749,952 bytes) | 75.21 s (3,340,173,312 bytes) |
+
+A resource pilot at the widest tilt, `4096/4096`, also accepted the
+timeline starting at `a = 400` in `boundedRange` at width 4032. It
+covered the 33 prefixes along that timeline and took 6.48 s
+(5,051,564,032 bytes maximum RSS).
