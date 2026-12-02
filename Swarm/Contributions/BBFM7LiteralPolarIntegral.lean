@@ -53,7 +53,7 @@ private lemma finite_le_whole (d s : ℝ) (hd : 0 < d) (hs : 0 ≤ s)
   apply setIntegral_mono_set (gauss_moment_integrable hd n)
   · apply ae_of_all
     intro x
-    unfold integrand
+    change 0 ≤ x^n*Real.exp (-d*x^2)
     obtain ⟨k,hk⟩ := he
     rw [hk,pow_add]
     exact mul_nonneg (mul_self_nonneg _) (Real.exp_pos _).le
@@ -81,6 +81,7 @@ private lemma whole_split (d s : ℝ) (hd : 0 < d) (hs : 0 ≤ s) (n : ℕ) :
   have hI := gauss_moment_integrable hd n
   have hI1 := hI.mono_set (fun x hx => hx.1 : Ioc (0:ℝ) s ⊆ Ioi 0)
   have hI2 := hI.mono_set (Ioi_subset_Ioi hs)
+  unfold integrand
   rw [← setIntegral_union hdis measurableSet_Ioi hI1 hI2,hun]
 
 private lemma tail_antitone (d s t : ℝ) (hd : 0 < d) (hs : 0 ≤ s)
@@ -92,11 +93,17 @@ private lemma tail_antitone (d s t : ℝ) (hd : 0 < d) (hs : 0 ≤ s)
     (Filter.Eventually.of_forall (fun _ hx => lt_of_le_of_lt hst hx))
 
 private lemma main_ge : (5/4:ℝ) ≤ tailMoment (1/2) 0 2 := by
-  rw [show (2:ℕ)=2*1 by decide,closedEven_eq _ (by norm_num),closedEven,closedEven]
+  change (5/4:ℝ) ≤ tailMoment (1/2) 0 (2*1)
+  rw [closedEven_eq _ (by norm_num),closedEven,closedEven]
   norm_num
   have hp : 0 ≤ Real.pi/(1/2:ℝ) := by positivity
   have hs := Real.sq_sqrt hp
   have hn := Real.sqrt_nonneg (Real.pi/(1/2:ℝ))
+  have he : Real.sqrt Real.pi * Real.sqrt 2 = Real.sqrt (Real.pi / (1/2:ℝ)) := by
+    rw [← Real.sqrt_mul Real.pi_pos.le]
+    congr 1
+    ring
+  rw [he]
   nlinarith only [hs,hn,Real.pi_gt_d2]
 
 def lowLower (V q c2 c4 c6 d s : ℝ) : ℝ :=
@@ -149,7 +156,7 @@ private lemma low_pointwise (V q c2 c4 c6 d theta P : ℝ)
       E*(theta^2-theta^4/12-q*s^4*theta^2)-theta^2*F := by
     unfold lowLower
     rw [hsq]
-    have h : V*theta^2/(12*V)=theta^2/12 := by field_simp [hV.ne']; ring
+    have h : V*theta^2/(12*V)=theta^2/12 := by field_simp [hV.ne']
     rw [h]
     dsimp [E,F]
     rw [hsq]
@@ -205,7 +212,7 @@ private lemma low_normalized_integral (V q c2 c4 c6 d s s0 : ℝ)
     rw [heq]
     unfold finiteMoment
     have hint (f : ℝ → ℝ) (hf : Continuous f) : IntervalIntegrable f volume 0 s :=
-      hf.intervalIntegrable _ _
+      hf.intervalIntegrable (μ := volume) _ _
     rw [intervalIntegral.integral_sub (hint _ (by unfold integrand; fun_prop))
           (hint _ (by unfold integrand; fun_prop)),
         intervalIntegral.integral_sub (hint _ (by unfold integrand; fun_prop))
@@ -248,7 +255,7 @@ theorem low_arc_payment (m k : ℕ) (z V q c2 c4 c6 d s0 : ℝ)
         2*(1-Real.cos theta)*ExactFourier.phase (numB (2*m)) z k theta) := by
   let f : ℝ → ℝ := lowLower V q c2 c4 c6 d
   let a : ℝ := 1/4
-  have hf : Continuous f := by dsimp [f,lowLower]; fun_prop
+  have hf : Continuous f := by change Continuous (fun s => lowLower V q c2 c4 c6 d s); unfold lowLower; fun_prop
   have hcurve : Continuous (fun theta : ℝ =>
       2*(1-Real.cos theta)*ExactFourier.phase (numB (2*m)) z k theta) :=
     (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
@@ -257,8 +264,8 @@ theorem low_arc_payment (m k : ℕ) (z V q c2 c4 c6 d s0 : ℝ)
     fun_prop
   have hlow := intervalIntegral.integral_mono_on
     (show 0 ≤ a by norm_num [a])
-    (hleft.intervalIntegrable _ _)
-    (hcurve.intervalIntegrable _ _)
+    (hleft.intervalIntegrable (μ := volume) _ _)
+    (hcurve.intervalIntegrable (μ := volume) _ _)
     (fun theta ht => low_pointwise V q c2 c4 c6 d theta _ hV hq hc2 hc4 hc6
       (hphase theta ht))
   have hn := mul_le_mul_of_nonneg_left hlow (by positivity : 0 ≤ V*Real.sqrt V)
@@ -298,13 +305,14 @@ theorem source_lc_of_polar_scalar (m k : ℕ) (z V q c2 c4 c6 d dh s0 : ℝ)
     linarith only [h]
   have hi := intervalIntegral.integral_mono_on
     (show (1/4:ℝ) ≤ Real.pi by linarith only [Real.pi_gt_three])
-    ((absCurve_continuous m k z).neg.intervalIntegrable _ _)
-    (hf.intervalIntegrable _ _) hpt
+    ((absCurve_continuous m k z).neg.intervalIntegrable (μ := volume) _ _)
+    (hf.intervalIntegrable (μ := volume) _ _) hpt
+  dsimp only [Pi.neg_apply] at hi
   rw [intervalIntegral.integral_neg] at hi
   have hi' := mul_le_mul_of_nonneg_left hi (by positivity : 0 ≤ V*Real.sqrt V)
   have htotal : 0 ≤ V*Real.sqrt V*(∫ theta in (0:ℝ)..Real.pi, f theta) := by
     rw [← intervalIntegral.integral_add_adjacent_intervals
-      (hf.intervalIntegrable 0 (1/4)) (hf.intervalIntegrable (1/4) Real.pi),mul_add]
+      (hf.intervalIntegrable (μ := volume) 0 (1/4)) (hf.intervalIntegrable (μ := volume) (1/4) Real.pi),mul_add]
     dsimp [f] at *
     linarith only [hlow,hout,htail,hscalar,hi']
   have hpos : 0 < V*Real.sqrt V := by positivity
