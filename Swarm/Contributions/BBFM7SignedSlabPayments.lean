@@ -137,7 +137,8 @@ theorem weighted_reward_chord (m : ℕ) (lam : ℝ) (q : ℕ) (w : AngularCell)
     w.extra s w.frac (Real.exp_pos _).le hw.extraNonneg hmean
   have h1 := mul_le_mul_of_nonneg_left h (show 0 ≤ H w n s by
     unfold H; rw [pow_mul]; positivity)
-  unfold H chord at *
+  unfold chord at *
+  unfold H E at *
   rw [show -(w.damp+w.extra)*s^2 = -w.damp*s^2 + -(w.extra*s^2) by ring,
     Real.exp_add]
   nlinarith only [h1]
@@ -160,7 +161,7 @@ theorem weighted_cross_young (m : ℕ) (lam : ℝ) (q : ℕ) (w : AngularCell)
       -- direct divided square, avoiding any product-measure assumption
       have he : (1/(2*T))*(X l)^2+(T/2)*(Z l)^2+0-X l*Z l =
         (X l-T*Z l)^2/(2*T) := by field_simp [hT.ne'] <;> ring
-      linarith only [he,div_nonneg (sq_nonneg (X l-T*Z l)) (show 0 ≤ 2*T by positivity)])
+      linarith only [he,div_nonneg (sq_nonneg (X l-T*Z l)) (by linarith : (0:ℝ) ≤ 2*T)])
   rw [joint_linear (depth m) m m 0 le_rfl (ztilt lam) hz,add_zero] at h
   have he : (fun l => (Z l)^2) = reward m w.j (2*w.extra) s := by
     funext l
@@ -171,16 +172,17 @@ theorem weighted_cross_young (m : ℕ) (lam : ℝ) (q : ℕ) (w : AngularCell)
   have hmean := (lag_fraction_mean (depth m) m w.j hw.index hw.row
     (ztilt lam) (Real.exp_pos _) (tilt_le lam hl)).trans hw.fracBound
   have hsq := reward_chord (depth m) m w.j hw.index (ztilt lam)
-    (2*w.extra) s w.frac hz (by positivity) hmean
+    (2*w.extra) s w.frac hz (mul_nonneg (by norm_num) hw.extraNonneg) hmean
   rw [he] at h
-  have h1 := mul_le_mul_of_nonneg_left hAp (show 0 ≤ 1/(2*T) by positivity)
-  have h2 := mul_le_mul_of_nonneg_left hsq (show 0 ≤ T/2 by positivity)
+  have h1 := mul_le_mul_of_nonneg_left hAp (div_nonneg zero_le_one (by linarith : (0:ℝ) ≤ 2*T))
+  have h2 := mul_le_mul_of_nonneg_left hsq (div_nonneg hT.le (by norm_num))
   have h3 : E m lam (fun l => X l*Z l) ≤
       Ap^2/(2*T)+(T/2)*(w.frac+(1-w.frac)*Real.exp (-(2*w.extra*s^2))) := by
     change E m lam (fun l => X l*Z l) ≤ _
-    dsimp [E] at *
-    nlinarith only [h,h1,h2]
-  have h4 := mul_le_mul_of_nonneg_left h3 (show 0 ≤ H w 3 s by unfold H; positivity)
+    dsimp only [E, X, Z] at *
+    have e1 : 1/(2*T)*Ap^2 = Ap^2/(2*T) := by ring
+    linarith only [h,h1,h2,e1]
+  have h4 := mul_le_mul_of_nonneg_left h3 (show 0 ≤ H w 3 s by unfold H; rw [pow_mul]; positivity)
   unfold H at *
   rw [show -(w.damp+2*w.extra)*s^2 = -w.damp*s^2 + -(2*w.extra*s^2) by ring,
     Real.exp_add]
@@ -198,7 +200,7 @@ theorem weighted_cross_first (m : ℕ) (lam : ℝ) (q : ℕ) (w : AngularCell)
       simpa only [mul_one] using mul_le_mul_of_nonneg_left
         (W_bounds m lam q w hw s l hcap).2 hx)
   have h1 := mul_le_mul_of_nonneg_left (h.trans hAn)
-    (show 0 ≤ H w 3 s by unfold H; positivity)
+    (show 0 ≤ H w 3 s by unfold H; rw [pow_mul]; positivity)
   linarith only [h1]
 
 theorem joint_continuous :
@@ -375,7 +377,7 @@ theorem scalar_cross_witness (Ap J K L : ℝ) (hA : 0 < Ap) (hJ : 0 < J)
   have hT : 0 < T := by dsimp [T]; positivity
   have h1 : Ap^2/(2*T)*J = Ap*L/2 := by
     dsimp [T]
-    field_simp [hA.ne',hJ.ne',hL.ne'] <;> ring
+    field_simp [hA.ne',hJ.ne',hL.ne']
   have h2 : T*K ≤ Ap*L := by
     dsimp [T]
     rw [div_mul_eq_mul_div,div_le_iff₀ hL]
@@ -396,7 +398,7 @@ private theorem fourth_sum_bound (m : ℕ) (lam s b4 : ℝ)
   have h := (actual_maxMoment (depth m) m (ztilt lam) p hcap fourthWeight).trans h4
   have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ (s/R m lam)^4/24 by positivity)
   have he : (s/R m lam)^4/24*(24*b4*(R m lam)^4)=b4*s^4 := by
-    field_simp [hr.ne'] <;> ring
+    field_simp [hr.ne']
   rwa [he] at hh
 
 private theorem cubic_sum_bound (m : ℕ) (lam s b3 : ℝ)
@@ -410,7 +412,7 @@ private theorem cubic_sum_bound (m : ℕ) (lam s b3 : ℝ)
   have h := (actual_maxMoment (depth m) m (ztilt lam) p hcap cubicWeight).trans h3
   have hh := mul_le_mul_of_nonneg_left h (show 0 ≤ (s/R m lam)^3/6 by positivity)
   have he : (s/R m lam)^3/6*(6*b3*(R m lam)^3)=b3*s^3 := by
-    field_simp [hr.ne'] <;> ring
+    field_simp [hr.ne']
   rwa [he] at hh
 
 private theorem cross_sum_bound (m : ℕ) (lam s scale bx : ℝ)
@@ -427,7 +429,7 @@ private theorem cross_sum_bound (m : ℕ) (lam s scale bx : ℝ)
     (show 0 ≤ ((s/R m lam)/lam)*((s/R m lam)^3/6) by positivity)
   have he : ((s/R m lam)/lam)*((s/R m lam)^3/6)*
       (6*bx*lam*(R m lam)^4)=bx*s^4 := by
-    field_simp [hr.ne',hl.ne'] <;> ring
+    field_simp [hr.ne',hl.ne']
   rw [he] at hh
   nlinarith only [hh]
 

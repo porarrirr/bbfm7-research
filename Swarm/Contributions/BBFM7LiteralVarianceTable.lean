@@ -96,7 +96,7 @@ lemma kernel_fine (n s t : ℝ) (_hn : 0≤n) (hs : 0<s) (ht : 0≤t) :
       mul_le_mul_of_nonneg_left (min_le_right _ _) (coeff_nonneg _)
     _ ≤ (2*t^2*p t)*((3/2)/(p t*s)) :=
       mul_le_mul_of_nonneg_right (coeff_le t ht) h0
-    _ = _ := by field_simp [hp.ne',hs.ne'] <;> ring
+    _ = _ := by field_simp [hp.ne',hs.ne']
 
 lemma kernel_coarse (n s t : ℝ) (ht : 64≤t) : kernel n s t=0 := by
   simp [kernel,coeff_coarse_zero t ht]
@@ -181,13 +181,13 @@ theorem actual_variance_kernel (d m : ℕ) (lam s : ℝ)
   have hmom : A/s≤(3/2)/(p t*s) := by
     apply (le_div_iff₀ (mul_pos hp hs)).2
     calc
-      _ = p t*A := by field_simp [hs.ne'] <;> ring
+      _ = p t*A := by field_simp [hs.ne']
       _ ≤ _ := h.2.2
   change (t^2/s)*(4*v (2*t)-2*v t)*A≤kernel n s t
   calc
     _ = t^2*(A/s)*(4*v (2*t)-2*v t) := by ring
     _ ≤ t^2*(A/s)*max 0 (4*v (2*t)-2*v t) :=
-      mul_le_mul_of_nonneg_left (le_max_right _ _) (by positivity)
+      mul_le_mul_of_nonneg_left (le_max_right _ _) (mul_nonneg (sq_nonneg t) (div_nonneg h.1 hs.le))
     _ = coeff t*(A/s) := by unfold coeff; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (le_min hcap hmom) (coeff_nonneg _)
 
@@ -218,7 +218,7 @@ def literalD (a b N : ℚ) (U : Option ℚ) : ℚ :=
 
 theorem literalD_eq (a b N : ℚ) (U : Option ℚ) :
     literalD a b N U=tableD a b N U := by
-  cases U <;> simp [literalD,tableD,rowPay,countCeil,scaleFloor,List.map_map]
+  cases U <;> simp [literalD,tableD,rowPay,countCeil,scaleFloor,List.map_map,Function.comp_def]
 
 /-- One exact #422 row, including the pl=0 branch. -/
 theorem row_kernel_payment (r : Row) (n s t : ℝ) (W L : ℚ)
@@ -312,7 +312,7 @@ theorem actual_literal_D (a b N : ℚ) (U : Option ℚ)
     have hs' : (∑ i ∈ range d,kernel n s (lam*(2:ℝ)^i)) ≤
         (∑ j ∈ range 19,G j)+(3/(L:ℝ))*(1/4096:ℝ)^2/((2:ℝ)^2-1) := by
       simpa only [mul_zero,zero_mul,add_zero] using hsum
-    exact hs'.trans (add_le_add_left hpad _)
+    exact hs'.trans (add_le_add le_rfl hpad)
   have hnonneg : 0≤∑ i ∈ range d,kernel n s (lam*(2:ℝ)^i) :=
     Finset.sum_nonneg (fun _ _ => kernel_nonneg n s _ hn hs (by positivity))
   exact ⟨hnonneg.trans hpay,(actual_variance_kernel d m lam s hl hs).trans hpay⟩
@@ -347,10 +347,10 @@ theorem actual_hD_from_literal_table (a b N : ℚ) (U : Option ℚ)
   have hL : (scaleFloor N U:ℝ)≤s := by
     cases U <;> simp [s,scaleFloor,n,hN]
   have hL0 : 0<scaleFloor N U := by
-    cases U <;> simp [scaleFloor] <;> exact_mod_cast hNpos
+    cases U <;> simp [scaleFloor] ; exact_mod_cast hNpos
   have hD := actual_literal_D a b N U m pivot lam u s ha hau hub hl hs hpiv
     hu0 hu1 (hN0R.trans hN) hW hL hL0
-  have hvl : 0<vl := by exact_mod_cast hv
+  have hvl : 0<vl := show (0:ℝ) < (VlowerTable a b N:ℝ) by exact_mod_cast hv
   have hvar := actual_table_reference_lower a b N pivot m lam u ha.le hb hau hub
     hl hp hpiv hu0 hu1 hN0 hN
   change n*vl≤lam^2*V m lam at hvar
@@ -372,7 +372,7 @@ theorem actual_hD_from_literal_table (a b N : ℚ) (U : Option ℚ)
   calc
     _ = ((lam^2/s)*jointExpect d m m 0 z (varShift d z))*
         (s/(lam^2*V m lam)) := by
-      field_simp [hs.ne',hl.ne',hV.ne'] <;> ring
+      field_simp [hs.ne',hl.ne',hV.ne']
     _ ≤ (literalD a b N U:ℝ)*(s/(lam^2*V m lam)) :=
       mul_le_mul_of_nonneg_right hD.2 (by positivity)
     _ ≤ (literalD a b N U:ℝ)*(1/(vl*B)) :=
