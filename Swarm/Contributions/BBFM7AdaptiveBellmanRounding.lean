@@ -225,7 +225,7 @@ theorem slope_eq (j : ℕ) (hj : j<10) :
   rw [Nat.cast_mul,Nat.cast_sub h1]
   push_cast
   norm_num [BellmanExactBreakpoints.scale]
-  all_goals ring
+  ring
 
 end
 end Swarm.BBFM7.AdaptiveBellmanRounding

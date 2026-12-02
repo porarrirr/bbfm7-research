@@ -9,116 +9,116 @@ set_option linter.unnecessarySeqFocus false
 set_option linter.auxLemma false
 
 private theorem lo_1_1 : rlo 1 1 = (940312:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem hi_1_1 : rhi 1 1 = (972791:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem lo_1_2 : rlo 1 2 = (13861:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem hi_1_2 : rhi 1 2 = (31238:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem lo_1_4 : rlo 1 4 = (2:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem hi_1_4 : rhi 1 4 = (31:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem lo_1_8 : rlo 1 8 = (0:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem hi_1_8 : rhi 1 8 = (1:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem lo_1_16 : rlo 1 16 = (0:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem hi_1_16 : rhi 1 16 = (1:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem lo_1_32 : rlo 1 32 = (0:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem hi_1_32 : rhi 1 32 = (1:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem lo_1_64 : rlo 1 64 = (0:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem hi_1_64 : rhi 1 64 = (1:ℚ)/1000000 := by
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem cubic_1_1 : Jhi 1 1 = (1895881:ℚ)/1000000 := by
   unfold Jhi dlow
   rw [hi_1_1, hi_1_2]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem quartic_1_1 : Qhi 1 1 = (29630:ℚ)/1000000 := by
   unfold Qhi dlow
   rw [hi_1_1]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem cubic_1_2 : Jhi 1 2 = (249869:ℚ)/1000000 := by
   unfold Jhi dlow
   rw [hi_1_2, hi_1_4]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem quartic_1_2 : Qhi 1 2 = (246:ℚ)/1000000 := by
   unfold Qhi dlow
   rw [hi_1_2]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem cubic_1_4 : Jhi 1 4 = (993:ℚ)/1000000 := by
   unfold Jhi dlow
   rw [hi_1_4, hi_1_8]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem quartic_1_4 : Qhi 1 4 = (2:ℚ)/1000000 := by
   unfold Qhi dlow
   rw [hi_1_4]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem cubic_1_8 : Jhi 1 8 = (513:ℚ)/1000000 := by
   unfold Jhi dlow
   rw [hi_1_8, hi_1_16]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem quartic_1_8 : Qhi 1 8 = (2:ℚ)/1000000 := by
   unfold Qhi dlow
   rw [hi_1_8]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem cubic_1_16 : Jhi 1 16 = (2049:ℚ)/1000000 := by
   unfold Jhi dlow
   rw [hi_1_16, hi_1_32]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem quartic_1_16 : Qhi 1 16 = (2:ℚ)/1000000 := by
   unfold Qhi dlow
   rw [hi_1_16]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem cubic_1_32 : Jhi 1 32 = (8193:ℚ)/1000000 := by
   unfold Jhi dlow
   rw [hi_1_32, hi_1_64]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem quartic_1_32 : Qhi 1 32 = (2:ℚ)/1000000 := by
   unfold Qhi dlow
   rw [hi_1_32]
-  first | rfl | decide +kernel
+  decide +kernel
 
 private theorem vlo_1 : varianceLo 1 = (1935111:ℚ)/1000000 := by
   unfold varianceLo
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  norm_num [W, lo_1_1, lo_1_2, lo_1_4, lo_1_8, lo_1_16, lo_1_32] <;> decide +kernel
+  norm_num [W, lo_1_1, lo_1_2, lo_1_4, lo_1_8, lo_1_16, lo_1_32]; decide +kernel
 
 private theorem vhi_1 : varianceHi 1 = (2070895:ℚ)/1000000 := by
   unfold varianceHi
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  norm_num [W, hi_1_1, hi_1_2, hi_1_4, hi_1_8, hi_1_16, hi_1_32] <;> decide +kernel
+  norm_num [W, hi_1_1, hi_1_2, hi_1_4, hi_1_8, hi_1_16, hi_1_32]; decide +kernel
 
 private theorem jcap_1 : cubicHi 1 = (2157498:ℚ)/1000000+1/10^12 := by
   unfold cubicHi

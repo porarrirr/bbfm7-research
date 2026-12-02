@@ -293,9 +293,12 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
     (hN : (baseNum j:ℝ)/288≤N) :
     total (rows j) N≤(slope j:ℝ)*N := by
   classical
-  let B := ((endpoints j).map (fun x : ℕ × ℕ => (x.1:ℝ)/x.2)).toFinset
+  set B := ((endpoints j).map (fun x : ℕ × ℕ => (x.1:ℝ)/x.2)).toFinset with hB
   have hin (x : ℕ × ℕ) (hx : x∈endpoints j) : (x.1:ℝ)/x.2∈B :=
     List.mem_toFinset.mpr (List.mem_map.mpr ⟨x,hx,rfl⟩)
+  have hmem (x : ℝ) (hx : x ∈ B) : ∃ p ∈ endpoints j, (p.1:ℝ)/p.2 = x :=
+    List.mem_map.mp (List.mem_toFinset.mp (hB ▸ hx))
+  clear_value B
   apply endpoint_bound (rows j) B ((baseNum j:ℝ)/288) (slope j:ℝ) N
     (by positivity) (by positivity) hN
   · exact hin (baseNum j,288) (by simp [endpoints])
@@ -304,9 +307,10 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
       (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
     have h2 : (r.v,r.c)∈endpoints j := List.mem_cons_of_mem _
       (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
-    exact ⟨by exact_mod_cast (check_endpoint j hj _ h1).1,hin _ h1,hin _ h2⟩
+    have hc1 : 0 < r.c := (check_endpoint j hj (r.s, r.c) h1).1
+    exact ⟨Nat.cast_pos.mpr hc1, hin (r.s, r.c) h1, hin (r.v, r.c) h2⟩
   · intro x hx hbx
-    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
+    obtain ⟨p,hp,rfl⟩ := hmem x hx
     obtain ⟨hq,hguard⟩ := check_endpoint j hj p hp
     have hqR : 0<(p.2:ℝ) := by exact_mod_cast hq
     rcases hguard with hbad | hgood
