@@ -45,9 +45,10 @@ def replayPrep (rs : List Row) (N : ℚ) (U : Option ℚ) : ReplayPrep :=
       (match U with | none => (3/2)/(r.pl*N) | some _ => (3/2)/r.pl) else cap
     up (r.vd*cap)))+
       (match U with | none => (1/10^5)/N | some _ => 1/10^5)
-  let ds := (List.range 4).map (fun i => dominator rs N (i+1) 4 U)
+  let firstd := dominator rs N 1 4 U
+  let ds := (List.range 3).map (fun i => dominator rs N (i+2) 4 U)
   let (A,An,Ap) := ds.foldl (fun (a,n,p) (x,y,z) => (min a x,min n y,min p z))
-    (dominator rs N 1 4 U)
+    firstd
   ⟨vl,vu,amin,B3,B4,D,A,An,Ap⟩
 
 def marginFromPrep (rs : List Row) (N : ℚ) (U : Option ℚ) (p : ReplayPrep) : ℚ :=
@@ -76,16 +77,17 @@ def marginFromPrep (rs : List Row) (N : ℚ) (U : Option ℚ) (p : ReplayPrep) :
     let aa := al*smin
     let bb := if i<8 then some (bu*smin) else smax.map (B*·)
     let cc := moment d aa bb 6
-    let w6 := reward gs N aa bb d 6 vu 1
+    let w6 := rewardFromJ gs N aa bb d 6 vu 1 cc
     let w8 := reward gs N aa bb d 8 vu 1
-    let w26 := reward gs N aa bb d 6 vu 2
+    let w26 := rewardFromJ gs N aa bb d 6 vu 2 cc
     (e6+w6,e8+w8,ep+up (min (An*cc) (Ap*sqrtUp (cc*w26))))) (0,0,0)
   let gb := groups rs (some B)
   let d := damp gb N 2 vu
   let bb := smax.map (B*·)
-  let e6 := min e6 (reward gb N 0 bb d 6 vu 1)
+  let Jg := moment d 0 bb 6
+  let e6 := min e6 (rewardFromJ gb N 0 bb d 6 vu 1 Jg)
   let e8 := min e8 (reward gb N 0 bb d 8 vu 1)
-  let ep := min ep (up (An*moment d 0 bb 6))
+  let ep := min ep (up (An*Jg))
   let err := up (B4*e6/(24*vl*vl*N)+B3*B3*e8/(72*vl^3*N)+
     B3*ep/(6*vl*vl*(match U with | none => sqrtDown N | some _ => N)))
   let slabs := B::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>B)

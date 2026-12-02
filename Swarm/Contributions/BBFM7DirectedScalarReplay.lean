@@ -152,9 +152,8 @@ def damp (gs : List Group) (N : ℚ) (omitted : ℕ) (vu : ℚ) : ℚ :=
 def Cbound (r : Row) : ℚ :=
   min (7/4) (7/8+(45/32)*(expBox (r.tl/2)).2+(1/2)*(expBox r.tl).2)
 
-def reward (gs : List Group) (N a : ℚ) (b : Option ℚ) (d : ℚ)
-    (r : ℕ) (vu : ℚ) (power : ℕ) : ℚ :=
-  let J := moment d a b r
+def rewardFromJ (gs : List Group) (N a : ℚ) (b : Option ℚ) (d : ℚ)
+    (r : ℕ) (vu : ℚ) (power : ℕ) (J : ℚ) : ℚ :=
   gs.foldl (fun ans x =>
     let diff := max 0 (x.o-x.g)
     let m0 := N/x.row.tu-1
@@ -163,6 +162,10 @@ def reward (gs : List Group) (N a : ℚ) (b : Option ℚ) (d : ℚ)
     if diff>0 ∧ c>0 ∧ f<1 then
       min ans (up (f*J+(1-f)*moment (d+c) a b r))
     else ans) J
+
+def reward (gs : List Group) (N a : ℚ) (b : Option ℚ) (d : ℚ)
+    (r : ℕ) (vu : ℚ) (power : ℕ) : ℚ :=
+  rewardFromJ gs N a b d r vu power (moment d a b r)
 
 def coarseNorm (r : Row) (N : ℚ) (first : Bool) : ℚ :=
   let C := if first then min (Cbound r) (3/2) else Cbound r
@@ -244,9 +247,10 @@ def marginLedgerFromRows (rs : List Row) (N : ℚ) (U : Option ℚ) : Ledger :=
       (match U with | none => (3/2)/(r.pl*N) | some _ => (3/2)/r.pl) else cap
     up (r.vd*cap)))+
       (match U with | none => (1/10^5)/N | some _ => 1/10^5)
-  let ds := (List.range 4).map (fun i => dominator rs N (i+1) 4 U)
+  let firstd := dominator rs N 1 4 U
+  let ds := (List.range 3).map (fun i => dominator rs N (i+2) 4 U)
   let (A,An,Ap) := ds.foldl (fun (a,n,p) (x,y,z) => (min a x,min n y,min p z))
-    (dominator rs N 1 4 U)
+    firstd
   let normN := match U with | none => 1 | some _ => N
   let base := 1-(3/2)*D/(vl*normN)-(13/5)*A*A/(vl*normN)
   let G := down ((1253/1000)*base)
@@ -262,16 +266,17 @@ def marginLedgerFromRows (rs : List Row) (N : ℚ) (U : Option ℚ) : Ledger :=
     let aa := al*smin
     let bb := if i<8 then some (bu*smin) else smax.map (B*·)
     let cc := moment d aa bb 6
-    let w6 := reward gs N aa bb d 6 vu 1
+    let w6 := rewardFromJ gs N aa bb d 6 vu 1 cc
     let w8 := reward gs N aa bb d 8 vu 1
-    let w26 := reward gs N aa bb d 6 vu 2
+    let w26 := rewardFromJ gs N aa bb d 6 vu 2 cc
     (e6+w6,e8+w8,ep+up (min (An*cc) (Ap*sqrtUp (cc*w26))))) (0,0,0)
   let gb := groups rs (some B)
   let d := damp gb N 2 vu
   let bb := smax.map (B*·)
-  let e6 := min e6 (reward gb N 0 bb d 6 vu 1)
+  let Jg := moment d 0 bb 6
+  let e6 := min e6 (rewardFromJ gb N 0 bb d 6 vu 1 Jg)
   let e8 := min e8 (reward gb N 0 bb d 8 vu 1)
-  let ep := min ep (up (An*moment d 0 bb 6))
+  let ep := min ep (up (An*Jg))
   let err := up (B4*e6/(24*vl*vl*N)+B3*B3*e8/(72*vl^3*N)+
     B3*ep/(6*vl*vl*(match U with | none => sqrtDown N | some _ => N)))
   let slabs := B::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>B)

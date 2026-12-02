@@ -30,7 +30,7 @@ lemma logistic_drop_quarter (t : ℝ) (ht : 0≤t) :
   have hc : Continuous p := by
     unfold p
     exact continuous_const.div (continuous_const.add Real.continuous_exp)
-      (fun _ => by positivity)
+      (fun x => ne_of_gt (add_pos_of_pos_of_nonneg zero_lt_one (Real.exp_pos x).le))
   have hlt : t<2*t := by linarith
   obtain ⟨c,_,hs⟩ := exists_hasDerivAt_eq_slope p (fun x => -v x)
     hlt hc.continuousOn (fun x _ => p_deriv x)
