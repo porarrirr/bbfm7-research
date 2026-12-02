@@ -1,4 +1,9 @@
-import Mathlib
+import Mathlib.Basic.Real.Basic
+import Mathlib.Data.Finset.Max
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
 /-!
 Exact continuous maximization of the clipped moment norm used in the large-tilt
@@ -53,7 +58,7 @@ theorem normSq_cast (a b c : α → ℚ) (C : ℚ) (ts : List α) (N : ℚ) :
     (normSq a b c C ts N : ℝ) = normReal a b c C ts (N : ℝ) := by
   unfold normSq normReal sumQ
   rw [fold_sum, zero_add]
-  simp only [Rat.cast_div, Rat.cast_pow, Rat.cast_add, cast_terms]
+  simp only [Rat.cast_div, sq, Rat.cast_mul, Rat.cast_add, cast_terms]
 
 private theorem fold_ge (f : ℚ → α → ℚ) (hf : ∀ h t, h ≤ f h t)
     (xs : List α) (h : ℚ) : h ≤ xs.foldl f h := by

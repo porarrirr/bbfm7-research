@@ -1,4 +1,7 @@
 import Swarm.Contributions.BBFM7ClippedNormMax
+import Mathlib.Analysis.Real.Sqrt
+import Mathlib.Data.Rat.Floor
+import Mathlib.Tactic.NormNum
 
 /-! The actual five-stride count-envelope input of ExactPolarReplay.
 Only the rational data needed for the count envelope are reproduced, so
