@@ -24,7 +24,7 @@ theorem massStep16 : advance 1 0 16 0 mass0=mass16 :=
   mass_step radix 2306 false 16 0 mass0 value0 mass16 value16 run16
 
 theorem valueStep16 : advance radix modulus 16 0 value0=value16 :=
-  value_step radix 2306 false 16 0 mass0 value0 mass16 value16 run16
+  value_step_at 1024 2306 false 16 0 mass0 value0 mass16 value16 run16
 
 theorem massPrefix16 : advance 1 0 16 0 (Stream.start 1 0 9)=mass16 :=
   chain_advance 1 0 0 16 9 mass0 mass16 massPrefix0 massStep16

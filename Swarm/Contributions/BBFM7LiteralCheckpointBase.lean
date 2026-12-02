@@ -2,8 +2,8 @@ import Swarm.Contributions.BBFM7LiteralCheckpoint
 
 namespace Swarm.BBFM7.LazyCarry.LiteralCheckpoint
 
-def radix : ℕ := 2^1024
-def modulus : ℕ := radix^2306
+abbrev radix : ℕ := radixAt 1024
+abbrev modulus : ℕ := modulusAt 1024 2306
 
 def fixed (r : ℕ) : ℕ := factor r radix % modulus
 

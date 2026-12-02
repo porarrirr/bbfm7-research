@@ -24,7 +24,7 @@ theorem massStep128 : advance 1 0 16 112 mass112=mass128 :=
   mass_step radix 2306 false 16 112 mass112 value112 mass128 value128 run128
 
 theorem valueStep128 : advance radix modulus 16 112 value112=value128 :=
-  value_step radix 2306 false 16 112 mass112 value112 mass128 value128 run128
+  value_step_at 1024 2306 false 16 112 mass112 value112 mass128 value128 run128
 
 theorem massPrefix128 : advance 1 0 128 0 (Stream.start 1 0 9)=mass128 :=
   chain_advance 1 0 112 16 9 mass112 mass128 massPrefix112 massStep128

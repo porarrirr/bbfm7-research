@@ -66,16 +66,30 @@ theorem chain_advance (b C m n d : ℕ) (s t : Stream)
     advance b C (m+n) 0 (Stream.start b C d)=t := by
   rw [advance_append_checked b C m n 0, Nat.zero_add, hs, ht]
 
+/-- Shared wrappers keep the concrete radix and modulus syntactically
+identical at checkpoint theorem applications, rather than asking the
+elaborator to normalize a multi-million-bit exponent. -/
+def radixAt (p : ℕ) : ℕ := 2^p
+def modulusAt (p N : ℕ) : ℕ := (radixAt p)^N
+
+/-- Value step stated with the shared symbolic modulus, so checkpoint
+applications never unify a literal power with `modulusAt`. -/
+theorem value_step_at (p N : ℕ) (check : Bool) (n m : ℕ)
+    (ms vs ms' vs' : Stream)
+    (h : run (radixAt p) N check n m ms vs true = (ms', vs', true)) :
+    advance (radixAt p) (modulusAt p N) n m vs = vs' :=
+  value_step (radixAt p) N check n m ms vs ms' vs' h
+
 theorem checked_range (lo len p N d : ℕ) (ms vs : Stream)
     (hm : advance 1 0 lo 0 (Stream.start 1 0 d)=ms)
-    (hv : advance (2^p) ((2^p)^N) lo 0 (Stream.start (2^p) ((2^p)^N) d)=vs)
-    (h : replay (2^p) N len lo ms vs=true) :
+    (hv : advance (radixAt p) (modulusAt p N) lo 0 (Stream.start (radixAt p) (modulusAt p N) d)=vs)
+    (h : replay (radixAt p) N len lo ms vs=true) :
     rangeCertificate lo (lo+len) p N d=true := by
   have he : lo+len-lo=len := by omega
   -- Expose all four let bindings before rewriting either state.
-  change replay (2^p) N (lo+len-lo) lo
+  change replay (radixAt p) N (lo+len-lo) lo
     (advance 1 0 lo 0 (Stream.start 1 0 d))
-    (advance (2^p) ((2^p)^N) lo 0 (Stream.start (2^p) ((2^p)^N) d)) = true
+    (advance (radixAt p) (modulusAt p N) lo 0 (Stream.start (radixAt p) (modulusAt p N) d)) = true
   rw [he, hm, hv]
   exact h
 

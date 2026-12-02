@@ -24,7 +24,7 @@ theorem massStep192 : advance 1 0 8 184 mass184=mass192 :=
   mass_step radix 2306 true 8 184 mass184 value184 mass192 value192 run192
 
 theorem valueStep192 : advance radix modulus 8 184 value184=value192 :=
-  value_step radix 2306 true 8 184 mass184 value184 mass192 value192 run192
+  value_step_at 1024 2306 true 8 184 mass184 value184 mass192 value192 run192
 
 theorem massPrefix192 : advance 1 0 192 0 (Stream.start 1 0 9)=mass192 :=
   chain_advance 1 0 184 8 9 mass184 mass192 massPrefix184 massStep192
