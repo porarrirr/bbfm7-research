@@ -115,8 +115,7 @@ def actualQ (d m : ℕ) (z : ℝ) : ℝ :=
 private lemma phase_id (z : ℝ) (hz : 0≤z) (w : ℕ) :
     1-2*probability (z^w)=phaseRatio z w := by
   unfold probability phaseRatio
-  field_simp [show (1+z^w)≠0 by positivity]
-  <;> ring
+  field_simp [show (1+z^w)≠0 by positivity]; ring
 
 private lemma den_id (z : ℝ) (hz : 0≤z) (w : ℕ) (hw : 0<w) :
     polarDen (probability (z^w)) ((w:ℝ)*(1/4))=den z w := by
@@ -153,7 +152,7 @@ theorem actual_cubic_eq (d m : ℕ) (z : ℝ) (hz : 0≤z) :
     max (2*polarCubic (probability (z^w)) (w:ℝ))
       (polarCubic (probability ((z^w)^2)) (2*(w:ℝ))) = _
   rw [hs,cubic_id z hz w hw]
-  have hc2 : (2:ℝ)*(w:ℝ)=((2*w:ℕ):ℝ) := by push_cast
+  have hc2 : (2:ℝ)*(w:ℝ)=((2*w:ℕ):ℝ) := by push_cast; rfl
   rw [hc2,cubic_id z hz (2*w) (by omega)]
   push_cast
   unfold jRow
