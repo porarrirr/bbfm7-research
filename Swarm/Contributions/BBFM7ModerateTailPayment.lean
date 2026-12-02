@@ -46,7 +46,7 @@ theorem row_tail_bounds (lo hi : ℚ) (z : ℝ) (i : ℕ)
   change 0 ≤ (r.p:ℝ) ∧ (r.p:ℝ) ≤ SmallTilt.prob t ∧
     SmallTilt.prob t ≤ (r.pu:ℝ) ∧ ModerateNormalizedSuffix.weight z i ≤ (r.B:ℝ)
   have hT := levelTilt_range i z hz hz1
-  have hx0 : 0 ≤ (x:ℝ) := by dsimp [x]; positivity
+  have hx0 : 0 ≤ (x:ℝ) := by dsimp [x]; push_cast; exact pow_nonneg hl _
   have hx : (x:ℝ) ≤ t := by
     dsimp [t]
     rw [tilt_pow]
@@ -74,6 +74,7 @@ theorem row_tail_bounds (lo hi : ℚ) (z : ℝ) (i : ℕ)
         change SmallTilt.prob (y:ℝ) = ((y/(1+y):ℚ):ℝ)
         unfold SmallTilt.prob
         push_cast
+        rfl
   have hP : SmallTilt.prob t ≤ (r.P:ℝ) := by
     calc
       _ ≤ (r.pu:ℝ) := hpu
@@ -97,7 +98,8 @@ theorem row_tail_bounds (lo hi : ℚ) (z : ℝ) (i : ℕ)
       (hT.1.le.trans hy)
   have hden : (1+(x:ℝ))*(1+(x:ℝ)^2) ≤ (1+t)*(1+t^2) :=
     mul_le_mul (by linarith only [hx])
-      (by linarith only [pow_le_pow_left₀ hx0 hx 2]) (by positivity) (by positivity)
+      (by linarith only [pow_le_pow_left₀ hx0 hx 2]) (by positivity)
+      (by linarith only [hT.1])
   have hnum0 : 0 ≤ (y:ℝ)*(1-(x:ℝ)) :=
     mul_nonneg (hT.1.le.trans hy) (sub_nonneg.mpr (hx.trans hT.2))
   have hs : (s:ℝ) = (y:ℝ)*(1-(x:ℝ))/((1+(x:ℝ))*(1+(x:ℝ)^2)) := by
@@ -108,14 +110,15 @@ theorem row_tail_bounds (lo hi : ℚ) (z : ℝ) (i : ℕ)
     rw [prob_sub_square hT.1.le,hs]
     calc
       _ ≤ (y:ℝ)*(1-(x:ℝ))/((1+t)*(1+t^2)) :=
-        div_le_div_of_nonneg_right hnum (by positivity)
+        div_le_div_of_nonneg_right hnum
+          (mul_pos (by linarith only [hT.1]) (by positivity)).le
       _ ≤ _ := by
-        apply (div_le_div_iff₀ (by positivity : 0 < (1+t)*(1+t^2))
-          (by positivity : 0 < (1+(x:ℝ))*(1+(x:ℝ)^2))).2
+        apply (div_le_div_iff₀ (mul_pos (by linarith only [hT.1]) (by positivity) : 0 < (1+t)*(1+t^2))
+          (mul_pos (by linarith only [hx0]) (by positivity) : 0 < (1+(x:ℝ))*(1+(x:ℝ)^2))).2
         exact mul_le_mul_of_nonneg_left hden hnum0
   have hmin : SmallTilt.prob t-SmallTilt.prob (t^2) ≤
-      ((min (r.P-r.q) s:ℚ):ℝ) := by
-    rw [Rat.cast_min]
+      min ((r.P:ℝ)-(r.q:ℝ)) (s:ℝ) := by
+    push_cast at hb1
     exact le_min hb1 hb2
   have hB := up_real (2*(w:ℚ)*min (r.P-r.q) s)
   change ((2*(w:ℚ)*min (r.P-r.q) s:ℚ):ℝ) ≤ (r.B:ℝ) at hB
@@ -149,6 +152,7 @@ theorem actual_row_tailPayment (d m M i : ℕ) (lo hi : ℚ) (z : ℝ)
   have hw : (r.w:ℝ) = (2:ℝ)^i := by
     change ((2^i:ℕ):ℝ) = _
     push_cast
+    rfl
   obtain ⟨hp0,hpLo,hpHi,hB⟩ := row_tail_bounds lo hi z i hl hzl hzh hz hz1
   have hc : (cQ:ℝ) = cR := by
     by_cases h : r.p=0
@@ -168,19 +172,19 @@ theorem actual_row_tailPayment (d m M i : ℕ) (lo hi : ℚ) (z : ℝ)
   have hpU0 : 0 ≤ r.pu := by
     exact_mod_cast (SmallTilt.prob_nonneg _ (levelTilt_range i z hz hz1).1.le).trans hpHi
   have hroot := (sqrt_enclosure ((3/2:ℚ)*r.pu/(r.w:ℚ)) (by positivity)).2.le
-  change Real.sqrt (((3/2:ℚ)*r.pu/(r.w:ℚ)):ℝ) ≤ (rootQ:ℝ) at hroot
+  change _ ≤ (rootQ:ℝ) at hroot
   push_cast at hroot
   rw [hw] at hroot
   have hsl := (sqrt_enclosure (M:ℚ) (by positivity)).1
   push_cast at hsl
-  have hdiv : (3/2:ℝ)/Real.sqrt (M:ℝ) ≤ (((3/2:ℚ)/sl (M:ℚ)):ℝ) := by
-    push_cast
+  have hdiv : (3/2:ℝ)/Real.sqrt (M:ℝ) ≤ (3/2:ℝ)/((sl (M:ℚ):ℚ):ℝ) := by
     exact div_le_div_of_nonneg_left (by norm_num) (sl_nat_pos M hM) hsl
   have hsq := (sqrt_enclosure (3/(M:ℚ)) (by positivity)).2.le
   push_cast at hsq
   have ha : jointExpect d m m 0 z f/Real.sqrt (m:ℝ) ≤ (aQ:ℝ) := by
     have hround := up_real (cQ*min ((3/2:ℚ)/sl (M:ℚ)) rootQ)
     rw [Rat.cast_mul,Rat.cast_min,hc] at hround
+    push_cast at hround
     exact (hraw.1.trans (mul_le_mul_of_nonneg_left (min_le_min hdiv hroot) hc0)).trans hround
   have hb : Real.sqrt (jointExpect d m m 0 z (fun l => (f l)^2))/Real.sqrt (m:ℝ) ≤
       (bQ:ℝ) := by

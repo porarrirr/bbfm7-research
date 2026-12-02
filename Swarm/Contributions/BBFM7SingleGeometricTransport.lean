@@ -42,9 +42,9 @@ theorem capVar_le_varCap (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1) :
 lemma slope_nonneg (d : ℕ) (C : ℕ → ℝ) (hC : ∀ i, 0 ≤ C i) :
     0 ≤ slope d C := by
   induction d generalizing C with
-  | zero => simp [slope]
+  | zero => simp [SingleGeometricMoments.slope]
   | succ d ih =>
-    rw [slope]
+    rw [SingleGeometricMoments.slope]
     exact add_nonneg (hC 0) (div_nonneg (ih _ (fun i => hC (i+1))) (by norm_num))
 
 /-- Replace each exact capped comparison mean by a directed upper value. -/
@@ -163,7 +163,8 @@ def lossWeight (z : ℝ) (i : ℕ) : ℝ :=
 
 lemma meanLoss_eq_lagPay (d : ℕ) (z : ℝ) (l : ℕ → ℕ) :
     meanLoss d z l = lagPay d (lossWeight z) l := by
-  rw [lagPay_eq_sum] <;> rfl
+  rw [lagPay_eq_sum]
+  rfl
 
 /-- The prefix of the actual source mean-loss is bounded by the single
 geometric comparison at the corresponding finite capacity. -/
