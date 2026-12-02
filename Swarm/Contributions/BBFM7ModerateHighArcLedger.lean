@@ -34,7 +34,7 @@ theorem accepted_high_guards (M : ℕ) (U : Option ℕ) (c : Cell)
     dsimp only
     simp only [lo,hi] at h'
     simp only [if_neg h']
-    split_ifs <;> rfl
+    split_ifs <;> simp
   simp [accept,hn] at ha
 
 /-- Identify row zero with the actual logistic variance on the entire
