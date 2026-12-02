@@ -76,13 +76,13 @@ theorem actual_row_coarseNorm (D i m : ℕ) (lam : ℝ) (hl : 0<lam)
   have hac0 : 0≤(r.ac:ℝ) := ha.trans hac
   have hn : 0<n := by dsimp [n]; positivity
   have hr : 0<root := Real.sqrt_pos.2 hn
-  have hE1 : Real.exp (-t/2)≤((expBox (r.tl/2)).2:ℝ) := by
-    apply le_trans _ (expBox_sound (r.tl/2) (by positivity)).2
+  have hE1 : Real.exp (-t/2)≤((expBoxFast (r.tl/2)).2:ℝ) := by
+    apply le_trans _ (expBoxFast_sound (r.tl/2) (by positivity)).2
     apply Real.exp_le_exp.mpr
     push_cast
     linarith only [ht]
-  have hE2 : Real.exp (-t)≤((expBox r.tl).2:ℝ) :=
-    (Real.exp_le_exp.mpr (by linarith only [ht])).trans (expBox_sound r.tl htl.le).2
+  have hE2 : Real.exp (-t)≤((expBoxFast r.tl).2:ℝ) :=
+    (Real.exp_le_exp.mpr (by linarith only [ht])).trans (expBoxFast_sound r.tl htl.le).2
   have hc0 : 0≤coarseC t := by
     unfold coarseC
     apply le_min <;> positivity
@@ -135,34 +135,34 @@ theorem actual_row_coarseNorm (D i m : ℕ) (lam : ℝ) (hl : 0<lam)
         have hu := cast_up (2*r.tu*c/sqrtDown N)
         push_cast at hu
         exact hu
-  have hE : Real.exp (-t)≤((expBox r.tl).2:ℝ) :=
-    (Real.exp_le_exp.mpr (by linarith only [ht])).trans (expBox_sound r.tl htl.le).2
-  have hE0 : 0≤((expBox r.tl).2:ℝ) := (Real.exp_pos _).le.trans hE
-  have hprod : t*Real.exp (-t)≤(r.tu:ℝ)*((expBox r.tl).2:ℝ) :=
+  have hE : Real.exp (-t)≤((expBoxFast r.tl).2:ℝ) :=
+    (Real.exp_le_exp.mpr (by linarith only [ht])).trans (expBoxFast_sound r.tl htl.le).2
+  have hE0 : 0≤((expBoxFast r.tl).2:ℝ) := (Real.exp_pos _).le.trans hE
+  have hprod : t*Real.exp (-t)≤(r.tu:ℝ)*((expBoxFast r.tl).2:ℝ) :=
     mul_le_mul htu hE (Real.exp_pos _).le htu0
-  have hprod0 : 0≤r.tu*(expBox r.tl).2 := by exact_mod_cast mul_nonneg htu0 hE0
-  have hs := (sqrtRound_sound (r.tu*(expBox r.tl).2) hprod0).2
+  have hprod0 : 0≤r.tu*(expBoxFast r.tl).2 := by exact_mod_cast mul_nonneg htu0 hE0
+  have hs := (sqrtRound_sound (r.tu*(expBoxFast r.tl).2) hprod0).2
   push_cast at hs
-  have h2 : W≤(up (3*sqrtUp (r.tu*(expBox r.tl).2)):ℝ) := by
+  have h2 : W≤(up (3*sqrtUp (r.tu*(expBoxFast r.tl).2)):ℝ) := by
     calc
       _≤3*Real.sqrt (t*Real.exp (-t)) := h.2.2.1
-      _≤3*Real.sqrt ((r.tu:ℝ)*((expBox r.tl).2:ℝ)) :=
+      _≤3*Real.sqrt ((r.tu:ℝ)*((expBoxFast r.tl).2:ℝ)) :=
         mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt hprod) (by norm_num)
-      _≤3*(sqrtUp (r.tu*(expBox r.tl).2):ℝ) :=
+      _≤3*(sqrtUp (r.tu*(expBoxFast r.tl).2):ℝ) :=
         mul_le_mul_of_nonneg_left hs (by norm_num)
       _≤_ := by
-        have hu := cast_up (3*sqrtUp (r.tu*(expBox r.tl).2))
+        have hu := cast_up (3*sqrtUp (r.tu*(expBoxFast r.tl).2))
         push_cast at hu
         exact hu
   have hW : W≤(coarseNorm r N first:ℝ) := by
     let ans := min (up (2*r.tu*c/sqrtDown N))
-      (up (3*sqrtUp (r.tu*(expBox r.tl).2)))
+      (up (3*sqrtUp (r.tu*(expBoxFast r.tl).2)))
     have hans : W≤(ans:ℝ) := by
       unfold ans
       push_cast [Rat.cast_min]
       exact le_min h1 h2
     have hans' : W≤min ((up (2*r.tu*c/sqrtDown N)):ℝ)
-        ((up (3*sqrtUp (r.tu*(expBox r.tl).2))):ℝ) := by
+        ((up (3*sqrtUp (r.tu*(expBoxFast r.tl).2))):ℝ) := by
       dsimp [ans] at hans
       rwa [Rat.cast_min] at hans
     unfold coarseNorm

@@ -60,7 +60,7 @@ theorem expBox_lower16 (x : ℚ) (hx : 0≤x) (hx' : x≤16) :
   have hclosed : 10^12≤(squareLoop grid 32 (grid*(2^32-16)/2^32,0)).1 := by
     decide +kernel
   have hraw : 10^12≤(expBounds grid a b 32).1 := hclosed.trans hh
-  unfold expBox
+  unfold expBox expBoxR
   rw [ite_eq_right (by
     intro hbad
     rcases hbad with hlow|hhigh

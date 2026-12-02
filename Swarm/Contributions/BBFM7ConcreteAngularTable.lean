@@ -57,8 +57,14 @@ def pick (B : Option ℚ) (r : Row) : Option Group :=
     | none => some ⟨r,down (2*r.vl),down (4*r.v2l)⟩
     | some b =>
       if b*r.tu>2 then none else
-        some ⟨r,down (2*r.vl*(sinc (b*r.tu/2))^2),
-          down (4*r.v2l*(sinc (b*r.tu))^2)⟩
+        let y := b*r.tu/2
+        let y2 := y*y
+        let y4 := y2*y2
+        let y6 := y4*y2
+        let s1 := 1-y2/6+y4/120-y6/5040
+        let s2 := 1-4*y2/6+16*y4/120-64*y6/5040
+        some ⟨r,down (2*r.vl*s1^2),
+          down (4*r.v2l*s2^2)⟩
 
 lemma groups_eq (c : Cell) (B : Option ℚ) :
     groups (rows c) B=(rows c).filterMap (pick B) := by
@@ -84,7 +90,15 @@ lemma pick_data (B : Option ℚ) (r : Row) (x : Group)
     · simp [pick,hj,hb] at h
     simp only [pick,ite_eq_right hj,ite_eq_right hb,Option.some.injEq] at h
     subst x
-    simp [beta,show 9≤r.j by omega,le_of_not_gt hb]
+    refine ⟨rfl, by omega, le_of_not_gt hb, ?_, ?_⟩
+    · apply congrArg down
+      unfold beta sinc
+      simp only [Option.getD_some]
+      ring
+    · apply congrArg down
+      unfold beta sinc
+      simp only [Option.getD_some]
+      ring
 
 lemma sinc_cast (x : ℚ) : (sinc x:ℝ)=sinc7 (x:ℝ) := by
   unfold sinc sinc7

@@ -31,7 +31,7 @@ lemma down_nonneg' (x : ℚ) (hx : 0 ≤ x) : 0 ≤ down x := by
   exact div_nonneg (by exact_mod_cast h) (by unfold grid; positivity)
 
 lemma expLo_nonneg (x : ℚ) : 0 ≤ (expBox x).1 := by
-  unfold expBox
+  unfold expBox expBoxR
   split
   · exact le_rfl
   · change 0 ≤ ((DirectedExp.expBounds grid x.num.toNat x.den 32).1:ℚ)/(grid:ℚ)

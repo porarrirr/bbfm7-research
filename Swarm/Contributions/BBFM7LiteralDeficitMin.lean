@@ -22,7 +22,7 @@ set_option maxHeartbeats 4000000
 algorithm. -/
 def deficitMin (a b N : ℚ) (U : Option ℚ) : ℚ × ℚ × ℚ :=
   let rs := table a b
-  let ds := (List.range 4).map (fun i => dominator rs N (i+1) 4 U)
+  let ds := (List.range 3).map (fun i => dominator rs N (i+2) 4 U)
   ds.foldl (fun (a,n,p) (x,y,z) => (min a x,min n y,min p z))
     (dominator rs N 1 4 U)
 
@@ -73,7 +73,7 @@ theorem actual_min_dominator (m pivot : ℕ) (lam u : ℝ)
   · intro q hq
     rcases List.mem_map.mp hq with ⟨i,hi,rfl⟩
     have hi' := List.mem_range.mp hi
-    exact actual_cell_dominator m pivot (i+1) lam u a b N U hl hl8 hpiv hu0 hu1
+    exact actual_cell_dominator m pivot (i+2) lam u a b N U hl hl8 hpiv hu0 hu1
       ha hb hau hub hN hN' hU (by omega) (by omega)
 
 lemma pow_ge_succ (n : ℕ) : (n:ℝ)+1≤(2:ℝ)^n := by

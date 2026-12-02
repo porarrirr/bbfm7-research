@@ -33,12 +33,12 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
     secantReal (d:ℝ) (a:ℝ) (b:ℝ) r≤(secant d a b r:ℝ) := by
   by_cases h : a=b
   · subst b
-    simp [secantReal,secant]
+    simp [secantReal,secant,secantData]
   have hab' : a<b := lt_of_le_of_ne hab h
   have habR : (a:ℝ)<(b:ℝ) := by exact_mod_cast hab'
   have haR : (0:ℝ)≤a := by exact_mod_cast ha
   let v := (b^(r+1)-a^(r+1))/(r+1:ℚ)
-  let v2 := (b^(r+3)-a^(r+3))/(r+3:ℚ)
+  let v2 := ((b^(r+1))*b*b-(a^(r+1))*a*a)/(r+3:ℚ)
   let w := (v2-a*a*v)/(b*b-a*a)
   have hv : (v:ℝ)=SlabQuadrature.mass r (a:ℝ) (b:ℝ) := by
     unfold SlabQuadrature.mass v
@@ -55,19 +55,19 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
     rw [hv,hv2]
     ring
   have hmass := secant_mass_bounds r (a:ℝ) (b:ℝ) haR habR
-  have eA := (expBox_sound (d*a*a) (by positivity)).2
-  have eB := (expBox_sound (d*b*b) (by have := ha.trans hab; positivity)).2
-  have hA : Real.exp (-(d:ℝ)*(a:ℝ)^2)≤((expBox (d*a*a)).2:ℝ) := by
+  have eA := (expBoxFast_sound (d*a*a) (by positivity)).2
+  have eB := (expBoxFast_sound (d*b*b) (by have := ha.trans hab; positivity)).2
+  have hA : Real.exp (-(d:ℝ)*(a:ℝ)^2)≤((expBoxFast (d*a*a)).2:ℝ) := by
     convert eA using 2
     push_cast
     ring
-  have hB : Real.exp (-(d:ℝ)*(b:ℝ)^2)≤((expBox (d*b*b)).2:ℝ) := by
+  have hB : Real.exp (-(d:ℝ)*(b:ℝ)^2)≤((expBoxFast (d*b*b)).2:ℝ) := by
     convert eB using 2
     push_cast
     ring
-  unfold secantReal secant
+  unfold secantReal secant secantData
   rw [ite_eq_right (ne_of_lt habR),ite_eq_right h]
-  change _≤(up ((expBox (d*a*a)).2*(v-w)+(expBox (d*b*b)).2*w):ℝ)
+  change _≤(DirectedScalarReplay.up ((expBoxFast (d*a*a)).2*(v-w)+(expBoxFast (d*b*b)).2*w):ℝ)
   apply le_trans _ (ru _)
   push_cast
   rw [hv,hw]
@@ -76,13 +76,13 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
 
 private lemma tail_step (d a : ℚ) (ha : a≠0) (n : ℕ) :
     tail d a (2*(n+1)) =
-      up ((a^(2*n+1)*(expBox (d*a*a)).2+
+      DirectedScalarReplay.up ((a^(2*n+1)*(expBoxFast (d*a*a)).2+
         ((2*n+1:ℕ):ℚ)*tail d a (2*n))/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
   have h2 : (2*n)/2=n := by omega
   have h3 : (2*(n+1))/2=n+1 := by omega
-  simp [tail,ha,h0,h1,h2,h3,List.range_succ,List.foldl_append]
+  simp [tail,ha,h1,h3,List.range_succ,List.foldl_append]
 
 private lemma full_eq (d : ℝ) (hd : 0<d) (n : ℕ) :
     evenTail d 0 n = ∫ s in Ioi (0:ℝ),s^(2*n)*Real.exp (-d*s^2) := by
@@ -108,8 +108,8 @@ theorem evenTail_le_directed (d a : ℚ) (n : ℕ)
     simpa [tail] using gaussianI_sound_even d hd n
   have ha' : 0<a := lt_of_le_of_ne ha (Ne.symm haz)
   have haR : (0:ℝ)<a := by exact_mod_cast ha'
-  have he : Real.exp (-(d:ℝ)*(a:ℝ)^2)≤((expBox (d*a*a)).2:ℝ) := by
-    have h := (expBox_sound (d*a*a) (by positivity)).2
+  have he : Real.exp (-(d:ℝ)*(a:ℝ)^2)≤((expBoxFast (d*a*a)).2:ℝ) := by
+    have h := (expBoxFast_sound (d*a*a) (by positivity)).2
     convert h using 2
     push_cast
     ring
@@ -120,12 +120,12 @@ theorem evenTail_le_directed (d a : ℚ) (n : ℕ)
       rw [← gauss_moment_0 (d := (d:ℝ))]
       exact h
     have h1 : Real.exp (-(d:ℝ)*(a:ℝ)^2)/(2*(d:ℝ)*(a:ℝ))≤
-        ((expBox (d*a*a)).2:ℝ)/(2*(d:ℝ)*(a:ℝ)) :=
+        ((expBoxFast (d*a*a)).2:ℝ)/(2*(d:ℝ)*(a:ℝ)) :=
       div_le_div_of_nonneg_right he (by positivity)
     have hzR : (a:ℝ)≠0 := haR.ne'
     simp only [evenTail,ite_eq_right hzR,Nat.mul_zero]
     have htail : tail d a 0 =
-        up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
+        DirectedScalarReplay.up (min (gaussianI d 0) ((expBoxFast (d*a*a)).2/(2*d*a))) := by
       simp [tail,haz]
     rw [htail]
     apply le_trans _ (ru _)

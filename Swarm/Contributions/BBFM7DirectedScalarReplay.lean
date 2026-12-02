@@ -25,11 +25,17 @@ theorem le_up (x : ℚ) : x ≤ up x := by
   unfold up
   linarith only [down_le (-x)]
 
-def expBox (x : ℚ) : ℚ × ℚ :=
-  if x < 0 ∨ x > (2:ℚ)^32 then (0,1)
+def expBoxR (x : ℚ) (r : ℕ) : ℚ × ℚ :=
+  if x < 0 ∨ x > (2:ℚ)^r then (0,1)
   else
-    let p := expBounds grid x.num.toNat x.den 32
+    let p := expBounds grid x.num.toNat x.den r
     ((p.1:ℚ)/grid, (p.2:ℚ)/grid)
+
+def expBox (x : ℚ) : ℚ × ℚ := expBoxR x 32
+
+/-- Lower-resolution enclosure used only after the literal rows have been
+constructed. It remains a kernel-checked outward enclosure. -/
+def expBoxFast (x : ℚ) : ℚ × ℚ := expBoxR x 18
 
 def sqrtDown (x : ℚ) : ℚ :=
   (Nat.sqrt ((x.num.toNat*grid*grid)/x.den):ℚ)/grid
@@ -61,22 +67,33 @@ def gaussianI (d : ℚ) (r : ℕ) : ℚ :=
 
 def tail (d a : ℚ) (r : ℕ) : ℚ :=
   if a=0 then gaussianI d r else
-    let e := (expBox (d*a*a)).2
+    let e := (expBoxFast (d*a*a)).2
     let b0 := if r%2=1 then up (e/(2*d))
       else up (min (gaussianI d 0) (e/(2*d*a)))
     (List.range (r/2)).foldl (fun b k =>
       let n := 2*k+1+r%2
       up ((a^n*e+(n:ℚ)*b)/(2*d))) b0
 
-def secant (d a b : ℚ) (r : ℕ) : ℚ :=
+def secantData (a b ap bp ea eb : ℚ) (r : ℕ) : ℚ :=
   if a=b then 0 else
-    let v := (b^(r+1)-a^(r+1))/(r+1:ℚ)
-    let v2 := (b^(r+3)-a^(r+3))/(r+3:ℚ)
+    let v := (bp-ap)/(r+1:ℚ)
+    let v2 := (bp*b*b-ap*a*a)/(r+3:ℚ)
     let w := (v2-a*a*v)/(b*b-a*a)
-    up ((expBox (d*a*a)).2*(v-w)+(expBox (d*b*b)).2*w)
+    up (ea*(v-w)+eb*w)
+
+def secant (d a b : ℚ) (r : ℕ) : ℚ :=
+  secantData a b (a^(r+1)) (b^(r+1))
+    (expBoxFast (d*a*a)).2 (expBoxFast (d*b*b)).2 r
 
 def arc (d a b : ℚ) (r : ℕ) : ℚ :=
-  secant d a ((a+b)/2) r+secant d ((a+b)/2) b r
+  let c := (a+b)/2
+  let ap := a^(r+1)
+  let cp := c^(r+1)
+  let bp := b^(r+1)
+  let ea := (expBoxFast (d*a*a)).2
+  let ec := (expBoxFast (d*c*c)).2
+  let eb := (expBoxFast (d*b*b)).2
+  secantData a c ap cp ea ec r+secantData c b cp bp ec eb r
 
 def moment (d a : ℚ) (b : Option ℚ) (r : ℕ) : ℚ :=
   match b with
@@ -84,7 +101,7 @@ def moment (d a : ℚ) (b : Option ℚ) (r : ℕ) : ℚ :=
   | some v => arc d a v r
 
 def tailExp2 (d a : ℚ) : ℚ :=
-  up ((expBox (d*a)).2*(a^2/d+2*a/d^2+2/d^3))
+  up ((expBoxFast (d*a)).2*(a^2/d+2*a/d^2+2/d^3))
 
 structure Row where
   j : ℕ
@@ -142,15 +159,21 @@ def groups (rs : List Row) (B : Option ℚ) : List Group :=
       | none => some ⟨r,down (2*r.vl),down (4*r.v2l)⟩
       | some b =>
         if b*r.tu>2 then none else
-          some ⟨r,down (2*r.vl*(sinc (b*r.tu/2))^2),
-            down (4*r.v2l*(sinc (b*r.tu))^2)⟩)
+          let y := b*r.tu/2
+          let y2 := y*y
+          let y4 := y2*y2
+          let y6 := y4*y2
+          let s1 := 1-y2/6+y4/120-y6/5040
+          let s2 := 1-4*y2/6+16*y4/120-64*y6/5040
+          some ⟨r,down (2*r.vl*s1^2),
+            down (4*r.v2l*s2^2)⟩)
 
 def damp (gs : List Group) (N : ℚ) (omitted : ℕ) (vu : ℚ) : ℚ :=
   down ((sumQ (gs.map (fun x => down
     (x.row.tl*min x.o x.g*(1-x.row.tu/N)/2)))-9*(omitted:ℚ)/(32*N))/vu)
 
 def Cbound (r : Row) : ℚ :=
-  min (7/4) (7/8+(45/32)*(expBox (r.tl/2)).2+(1/2)*(expBox r.tl).2)
+  min (7/4) (7/8+(45/32)*(expBoxFast (r.tl/2)).2+(1/2)*(expBoxFast r.tl).2)
 
 def rewardFromJ (gs : List Group) (N a : ℚ) (b : Option ℚ) (d : ℚ)
     (r : ℕ) (vu : ℚ) (power : ℕ) (J : ℚ) : ℚ :=
@@ -170,7 +193,7 @@ def reward (gs : List Group) (N a : ℚ) (b : Option ℚ) (d : ℚ)
 def coarseNorm (r : Row) (N : ℚ) (first : Bool) : ℚ :=
   let C := if first then min (Cbound r) (3/2) else Cbound r
   let ans := min (up (2*r.tu*C/sqrtDown N))
-    (up (3*sqrtUp (r.tu*(expBox r.tl).2)))
+    (up (3*sqrtUp (r.tu*(expBoxFast r.tl).2)))
   if r.pl>0 then
     min ans (min (up (r.ac*C/(r.pl*sqrtDown N)))
       (up (r.ac*sqrtUp (C/(r.pl*r.tl)))))
@@ -352,30 +375,40 @@ private theorem ratNumDen (x : ℚ) (hx : 0 ≤ x) :
   have heR : (x.num.toNat:ℝ) = (x.num:ℝ) := by exact_mod_cast he
   rw [Rat.cast_def, heR]
 
-theorem expBox_sound (x : ℚ) (hx : 0 ≤ x) :
-    ((expBox x).1:ℝ) ≤ Real.exp (-(x:ℝ)) ∧
-      Real.exp (-(x:ℝ)) ≤ ((expBox x).2:ℝ) := by
-  unfold expBox
+theorem expBoxR_sound (x : ℚ) (hx : 0 ≤ x) (r : ℕ) :
+    ((expBoxR x r).1:ℝ) ≤ Real.exp (-(x:ℝ)) ∧
+      Real.exp (-(x:ℝ)) ≤ ((expBoxR x r).2:ℝ) := by
+  unfold expBoxR
   split
   · have hxR : (0:ℝ) ≤ (x:ℝ) := by exact_mod_cast hx
     simpa only [Rat.cast_zero, Rat.cast_one] using
       (show (0:ℝ) ≤ Real.exp (-(x:ℝ)) ∧ Real.exp (-(x:ℝ)) ≤ 1 from
         ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (neg_nonpos.mpr hxR)⟩)
   · rename_i h
-    have hx' : x ≤ (2:ℚ)^32 := le_of_not_gt (fun hh => h (Or.inr hh))
-    have hxR : (x:ℝ) ≤ (2:ℝ)^32 := by exact_mod_cast hx'
+    have hx' : x ≤ (2:ℚ)^r := le_of_not_gt (fun hh => h (Or.inr hh))
+    have hxR : (x:ℝ) ≤ (2:ℝ)^r := by exact_mod_cast hx'
     have hdR : (0:ℝ) < x.den := by exact_mod_cast x.den_pos
     rw [ratNumDen x hx] at hxR
     have haR := (div_le_iff₀ hdR).1 hxR
-    have ha : x.num.toNat ≤ x.den*2^32 := by
-      exact_mod_cast (show (x.num.toNat:ℝ) ≤ (x.den:ℝ)*2^32 by
+    have ha : x.num.toNat ≤ x.den*2^r := by
+      exact_mod_cast (show (x.num.toNat:ℝ) ≤ (x.den:ℝ)*2^r by
         simpa only [mul_comm] using haR)
     have he : -(x:ℝ) = -(x.num.toNat:ℝ)/x.den := by
       rw [ratNumDen x hx]
       ring
     rw [he]
     simpa [scaled, Rat.cast_div] using
-      expBounds_sound grid x.num.toNat x.den 32 (by norm_num [grid]) x.den_pos ha
+      expBounds_sound grid x.num.toNat x.den r (by norm_num [grid]) x.den_pos ha
+
+theorem expBox_sound (x : ℚ) (hx : 0 ≤ x) :
+    ((expBox x).1:ℝ) ≤ Real.exp (-(x:ℝ)) ∧
+      Real.exp (-(x:ℝ)) ≤ ((expBox x).2:ℝ) :=
+  expBoxR_sound x hx 32
+
+theorem expBoxFast_sound (x : ℚ) (hx : 0 ≤ x) :
+    ((expBoxFast x).1:ℝ) ≤ Real.exp (-(x:ℝ)) ∧
+      Real.exp (-(x:ℝ)) ≤ ((expBoxFast x).2:ℝ) :=
+  expBoxR_sound x hx 18
 
 theorem sqrtRound_sound (x : ℚ) (hx : 0 ≤ x) :
     (sqrtDown x:ℝ) ≤ Real.sqrt (x:ℝ) ∧ Real.sqrt (x:ℝ) ≤ (sqrtUp x:ℝ) := by
@@ -392,6 +425,7 @@ theorem sqrtRound_sound (x : ℚ) (hx : 0 ≤ x) :
         ring
 
 #print axioms expBox_sound
+#print axioms expBoxFast_sound
 #print axioms sqrtRound_sound
 
 -- No external results occur in the acceptance predicate.

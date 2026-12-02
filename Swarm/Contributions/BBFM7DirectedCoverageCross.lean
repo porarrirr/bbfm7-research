@@ -218,14 +218,14 @@ in #421 before any transport to the actual source. -/
 theorem tailExp2_scalar_sound (d a : ℚ) (hd : 0 < d) (ha : 0 ≤ a) :
     Real.exp (-(d:ℝ)*(a:ℝ))*((a:ℝ)^2/(d:ℝ)+
       2*(a:ℝ)/(d:ℝ)^2+2/(d:ℝ)^3) ≤ (tailExp2 d a:ℝ) := by
-  have he := (expBox_sound (d*a) (mul_nonneg hd.le ha)).2
-  have he' : Real.exp (-(d:ℝ)*(a:ℝ)) ≤ ((expBox (d*a)).2:ℝ) := by
+  have he := (expBoxFast_sound (d*a) (mul_nonneg hd.le ha)).2
+  have he' : Real.exp (-(d:ℝ)*(a:ℝ)) ≤ ((expBoxFast (d*a)).2:ℝ) := by
     simpa [Rat.cast_mul,neg_mul] using he
   have hdR : (0:ℝ) < d := by exact_mod_cast hd
   have haR : (0:ℝ) ≤ a := by exact_mod_cast ha
   have hm := mul_le_mul_of_nonneg_right he'
     (show 0 ≤ (a:ℝ)^2/(d:ℝ)+2*(a:ℝ)/(d:ℝ)^2+2/(d:ℝ)^3 by positivity)
-  have hr := le_up ((expBox (d*a)).2*(a^2/d+2*a/d^2+2/d^3))
+  have hr := le_up ((expBoxFast (d*a)).2*(a^2/d+2*a/d^2+2/d^3))
   unfold tailExp2
   exact hm.trans (by exact_mod_cast hr)
 

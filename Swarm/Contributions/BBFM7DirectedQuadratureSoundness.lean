@@ -68,7 +68,7 @@ theorem secant_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
       (secant d a b r:ℝ) := by
   by_cases he : a=b
   · subst b
-    simp [secant]
+    simp [secant,secantData]
   have hab' : a < b := lt_of_le_of_ne hab he
   have haR : (0:ℝ) ≤ a := by exact_mod_cast ha
   have habR : (a:ℝ) < b := by exact_mod_cast hab'
@@ -82,22 +82,24 @@ theorem secant_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
     ring
   have hw : (w:ℝ) = secantMass r (a:ℝ) (b:ℝ) := by
     simp [w,secantMass,hv,hv2,pow_two]
-  have hEa := (expBox_sound (d*a*a) (by positivity)).2
+  have hEa := (expBoxFast_sound (d*a*a) (by positivity)).2
   have hb : 0 ≤ b := ha.trans hab
-  have hEb := (expBox_sound (d*b*b) (mul_nonneg (mul_nonneg hd hb) hb)).2
-  have hEa' : Real.exp (-(d:ℝ)*(a:ℝ)^2) ≤ ((expBox (d*a*a)).2:ℝ) := by
+  have hEb := (expBoxFast_sound (d*b*b) (mul_nonneg (mul_nonneg hd hb) hb)).2
+  have hEa' : Real.exp (-(d:ℝ)*(a:ℝ)^2) ≤ ((expBoxFast (d*a*a)).2:ℝ) := by
     convert hEa using 2
     push_cast
     ring
-  have hEb' : Real.exp (-(d:ℝ)*(b:ℝ)^2) ≤ ((expBox (d*b*b)).2:ℝ) := by
+  have hEb' : Real.exp (-(d:ℝ)*(b:ℝ)^2) ≤ ((expBoxFast (d*b*b)).2:ℝ) := by
     convert hEb using 2
     push_cast
     ring
   have h := gaussian_secant_upper r (d:ℝ) (a:ℝ) (b:ℝ) _ _ haR habR hEa' hEb'
   rw [← hv,← hw] at h
-  have hup := upR ((expBox (d*a*a)).2*(v-w)+(expBox (d*b*b)).2*w)
+  have hpowa : a^(r+1)*a*a = a^(r+3) := by ring
+  have hpowb : b^(r+1)*b*b = b^(r+3) := by ring
+  have hup := upR ((expBoxFast (d*a*a)).2*(v-w)+(expBoxFast (d*b*b)).2*w)
   apply h.trans
-  simpa [secant,he,v,v2,w] using hup
+  simpa [secant,secantData,he,v,v2,w,hpowa,hpowb] using hup
 
 theorem arc_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
     (ha : 0 ≤ a) (hab : a ≤ b) :
@@ -113,7 +115,7 @@ theorem arc_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
       volume (c:ℝ) (b:ℝ) := hF.intervalIntegrable _ _
   have h := intervalIntegral.integral_add_adjacent_intervals hAC hCB
   rw [← h]
-  simpa [arc,c] using add_le_add (secant_sound d a c r hd ha hac)
+  simpa [arc,secant,secantData,c] using add_le_add (secant_sound d a c r hd ha hac)
     (secant_sound d c b r hd (ha.trans hac) hcb)
 
 private lemma gaussianI_zero (d : ℚ) :
@@ -130,12 +132,12 @@ private lemma gaussianI_even_succ (d : ℚ) (n : ℕ) :
   simp [gaussianI,h1,h3,List.range_succ,List.foldl_append]
 
 private lemma tail_even_zero (d a : ℚ) (ha : a ≠ 0) :
-    tail d a 0 = up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
+    tail d a 0 = up (min (gaussianI d 0) ((expBoxFast (d*a*a)).2/(2*d*a))) := by
   simp [tail,ha]
 
 private lemma tail_even_succ (d a : ℚ) (ha : a ≠ 0) (n : ℕ) :
     tail d a (2*(n+1)) =
-      DirectedScalarReplay.up ((a^(2*n+1)*(expBox (d*a*a)).2+
+      DirectedScalarReplay.up ((a^(2*n+1)*(expBoxFast (d*a*a)).2+
         ((2*n+1:ℕ):ℚ)*tail d a (2*n))/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
@@ -196,9 +198,9 @@ theorem tail_sound_even (d a : ℚ) (hd : 1/(2*(grid:ℚ)) ≤ d)
   have haR : (0:ℝ) < a := by exact_mod_cast ha'
   have hdq : 0 < d := (by norm_num [grid] : (0:ℚ) < 1/(2*(grid:ℚ))).trans_le hd
   have hdR : (0:ℝ) < d := by exact_mod_cast hdq
-  let e := (expBox (d*a*a)).2
+  let e := (expBoxFast (d*a*a)).2
   have he : Real.exp (-(d:ℝ)*(a:ℝ)^2) ≤ (e:ℝ) := by
-    have hh := (expBox_sound (d*a*a) (by positivity)).2
+    have hh := (expBoxFast_sound (d*a*a) (by positivity)).2
     convert hh using 2
     push_cast
     ring

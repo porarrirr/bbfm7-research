@@ -13,6 +13,7 @@ namespace Swarm.BBFM7.ActualCellMargin
 open ReferenceVariance OuterReferenceMoments OuterDependentMoments
 open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointFourier.CenteredBits
+open SourcePathKernel.JointMoments.AggregateLoss
 open ActualSignedArc128 OuterUnconditionalCurvature
 open SlabSourceBounds SlabQuadrature SignedSlabPayments SignedGaussianClosure
 open SignedMarginAssembly LiteralHighTail128
@@ -26,7 +27,7 @@ noncomputable section
 set_option maxHeartbeats 16000000
 
 lemma ledger_err (c : Cell) (U : Option ℚ) :
-    (L c U).err=up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
+    (L c U).err=DirectedScalarReplay.up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
       (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
       (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U)) := by
   cases U <;> rfl
@@ -43,7 +44,9 @@ def refLattice (c : Cell) (U : Option ℚ) : ℚ :=
     (aminQ c U/2) 4 (vu c) 1
 
 lemma ledger_ref (c : Cell) (U : Option ℚ) :
-    (L c U).ref=up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
+    (L c U).ref=DirectedScalarReplay.up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
+  unfold refTail refLattice
+  rw [← ledger_amin c U]
   cases U <;> rfl
 
 theorem actual_cell_low_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
@@ -60,8 +63,11 @@ theorem actual_cell_low_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
       (signedPathErrorS (depth c.m) c.m c.lam 4 (s/R c.m c.lam))) =
       (fun s => errorFourth c.m c.lam s+errorPair c.m c.lam s+errorCross c.m c.lam s) :=
     funext (normalized_error_split c.m c.lam)
-  rw [he,intervalIntegral.integral_add
-    (((fourth_cont c.m c.lam).add (pair_cont c.m c.lam)).intervalIntegrable _ _)
+  have hfp : IntervalIntegrable (fun s => errorFourth c.m c.lam s+errorPair c.m c.lam s)
+      MeasureTheory.volume 0 (R c.m c.lam*(9*c.lam/32)) :=
+    ((fourth_cont c.m c.lam).add (pair_cont c.m c.lam)).intervalIntegrable _ _
+  rw [he]
+  rw [intervalIntegral.integral_add hfp
     ((cross_cont c.m c.lam).intervalIntegrable _ _),
     intervalIntegral.integral_add ((fourth_cont c.m c.lam).intervalIntegrable _ _)
       ((pair_cont c.m c.lam).intervalIntegrable _ _)]
@@ -93,9 +99,9 @@ theorem actual_cell_tail_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     (sqrtDown c.N:ℝ) hc.lpos hl8 hN (by exact_mod_cast r.geom.smin0)
     r.geom.smin_le hCr hCle
   have ht1 := tailExp2_scalar_sound (sqrtDown c.N/25) (2*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht2 := tailExp2_scalar_sound (sqrtDown c.N/80) (8*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht : exponentialTail2 ((sqrtDown c.N:ℝ)/25) (2*(smin c:ℝ))+
       2*exponentialTail2 ((sqrtDown c.N:ℝ)/80) (8*(smin c:ℝ))≤(highPay c:ℝ) := by
     unfold exponentialTail2 highPay
@@ -108,8 +114,8 @@ theorem actual_cell_tail_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     exact (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
       (ExactFourier.phase_continuous (numB (2*c.m)) (ztilt c.lam) k).abs
   have hs := intervalIntegral.integral_add_adjacent_intervals
-    (hf.intervalIntegrable (9*c.lam/32) (2*c.lam))
-    (hf.intervalIntegrable (2*c.lam) Real.pi)
+    (hf.intervalIntegrable (μ:=MeasureTheory.volume) (9*c.lam/32) (2*c.lam))
+    (hf.intervalIntegrable (μ:=MeasureTheory.volume) (2*c.lam) Real.pi)
   change (V c.m c.lam)^((3:ℝ)/2)*(∫ t in (9*c.lam/32)..Real.pi,f t)≤_
   rw [←hs,mul_add]
   dsimp [f]
@@ -153,11 +159,17 @@ theorem actual_cell_reference_payment (c : Cell) (hc : CellOK c) (U : Option ℚ
   rw [intervalIntegral.integral_same] at hzero
   have hprod : (1/(12*V c.m c.lam))*rewardPayment wd 0 none 2≤
       (refLattice c U:ℝ)/(768*(c.N:ℝ)*(vl c:ℝ)) := by
-    have h := mul_le_mul hcoef hpayd hzero (by positivity)
-    convert h using 1 <;> ring
+    have hcoefnn : 0≤1/(768*(c.N:ℝ)*(vl c:ℝ)) :=
+      (one_div_pos.mpr (mul_pos (mul_pos (by norm_num) (Npos c hc)) hvR)).le
+    have h := mul_le_mul hcoef hpayd hzero hcoefnn
+    convert h using 1; ring
   have hG : ((L c U).G:ℝ)≤(1253/1000)*(1-(3/2)*D0 c U-(13/5)*(A0 c U)^2) := by
     rw [r.base_eq,ledger_G]
-    exact_mod_cast down_le ((1253/1000)*(L c U).base)
+    have hd : (((down ((1253/1000)*(L c U).base)):ℚ):ℝ)≤
+        (((1253/1000)*(L c U).base:ℚ):ℝ) := by
+      exact_mod_cast down_le ((1253/1000)*(L c U).base)
+    push_cast at hd
+    exact hd
   have href : (refTail c U:ℝ)+(refLattice c U:ℝ)/(768*(c.N:ℝ)*(vl c:ℝ))≤((L c U).ref:ℝ) := by
     rw [ledger_ref]
     exact_mod_cast le_up (refTail c U+refLattice c U/(768*c.N*vl c))
@@ -180,11 +192,12 @@ theorem gap_of_signed_ledger (m k : ℕ) (lam : ℝ) (L0 : Ledger)
         2*(1-Real.cos t)*|ExactFourier.phase
           (numB (2*m)) (Real.exp (-lam)) k t|) ≤ (L0.t2:ℝ)) :
     (9/500:ℝ)<actualGap m k lam := by
-  have h' : (9/500:ℝ)<(L0.G:ℝ)-(L0.err:ℝ)-(L0.t2:ℝ)-(L0.ref:ℝ) := by
-    exact_mod_cast hpos
+  have hr : ((9/500:ℚ):ℝ)<((L0.G-L0.err-L0.t2-L0.ref:ℚ):ℝ) :=
+    Rat.cast_lt.mpr hpos
+  push_cast at hr
   unfold actualGap
-  simp only [mul_sub]
-  linarith only [h',hG,hE,hT]
+  rw [mul_sub,mul_sub]
+  linarith only [hr,hG,hE,hT]
 
 /-- The same actual physical interval theorem, with a smaller verified
 cover. No accepted margin is an additional endpoint hypothesis. -/
