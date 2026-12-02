@@ -104,17 +104,23 @@ lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
     VlowerTable VupperTable VlowerTerm bcut
   exact ⟨rfl,rfl,rfl⟩
 
+private lemma filter_rows (a b : ℚ) :
+    (List.map (row a b) (List.range 19)).filter (fun r => decide (r.j ≥ 9)) =
+      (List.range 10).map (fun j => row a b (9+j)) := by
+  have hj : ∀ q, (row a b q).j = q := fun _ => rfl
+  simp only [List.range_succ, List.range_zero, List.nil_append, List.map_append, List.map_cons,
+    List.map_nil, List.filter_append, List.filter_cons, List.filter_nil, hj]
+  norm_num
+
 lemma middleLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).t2=midTotal c U+highPay c := by
-  let xs := bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)
-  let pay := fun (ab : ℚ × ℚ) =>
-    let gs := groups (rows c) (some ab.2)
-    let bb := if ab.1<2 then some (ab.2*smin c) else (smax c U).map (2*·)
-    DirectedScalarReplay.reward gs c.N (ab.1*smin c) bb (damp gs c.N 0 (vu c)) 2 (vu c) 1
-  change sumQ ((xs.zip (xs.drop 1++[2])).map pay) + _ + _ = _
-  rw [show xs.zip (xs.drop 1++[2]) = (List.range 29).map (fun i => (midBreak i,midEnd i)) from middlePairs,
-    List.map_map, add_assoc]
-  rfl
+  unfold L literalLedger midTotal highPay smin vl VlowerTable VlowerTerm
+    midPay midLower midUpper smax vu VupperTable rows
+  have hm := middlePairs
+  dsimp only [bcut] at hm ⊢
+  erw [hm]
+  simp only [List.map_map,Function.comp_def,smin,vl,VlowerTable,VlowerTerm,filter_rows]
+  ring
 
 /-- Positivity of a rounded upper integral is not assumed for an
 empty clamped slab. Extract its concrete physical witness and

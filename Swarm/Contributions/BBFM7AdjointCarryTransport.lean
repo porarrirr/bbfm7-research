@@ -265,50 +265,6 @@ lemma table_initial (a b : ℚ) (cut : ℕ) (hc : 1≤cut) (hc' : cut≤4) :
       simpa [weight,sumQ_eq_sum] using congrArg (fun x : ℝ => x+weight a b n) ih
   exact h _
 
-private lemma filter_range_ge (n j : ℕ) :
-    (List.range n).filter (fun k => decide (j ≤ k)) = (List.range (n - j)).map (j + ·) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.filter_append]
-    by_cases hj : j ≤ n
-    · have hsub : n + 1 - j = (n - j) + 1 := by omega
-      have hadd : j + (n - j) = n := by omega
-      rw [hsub, List.range_succ, List.map_append, ← ih]
-      simp [hj, hadd]
-    · have h1 : n + 1 - j = 0 := by omega
-      have h2 : n - j = 0 := by omega
-      rw [h2] at ih
-      rw [h1]
-      simp [hj, ih]
-
-private lemma sumQ_map_range (f : ℕ → ℚ) (n : ℕ) :
-    (sumQ ((List.range n).map f) : ℝ) = ∑ k ∈ range n, (f k : ℝ) := by
-  induction n with
-  | zero => simp [sumQ_eq_sum]
-  | succ n ih =>
-    rw [sumQ_eq_sum, List.range_succ, List.map_append, List.sum_append,
-      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
-      Rat.cast_add, Finset.sum_range_succ, ← sumQ_eq_sum, ih]
-
-private lemma coeff_range_eq_adj (a b : ℚ) (n j : ℕ) :
-    (coeff ((List.range n).map (row a b)) (row a b j) : ℝ) = adj (weight a b) j (n - j) := by
-  unfold coeff
-  rw [List.filter_map]
-  have hcomp : ((fun s => decide ((row a b j).j ≤ s.j)) ∘ row a b) = (fun k => decide (j ≤ k)) := by
-    funext k; simp only [Function.comp_apply, row_index]; rfl
-  rw [hcomp, filter_range_ge, List.map_map, List.map_map]
-  have hmap : (((fun s : Row => s.ac / (2 : ℚ) ^ (s.j - (row a b j).j)) ∘ row a b) ∘ (j + ·)) =
-      (fun k : ℕ => (row a b (j + k)).ac / (2 : ℚ) ^ k) := by
-    funext k
-    simp [Function.comp_apply, row_index]
-  rw [hmap, sumQ_map_range, adj_sum]
-  apply Finset.sum_congr rfl
-  intro k _
-  unfold weight
-  push_cast
-  rfl
-
 /-- Literal equality of the backward adjoint and the coefficient that
 the existing rational fold computes. Only finite index equalities
 are reduced, not the transcendental row data or a curvature oracle. -/
@@ -316,24 +272,35 @@ lemma table_coeff (a b U : ℚ) (cut m j : ℕ)
     (hc : 1≤cut) (hc' : cut≤4) (hj : j<cut+13) :
     C (uterms (table a b) cut m) j=adj (weight a b) j (cut+13-j) ∧
     C (terms (table a b) cut U) j=adj (weight a b) j (cut+13-j) := by
-  have hsel := selected_exact a b cut hc hc'
-  have hget (f : Row → Term) :
-      ((selected (table a b) cut).map f).getD j default = f (row a b j) := by
-    rw [hsel, List.map_map, List.getD_eq_getElem?_getD, List.getElem?_map,
-      List.getElem?_range hj]
-    rfl
-  constructor
-  · unfold C uterms
-    rw [hget]
-    dsimp only
-    rw [hsel]
-    exact coeff_range_eq_adj a b (cut + 13) j
-  · unfold C terms
-    dsimp only
-    rw [hget]
-    dsimp only
-    rw [hsel]
-    exact coeff_range_eq_adj a b (cut + 13) j
+  constructor <;> interval_cases cut <;> interval_cases j <;>
+    norm_num [C,uterms,terms,table,selected,coeff,sumQ,weight,adj,row_index,
+      List.range_succ,List.filter_append,List.map_append,List.foldl_append] <;> ring
+
+private lemma foldl_add_eq (l : List ℚ) (acc : ℚ) : l.foldl (·+·) acc = acc + l.sum := by
+  induction l generalizing acc with
+  | nil => simp
+  | cons x xs ih => rw [List.foldl_cons, ih, List.sum_cons, add_assoc]
+
+private lemma sum_range_map (g : ℕ → ℚ) (n : ℕ) :
+    (((List.range n).map g).sum : ℝ) = ∑ k ∈ range n, (g k:ℝ) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.map_append, List.sum_append, Rat.cast_add, ih, Finset.sum_range_succ]
+    simp
+
+private lemma adj_eq_sum (a : ℕ → ℝ) (i n : ℕ) :
+    adj a i n = ∑ k ∈ range n, a (i+k)/2^k := by
+  induction n generalizing i with
+  | zero => simp [adj]
+  | succ n ih =>
+    rw [adj, ih, Finset.sum_range_succ', Finset.sum_div]
+    rw [add_comm]
+    simp only [add_zero, pow_zero, div_one]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro k _
+    rw [div_div, ← pow_succ, show i+1+k = i+(k+1) by omega]
 
 lemma table_predecessor (a b : ℚ) (cut : ℕ)
     (hc : 1≤cut) (hc' : cut≤4) :
@@ -341,14 +308,11 @@ lemma table_predecessor (a b : ℚ) (cut : ℕ)
       (sumQ ((selected (table a b) cut).map
         (fun r => r.ac/(2:ℚ)^(r.j+1))):ℝ) := by
   rw [selected_exact a b cut hc hc', List.map_map]
-  have hmap : ((fun r : Row => r.ac / (2 : ℚ) ^ (r.j + 1)) ∘ row a b) =
-      (fun k : ℕ => (row a b k).ac / (2 : ℚ) ^ (k + 1)) := by
-    funext k; simp [Function.comp_apply, row_index]
-  rw [hmap, sumQ_map_range, adj_sum, Finset.sum_div]
+  unfold sumQ
+  rw [foldl_add_eq, zero_add, sum_range_map, adj_eq_sum, Finset.sum_div]
   apply Finset.sum_congr rfl
-  intro k _
-  unfold weight
-  simp only [Nat.zero_add]
+  intro q _
+  simp only [Function.comp_apply, weight, row_index, zero_add]
   push_cast
   rw [pow_succ]
   ring

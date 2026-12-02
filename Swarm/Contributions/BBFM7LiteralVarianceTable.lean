@@ -187,8 +187,7 @@ theorem actual_variance_kernel (d m : ℕ) (lam s : ℝ)
   calc
     _ = t^2*(A/s)*(4*v (2*t)-2*v t) := by ring
     _ ≤ t^2*(A/s)*max 0 (4*v (2*t)-2*v t) :=
-      mul_le_mul_of_nonneg_left (le_max_right _ _)
-        (mul_nonneg (sq_nonneg t) (div_nonneg h.1 hs.le))
+      mul_le_mul_of_nonneg_left (le_max_right _ _) (mul_nonneg (sq_nonneg t) (div_nonneg h.1 hs.le))
     _ = coeff t*(A/s) := by unfold coeff; ring
     _ ≤ _ := mul_le_mul_of_nonneg_left (le_min hcap hmom) (coeff_nonneg _)
 
@@ -219,7 +218,7 @@ def literalD (a b N : ℚ) (U : Option ℚ) : ℚ :=
 
 theorem literalD_eq (a b N : ℚ) (U : Option ℚ) :
     literalD a b N U=tableD a b N U := by
-  cases U <;> simp [literalD,tableD,rowPay,countCeil,scaleFloor,List.map_map,Function.comp_def,mul_ite]
+  cases U <;> simp [literalD,tableD,rowPay,countCeil,scaleFloor,List.map_map,Function.comp_def]
 
 /-- One exact #422 row, including the pl=0 branch. -/
 theorem row_kernel_payment (r : Row) (n s t : ℝ) (W L : ℚ)
@@ -313,7 +312,7 @@ theorem actual_literal_D (a b N : ℚ) (U : Option ℚ)
     have hs' : (∑ i ∈ range d,kernel n s (lam*(2:ℝ)^i)) ≤
         (∑ j ∈ range 19,G j)+(3/(L:ℝ))*(1/4096:ℝ)^2/((2:ℝ)^2-1) := by
       simpa only [mul_zero,zero_mul,add_zero] using hsum
-    linarith only [hs',hpad]
+    exact hs'.trans (add_le_add le_rfl hpad)
   have hnonneg : 0≤∑ i ∈ range d,kernel n s (lam*(2:ℝ)^i) :=
     Finset.sum_nonneg (fun _ _ => kernel_nonneg n s _ hn hs (by positivity))
   exact ⟨hnonneg.trans hpay,(actual_variance_kernel d m lam s hl hs).trans hpay⟩
@@ -348,12 +347,10 @@ theorem actual_hD_from_literal_table (a b N : ℚ) (U : Option ℚ)
   have hL : (scaleFloor N U:ℝ)≤s := by
     cases U <;> simp [s,scaleFloor,n,hN]
   have hL0 : 0<scaleFloor N U := by
-    cases U with
-    | none => simp only [scaleFloor]; exact_mod_cast hNpos
-    | some _ => simp [scaleFloor]
+    cases U <;> simp [scaleFloor] ; exact_mod_cast hNpos
   have hD := actual_literal_D a b N U m pivot lam u s ha hau hub hl hs hpiv
     hu0 hu1 (hN0R.trans hN) hW hL hL0
-  have hvl : 0<vl := by dsimp [vl]; exact_mod_cast hv
+  have hvl : 0<vl := show (0:ℝ) < (VlowerTable a b N:ℝ) by exact_mod_cast hv
   have hvar := actual_table_reference_lower a b N pivot m lam u ha.le hb hau hub
     hl hp hpiv hu0 hu1 hN0 hN
   change n*vl≤lam^2*V m lam at hvar

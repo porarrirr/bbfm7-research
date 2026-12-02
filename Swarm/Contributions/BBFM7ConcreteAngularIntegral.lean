@@ -17,7 +17,7 @@ open DirectedScalarReplay LiteralRowTransport
 open SlabQuadrature SlabSourceBounds SignedSlabPayments SignedGaussianClosure
 open ConcreteAngularTable ConcreteAngularWitness
 open DirectedQuadratureSoundness DirectedCoverageCross
-open OuterFourierDamping OuterUnconditionalCurvature ReferenceVariance LiteralHighTail128
+open OuterFourierDamping OuterUnconditionalCurvature ReferenceVariance
 open ActualGaussianIntegral ExactShiftedGaussian ActualSignedArc128
 open SourcePathKernel SourcePathKernel.JointMoments
 open SourcePathKernel.JointFourier.CenteredBits
@@ -83,7 +83,8 @@ private lemma full_eq (d : ℝ) (hd : 0<d) (n : ℕ) :
     evenTail d 0 n = ∫ s in Ioi (0:ℝ),s^(2*n)*Real.exp (-d*s^2) := by
   induction n with
   | zero =>
-    rw [evenTail, ite_eq_left rfl, Nat.mul_zero, gauss_moment_0]
+    simp [evenTail]
+    simpa [neg_mul] using (integral_gaussian_Ioi d).symm
   | succ n ih =>
     rw [evenTail,ih,show 2*(n+1)=2*n+2 by omega,gauss_moment_step hd (2*n)]
     rw [zero_pow (by omega : 2*n+1≠0)]
@@ -105,21 +106,22 @@ theorem evenTail_le_directed (d a : ℚ) (n : ℕ)
   have haR : (0:ℝ)<a := by exact_mod_cast ha'
   have he : Real.exp (-(d:ℝ)*(a:ℝ)^2)≤((expBox (d*a*a)).2:ℝ) := by
     have h := (expBox_sound (d*a*a) (by positivity)).2
-    convert h using 2; push_cast; ring
+    convert h using 2 ; push_cast; ring
   induction n with
   | zero =>
     have h0 : Real.sqrt (Real.pi/(d:ℝ))/2≤(gaussianI d 0:ℝ) := by
       have h := gaussianI_sound_even d hd 0
-      rw [Nat.mul_zero, gauss_moment_0] at h
-      exact h
+      have hg : (∫ s in Ioi (0:ℝ), Real.exp (-((d:ℝ)*s^2)))=Real.sqrt (Real.pi/(d:ℝ))/2 := by
+        have := integral_gaussian_Ioi (d:ℝ)
+        simp only [neg_mul] at this
+        exact this
+      simpa [hg] using h
     have h1 : Real.exp (-(d:ℝ)*(a:ℝ)^2)/(2*(d:ℝ)*(a:ℝ))≤
         ((expBox (d*a*a)).2:ℝ)/(2*(d:ℝ)*(a:ℝ)) :=
       div_le_div_of_nonneg_right he (by positivity)
     have hzR : (a:ℝ)≠0 := haR.ne'
     simp only [evenTail,ite_eq_right hzR,Nat.mul_zero]
-    have ht0 : tail d a 0 = DirectedScalarReplay.up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
-      simp [tail, haz]
-    rw [ht0]
+    rw [show tail d a 0=DirectedScalarReplay.up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) by simp [tail,haz] ]
     apply le_trans _ (ru _)
     push_cast [Rat.cast_min]
     exact min_le_min h0 h1
@@ -198,7 +200,7 @@ theorem literal_middle_arc (c : Cell) (hc : CellOK c) (k : ℕ) (B a : ℚ)
     (hal : (a:ℝ)≤l) (hlu : l≤u)
     (hub : ∀ v, b=some v → u≤(v:ℝ))
     (hcut : u/R c.m c.lam≤(B:ℝ)*c.lam) :
-    (∫ s in l..u,normalizedTailIntegrand c.m k c.lam s)≤
+    (∫ s in l..u,LiteralHighTail128.normalizedTailIntegrand c.m k c.lam s)≤
       (DirectedScalarReplay.reward (groups (rows c) (some B)) c.N a b
         (damp (groups (rows c) (some B)) c.N 0 (vu c)) 2 (vu c) 1:ℝ) := by
   obtain ⟨w,hw,hbeta,_,hpay⟩ := directed_reward_witness c hc (some B) hB 0 hvu hd
@@ -208,7 +210,8 @@ theorem literal_middle_arc (c : Cell) (hc : CellOK c) (k : ℕ) (B a : ℚ)
     cases b with
     | none => simp at h
     | some x =>
-      cases h
+      simp at h
+      rw [← h]
       exact hub x rfl
   have hcut' : u/R c.m c.lam≤w.beta*c.lam := by rw [hbeta]; exact hcut
   exact (middle_integral_payment c.m k c.lam w hc.lpos hv hw (a:ℝ) l u

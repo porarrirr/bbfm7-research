@@ -107,7 +107,9 @@ theorem selected_fraction (c : Cell) (hc : CellOK c) (B : Option ℚ)
   change 0<m0 at hm0
   change m0≤M at hM
   have hMpos := hm0.trans_le hM
-  have hMp : 0<levelRow i c.m := by dsimp [M] at hMpos; exact_mod_cast hMpos
+  have hMp : 0<levelRow i c.m := by
+    have h' : (0:ℝ) < (levelRow i c.m:ℝ) := hMpos
+    exact_mod_cast h'
   have hidep : i<dep c := by
     have h := dep_ge c hc
     dsimp [i]
@@ -124,7 +126,9 @@ theorem selected_fraction (c : Cell) (hc : CellOK c) (B : Option ℚ)
     split_ifs with hp0
     · norm_num
     · have hpl : 0<r.pl := lt_of_le_of_ne hr.pl_nonneg (Ne.symm hp0)
-      have hm0Q : 0<c.N/r.tu-1 := by dsimp [m0] at hm0; exact_mod_cast hm0
+      have hm0Q : 0<c.N/r.tu-1 := by
+        have h' : (0:ℝ) < ((c.N/r.tu-1:ℚ):ℝ) := by push_cast; exact hm0
+        exact_mod_cast h'
       have hq : 0≤(3/2:ℚ)/(r.pl*(c.N/r.tu-1)) := by positivity
       have hu := hq.trans (le_up ((3/2)/(r.pl*(c.N/r.tu-1))))
       exact_mod_cast le_min (by norm_num : (0:ℚ)≤1) hu
@@ -190,7 +194,7 @@ theorem selected_extra (c : Cell) (hc : CellOK c) (B : Option ℚ)
     rw [hrow]
     apply le_trans (rd _) _
     push_cast [Rat.cast_max]
-    dsimp [z]
+    dsimp [z, r]
     exact le_of_eq (by ring)
   have h1 := (le_div_iff₀ (show 0<2*(vu c:ℝ) by positivity)).1 hC
   have h2 := mul_le_mul_of_nonneg_left h1 hn.le
@@ -230,7 +234,7 @@ theorem selected_OK (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B
   exact {
     index := hf.1
     row := hf.2.1
-    dampPos := by dsimp [selectedCell]; exact_mod_cast hd
+    dampPos := by show (0:ℝ) < (d:ℝ); exact_mod_cast hd
     extraNonneg := he.1
     fracNonneg := hf.2.2.1
     fracLe := hf.2.2.2.1
@@ -266,7 +270,7 @@ theorem fallback_OK (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B
   exact {
     index := by simp [fallback,depth]
     row := by simpa [fallback,levelRow] using hm
-    dampPos := by dsimp [fallback]; exact_mod_cast hd
+    dampPos := by show (0:ℝ) < (d:ℝ); exact_mod_cast hd
     extraNonneg := by norm_num [fallback]
     fracNonneg := by norm_num [fallback]
     fracLe := by norm_num [fallback]
@@ -343,8 +347,9 @@ theorem actual_gaussian_OK (c : Cell) (hc : CellOK c) (U : Option ℚ)
     (hvu : 0<vu c) (hv : 0<V c.m c.lam) (hamin : 16/25≤amin c U)
     (x : Group) (hx : x∈groups (rows c) none) (power : ℕ) (hp : 0<power) :
     GaussianOK c.m c.lam (selectedCell c none (amin c U/2) x power) := by
-  have hamR : ((16/25:ℚ):ℝ)≤(amin c U:ℝ) := by exact_mod_cast hamin
-  push_cast at hamR
+  have hamR : (16/25:ℝ)≤amin c U := by
+    have h' := (Rat.cast_le (K := ℝ)).mpr hamin
+    rwa [Rat.cast_div, Rat.cast_ofNat, Rat.cast_ofNat] at h'
   have hd : 0<amin c U/2 := by linarith only [hamin]
   have hb := gaussian_base c hc U hvu hv hamin
   have hbase : ((amin c U/2:ℚ):ℝ)*V c.m c.lam+
@@ -487,8 +492,9 @@ theorem actual_gaussian_reward_witness (c : Cell) (hc : CellOK c) (U : Option �
     simpa using gaussian_base c hc U hvu hv hamin
   obtain ⟨w,hw,hbeta,hdamp,hpay⟩ := reward_witness c hc none (by norm_num [beta])
     (amin c U/2) 0 hd hvu hbase a b n power hp hM
-  have ham : ((16/25:ℚ):ℝ)≤(amin c U:ℝ) := by exact_mod_cast hamin
-  push_cast at ham
+  have ham : (16/25:ℝ)≤amin c U := by
+    have h' := (Rat.cast_le (K := ℝ)).mpr hamin
+    rwa [Rat.cast_div, Rat.cast_ofNat, Rat.cast_ofNat] at h'
   refine ⟨w,gaussian_of_angular_zero c w (by simpa [beta] using hbeta) ?_ hw,hpay⟩
   rw [hdamp]
   push_cast

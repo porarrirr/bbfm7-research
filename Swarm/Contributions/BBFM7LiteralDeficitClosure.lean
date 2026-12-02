@@ -51,7 +51,7 @@ lemma pivot_depth_literal (m pivot : ℕ) (lam u : ℝ) (hl : 0<lam)
     rw [he]
     linarith only [hu,hn]
   have hm : (2:ℕ)^(pivot+6)≤m := by
-    have h' := (mul_le_mul_iff_right₀ hl).mp h
+    have h' := le_of_mul_le_mul_left h hl
     exact_mod_cast h'
   have hh := Nat.le_log_of_pow_le (by decide : 1<2) hm
   omega
@@ -188,9 +188,11 @@ theorem actual_cell_dominator (m pivot cut : ℕ) (lam u : ℝ)
   let rs := table a b
   have hN128 : 128≤n := (show (128:ℝ)≤N by exact_mod_cast hN).trans hN'
   have hm : 0<m := by
-    by_contra! hh
-    have he : m=0 := by omega
-    norm_num [n,he] at hN128
+    rcases Nat.eq_zero_or_pos m with he|he
+    · have h0 : (128:ℝ)≤(m:ℝ)*lam := hN128
+      rw [he,Nat.cast_zero,zero_mul] at h0
+      norm_num at h0
+    · exact he
   have hD := pivot_depth_literal m pivot lam u hl hpiv hu1 hN128
   have hlen : padn+d=cut+13 := by dsimp [padn,d]; omega
   have hsp : s=0 ∨ padn=0 := by dsimp [s,padn]; omega

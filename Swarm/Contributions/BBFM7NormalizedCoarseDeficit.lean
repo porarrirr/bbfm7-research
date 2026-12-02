@@ -125,7 +125,8 @@ theorem actual_coarse_layer_bounds (D m i : ℕ) (lam : ℝ)
   have ha : 0≤a := lossCoeff_nonneg lam z hl.le hz hz1 i
   have hpy : p≤Real.exp (-t) := by
     dsimp [p,z,t]
-    rw [tilt_exp, ← neg_mul]
+    rw [tilt_exp]
+    rw [← neg_mul]
     exact prob_le_tilt _ (Real.exp_pos _).le
   have ha' : a≤2*t*p := by
     have hprob : probability (levelTilt i z)=p := rfl
@@ -149,8 +150,9 @@ theorem actual_coarse_layer_bounds (D m i : ℕ) (lam : ℝ)
   have hQc : Q≤7/8+(45/32)*Real.exp (-t/2)+(1/2)*Real.exp (-t) := by
     have h := actual_norm_budget i m 0 lam hl.le
     rw [←joint_marginal D i m m 0 hi le_rfl z hz.le (fun l => (p*(l:ℝ))^2)] at h
-    have h1 : -lam * (2:ℝ)^i = -t := by dsimp [t]; ring
-    rw [h1] at h
+    have e1 : -lam*(2:ℝ)^i/2 = -t/2 := by dsimp only [t]; ring
+    have e2 : -lam*(2:ℝ)^i = -t := by dsimp only [t]; ring
+    rw [e1,e2] at h
     exact h
   have hQC : Q≤C := le_min hQ74 hQc
   have hMC : M≤min C (3/2) := le_min (hMQ.trans hQC) hM3

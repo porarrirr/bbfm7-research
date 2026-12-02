@@ -16,9 +16,9 @@ namespace Swarm.BBFM7.DirectedQuadratureSoundness
 open DirectedScalarReplay GaussianCertificatePrimitives OuterFourierDamping
 
 noncomputable section
-set_option maxHeartbeats 400000
+set_option maxHeartbeats 4000000
 
-private lemma upR (x : ℚ) : (x:ℝ) ≤ (DirectedScalarReplay.up x:ℝ) := by
+private lemma upR (x : ℚ) : (x:ℝ) ≤ (up x:ℝ) := by
   exact_mod_cast le_up x
 
 /-- A strictly positive rounded-down value is at least one grid unit.

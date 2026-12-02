@@ -58,7 +58,7 @@ theorem scaled_max_cost (q d m : ℕ) (cost : ℝ → ℝ) (lam : ℝ)
   have he : max (2*(cost (p t)*w^(q+1)))
       (cost (p (2*t))*(2*w)^(q+1))=w^(q+1)*max A B := by
     rw [mul_max_pos _ _ _ (pow_nonneg hw _)]
-    congr 1 <;> dsimp [A,B] <;> ring
+    congr 1 <;> dsimp only [A,B] <;> ring
   rw [he]
   have he' : lam^(q+1)*(M*(w^(q+1)*max A B))=
       (M*t)*kernelMoment q cost t := by
@@ -88,8 +88,8 @@ theorem actual_max_table (c : Cell) (hc : CellOK c) :
   rw [e4] at h4
   simp only [show 2+1=3 by decide] at h3
   simp only [show 3+1=4 by decide] at h4
-  have hker (i : ℕ) := cubic_kernel_eq (c.lam*(2:ℝ)^i) (mul_nonneg hc.lpos.le (by positivity))
-  simp only [hker] at h3
+  rw [Finset.sum_congr rfl (fun i _ => cubic_kernel_eq (c.lam*(2:ℝ)^i)
+    (by have := hc.lpos; positivity))] at h3
   simp only [fourth_kernel_eq] at h4
   have hs := table_sums c.a c.b c.pivot (dep c) c.lam c.u hc.apos.le
     hc.alo hc.bhi hc.lpos hc.piv hc.ulo hc.uhi (dep_ge c hc)

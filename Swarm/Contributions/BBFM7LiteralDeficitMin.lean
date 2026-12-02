@@ -82,7 +82,7 @@ lemma pow_ge_succ (n : ℕ) : (n:ℝ)+1≤(2:ℝ)^n := by
   | succ n ih =>
     rw [Nat.cast_succ,pow_succ]
     have h := mul_le_mul_of_nonneg_right ih (by norm_num : (0:ℝ)≤2)
-    linarith only [h,Nat.cast_nonneg (α:=ℝ) n]
+    linarith only [h,(show (0:ℝ)≤n by positivity)]
 
 theorem pivot_exists_small (lam : ℝ) (hl : 0<lam) (hl8 : lam≤1/8) :
     ∃ pivot : ℕ, 1/2<lam*(2:ℝ)^pivot ∧ lam*(2:ℝ)^pivot≤1 := by

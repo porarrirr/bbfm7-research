@@ -5,13 +5,14 @@ import Swarm.Contributions.BBFM7IntegratedChordSource
 /-! Full literal-cell endpoint candidate. No externally supplied low
 margin, moment, angular, quadrature, or scalar-budget assumption. -/
 
-open Finset MeasureTheory Polynomial BinaryResearch
+open Finset Set MeasureTheory Polynomial BinaryResearch
 open scoped BigOperators Interval
 
 namespace Swarm.BBFM7.ActualCellMargin
 
 open ReferenceVariance OuterReferenceMoments OuterDependentMoments
-open SourcePathKernel SourcePathKernel.JointMoments SourcePathKernel.JointMoments.AggregateLoss
+open SourcePathKernel SourcePathKernel.JointMoments
+open SourcePathKernel.JointMoments.AggregateLoss
 open SourcePathKernel.JointFourier.CenteredBits
 open ActualSignedArc128 OuterUnconditionalCurvature
 open SlabSourceBounds SlabQuadrature SignedSlabPayments SignedGaussianClosure
@@ -26,7 +27,7 @@ noncomputable section
 set_option maxHeartbeats 16000000
 
 lemma ledger_err (c : Cell) (U : Option ℚ) :
-    (L c U).err=up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
+    (L c U).err=DirectedScalarReplay.up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
       (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
       (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U)) := by
   cases U <;> rfl
@@ -43,10 +44,10 @@ def refLattice (c : Cell) (U : Option ℚ) : ℚ :=
     (aminQ c U/2) 4 (vu c) 1
 
 lemma ledger_ref (c : Cell) (U : Option ℚ) :
-    (L c U).ref=up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
+    (L c U).ref=DirectedScalarReplay.up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
   unfold refTail refLattice
   rw [← ledger_amin]
-  rfl
+  cases U <;> rfl
 
 theorem actual_cell_low_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     (r : Rates c U) :
@@ -62,11 +63,15 @@ theorem actual_cell_low_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
       (signedPathErrorS (depth c.m) c.m c.lam 4 (s/R c.m c.lam))) =
       (fun s => errorFourth c.m c.lam s+errorPair c.m c.lam s+errorCross c.m c.lam s) :=
     funext (normalized_error_split c.m c.lam)
-  rw [he,intervalIntegral.integral_add (f := fun s => errorFourth c.m c.lam s + errorPair c.m c.lam s)
-    (((fourth_cont c.m c.lam).add (pair_cont c.m c.lam)).intervalIntegrable (μ := volume) _ _)
-    ((cross_cont c.m c.lam).intervalIntegrable (μ := volume) _ _),
-    intervalIntegral.integral_add ((fourth_cont c.m c.lam).intervalIntegrable (μ := volume) _ _)
-      ((pair_cont c.m c.lam).intervalIntegrable (μ := volume) _ _)]
+  rw [he,intervalIntegral.integral_add
+    (μ := MeasureTheory.volume) (f := fun s => errorFourth c.m c.lam s+errorPair c.m c.lam s)
+    (g := fun s => errorCross c.m c.lam s)
+    (((fourth_cont c.m c.lam).add (pair_cont c.m c.lam)).intervalIntegrable _ _)
+    ((cross_cont c.m c.lam).intervalIntegrable _ _),
+    intervalIntegral.integral_add (μ := MeasureTheory.volume) (f := fun s => errorFourth c.m c.lam s)
+      (g := fun s => errorPair c.m c.lam s)
+      ((fourth_cont c.m c.lam).intervalIntegrable _ _)
+      ((pair_cont c.m c.lam).intervalIntegrable _ _)]
   apply h.trans
   rw [r.pair_eq]
   let q : ℚ := (L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
@@ -94,11 +99,10 @@ theorem actual_cell_tail_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
   have hh := literal_high_integral_payment c.m k c.lam (smin c:ℝ)
     (sqrtDown c.N:ℝ) hc.lpos hl8 hN (by exact_mod_cast r.geom.smin0)
     r.geom.smin_le hCr hCle
-  have hs0 := r.geom.smin0
   have ht1 := tailExp2_scalar_sound (sqrtDown c.N/25) (2*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht2 := tailExp2_scalar_sound (sqrtDown c.N/80) (8*smin c)
-    (by positivity) (by positivity)
+    (div_pos hC (by norm_num)) (mul_nonneg (by norm_num) r.geom.smin0)
   have ht : exponentialTail2 ((sqrtDown c.N:ℝ)/25) (2*(smin c:ℝ))+
       2*exponentialTail2 ((sqrtDown c.N:ℝ)/80) (8*(smin c:ℝ))≤(highPay c:ℝ) := by
     unfold exponentialTail2 highPay
@@ -111,8 +115,8 @@ theorem actual_cell_tail_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
     exact (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
       (ExactFourier.phase_continuous (numB (2*c.m)) (ztilt c.lam) k).abs
   have hs := intervalIntegral.integral_add_adjacent_intervals
-    (hf.intervalIntegrable (μ := volume) (9*c.lam/32) (2*c.lam))
-    (hf.intervalIntegrable (μ := volume) (2*c.lam) Real.pi)
+    (hf.intervalIntegrable (μ := MeasureTheory.volume) (9*c.lam/32) (2*c.lam))
+    (hf.intervalIntegrable (μ := MeasureTheory.volume) (2*c.lam) Real.pi)
   change (V c.m c.lam)^((3:ℝ)/2)*(∫ t in (9*c.lam/32)..Real.pi,f t)≤_
   rw [←hs,mul_add]
   dsimp [f]
@@ -156,15 +160,14 @@ theorem actual_cell_reference_payment (c : Cell) (hc : CellOK c) (U : Option ℚ
   rw [intervalIntegral.integral_same] at hzero
   have hprod : (1/(12*V c.m c.lam))*rewardPayment wd 0 none 2≤
       (refLattice c U:ℝ)/(768*(c.N:ℝ)*(vl c:ℝ)) := by
-    have hN := Npos c hc
-    have h := mul_le_mul hcoef hpayd hzero (by positivity)
-    convert h using 1
-    ring
+    have h := mul_le_mul hcoef hpayd hzero
+      (le_of_lt (one_div_pos.mpr (mul_pos (mul_pos (by norm_num)
+        (by exact_mod_cast (Npos c hc))) hvR)))
+    convert h using 1; ring
   have hG : ((L c U).G:ℝ)≤(1253/1000)*(1-(3/2)*D0 c U-(13/5)*(A0 c U)^2) := by
     rw [r.base_eq,ledger_G]
-    let q : ℚ := (1253/1000)*(L c U).base
-    have he : ((down q:ℚ):ℝ) ≤ (q:ℝ) := by exact_mod_cast down_le q
-    simpa only [q, Rat.cast_mul, Rat.cast_div, Rat.cast_ofNat] using he
+    refine ((Rat.cast_le (K:=ℝ)).mpr (down_le ((1253/1000)*(L c U).base))).trans
+      (le_of_eq (by norm_num))
   have href : (refTail c U:ℝ)+(refLattice c U:ℝ)/(768*(c.N:ℝ)*(vl c:ℝ))≤((L c U).ref:ℝ) := by
     rw [ledger_ref]
     exact_mod_cast le_up (refTail c U+refLattice c U/(768*c.N*vl c))
@@ -187,9 +190,10 @@ theorem gap_of_signed_ledger (m k : ℕ) (lam : ℝ) (L0 : Ledger)
         2*(1-Real.cos t)*|ExactFourier.phase
           (numB (2*m)) (Real.exp (-lam)) k t|) ≤ (L0.t2:ℝ)) :
     (9/500:ℝ)<actualGap m k lam := by
-  have h' : ((9/500:ℚ):ℝ)<((L0.G-L0.err-L0.t2-L0.ref:ℚ):ℝ) := by
-    exact_mod_cast hpos
-  push_cast at h'
+  have h' : (9/500:ℝ)<(L0.G:ℝ)-(L0.err:ℝ)-(L0.t2:ℝ)-(L0.ref:ℝ) := by
+    have h1 := (Rat.cast_lt (K:=ℝ)).mpr hpos
+    push_cast at h1
+    linarith
   unfold actualGap
   rw [mul_sub, mul_sub]
   linarith only [h',hG,hE,hT]

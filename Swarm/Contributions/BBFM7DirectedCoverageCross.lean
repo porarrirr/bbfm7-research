@@ -32,14 +32,14 @@ theorem closed_grid_cover (n : ℕ) :
       exact ⟨i, hi.trans (Nat.le_succ n), hl, hr⟩
 
 theorem pivot_cell_cover (u : ℝ) (hu0 : 1/2 ≤ u) (hu1 : u ≤ 1) :
-    ∃ i < (128 : ℕ), (((128+(i:ℚ))/256:ℚ):ℝ) ≤ u ∧
+    ∃ i < 128, (((128+(i:ℚ))/256:ℚ):ℝ) ≤ u ∧
       u ≤ (((129+(i:ℚ))/256:ℚ):ℝ) := by
   have hx : 0 ≤ 256*u-128 := by linarith only [hu0]
   have hxu : 256*u-128 ≤ ((127+1:ℕ):ℝ) := by
     norm_num
     linarith only [hu1]
   obtain ⟨i,hi,hl,hr⟩ := closed_grid_cover 127 (256*u-128) hx hxu
-  refine ⟨i, by omega, ?_, ?_⟩
+  refine ⟨i, by exact_mod_cast (Nat.lt_succ_of_le hi : i < 128), ?_, ?_⟩
   · push_cast
     linarith only [hl]
   · push_cast at hr ⊢
@@ -68,7 +68,7 @@ theorem N_band_cover (N : ℝ) (hN : 128 ≤ N) :
 
 theorem cell_cover (u N : ℝ) (hu0 : 1/2 ≤ u) (hu1 : u ≤ 1)
     (hN : 128 ≤ N) :
-    ∃ b < 4, ∃ i < (128 : ℕ), InBand N b ∧
+    ∃ b < 4, ∃ i < 128, InBand N b ∧
       (((128+(i:ℚ))/256:ℚ):ℝ) ≤ u ∧
       u ≤ (((129+(i:ℚ))/256:ℚ):ℝ) := by
   obtain ⟨b,hb,hbN⟩ := N_band_cover N hN
@@ -79,9 +79,10 @@ theorem cell_cover (u N : ℝ) (hu0 : 1/2 ≤ u) (hu1 : u ≤ 1)
 The last pair is (2,2); it represents the moving final slab, not a
 duplicate fixed interval. -/
 theorem middle_grid_literal :
-    (9/32:ℚ)::((List.range 33).map (fun i : ℕ => (i:ℚ)/16)).filter
+    (9/32:ℚ)::((List.range 33).map (fun i => (i:ℚ)/16)).filter
       (fun s => s>(9/32:ℚ)) =
-      (9/32:ℚ)::((List.range 28).map (fun i => ((i+5:ℕ):ℚ)/16)) := by decide +kernel
+      (9/32:ℚ)::((List.range 28).map (fun i => ((i+5:ℕ):ℚ)/16)) := by
+  norm_num [List.range_succ]
 
 def clipEdge (L U x : ℝ) : ℝ := max L (min U x)
 

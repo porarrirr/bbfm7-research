@@ -62,10 +62,6 @@ def pick (B : Option ℚ) (r : Row) : Option Group :=
 
 lemma groups_eq (c : Cell) (B : Option ℚ) :
     groups (rows c) B=(rows c).filterMap (pick B) := by
-  unfold DirectedScalarReplay.groups
-  apply congrArg ((rows c).filterMap)
-  funext r
-  unfold pick
   cases B <;> rfl
 
 lemma pick_data (B : Option ℚ) (r : Row) (x : Group)
@@ -93,7 +89,7 @@ lemma sinc_cast (x : ℚ) : (sinc x:ℝ)=sinc7 (x:ℝ) := by
   ring
 
 def physical (c : Cell) (B : Option ℚ) (i : ℕ) : Option Group :=
-  if (c.pivot - 3 ≤ i) ∧ (i < c.pivot + 7) then
+  if c.pivot-3 ≤ i ∧ i<c.pivot+7 then
     pick B (row c.a c.b (9+(i-(c.pivot-3))))
   else none
 
@@ -165,12 +161,8 @@ lemma picked_coeffs (c : Cell) (hc : CellOK c) (B : Option ℚ)
   obtain ⟨hr,htl,htu⟩ := row_info c hc j hj
   obtain ⟨hxr,_,hcut,ho,hg⟩ := pick_data B r x hx
   have ht : 0<t := by dsimp [t]; have := hc.lpos; positivity
-  have hb : 0≤b := by
-    dsimp only [b]
-    exact_mod_cast hB
-  have hcutR : b*(r.tu:ℝ)≤2 := by
-    dsimp only [b]
-    exact_mod_cast hcut
+  have hb : 0≤b := show (0:ℝ) ≤ (beta B:ℝ) by exact_mod_cast hB
+  have hcutR : b*(r.tu:ℝ)≤2 := show (beta B:ℝ)*(r.tu:ℝ)≤2 by exact_mod_cast hcut
   have hle := mul_le_mul_of_nonneg_left hr.le_tu hb
   have hbt : 0≤b*t := mul_nonneg hb ht.le
   have hbt2 : b*t≤2 := hle.trans hcutR
@@ -233,16 +225,16 @@ lemma all_coeffs (c : Cell) (hc : CellOK c) (B : Option ℚ)
     have hphys := h
     unfold physical at h
     split_ifs at h with hi
-    let j := i-(c.pivot-3)
-    have hj : j<10 := by dsimp [j]; have := hc.pivmin; omega
-    have he : c.pivot-3+j=i := by dsimp [j]; omega
-    have hh := picked_coeffs c hc B hB j hj x h
-    dsimp only at hh
-    rw [he] at hh
-    simpa [o,g,hphys] using (show 0≤(x.o:ℝ) ∧ 0≤(x.g:ℝ) ∧
-      (x.o:ℝ)≤original c.lam (beta B:ℝ) i ∧
-      (x.g:ℝ)≤merged c.lam (beta B:ℝ) i from
-      ⟨by exact_mod_cast hh.1,by exact_mod_cast hh.2.1,hh.2.2.1,hh.2.2.2⟩)
+    · let j := i-(c.pivot-3)
+      have hj : j<10 := by dsimp [j]; have := hc.pivmin; omega
+      have he : c.pivot-3+j=i := by dsimp [j]; omega
+      have hh := picked_coeffs c hc B hB j hj x h
+      dsimp only at hh
+      rw [he] at hh
+      simpa [o,g,hphys] using (show 0≤(x.o:ℝ) ∧ 0≤(x.g:ℝ) ∧
+        (x.o:ℝ)≤original c.lam (beta B:ℝ) i ∧
+        (x.g:ℝ)≤merged c.lam (beta B:ℝ) i from
+        ⟨by exact_mod_cast hh.1,by exact_mod_cast hh.2.1,hh.2.2.1,hh.2.2.2⟩)
 
 /-- Physical floor, with N the actual count and N0 the left cell
 endpoint. No replacement of floor(m/2^i) by m/2^i is made. -/
@@ -300,13 +292,12 @@ lemma raw_eq (c : Cell) (B : Option ℚ) (delta : ℚ) :
     (raw c B delta:ℝ)=∑ j ∈ range 10,(atTerm c B delta (9+j):ℝ) := by
   unfold raw
   rw [groups_eq,sum_filterMap]
-  simp only [rows,List.map_map]
-  rw [sumQ_range]
-  trans (∑ j ∈ range 19, (atTerm c B delta j : ℝ))
-  · apply Finset.sum_congr rfl
-    intro j _
-    simp only [Function.comp_apply, atTerm]
-    cases pick B (row c.a c.b j) <;> rfl
+  unfold rows
+  rw [List.map_map,sumQ_range]
+  trans (∑ j ∈ range 19,(atTerm c B delta j:ℝ))
+  · refine Finset.sum_congr rfl (fun j _ => ?_)
+    rcases h : pick B (row c.a c.b j) with _ | x <;>
+      simp only [Function.comp_apply, atTerm, h]
   rw [show (19:ℕ)=9+10 by decide,split_sum]
   have hzero : (∑ j ∈ range 9,(atTerm c B delta j:ℝ))=0 := by
     apply Finset.sum_eq_zero
@@ -403,9 +394,7 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
   have hN := Npos c hc
   have hl := hc.lpos
   have hvr : (0:ℝ)<vu c := by exact_mod_cast hvu
-  have hD0 : 0≤D := by
-    dsimp only [D]
-    exact_mod_cast hd
+  have hD0 : 0≤D := show (0:ℝ) ≤ (damp (groups (rows c) B) c.N q (vu c):ℝ) by exact_mod_cast hd
   have hd' : D≤(R-(9*(q:ℝ))/(32*(c.N:ℝ)))/(vu c:ℝ) := by
     change (down ((raw c B 2-9*(q:ℚ)/(32*c.N))/vu c):ℝ)≤_
     exact (rd _).trans_eq (by push_cast; rfl)

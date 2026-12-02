@@ -200,7 +200,7 @@ theorem logistic_secant {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
   have hc : Continuous p := by
     unfold p
     exact continuous_const.div (continuous_const.add Real.continuous_exp)
-      (fun x => (add_pos zero_lt_one (Real.exp_pos x)).ne')
+      (fun x => ne_of_gt (by positivity : (0:ℝ) < 1 + Real.exp x))
   obtain ⟨c,hc',he⟩ := exists_hasDerivAt_eq_slope p (fun x => -v x)
     hh hc.continuousOn (fun x _ => p_deriv x)
   have hvc := v_antitone (hs.trans hc'.1.le) hc'.2.le

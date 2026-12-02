@@ -69,13 +69,13 @@ theorem reward_interval_sound_even
     have hf0 : (0:ℝ) ≤ f := by
       exact_mod_cast (frac_bounds x N (hrows x hx).1 (hrows x hx).2).1
     have hf1 : (f:ℝ) ≤ 1 := by exact_mod_cast hf.le
-    have hC := intervalIntegral.integral_mono_on hlu (hF.intervalIntegrable (μ := volume) l u)
-      ((((hGc d).const_mul (f:ℝ)).add ((hGc (d+c)).const_mul (1-(f:ℝ)))).intervalIntegrable (μ := volume) l u)
+    have hC := intervalIntegral.integral_mono_on hlu (hF.intervalIntegrable (μ := MeasureTheory.volume) l u)
+      ((((hGc d).const_mul (f:ℝ)).add ((hGc (d+c)).const_mul (1-(f:ℝ)))).intervalIntegrable (μ := MeasureTheory.volume) l u)
       (hchord x hx hgap hc hf)
-    dsimp only [Pi.add_apply] at hC
+    simp only [Pi.add_apply] at hC
     rw [intervalIntegral.integral_add
-      (((hGc d).const_mul (f:ℝ)).intervalIntegrable (μ := volume) l u)
-      (((hGc (d+c)).const_mul (1-(f:ℝ))).intervalIntegrable (μ := volume) l u),
+      (((hGc d).const_mul (f:ℝ)).intervalIntegrable (μ := MeasureTheory.volume) l u)
+      (((hGc (d+c)).const_mul (1-(f:ℝ))).intervalIntegrable (μ := MeasureTheory.volume) l u),
       intervalIntegral.integral_const_mul,intervalIntegral.integral_const_mul] at hC
     have h1 := mul_le_mul_of_nonneg_left hJ hf0
     have h2 := mul_le_mul_of_nonneg_left hK (sub_nonneg.mpr hf1)

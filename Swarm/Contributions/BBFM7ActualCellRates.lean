@@ -46,20 +46,23 @@ def D0 (c : Cell) (U : Option ℚ) : ℝ :=
 def A0 (c : Cell) (U : Option ℚ) : ℝ :=
   ((L c U).A:ℝ)/Real.sqrt ((vl c:ℝ)*(normN c U:ℝ))
 
+private lemma term_one (c : Cell) : ConcreteAngularTable.term c 1 =
+    fun x => down (x.row.tl*min x.o x.g*(1-x.row.tu/c.N)) := by
+  funext x
+  simp [ConcreteAngularTable.term]
+
+private lemma filter_rows_le (a b : ℚ) :
+    (List.map (row a b) (List.range 19)).filter (fun r => decide (9 ≤ r.j)) =
+      (List.range 10).map (fun j => row a b (9+j)) := by
+  have hj : ∀ q, (row a b q).j = q := fun _ => rfl
+  simp only [List.range_succ, List.range_zero, List.nil_append, List.map_append, List.map_cons,
+    List.map_nil, List.filter_append, List.filter_cons, List.filter_nil, hj]
+  norm_num
+
 lemma ledger_amin (c : Cell) (U : Option ℚ) :
     (L c U).amin=aminQ c U := by
-  cases U with
-  | none => rfl
-  | some u =>
-    change down (sumQ ((groups (rows c) none).map (fun x =>
-      down (x.row.tl * min x.o x.g * (1-x.row.tu/c.N)))) / vu c) =
-      down (ConcreteAngularTable.raw c none 1 / vu c)
-    have he : ConcreteAngularTable.term c 1 =
-        fun x => down (x.row.tl * min x.o x.g * (1-x.row.tu/c.N)) := by
-      funext x
-      simp only [ConcreteAngularTable.term, div_one]
-    rw [ConcreteAngularTable.raw, he]
-
+  cases U <;> simp [L,literalLedger,aminQ,ConcreteAngularWitness.amin,
+    rows,vu,VupperTable,ConcreteAngularTable.raw,term_one,Function.comp_def]
 
 lemma literal_guards (c : Cell) (U : Option ℚ) (h : (L c U).guard) :
     1<vl c ∧ 16/25≤aminQ c U ∧ 0<(L c U).base ∧
@@ -117,7 +120,8 @@ theorem physical_geometry (c : Cell) (hc : CellOK c) (U : Option ℚ)
     dsimp [S,R]
     rw [mul_pow,Real.sq_sqrt hv.le]
   have hsle : (smin c:ℝ)≤S c := by
-    have hh := (sqrtRound_sound (c.N*vl c) (mul_nonneg (by linarith only [hc.Nmin]) hvq.le)).1
+    have hh := (sqrtRound_sound (c.N*vl c)
+      (mul_nonneg (by linarith [hc.Nmin]) hvq.le)).1
     have hb : ((c.N*vl c:ℚ):ℝ)≤(S c)^2 := by
       rw [hS2,Rat.cast_mul]
       exact (mul_le_mul_of_nonneg_right hc.Nlo hvR.le).trans hvlow
@@ -287,8 +291,8 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
         kap c U*Q3 c/(6*c.lam*(R c.m c.lam)^4) := by
       dsimp [W]; field_simp [hc.lpos.ne',hr.ne']
     rw [he] at hh
-    have hl := hc.lpos
-    have h := (div_le_iff₀ (by positivity : 0<6*c.lam*(R c.m c.lam)^4)).1 hh
+    have h := (div_le_iff₀ (mul_pos (mul_pos (by norm_num) hc.lpos) (by positivity) :
+      0<6*c.lam*(R c.m c.lam)^4)).1 hh
     change kap c U*Q3 c≤bx c U*(6*c.lam*(R c.m c.lam)^4) at h
     nlinarith only [h]
   have hf := actual_min_dominator c.m c.pivot c.lam c.u c.a c.b c.N U
@@ -304,8 +308,10 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
       (fun _ => le_max_left _ _)) hs.le).trans hf.2.1
   have hAp0R : 0≤((L c U).Ap:ℝ) :=
     (div_nonneg (Real.sqrt_nonneg _) hs.le).trans hf.2.2
-  have hAn : E c.m c.lam (adverse c.m c.lam (kap c U))≤((L c U).An:ℝ) := by
-    exact (actual_scaled_mean (dep c) c.m (ztilt c.lam) (kap c U) hz _).le.trans hf.2.1
+  have hAn : E c.m c.lam (SignedSlabPayments.adverse c.m c.lam (kap c U))≤((L c U).An:ℝ) := by
+    unfold E SignedSlabPayments.adverse
+    rw [actual_scaled_mean _ _ _ _ hz]
+    exact hf.2.1
   have hAp := actual_scaled_square (dep c) c.m (ztilt c.lam) (kap c U)
     ((L c U).Ap:ℝ) hz hs _ hf.2.2
   have hA := actual_scaled_square (dep c) c.m (ztilt c.lam) (kap c U)
@@ -326,7 +332,7 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
       field_simp [hc.lpos.ne',hr.ne',hs.ne']
     rw [he]
     unfold E
-    rw [joint_scale (depth c.m) c.m c.m 0 le_rfl (ztilt c.lam) hz]
+    rw [joint_scale _ c.m c.m 0 le_rfl (ztilt c.lam) hz]
     rw [heA]
     calc
       _ ≤ ((kap c U)^2/W)*((L c U).A:ℝ)^2 :=
@@ -339,15 +345,11 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
   have hbeq : 1-(3/2)*D0 c U-(13/5)*(A0 c U)^2=((L c U).base:ℝ) := by
     rw [heA]
     unfold D0
-    have hbaseQ : (L c U).base = 1-(3/2)*(L c U).D/(vl c*normN c U)
-        -(13/5)*(L c U).A*(L c U).A/(vl c*normN c U) := by cases U <;> rfl
-    rw [hbaseQ]
-    push_cast
-    ring
-  have hvar : E c.m c.lam (fun p => varShift (dep c) (ztilt c.lam) p/(V c.m c.lam))≤D0 c U := by
-    cases U <;> exact hD
+    cases U <;> simp [L,literalLedger,normN,vl,VlowerTable,VlowerTerm,Function.comp_def,
+      filter_rows_le] <;>
+      ring
   refine ⟨hg,hB4n,hBxn,hs,by exact_mod_cast hAn0R,by exact_mod_cast hAp0R,
-    hfourth,hthird,hcross,hAn,hAp,hvar,hM,?_,hp_eq,hbeq⟩
+    hfourth,hthird,hcross,hAn,hAp,by cases U <;> exact hD,hM,?_,hp_eq,hbeq⟩
   rw [hbeq]
   exact_mod_cast hbase.le
 

@@ -282,13 +282,13 @@ theorem hlow_margin_from_scalar_certificate (m k : ℕ)
       (signedPathErrorS (depth m) m lam 4 (s/R m lam))) =
     (fun s => errorFourth m lam s+errorPair m lam s+errorCross m lam s) :=
     funext (normalized_error_split m lam)
-  rw [he,intervalIntegral.integral_add
-    (f := fun s => errorFourth m lam s + errorPair m lam s) (g := errorCross m lam)
-    (((fourth_cont m lam).add (pair_cont m lam)).intervalIntegrable (μ := volume) _ _)
-    ((cross_cont m lam).intervalIntegrable (μ := volume) _ _),
-    intervalIntegral.integral_add (f := errorFourth m lam) (g := errorPair m lam)
-      ((fourth_cont m lam).intervalIntegrable (μ := volume) _ _)
-      ((pair_cont m lam).intervalIntegrable (μ := volume) _ _)] at hlow
+  have hi1 := intervalIntegral.integral_add
+    (((fourth_cont m lam).add (pair_cont m lam)).intervalIntegrable (μ := MeasureTheory.volume) 0 (R m lam*(9*lam/32)))
+    ((cross_cont m lam).intervalIntegrable (μ := MeasureTheory.volume) 0 (R m lam*(9*lam/32)))
+  simp only [Pi.add_apply] at hi1
+  rw [he,hi1,
+    intervalIntegral.integral_add ((fourth_cont m lam).intervalIntegrable (μ := MeasureTheory.volume) _ _)
+      ((pair_cont m lam).intervalIntegrable (μ := MeasureTheory.volume) _ _)] at hlow
   have hmids := normalized_tail_substitution m k lam (9*lam/32) (2*lam) hv
   have hgs := normalized_weighted_integral m lam 0 (9*lam/32) hv
     (fun theta => mixGaussian (depth m) m (ztilt lam) theta k)
@@ -301,8 +301,8 @@ theorem hlow_margin_from_scalar_certificate (m k : ℕ)
     exact (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
       (ExactFourier.phase_continuous (numB (2*m)) (ztilt lam) k).abs
   have hsplit := intervalIntegral.integral_add_adjacent_intervals
-    (hfc.intervalIntegrable (μ := volume) (9*lam/32) (2*lam))
-    (hfc.intervalIntegrable (μ := volume) (2*lam) Real.pi)
+    (hfc.intervalIntegrable (μ := MeasureTheory.volume) (9*lam/32) (2*lam))
+    (hfc.intervalIntegrable (μ := MeasureTheory.volume) (2*lam) Real.pi)
   apply (mul_le_mul_iff_of_pos_left hq).mp
   rw [mul_add]
   change q*(∫ theta in (0:ℝ)..(9*lam/32),2*(1-Real.cos theta)*

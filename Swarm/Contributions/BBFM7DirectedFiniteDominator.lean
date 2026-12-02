@@ -53,8 +53,9 @@ lemma valid_getD (ts : List Term) (h : ∀ t ∈ ts, ValidTerm t) (i : ℕ) :
     ValidTerm (ts.getD i default) := by
   induction ts generalizing i with
   | nil =>
-    change ValidTerm (⟨0, 0, 0⟩ : Term)
-    norm_num [ValidTerm]
+    have hd : ValidTerm (default : Term) :=
+      ⟨le_of_eq rfl, le_of_eq rfl, lt_of_eq_of_lt (rfl : (default : Term).ratio = 0) zero_lt_one⟩
+    cases i <;> exact hd
   | cons t ts ih =>
     cases i with
     | zero => rw [List.getD_cons_zero]; exact h t (by simp)
@@ -185,30 +186,8 @@ theorem finite_dominator_eq (rs : List Row) (N U : ℚ) (cut : ℕ) :
       let p := stats rs cut U
       let q := roundedPay p.1 p.2.1 p.2.2
       (q.1+1/40,q.2.1+1/40,q.2.2+1/40) := by
-  have hfold :
-      (selected rs cut).foldl (fun (ml,mh,var) r =>
-        let c := coeff (selected rs cut) r
-        let rho := r.rho
-        let (a,b,v) := geom rho (⌊U/r.tl⌋:ℤ).toNat
-        (ml+down (c*a),mh+up (c*b),var+up (c*c*v)))
-        (initial rs cut U, initial rs cut U, 0) = stats rs cut U := by
-    unfold stats terms
-    rw [List.foldl_map]
-    rfl
-  let post : ℚ × ℚ × ℚ → ℚ × ℚ × ℚ := fun p =>
-    let e2 := up (p.2.2+p.2.1*p.2.1)
-    let d2 := up (p.2.2+max ((p.1-2*(4:ℚ))^2) ((p.2.1-2*(4:ℚ))^2))
-    let cross := up (p.2.2+max ((p.1-4)^2) ((p.2.1-4)^2)-(4:ℚ)*4)
-    let A2 := up ((4:ℚ)*4+(cross+sqrtUp (e2*d2))/2)
-    let Ap := sqrtUp (p.2.2+max ((p.1-4)^2) ((p.2.1-4)^2))
-    (sqrtUp A2+1/40,max 0 ((p.2.1-4+Ap)/2)+1/40,Ap+1/40)
-  have hdom : dominator rs N cut 4 (some U) = post (stats rs cut U) := by
-    rw [← hfold]
-    rfl
-  rw [hdom]
-  generalize stats rs cut U = p
-  dsimp only [post, roundedPay]
-  rw [show (2:ℚ)*4 = 8 by norm_num, show (4:ℚ)*4 = 16 by norm_num]
+  unfold dominator stats terms initial selected remainder coeff roundedPay
+  simp only [List.foldl_map,step,show (2:ℚ)*4 = 8 by norm_num,show (4:ℚ)*4 = 16 by norm_num]
 
 /-- Direct soundness of the finite-count dominator outputs for the
 affine comparison score, before transporting the omitted-level residual.
@@ -232,8 +211,8 @@ theorem finite_dominator_payoffs (rs : List Row) (N U : ℚ) (cut : ℕ)
   dsimp only at hstats
   simp only [zero_add] at hstats
   let p := stats rs cut U
-  have hr0 (i : ℕ) : 0 ≤ R ts i := by unfold R; exact_mod_cast (valid_getD ts hv i).2.1
-  have hr1 (i : ℕ) : R ts i ≤ 1 := by unfold R; exact_mod_cast (valid_getD ts hv i).2.2.le
+  have hr0 (i : ℕ) : 0 ≤ R ts i := show (0:ℝ) ≤ ((ts.getD i default).ratio:ℝ) by exact_mod_cast (valid_getD ts hv i).2.1
+  have hr1 (i : ℕ) : R ts i ≤ 1 := show ((ts.getD i default).ratio:ℝ) ≤ 1 by exact_mod_cast (valid_getD ts hv i).2.2.le
   have h := roundedPay_sound ts.length (R ts) (K ts) hr0 hr1 (C ts) (x:ℝ)
     p.1 p.2.1 p.2.2 hstats.1 hstats.2.1 hstats.2.2.1
     hstats.2.2.2.1 hstats.2.2.2.2
@@ -241,7 +220,7 @@ theorem finite_dominator_payoffs (rs : List Row) (N U : ℚ) (cut : ℕ)
   rw [finite_dominator_eq]
   dsimp only
   push_cast
-  exact ⟨by linarith only [h.1],by linarith only [h.2.1],by linarith only [h.2.2]⟩
+  exact ⟨add_le_add h.1 le_rfl,add_le_add h.2.1 le_rfl,add_le_add h.2.2 le_rfl⟩
 
 #print axioms finite_dominator_eq
 #print axioms finite_dominator_payoffs

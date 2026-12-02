@@ -49,7 +49,7 @@ theorem clipped_variance_gap (r : ℝ) (K : ℕ) (hr1 : r<1) :
   ring
 
 theorem clipped_var_le_inf (r : ℝ) (K : ℕ) (hr : 0≤r) (hr1 : r<1) :
-    clippedSecond r K-clippedMean r K^2 ≤ infVar r := by
+    clippedSecond r K-clippedMean r K^2≤ infVar r := by
   have h := clipped_variance_gap r K hr1
   have hp : 0≤r^(K+1)*((2*(K:ℝ)+1)*(1-r)+r^(K+1))/(1-r)^2 := by
     apply div_nonneg _ (sq_nonneg _)
@@ -254,9 +254,9 @@ theorem actual_window_unbounded_pay (D m s p d : ℕ) (z : ℝ) (hz : 0<z)
     rcases List.mem_map.mp h with ⟨r,hm,rfl⟩
     exact ha r (List.mem_filter.mp hm).1)
   have hv := uterms_valid rs cut m ha hr
-  have hr0 (i : ℕ) : 0≤R ts i := by unfold R; exact_mod_cast (valid_getD ts hv i).2.1
-  have hr1 (i : ℕ) : R ts i<1 := by unfold R; exact_mod_cast (valid_getD ts hv i).2.2
-  have hc (i : ℕ) : 0≤C ts i := by unfold C; exact_mod_cast (valid_getD ts hv i).1
+  have hr0 (i : ℕ) : 0≤R ts i := show (0:ℝ) ≤ ((ts.getD i default).ratio:ℝ) by exact_mod_cast (valid_getD ts hv i).2.1
+  have hr1 (i : ℕ) : R ts i<1 := show ((ts.getD i default).ratio:ℝ) < 1 by exact_mod_cast (valid_getD ts hv i).2.2
+  have hc (i : ℕ) : 0≤C ts i := show (0:ℝ) ≤ ((ts.getD i default).coeff:ℝ) by exact_mod_cast (valid_getD ts hv i).1
   have hs := ufold_sound ts (x,x,0) (x:ℝ) 0 hv hx le_rfl le_rfl le_rfl (by norm_num)
   dsimp only at hs
   simp only [zero_add] at hs

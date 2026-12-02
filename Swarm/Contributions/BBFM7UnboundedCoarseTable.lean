@@ -180,7 +180,7 @@ theorem actual_row_coarseNorm (D i m : ℕ) (lam : ℝ) (hl : 0<lam)
       have hrat : C/(p*t)≤C/((r.pl:ℝ)*(r.tl:ℝ)) :=
         div_le_div_of_nonneg_left hC (by positivity) hd'
       have hrat0 : 0≤c/(r.pl*r.tl) := by
-        exact div_nonneg (by dsimp [C] at hC; exact_mod_cast hC) (mul_nonneg hpl0.le htl.le)
+        exact div_nonneg (by have h' : (0:ℝ) ≤ (c:ℝ) := hC; exact_mod_cast h') (mul_nonneg hpl0.le htl.le)
       have hsr := (sqrtRound_sound (c/(r.pl*r.tl)) hrat0).2
       push_cast at hsr
       have h4 : W≤(up (r.ac*sqrtUp (c/(r.pl*r.tl))):ℝ) := by
@@ -236,7 +236,7 @@ lemma highWeight_start (t : ℝ) (ht : 64≤t) :
     calc
       _≤(64*Real.exp (t-64))*Real.exp (-t) :=
         mul_le_mul_of_nonneg_right h' (Real.exp_pos _).le
-      _=_ := by rw [mul_assoc,← Real.exp_add]; congr 2; ring
+      _=_ := by rw [mul_assoc,← Real.exp_add]; congr 1; ring
   apply nonneg_le_of_sq_le (highWeight_nonneg _) (by positivity)
   unfold highWeight
   have he : (Real.exp (-32))^2=Real.exp (-64) := by
@@ -262,10 +262,10 @@ theorem omitted_high_sum (t : ℝ) (ht : 64≤t) (d : ℕ) :
   have h2 : (2:ℝ)≤Real.exp 1 := by linarith only [Real.add_one_le_exp (1:ℝ)]
   have h32 := pow_le_pow_left₀ (by norm_num : (0:ℝ)≤2) h2 32
   rw [← Real.exp_nat_mul] at h32
-  have h32' : (2:ℝ)^32≤Real.exp 32 := by simpa only [Nat.cast_ofNat, mul_one] using h32
+  norm_num at h32
   have he : Real.exp (-32)≤1/(2:ℝ)^32 := by
     rw [Real.exp_neg,one_div]
-    exact inv_anti₀ (by positivity) h32'
+    exact inv_anti₀ (by positivity) (by norm_num; exact h32)
   simp only [pow_zero,mul_one] at hs
   calc
     _≤(4/3)*highWeight t := hs
@@ -363,7 +363,8 @@ theorem actual_coarse_list_payment (D m : ℕ) (lam : ℝ) (hl : 0<lam) (hm : 0<
     have h1 := actual_row_coarseNorm D (idx r) m lam hl hm hi r N first htl ht htu hpl hac hrt hroot
     have h2 := ih (fun u hu => hrow u (by simp [hu]))
     simp only [List.map_cons,List.sum_cons,sumQ_eq_sum] at h2 ⊢
-    push_cast at h2 ⊢
+    push_cast
+    push_cast at h2
     have hh := lossMoment_add D m z hz first
       (fun l => lossCoeff lam z (idx r)*(l (idx r):ℝ))
       (fun l => (rs.map (fun u => lossCoeff lam z (idx u)*(l (idx u):ℝ))).sum)

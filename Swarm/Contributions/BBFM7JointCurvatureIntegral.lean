@@ -33,12 +33,8 @@ theorem jointPhase_eq (d m : ℕ) (hm : m < 2^d) (z : ℝ) (hz : 0 ≤ z)
   rw [jointPhase, source_joint_eval d m hm z hz, ExactFourier.phase_eval,
     source_mass_eq]
   unfold centerFactor centeredPoint evalC
-  generalize numB (2*m) = P
-  rw [← Complex.div_ofReal_re]
-  apply congrArg Complex.re
-  rw [div_eq_mul_inv]
-  change _ * eval₂ (Int.castRingHom ℂ) _ P * _ = _
-  ring
+  rw [← Complex.div_ofReal_re, Polynomial.coe_eval₂RingHom, algebraMap_int_eq,
+    div_eq_mul_inv, mul_comm, ← mul_assoc]
 
 /-- Exact signed lattice second difference, including the first
 internal coefficient. No asymptotic or numerical inversion. -/
