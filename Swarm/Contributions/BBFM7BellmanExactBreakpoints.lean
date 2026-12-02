@@ -280,7 +280,7 @@ theorem endpoint_bound (rs : List Row) (B : Finset ℝ) (base H N : ℝ)
 theorem check_endpoint (j : ℕ) (hj : j<10) (x : ℕ × ℕ) (hx : x∈endpoints j) :
     0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
       totalNum (rows j) x.1 x.2≤slope j*x.1*x.2) :=
-  of_decide_eq_true (List.all_eq_true.mp (checked j hj) x hx)
+  points_checked j hj x hx
 
 /-- Closed count bound on every real count in an accepted physical cell. -/
 theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
@@ -294,11 +294,17 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
     (by positivity) (by positivity) hN
   · exact hin (baseNum j,288) (by simp [endpoints])
   · intro r hr
+    have hp1 : (r.s,r.c) ∈ [(r.s,r.c),(r.v,r.c)] := by simp
+    have hp2 : (r.v,r.c) ∈ [(r.s,r.c),(r.v,r.c)] := by simp
     have h1 : (r.s,r.c)∈endpoints j := List.mem_cons_of_mem _
-      (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
+      (List.mem_flatMap.mpr ⟨r,hr,hp1⟩)
     have h2 : (r.v,r.c)∈endpoints j := List.mem_cons_of_mem _
-      (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
-    exact ⟨by exact_mod_cast (check_endpoint j hj _ h1).1,hin _ h1,hin _ h2⟩
+      (List.mem_flatMap.mpr ⟨r,hr,hp2⟩)
+    have hcpos := (check_endpoint j hj (r.s,r.c) h1).1
+    have hpos : 0 < (r.c:ℝ) := Nat.cast_pos.mpr hcpos
+    have hB1 : (r.s:ℝ)/(r.c:ℝ)∈B := hin (r.s,r.c) h1
+    have hB2 : (r.v:ℝ)/(r.c:ℝ)∈B := hin (r.v,r.c) h2
+    exact ⟨hpos,hB1,hB2⟩
   · intro x hx hbx
     obtain ⟨p,hp,rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
     obtain ⟨hq,hguard⟩ := check_endpoint j hj p hp

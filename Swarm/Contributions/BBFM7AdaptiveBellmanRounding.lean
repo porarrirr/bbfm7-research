@@ -43,7 +43,7 @@ theorem cap_coeff_round (Z w : ℕ) (s : BellmanExactBreakpoints.Row)
     · subst w
       simp [r,BellmanSourceCountCore.capRow,a,b,f,g,div_pow]
       field_simp
-      all_goals norm_num
+      norm_num
     · simp [r,BellmanSourceCountCore.capRow,a,b,f,g,hw,div_pow]
       field_simp
   have ev : (r.v:ℝ)=((2*a:ℕ):ℝ)/b := by
@@ -233,7 +233,7 @@ theorem slope_eq (j : ℕ) (hj : j<10) :
   rw [Nat.cast_mul,Nat.cast_sub h1]
   push_cast
   norm_num [BellmanExactBreakpoints.scale]
-  all_goals ring
+  ring
 
 end
 end Swarm.BBFM7.AdaptiveBellmanRounding
