@@ -40,16 +40,17 @@ lemma conditional_geometric (m a b : ℕ) (ha : a ≤ m)
   · change SmallTilt.excessAvg m a b z
       (fun i => ((m-a+i : ℕ) : ℝ)) ≤ c + geoMean z
     have he : (fun i : ℕ => ((m-a+i : ℕ) : ℝ)) =
-        (fun i => 1 * (i : ℝ) + 0 * (i : ℝ)^2 + c) := by
+        (fun i : ℕ => 1 * (i : ℝ) + 0 * (i : ℝ)^2 + c) := by
       funext i
       simp [c, Nat.cast_add]
+      ring
     rw [he, SmallTilt.excessAvg_affine m a b ha z hz.le]
     linarith only [h1]
   · change SmallTilt.excessAvg m a b z
       (fun i => ((m-a+i : ℕ) : ℝ)^2) ≤
       c^2 + 2*c*geoMean z + geoSecond z
     have he : (fun i : ℕ => ((m-a+i : ℕ) : ℝ)^2) =
-        (fun i => (2*c)*(i : ℝ) + 1*(i : ℝ)^2 + c^2) := by
+        (fun i : ℕ => (2*c)*(i : ℝ) + 1*(i : ℝ)^2 + c^2) := by
       funext i
       simp only [Nat.cast_add, c]
       ring
