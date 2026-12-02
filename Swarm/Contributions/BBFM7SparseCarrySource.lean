@@ -153,8 +153,8 @@ theorem nextLayers_rep (D d m n q r : ℕ) (ss : List State)
       refine ⟨?_,trivial⟩
       intro hc
       rw [hstep]
-      apply hp
-      simpa [nextLayers,hfalse,pre] using hc
+      simp only [hfalse, Bool.false_eq_true, ↓reduceIte] at hc ⊢
+      exact hp hc
     | cons t ts =>
       have hd : d ≤ (r+1)+(t::ts).length-1 := by
         simp only [List.length_cons] at hdepth ⊢
@@ -223,6 +223,7 @@ theorem table_rep (D d M n q : ℕ) (hq : 0 < q) (hm : M < 2^d) :
     intro a ha
     have ha0 : a=0 := by omega
     subst a
+    dsimp only
     intro _
     simpa [tableState,scaledLayer_zero] using initial_rep
   | succ M ih =>
@@ -242,9 +243,13 @@ theorem table_rep (D d M n q : ℕ) (hq : 0 < q) (hm : M < 2^d) :
       by_cases he : a=M+1
       · subst a
         have hhead := layer_head d (M+1) (ratTilt n q) 0 next hne hrep'
-        simpa [Array.getElem?_push,hsize] using hhead
+        dsimp only
+        simp only [Array.getElem?_push, hsize, ↓reduceIte, Option.getD_some]
+        exact hhead
       · have hh := hrows a (by omega)
-        simpa [Array.getElem?_push,hsize,he] using hh
+        dsimp only at hh ⊢
+        simp only [Array.getElem?_push, hsize, he, ↓reduceIte]
+        exact hh
 
 theorem row_rep (D d M n q a : ℕ) (hq : 0 < q) (hm : M < 2^d) (ha : a≤M)
     (hc : ((rows D d M n q)[a]?.getD initial).ok=true) :
@@ -257,9 +262,11 @@ theorem prefixFold_rep (D d a t n q : ℕ) (s : State) (hq : 0 < q)
     p.ok=true → p.Rep (prefixScaled d (a+t) a (ratTilt n q)) := by
   induction t with
   | zero =>
+    dsimp only
     intro hc
     simpa [prefixScaled_start] using hs hc
   | succ t ih =>
+    dsimp only
     rw [List.range_succ,List.foldl_append]
     let p := (List.range t).foldl (fun st i => jumpPass D d (a+i) n q 1 st) s
     intro hc
@@ -288,7 +295,8 @@ lemma prefixScaled_support (d M a k : ℕ) (ha : a≤M)
   have h0 : (prefixNumerator M a).coeff k=0 :=
     le_antisymm (hle.trans (le_of_eq (numB_support (2*M) k hk)))
       (prefixNumerator_nonnegative M a k)
-  simp [prefixScaled,coeff_C_mul,tiltedPoly_coeff,h0]
+  rw [prefixScaled, coeff_C_mul, tiltedPoly_coeff, h0]
+  simp
 
 /-- Exact henv contract for the actual witness, every prefix and every
 signed index. The only numerical premise is the executable sparse

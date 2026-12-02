@@ -117,6 +117,7 @@ theorem timeline_rep (D n a : ℕ) (s : State) (t : ℕ)
     intro i hi
     have he : i=0 := by omega
     subst i
+    dsimp only
     intro hc
     simpa [timeline,prefixScaled_start] using hs hc
   | succ t ih =>
@@ -128,7 +129,8 @@ theorem timeline_rep (D n a : ℕ) (s : State) (t : ℕ)
       let p := T[t]?.getD initial
       let u := jumpPass D 9 (a+t) n 4096 1 p
       have heq : (timeline D n a s (t+1))[t+1]?.getD initial = u := by
-        simp [timeline,Array.getElem?_push,hsize,T,p,u]
+        simp only [timeline, Array.getElem?_push, hsize, ↓reduceIte, Option.getD_some, T, p, u]
+      dsimp only
       rw [heq]
       intro hc
       have hp := ih (by omega) t le_rfl (jumpPass_ok D 9 (a+t) n 4096 1 p hc)

@@ -18,6 +18,13 @@ namespace Swarm.BBFM7.SparseCarry
 
 noncomputable section
 
+private lemma floor_div_pow60 (B L : ℕ) :
+    ((B * L / 2^60 : ℕ) : ℝ) ≤ ((B : ℝ) / (2 : ℝ)^60) * (L : ℝ) := by
+  have hN : B * L / 2^60 * 2^60 ≤ B * L := Nat.div_mul_le_self (B * L) (2^60)
+  have hR : ((B * L / 2^60 : ℕ) : ℝ) * (2 : ℝ)^60 ≤ (B : ℝ) * (L : ℝ) := by exact_mod_cast hN
+  rw [div_mul_eq_mul_div]
+  exact (le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ)^60)).mpr hR
+
 theorem boundedGuard_sound (D xi R B : ℕ) (s : State) (P : ℝ[X])
     (hrep : s.Rep P) (hsupp : ∀ k, D < k → P.coeff k = 0)
     (hc : boundedGuard D xi R B s = true) (j : ℤ) :
@@ -75,7 +82,7 @@ theorem boundedGuard_sound (D xi R B : ℕ) (s : State) (P : ℝ[X])
   have hVcoeff (i : ℤ) : coeffZ V i =
       (S:ℝ)*coeffZ P i-(zcoeff Q i:ℝ) := by
     by_cases hi : 0 ≤ i
-    · simp [V,Q,coeffZ,zcoeff,hi,decodeReal,coeff_sub,coeff_C_mul,coeff_map]
+    · simp [V,Q,coeffZ,zcoeff,hi,decodeReal,coeff_map]
     · simp [coeffZ,zcoeff,hi]
   have hS : 0 < (S:ℝ) := by norm_num [S]
   by_cases hj : -1 ≤ j ∧ j ≤ (D:ℤ)+1
@@ -101,7 +108,7 @@ theorem boundedGuard_sound (D xi R B : ℕ) (s : State) (P : ℝ[X])
     let c : ℝ := (B:ℝ)/2^60
     let q : ℝ := (R:ℝ)-((j:ℝ)-(xi:ℝ))^2
     have hc0 : 0 ≤ c := by positivity
-    have hq : q ≤ (R:ℝ) := by dsimp [q]; nlinarith
+    have hq : q ≤ (R:ℝ) := sub_le_self _ (sq_nonneg _)
     have hcR : c*(R:ℝ) ≤ 1 := by
       have hb : (B:ℝ)*(R:ℝ) ≤ (2:ℝ)^60 := by exact_mod_cast hBR
       dsimp [c]
@@ -112,11 +119,7 @@ theorem boundedGuard_sound (D xi R B : ℕ) (s : State) (P : ℝ[X])
       have hh := mul_le_mul_of_nonneg_right hq1 (sub_nonneg.mpr hT)
       rw [one_mul] at hh
       exact hh.trans (by rw [hEreal]; linarith only [hrep.2])
-    have hfloor : (A:ℝ) ≤ c*(L:ℝ) := by
-      dsimp [A,c]
-      have h := floor_ratio (B*L) (2^60) (by decide)
-      push_cast at h
-      simpa only [mul_div_assoc, div_mul_eq_mul_div, mul_comm (L:ℝ)] using h
+    have hfloor : (A:ℝ) ≤ c*(L:ℝ) := floor_div_pow60 B L
     have hfloor' : c*(L:ℝ) ≤ (A:ℝ)+1 := by
       have h0 := Nat.mod_add_div (B*L) (2^60)
       have h1 := Nat.mod_lt (B*L) (by decide : 0 < 2^60)

@@ -107,8 +107,7 @@ theorem localFactor_expanded (r : ℕ) (z : ℝ) :
     simp only [localFactor, Nat.succ_ne_zero, ite_false, tiltedPoly_pow, tiltedPoly_one_add_X]
     have he : C (2*z*((1+z)^2)⁻¹) =
         2*C z*C (((1+z)^2)⁻¹) := by
-      rw [map_mul, map_mul]
-      norm_num
+      rw [map_mul, map_mul, map_ofNat]
     rw [he, map_mul, map_pow]
     ring
 
@@ -127,7 +126,8 @@ theorem localFactor_mass (r : ℕ) (z : ℝ) (hz : 0 ≤ z) :
     rw [h]
     exact ⟨by positivity, (div_le_iff₀ hd).2 (by nlinarith)⟩
   · have h : ((1+z)^2)⁻¹ + 2*z*((1+z)^2)⁻¹ + z^2*((1+z)^2)⁻¹ = 1 := by
-      field_simp [hd.ne'] <;> ring
+      field_simp [hd.ne']
+      ring
     rw [h]
     norm_num
 
