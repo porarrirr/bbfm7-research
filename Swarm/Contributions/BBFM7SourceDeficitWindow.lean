@@ -85,7 +85,7 @@ theorem actual_block_truncated_le (s d t m a : ℕ) (z : ℝ)
       (fun e => f (trim d (fun i => e (s+i)))) ≤ geomJoint d r K f := by
   induction s generalizing m a z with
   | zero =>
-    simp only [zero_add]
+    simp only [zero_add] at hK hR ⊢
     rw [actual_excess_trim d t m a z ha hz.le f]
     exact actual_excess_product_le d m a z r K ha hz hr hK hR f hf
   | succ s ih =>
@@ -103,6 +103,7 @@ theorem actual_block_truncated_le (s d t m a : ℕ) (z : ℝ)
           congr 1
           funext i
           unfold trim
+          dsimp only
           rw [show s+1+i=s+i+1 by omega,consLag]
         rw [he]
         apply ih (m/2) ((m-l)/2) (z^2) (by omega) (sq_pos_of_pos hz)
@@ -186,9 +187,8 @@ lemma score_mono (n : ℕ) (c : ℕ → ℝ) (x : ℝ)
     (hc : ∀ i, 0≤c i) (e e' : ℕ → ℕ) (he : ∀ i, e i≤e' i) :
     score n c x e ≤ score n c x e' := by
   unfold score
-  apply add_le_add_left
-  exact Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left
-    (by exact_mod_cast he i) (hc i))
+  exact add_le_add le_rfl (Finset.sum_le_sum (fun i _ => mul_le_mul_of_nonneg_left
+    (by exact_mod_cast he i) (hc i)))
 
 theorem source_window_score_le (D m s p d : ℕ) (z : ℝ)
     (hz : 0<z) (hD : s+d≤D)

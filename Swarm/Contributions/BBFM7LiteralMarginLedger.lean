@@ -9,13 +9,6 @@ physical angular row. -/
 namespace Swarm.BBFM7.LiteralMarginLedger
 
 open DirectedScalarReplay
-open SourcePathKernel SourcePathKernel.JointMoments
-open SourcePathKernel.JointFourier.CenteredBits
-open OuterReferenceMoments OuterDependentMoments OuterUnconditionalCurvature
-open ActualSignedArc128 ReferenceVariance
-open RetainedFourier RetainedFourier.SignedError
-open Set MeasureTheory Polynomial BinaryResearch
-open scoped Interval
 
 structure Ledger where
   vl : ℚ
@@ -98,15 +91,15 @@ def literalLedger (a b N : ℚ) (U : Option ℚ) : Ledger :=
   let t2 := t2+tailExp2 (sqrtDown N/25) (2*smin)+2*tailExp2 (sqrtDown N/80) (8*smin)
   let ref := up (reward g0 N s0 none (amin/2) 2 vu 1+
     reward g0 N 0 none (amin/2) 4 vu 1/(768*N*vl))
-  let ok := 1<vl ∧ vu<25/16 ∧ 16/25≤amin ∧ 0<base ∧ 0<d ∧
-     (List.range 9).all (fun i => decide (0<damp
-        (groups rs (some (min B (B*((i+1:ℕ):ℚ)/8)))) N 2 vu)) ∧
-     slabs.all (fun s => decide (0<damp (groups rs
-        (some (if s=B then 5/16 else min 2 (s+1/16)))) N 0 vu))
   { vl := vl, vu := vu, amin := amin, B3 := B3, B4 := B4,
     D := D, A := A, An := An, Ap := Ap, base := base, G := G,
     e6 := e6, e8 := e8, ep := ep, err := err, t2 := t2, ref := ref,
-    guard := ok, guardDecidable := inferInstanceAs (Decidable ok) }
+    guard := 1<vl ∧ vu<25/16 ∧ 16/25≤amin ∧ 0<base ∧ 0<d ∧
+       (List.range 9).all (fun i => decide (0<damp
+          (groups rs (some (min B (B*((i+1:ℕ):ℚ)/8)))) N 2 vu)) ∧
+       slabs.all (fun s => decide (0<damp (groups rs
+          (some (if s=B then 5/16 else min 2 (s+1/16)))) N 0 vu)),
+    guardDecidable := inferInstance }
 
 def Ledger.value (L : Ledger) : ℚ :=
   @ite ℚ L.guard L.guardDecidable (down (L.G-L.err-L.t2-L.ref)) (-100)
@@ -116,7 +109,8 @@ externally reconstructed scalar certificate. -/
 theorem literalLedger_value (a b N : ℚ) (U : Option ℚ) :
     (literalLedger a b N U).value = margin a b N U := by
   unfold literalLedger Ledger.value margin
-  rfl
+  dsimp only
+  exact ite_congr rfl (fun _ => rfl) (fun _ => rfl)
 
 def cellLedger (b i : ℕ) : Ledger :=
   literalLedger ((128+(i:ℚ))/256) ((129+(i:ℚ))/256)
@@ -142,6 +136,15 @@ theorem accepted_ledger (b i : ℕ) (h : cellAccepted b i = true) :
   · norm_num at hpos
 
 noncomputable section
+
+open SourcePathKernel SourcePathKernel.JointMoments
+open SourcePathKernel.JointMoments.AggregateLoss
+open SourcePathKernel.JointFourier.CenteredBits
+open OuterReferenceMoments OuterDependentMoments OuterUnconditionalCurvature
+open ActualSignedArc128 ReferenceVariance
+open RetainedFourier RetainedFourier.SignedError
+open MeasureTheory Polynomial BinaryResearch
+open scoped Interval
 
 /-- The actual reference less both actual errors, in the units of
 the exact checker. The final soundness target is a lower bound by
@@ -174,10 +177,11 @@ theorem actual_gap_from_ledger (m k b i : ℕ) (lam : ℝ)
           (numB (2*m)) (Real.exp (-lam)) k t|) ≤ ((cellLedger b i).t2:ℝ)) :
     (9/500:ℝ) < actualGap m k lam := by
   have h := (accepted_ledger b i hc).2
-  have h' : (9/500:ℝ) < ((cellLedger b i).G:ℝ)-((cellLedger b i).err:ℝ)-
-      ((cellLedger b i).t2:ℝ)-((cellLedger b i).ref:ℝ) := by exact_mod_cast h
+  have h' : ((9/500:ℚ):ℝ) < (((cellLedger b i).G-(cellLedger b i).err-
+      (cellLedger b i).t2-(cellLedger b i).ref:ℚ):ℝ) := by exact_mod_cast h
+  push_cast at h'
   unfold actualGap
-  simp only [mul_sub]
+  rw [mul_sub, mul_sub]
   linarith only [h',hG,hE,hT]
 
 end

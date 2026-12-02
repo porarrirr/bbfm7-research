@@ -61,7 +61,7 @@ lemma clipJoint_cs (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
 /-- Use arbitrary outward square-root witness T, so this lemma applies
 to the exact rational T computed by the executable checker. -/
 theorem clip_abs_product_le (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
-    (f g : (ℕ → ℕ) → ℝ) (A B T : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (f g : (ℕ → ℕ) → ℝ) (A B T : ℝ) (hA : 0 ≤ A) (_hB : 0 ≤ B)
     (hT : 0 ≤ T) (hf : clipJoint d r K (fun e => (f e)^2) ≤ A)
     (hg : clipJoint d r K (fun e => (g e)^2) ≤ B) (hAB : A*B ≤ T^2) :
     clipJoint d r K (fun e => |f e*g e|) ≤ T := by
@@ -121,6 +121,10 @@ def roundedPay (ml mh v : ℚ) : ℚ × ℚ × ℚ :=
   let Ap := sqrtUp (v+max ((ml-4)^2) ((mh-4)^2))
   (sqrtUp A2,max 0 ((mh-4+Ap)/2),Ap)
 
+private lemma cast_le_up (q : ℚ) : (q : ℝ) ≤ (up q : ℝ) := by
+  exact_mod_cast le_up q
+
+set_option maxHeartbeats 4000000 in
 /-- All three exact rounded scalar outputs bound their corresponding
 comparison payoffs. No assumed upper bound on a signed moment remains:
 the sole inputs are outward mean endpoints and variance, obtained by
@@ -159,19 +163,23 @@ theorem roundedPay_sound (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
     simp only [sub_zero] at h
     rw [h]
     have hu : (v:ℝ)+(mh:ℝ)^2 ≤ (e2:ℝ) := by
-      exact_mod_cast le_up (v+mh*mh)
+      have hh := cast_le_up (v+mh*mh)
+      push_cast at hh
+      simpa only [pow_two] using hh
     linarith only [hmu2,hvar,hu]
   have hD : clipJoint d r K (fun e => (Z e-8)^2) ≤ (d2:ℝ) := by
     rw [hs 8]
     have h := square_interval (ml:ℝ) (mh:ℝ) mu 8 hml hmh
     have hu : (v:ℝ)+max (((ml:ℝ)-8)^2) (((mh:ℝ)-8)^2) ≤ (d2:ℝ) := by
-      exact_mod_cast le_up (v+max ((ml-8)^2) ((mh-8)^2))
+      have hh := cast_le_up (v+max ((ml-8)^2) ((mh-8)^2))
+      push_cast [Rat.cast_max] at hh
+      exact hh
     linarith only [h,hvar,hu]
   have hP : clipJoint d r K (fun e => (Z e-4)^2) ≤ (P4:ℝ) := by
     rw [hs 4]
     have h := square_interval (ml:ℝ) (mh:ℝ) mu 4 hml hmh
-    dsimp [P4]
-    push_cast
+    dsimp only [P4]
+    push_cast [Rat.cast_max]
     linarith only [h,hvar]
   have hE0 : 0 ≤ e2 := by
     exact (add_nonneg hV0 (mul_self_nonneg mh)).trans (le_up _)
@@ -197,7 +205,9 @@ theorem roundedPay_sound (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
       (fun e => 1*(Z e-4)^2+0*(0:ℝ)+(-16)) by funext e; ring,
       clipJoint_linear]
     have hu : (P4:ℝ)-16 ≤ (cross:ℝ) := by
-      exact_mod_cast le_up (P4-16)
+      have hh := cast_le_up (P4-16)
+      push_cast at hh
+      exact hh
     linarith only [hP,hu]
   have hF : clipJoint d r K (fun e => signedEnvelope (Z e)) ≤ (A2:ℝ) := by
     have he : (fun e => signedEnvelope (Z e)) =
@@ -207,7 +217,9 @@ theorem roundedPay_sound (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
       ring
     rw [he,clipJoint_linear]
     have hu : (16:ℝ)+((cross:ℝ)+(T:ℝ))/2 ≤ (A2:ℝ) := by
-      exact_mod_cast le_up (16+(cross+T)/2)
+      have hh := cast_le_up (16+(cross+T)/2)
+      push_cast at hh
+      exact hh
     linarith only [hcross,habs,hu]
   have hF0 := clipJoint_nonneg d r K hr hr1 (fun e => signedEnvelope (Z e))
     (fun e => (by norm_num : (0:ℝ) ≤ 16).trans (le_max_left _ _))

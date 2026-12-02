@@ -399,23 +399,36 @@ lemma exp_point_seven_gt_two : (2:ℝ) < Real.exp (7/10) := by
 
 theorem high_tail_scalar (m : ℝ) (hm : 8192 ≤ m) :
     (16/3:ℝ)*m^3*Real.exp (-m/150) < 1/10^11 := by
-  have hp : (2:ℝ)^78 ≤ (Real.exp (7/10))^78 :=
-    pow_le_pow_left₀ (by norm_num) exp_point_seven_gt_two.le _
-  rw [← Real.exp_nat_mul] at hp
-  have hE : Real.exp (-(8192:ℝ)/150) < 1/(2:ℝ)^78 := by
-    have he : Real.exp ((78:ℝ)*(7/10)) < Real.exp (8192/150) :=
+  have hp13 : (2:ℝ)^13 ≤ (Real.exp (7/10))^13 :=
+    pow_le_pow_left₀ (by norm_num) exp_point_seven_gt_two.le 13
+  rw [← Real.exp_nat_mul] at hp13
+  have h8192 : (8192:ℝ) ≤ Real.exp (91/10) := by
+    have h1 : (8192:ℝ) = (2:ℝ)^13 := by norm_num
+    have h2 : ((13:ℕ):ℝ)*(7/10:ℝ) = 91/10 := by norm_num
+    rw [h1, ← h2]
+    exact hp13
+  have hp6 : (8192:ℝ)^6 ≤ (Real.exp (91/10))^6 :=
+    pow_le_pow_left₀ (by norm_num) h8192 6
+  rw [← Real.exp_nat_mul] at hp6
+  have hE : Real.exp (-(8192:ℝ)/150) < 1/(8192:ℝ)^6 := by
+    have he : Real.exp (((6:ℕ):ℝ)*(91/10)) < Real.exp (8192/150) :=
       Real.exp_lt_exp.mpr (by norm_num)
-    have hb := hp.trans_lt he
+    have hb : (8192:ℝ)^6 < Real.exp (8192/150) := lt_of_le_of_lt hp6 he
     rw [show -(8192:ℝ)/150 = -(8192/150) by ring, Real.exp_neg, ← one_div]
     exact one_div_lt_one_div_of_lt (by positivity) hb
   have h := high_volume m hm
+  have hmul1 : (8192:ℝ)^3 * Real.exp (-(8192:ℝ)/150) < (8192:ℝ)^3 * (1/(8192:ℝ)^6) :=
+    mul_lt_mul_of_pos_left hE (by norm_num)
+  have hmul2 : (16/3:ℝ)*((8192:ℝ)^3*Real.exp (-(8192:ℝ)/150)) <
+      (16/3:ℝ)*((8192:ℝ)^3*(1/(8192:ℝ)^6)) :=
+    mul_lt_mul_of_pos_left hmul1 (by norm_num)
+  have hnum : (16/3:ℝ)*((8192:ℝ)^3*(1/(8192:ℝ)^6)) < 1/10^11 := by norm_num
   calc
     _ = (16/3:ℝ)*(m^3*Real.exp (-m/150)) := by ring
-    _ ≤ (16/3:ℝ)*((8192:ℝ)^3*Real.exp (-8192/150)) :=
+    _ ≤ (16/3:ℝ)*((8192:ℝ)^3*Real.exp (-(8192:ℝ)/150)) :=
       mul_le_mul_of_nonneg_left h (by norm_num)
-    _ < (16/3:ℝ)*((8192:ℝ)^3*(1/(2:ℝ)^78)) :=
-      mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hE (by norm_num)) (by norm_num)
-    _ < _ := by norm_num
+    _ < (16/3:ℝ)*((8192:ℝ)^3*(1/(8192:ℝ)^6)) := hmul2
+    _ < _ := hnum
 
 /-- The exponential complex circle is exactly the tilt and angle
 required in the source Fourier inversion, not a free complex parameter. -/

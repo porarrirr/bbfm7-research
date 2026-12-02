@@ -141,19 +141,19 @@ lemma padded_first (m s padn d : ℕ) (l : ℕ → ℕ)
       (windowExcess m s padn d l 0:ℝ) := by
   by_cases hp : 0<padn
   · rw [window_excess_absent m s padn d l 0 hp]
-    simp only [paddedLag, if_pos hp, Nat.cast_zero, add_zero]
+    simp only [paddedLag, ite_eq_left hp, Nat.cast_zero, add_zero]
     linarith only [predecessor_nonneg s l]
   · have hp0 : padn=0 := by omega
     subst padn
     have he := window_excess_present m s 0 d l 0 (by omega) (by omega)
     rw [he]
-    simp only [paddedLag,Nat.lt_irrefl,if_false,Nat.sub_zero,Nat.add_zero]
+    simp only [paddedLag,Nat.lt_irrefl,ite_false,Nat.sub_zero,Nat.add_zero]
     by_cases hs : s=0
     · subst s
       simp [predecessor, actual_root_excess]
     · have h := actual_lag_step m l (s-1)
       rw [show s-1+1=s by omega] at h
-      simp only [predecessor,if_neg hs]
+      simp only [predecessor,ite_eq_right hs]
       linarith only [h]
 
 lemma padded_step (m s padn d : ℕ) (l : ℕ → ℕ)
@@ -172,12 +172,12 @@ lemma padded_step (m s padn d : ℕ) (l : ℕ → ℕ)
     · have he : q+1-padn=0 := by omega
       have hs : s=0 := by omega
       rw [he,hs]
-      simp only [paddedLag,if_pos hb,if_neg ha,he,hs,Nat.zero_add,
+      simp only [paddedLag,ite_eq_left hb,ite_eq_right ha,he,Nat.zero_add,
         actual_root_excess]
       linarith
     · have he : q+1-padn=(q-padn)+1 := by omega
       have hh := actual_lag_step m l (s+(q-padn))
-      simp only [paddedLag,if_neg ha,if_neg hb,he]
+      simp only [paddedLag,ite_eq_right ha,ite_eq_right hb,he]
       rw [show s+(q-padn+1)=s+(q-padn)+1 by omega]
       linarith only [hh]
 
@@ -265,6 +265,50 @@ lemma table_initial (a b : ℚ) (cut : ℕ) (hc : 1≤cut) (hc' : cut≤4) :
       simpa [weight,sumQ_eq_sum] using congrArg (fun x : ℝ => x+weight a b n) ih
   exact h _
 
+private lemma filter_range_ge (n j : ℕ) :
+    (List.range n).filter (fun k => decide (j ≤ k)) = (List.range (n - j)).map (j + ·) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.filter_append]
+    by_cases hj : j ≤ n
+    · have hsub : n + 1 - j = (n - j) + 1 := by omega
+      have hadd : j + (n - j) = n := by omega
+      rw [hsub, List.range_succ, List.map_append, ← ih]
+      simp [hj, hadd]
+    · have h1 : n + 1 - j = 0 := by omega
+      have h2 : n - j = 0 := by omega
+      rw [h2] at ih
+      rw [h1]
+      simp [hj, ih]
+
+private lemma sumQ_map_range (f : ℕ → ℚ) (n : ℕ) :
+    (sumQ ((List.range n).map f) : ℝ) = ∑ k ∈ range n, (f k : ℝ) := by
+  induction n with
+  | zero => simp [sumQ_eq_sum]
+  | succ n ih =>
+    rw [sumQ_eq_sum, List.range_succ, List.map_append, List.sum_append,
+      List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+      Rat.cast_add, Finset.sum_range_succ, ← sumQ_eq_sum, ih]
+
+private lemma coeff_range_eq_adj (a b : ℚ) (n j : ℕ) :
+    (coeff ((List.range n).map (row a b)) (row a b j) : ℝ) = adj (weight a b) j (n - j) := by
+  unfold coeff
+  rw [List.filter_map]
+  have hcomp : ((fun s => decide ((row a b j).j ≤ s.j)) ∘ row a b) = (fun k => decide (j ≤ k)) := by
+    funext k; simp only [Function.comp_apply, row_index]; rfl
+  rw [hcomp, filter_range_ge, List.map_map, List.map_map]
+  have hmap : (((fun s : Row => s.ac / (2 : ℚ) ^ (s.j - (row a b j).j)) ∘ row a b) ∘ (j + ·)) =
+      (fun k : ℕ => (row a b (j + k)).ac / (2 : ℚ) ^ k) := by
+    funext k
+    simp [Function.comp_apply, row_index]
+  rw [hmap, sumQ_map_range, adj_sum]
+  apply Finset.sum_congr rfl
+  intro k _
+  unfold weight
+  push_cast
+  rfl
+
 /-- Literal equality of the backward adjoint and the coefficient that
 the existing rational fold computes. Only finite index equalities
 are reduced, not the transcendental row data or a curvature oracle. -/
@@ -272,18 +316,42 @@ lemma table_coeff (a b U : ℚ) (cut m j : ℕ)
     (hc : 1≤cut) (hc' : cut≤4) (hj : j<cut+13) :
     C (uterms (table a b) cut m) j=adj (weight a b) j (cut+13-j) ∧
     C (terms (table a b) cut U) j=adj (weight a b) j (cut+13-j) := by
-  constructor <;> interval_cases cut <;> interval_cases j <;>
-    norm_num [C,uterms,terms,table,selected,coeff,sumQ,weight,adj,row_index,
-      List.range_succ,List.filter_append,List.map_append,List.foldl_append] <;> ring
+  have hsel := selected_exact a b cut hc hc'
+  have hget (f : Row → Term) :
+      ((selected (table a b) cut).map f).getD j default = f (row a b j) := by
+    rw [hsel, List.map_map, List.getD_eq_getElem?_getD, List.getElem?_map,
+      List.getElem?_range hj]
+    rfl
+  constructor
+  · unfold C uterms
+    rw [hget]
+    dsimp only
+    rw [hsel]
+    exact coeff_range_eq_adj a b (cut + 13) j
+  · unfold C terms
+    dsimp only
+    rw [hget]
+    dsimp only
+    rw [hsel]
+    exact coeff_range_eq_adj a b (cut + 13) j
 
 lemma table_predecessor (a b : ℚ) (cut : ℕ)
     (hc : 1≤cut) (hc' : cut≤4) :
     adj (weight a b) 0 (cut+13)/2 =
       (sumQ ((selected (table a b) cut).map
         (fun r => r.ac/(2:ℚ)^(r.j+1))):ℝ) := by
-  interval_cases cut <;>
-    norm_num [table,selected,sumQ,weight,adj,row_index,List.range_succ,
-      List.filter_append,List.map_append,List.foldl_append] <;> ring
+  rw [selected_exact a b cut hc hc', List.map_map]
+  have hmap : ((fun r : Row => r.ac / (2 : ℚ) ^ (r.j + 1)) ∘ row a b) =
+      (fun k : ℕ => (row a b k).ac / (2 : ℚ) ^ (k + 1)) := by
+    funext k; simp [Function.comp_apply, row_index]
+  rw [hmap, sumQ_map_range, adj_sum, Finset.sum_div]
+  apply Finset.sum_congr rfl
+  intro k _
+  unfold weight
+  simp only [Nat.zero_add]
+  push_cast
+  rw [pow_succ]
+  ring
 
 def carryCoeff (a b : ℚ) (cut : ℕ) : ℝ :=
   (sumQ ((selected (table a b) cut).map

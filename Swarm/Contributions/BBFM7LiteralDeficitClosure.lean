@@ -51,7 +51,7 @@ lemma pivot_depth_literal (m pivot : ℕ) (lam u : ℝ) (hl : 0<lam)
     rw [he]
     linarith only [hu,hn]
   have hm : (2:ℕ)^(pivot+6)≤m := by
-    have h' := (mul_le_mul_left hl).mp h
+    have h' := (mul_le_mul_iff_right₀ hl).mp h
     exact_mod_cast h'
   have hh := Nat.le_log_of_pow_le (by decide : 1<2) hm
   omega
@@ -166,7 +166,7 @@ moment endpoint, not yet a signed Fourier integral or cell acceptance.
 -/
 theorem actual_cell_dominator (m pivot cut : ℕ) (lam u : ℝ)
     (a b N : ℚ) (U : Option ℚ)
-    (hl : 0<lam) (hl8 : lam≤1/8)
+    (hl : 0<lam) (_hl8 : lam≤1/8)
     (hpiv : lam*(2:ℝ)^pivot=u) (hu0 : 1/2<u) (hu1 : u≤1)
     (ha : 0<a) (hb : b≤1) (hau : (a:ℝ)≤u) (hub : u≤(b:ℝ))
     (hN : 128≤N) (hN' : (N:ℝ)≤(m:ℝ)*lam)
@@ -190,7 +190,7 @@ theorem actual_cell_dominator (m pivot cut : ℕ) (lam u : ℝ)
   have hm : 0<m := by
     by_contra! hh
     have he : m=0 := by omega
-    simp [n,he] at hN128
+    norm_num [n,he] at hN128
   have hD := pivot_depth_literal m pivot lam u hl hpiv hu1 hN128
   have hlen : padn+d=cut+13 := by dsimp [padn,d]; omega
   have hsp : s=0 ∨ padn=0 := by dsimp [s,padn]; omega
@@ -336,7 +336,7 @@ lemma integer_cover (k : ℕ) (hk : 0<k) (x : ℝ) (hx : 0≤x) (hx' : x≤(k:�
     · exact ⟨k,by omega,le_of_not_ge h,by simpa using hx'⟩
 
 theorem pivot_cell (u : ℝ) (hu0 : 1/2≤u) (hu1 : u≤1) :
-    ∃ i<128, (((128+(i:ℚ))/256:ℚ):ℝ)≤u ∧
+    ∃ i : ℕ, i<128 ∧ (((128+(i:ℚ))/256:ℚ):ℝ)≤u ∧
       u≤(((129+(i:ℚ))/256:ℚ):ℝ) := by
   obtain ⟨i,hi,h1,h2⟩ := integer_cover 128 (by decide) (256*u-128)
     (by linarith only [hu0]) (by norm_num; linarith only [hu1])

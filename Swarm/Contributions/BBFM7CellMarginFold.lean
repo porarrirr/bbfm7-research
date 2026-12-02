@@ -92,7 +92,7 @@ is only an identity of short lists, not curvature acceptance. -/
 lemma middlePairs :
     let xs := bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)
     xs.zip (xs.drop 1++[2]) = (List.range 29).map (fun i => (midBreak i,midEnd i)) := by
-  decide
+  decide +kernel
 
 lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).e6=min (lowTotal c U).1 (lowReward c bcut 0 (wholeUpper c U) 3 1) ∧
@@ -106,11 +106,15 @@ lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
 
 lemma middleLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).t2=midTotal c U+highPay c := by
-  unfold L literalLedger midTotal highPay smin vl VlowerTable VlowerTerm
-    midPay midLower midUpper smax vu VupperTable rows
-  rw [middlePairs]
-  simp only [List.map_map,Function.comp_apply]
-  ring
+  let xs := bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)
+  let pay := fun (ab : ℚ × ℚ) =>
+    let gs := groups (rows c) (some ab.2)
+    let bb := if ab.1<2 then some (ab.2*smin c) else (smax c U).map (2*·)
+    DirectedScalarReplay.reward gs c.N (ab.1*smin c) bb (damp gs c.N 0 (vu c)) 2 (vu c) 1
+  change sumQ ((xs.zip (xs.drop 1++[2])).map pay) + _ + _ = _
+  rw [show xs.zip (xs.drop 1++[2]) = (List.range 29).map (fun i => (midBreak i,midEnd i)) from middlePairs,
+    List.map_map, add_assoc]
+  rfl
 
 /-- Positivity of a rounded upper integral is not assumed for an
 empty clamped slab. Extract its concrete physical witness and
@@ -131,7 +135,7 @@ lemma actual_reward_nonneg (c : Cell) (hc : CellOK c) (B : ℚ) (q : ℕ)
   exact h.trans (by simpa only [onePayment] using hpay)
 
 lemma up_mono (x y : ℚ) (h : x≤y) : up x≤up y := by
-  unfold up down
+  unfold DirectedScalarReplay.up down
   have hg : (0:ℚ)≤grid := by norm_num [grid]
   have hfloor : ⌊-y*(grid:ℚ)⌋≤⌊-x*(grid:ℚ)⌋ :=
     Int.floor_mono (mul_le_mul_of_nonneg_right (neg_le_neg h) hg)

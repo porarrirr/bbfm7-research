@@ -16,9 +16,9 @@ namespace Swarm.BBFM7.DirectedQuadratureSoundness
 open DirectedScalarReplay GaussianCertificatePrimitives OuterFourierDamping
 
 noncomputable section
-set_option maxHeartbeats 4000000
+set_option maxHeartbeats 400000
 
-private lemma upR (x : ℚ) : (x:ℝ) ≤ (up x:ℝ) := by
+private lemma upR (x : ℚ) : (x:ℝ) ≤ (DirectedScalarReplay.up x:ℝ) := by
   exact_mod_cast le_up x
 
 /-- A strictly positive rounded-down value is at least one grid unit.
@@ -117,12 +117,12 @@ theorem arc_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
     (secant_sound d c b r hd (ha.trans hac) hcb)
 
 private lemma gaussianI_zero (d : ℚ) :
-    gaussianI d 0 = up ((887/1000:ℚ)/sqrtDown d) := by
+    gaussianI d 0 = DirectedScalarReplay.up ((887/1000:ℚ)/sqrtDown d) := by
   rfl
 
 private lemma gaussianI_even_succ (d : ℚ) (n : ℕ) :
     gaussianI d (2*(n+1)) =
-      up (gaussianI d (2*n)*((2*n+1:ℕ):ℚ)/(2*d)) := by
+      DirectedScalarReplay.up (gaussianI d (2*n)*((2*n+1:ℕ):ℚ)/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
   have h2 : (2*n)/2=n := by omega
@@ -130,12 +130,12 @@ private lemma gaussianI_even_succ (d : ℚ) (n : ℕ) :
   simp [gaussianI,h0,h1,h2,h3,List.range_succ,List.foldl_append]
 
 private lemma tail_even_zero (d a : ℚ) (ha : a ≠ 0) :
-    tail d a 0 = up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
+    tail d a 0 = DirectedScalarReplay.up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
   simp [tail,ha]
 
 private lemma tail_even_succ (d a : ℚ) (ha : a ≠ 0) (n : ℕ) :
     tail d a (2*(n+1)) =
-      up ((a^(2*n+1)*(expBox (d*a*a)).2+
+      DirectedScalarReplay.up ((a^(2*n+1)*(expBox (d*a*a)).2+
         ((2*n+1:ℕ):ℚ)*tail d a (2*n))/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
@@ -168,7 +168,7 @@ theorem gaussianI_sound_even (d : ℚ) (hd : 1/(2*(grid:ℚ)) ≤ d) (n : ℕ) :
         div_le_div_of_nonneg_right hp'' (Real.sqrt_nonneg _)
       _ ≤ (887/1000:ℝ)/(sqrtDown d:ℝ) :=
         div_le_div_of_nonneg_left (by norm_num) hs (sqrtRound_sound d hdq.le).1
-      _ ≤ (up ((887/1000:ℚ)/sqrtDown d):ℝ) := by
+      _ ≤ (DirectedScalarReplay.up ((887/1000:ℚ)/sqrtDown d):ℝ) := by
         simpa using upR ((887/1000:ℚ)/sqrtDown d)
   | succ n ih =>
     rw [gaussianI_even_succ, show 2*(n+1)=2*n+2 by omega, gauss_moment_step hdR (2*n)]
@@ -209,7 +209,7 @@ theorem tail_sound_even (d a : ℚ) (hd : 1/(2*(grid:ℚ)) ≤ d)
     push_cast
     apply le_min
     · have hm := setIntegral_mono_set (gauss_moment_integrable hdR 0)
-        (ae_of_all volume (fun s : ℝ => show 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2) from by positivity))
+        (ae_of_all _ (fun s : ℝ => show 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2) from by positivity))
         (Filter.Eventually.of_forall (fun s (hs : s ∈ Ioi (a:ℝ)) => haR.le.trans_lt hs))
       exact hm.trans (by simpa using gaussianI_sound_even d hd 0)
     · exact (gaussian_tail_zero_upper hdR haR).trans
@@ -245,7 +245,7 @@ theorem moment_interval_sound_even (d a : ℚ) (b : Option ℚ) (n : ℕ)
     rw [moment,intervalIntegral.integral_of_le hlu]
     have hdom := (gauss_moment_integrable hdR (2*n)).mono_set (Ioi_subset_Ioi haR)
     have hm := setIntegral_mono_set hdom
-      (ae_of_all volume (fun s : ℝ => show 0 ≤ s^(2*n)*Real.exp (-(d:ℝ)*s^2) from
+      (ae_of_all _ (fun s : ℝ => show 0 ≤ s^(2*n)*Real.exp (-(d:ℝ)*s^2) from
         mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
           (Real.exp_pos _).le))
       (Filter.Eventually.of_forall (fun s (hs : s∈Ioc l u) => hal.trans_lt hs.1))

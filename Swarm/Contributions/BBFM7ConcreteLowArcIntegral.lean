@@ -36,8 +36,7 @@ lemma map_upper (b : Option ℚ) (u : ℝ)
   cases b with
   | none => simp at hv
   | some x =>
-    simp only [Option.map_some,Option.some.injEq] at hv
-    rw [← hv]
+    cases hv
     exact h x rfl
 
 theorem literal_fourth_arc (c : Cell) (hc : CellOK c)
@@ -56,7 +55,7 @@ theorem literal_fourth_arc (c : Cell) (hc : CellOK c)
   have h := fourth_integral_payment c.m c.lam b4 w hc.lpos hv hw hb4 h4
     (a:ℝ) l u (b.map (fun x => (x:ℝ))) (by exact_mod_cast ha) hal hlu
     (map_upper b u hub) hcut' hsmall
-  exact h.trans (mul_le_mul_of_nonneg_left (by simpa only [onePayment] using hpay) hb4)
+  exact h.trans (mul_le_mul_of_nonneg_left (by simpa only [onePayment, lowReward, lowD] using hpay) hb4)
 
 theorem literal_pair_arc (c : Cell) (hc : CellOK c)
     (B a : ℚ) (b : Option ℚ) (l u b3 : ℝ)
@@ -74,7 +73,7 @@ theorem literal_pair_arc (c : Cell) (hc : CellOK c)
   have h := pair_integral_payment c.m c.lam b3 w hc.lpos hv hw h3
     (a:ℝ) l u (b.map (fun x => (x:ℝ))) (by exact_mod_cast ha) hal hlu
     (map_upper b u hub) hcut' hsmall
-  exact h.trans (mul_le_mul_of_nonneg_left (by simpa only [onePayment] using hpay) (by positivity))
+  exact h.trans (mul_le_mul_of_nonneg_left (by simpa only [onePayment, lowReward, lowD] using hpay) (by positivity))
 
 /-- Exact #422 cross-slab formula. The first moment uses the base
 Gaussian J; the second uses the independently minimized doubled
@@ -101,7 +100,7 @@ theorem literal_cross_arc (c : Cell) (hc : CellOK c)
   obtain ⟨w,hw,hbeta,hdamp,hpay⟩ := directed_reward_witness c hc (some B) hB 2 hvu hd
     a b ha hab 3 2 (by decide)
   have hK : squarePayment w (a:ℝ) bR 3≤(K:ℝ) := by
-    simpa only [twoPayment] using hpay
+    simpa only [twoPayment, K, lowReward, lowD] using hpay
   have hJ : evenMoment w.damp (a:ℝ) bR 3≤(J:ℝ) := by
     rw [hdamp]
     exact evenMoment_le_directed (lowD c B) a b 3 (base_grid c (some B) 2 hd) ha hab
@@ -142,7 +141,9 @@ theorem literal_cross_arc (c : Cell) (hc : CellOK c)
     have h1 := mul_le_mul_of_nonneg_left hJ (show 0≤(Ap:ℝ)^2/(2*T) by positivity)
     have h2 := mul_le_mul_of_nonneg_left hK (show 0≤T/2 by positivity)
     have h3 := mul_le_mul_of_nonneg_left (add_le_add h1 h2) hbx
-    nlinarith only [h,h3]
+    have heq : bx * ((Ap:ℝ)^2 / (2 * T) * (J:ℝ) + T / 2 * (K:ℝ)) =
+        ((1 / (2 * T)) * ((Ap:ℝ)^2 * (J:ℝ)) + (T / 2) * (K:ℝ)) * bx := by ring
+    linarith only [h,h3,heq]
   have h := directed_cross_sound An Ap J K C hAp0 hJ0 hK0 hFirst hYoung
   have hm := mul_le_mul_of_nonneg_right h hbx
   change I≤bx*(up (min (An*J) (Ap*sqrtUp (J*K))):ℝ)

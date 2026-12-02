@@ -58,7 +58,7 @@ theorem scaled_max_cost (q d m : ℕ) (cost : ℝ → ℝ) (lam : ℝ)
   have he : max (2*(cost (p t)*w^(q+1)))
       (cost (p (2*t))*(2*w)^(q+1))=w^(q+1)*max A B := by
     rw [mul_max_pos _ _ _ (pow_nonneg hw _)]
-    congr 1 <;> dsimp [A,B] <;> simp only [mul_pow] <;> ring
+    congr 1 <;> dsimp [A,B] <;> ring
   rw [he]
   have he' : lam^(q+1)*(M*(w^(q+1)*max A B))=
       (M*t)*kernelMoment q cost t := by
@@ -88,7 +88,8 @@ theorem actual_max_table (c : Cell) (hc : CellOK c) :
   rw [e4] at h4
   simp only [show 2+1=3 by decide] at h3
   simp only [show 3+1=4 by decide] at h4
-  simp only [cubic_kernel_eq _ (by positivity)] at h3
+  have hker (i : ℕ) := cubic_kernel_eq (c.lam*(2:ℝ)^i) (mul_nonneg hc.lpos.le (by positivity))
+  simp only [hker] at h3
   simp only [fourth_kernel_eq] at h4
   have hs := table_sums c.a c.b c.pivot (dep c) c.lam c.u hc.apos.le
     hc.alo hc.bhi hc.lpos hc.piv hc.ulo hc.uhi (dep_ge c hc)
@@ -101,7 +102,7 @@ or sqrtDown(N). The inequalities hold uniformly, not just at the
 lower count endpoint. -/
 theorem normalize_costs (n N v W C3 C4 B3 B4 kappa den : ℝ)
     (hN : 0<N) (hn : N≤n) (hv : 0<v) (hW : n*v≤W)
-    (h3 : 0≤C3) (h4 : 0≤C4) (hB3 : 0≤B3) (hB4 : 0≤B4)
+    (h3 : 0≤C3) (_h4 : 0≤C4) (hB3 : 0≤B3) (hB4 : 0≤B4)
     (hC3 : C3≤n*B3) (hC4 : C4≤n*B4)
     (hk : 0≤kappa) (hd : 0<den) (hkd : kappa*den≤n) :
     C4/(24*W^2)≤B4/(24*v^2*N) ∧
@@ -119,7 +120,7 @@ theorem normalize_costs (n N v W C3 C4 B3 B4 kappa den : ℝ)
       _ ≤ n*B4/(24*W^2) := div_le_div_of_nonneg_right hC4 (by positivity)
       _ ≤ n*B4/(24*(n*v)^2) := div_le_div_of_nonneg_left
         (by positivity) (by positivity) (mul_le_mul_of_nonneg_left hp2 (by norm_num))
-      _ = B4/(24*v^2*n) := by field_simp [hn0.ne',hv.ne'] <;> ring
+      _ = B4/(24*v^2*n) := by field_simp [hn0.ne',hv.ne']
       _ ≤ _ := div_le_div_of_nonneg_left hB4 (by positivity)
         (by gcongr)
   constructor
@@ -127,17 +128,17 @@ theorem normalize_costs (n N v W C3 C4 B3 B4 kappa den : ℝ)
       _ ≤ (n*B3)^2/(72*W^3) := div_le_div_of_nonneg_right hC32 (by positivity)
       _ ≤ (n*B3)^2/(72*(n*v)^3) := div_le_div_of_nonneg_left
         (by positivity) (by positivity) (mul_le_mul_of_nonneg_left hp3 (by norm_num))
-      _ = B3^2/(72*v^3*n) := by field_simp [hn0.ne',hv.ne'] <;> ring
+      _ = B3^2/(72*v^3*n) := by field_simp [hn0.ne',hv.ne']
       _ ≤ _ := div_le_div_of_nonneg_left (sq_nonneg _) (by positivity)
         (by gcongr)
   · calc
       _ ≤ kappa*(n*B3)/(6*W^2) := div_le_div_of_nonneg_right hC3k (by positivity)
       _ ≤ kappa*(n*B3)/(6*(n*v)^2) := div_le_div_of_nonneg_left
         (by positivity) (by positivity) (mul_le_mul_of_nonneg_left hp2 (by norm_num))
-      _ = (kappa/n)*(B3/(6*v^2)) := by field_simp [hn0.ne',hv.ne'] <;> ring
+      _ = (kappa/n)*(B3/(6*v^2)) := by field_simp [hn0.ne',hv.ne']
       _ ≤ (1/den)*(B3/(6*v^2)) := mul_le_mul_of_nonneg_right
         ((div_le_div_iff₀ hn0 hd).2 (by simpa [one_mul] using hkd)) (by positivity)
-      _ = _ := by field_simp [hd.ne',hv.ne'] <;> ring
+      _ = _ := by field_simp [hd.ne',hv.ne']
 
 /-- This is exactly the lattice coefficient 1/(768*N*vl), using
 lambda <= 1/8 rather than a new scalar cell test. -/

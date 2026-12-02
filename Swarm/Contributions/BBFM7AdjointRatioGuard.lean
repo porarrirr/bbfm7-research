@@ -40,8 +40,8 @@ theorem expBox_lower16 (x : ℚ) (hx : 0≤x) (hx' : x≤16) :
     exact_mod_cast (div_le_iff₀ (show (0:ℝ)<b by exact_mod_cast hb)).1 haR
   have hs1 : seed*2^32≤grid*(2^32-16) := Nat.div_mul_le_self _ _
   have hs2 : b*(2^32-16)≤b*2^32-a := by
-    norm_num at ha ⊢
-    omega
+    rw [Nat.mul_sub]
+    exact Nat.sub_le_sub_left (Nat.mul_comm b 16 ▸ ha) _
   have hseed : (seed,0).1≤(expSeed grid a (b*2^32)).1 := by
     change seed≤grid*(b*2^32-a)/(b*2^32)
     apply (Nat.le_div_iff_mul_le (show 0<b*2^32 by positivity)).2
@@ -55,9 +55,7 @@ theorem expBox_lower16 (x : ℚ) (hx : 0≤x) (hx' : x≤16) :
     decide +kernel
   have hraw : 10^12≤(expBounds grid a b 32).1 := hclosed.trans hh
   unfold expBox
-  rw [if_neg (by
-    push_neg
-    exact ⟨hx,hx'.trans (by norm_num)⟩)]
+  rw [ite_eq_right (not_or.mpr ⟨not_lt.mpr hx, not_lt.mpr (hx'.trans (by norm_num))⟩)]
   change (1/10^8:ℚ)≤((expBounds grid a b 32).1:ℚ)/(grid:ℚ)
   apply (le_div_iff₀ (by norm_num [grid] : (0:ℚ)<grid)).2
   norm_num [grid]

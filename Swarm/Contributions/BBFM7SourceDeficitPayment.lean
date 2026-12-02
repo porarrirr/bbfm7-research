@@ -166,10 +166,10 @@ theorem actual_finite_dominator_budget (D m s p d : ℕ) (lam z : ℝ)
   let Z := fun l => score (p+d) (C ts) x (windowExcess m s p d l)
   let q := dominator rs N cut 4 (some U)
   have hv := terms_valid rs cut U ha hr
-  have hr0 (i : ℕ) : 0≤R ts i := by exact_mod_cast (valid_getD ts hv i).2.1
-  have hr1 (i : ℕ) : R ts i≤1 := by exact_mod_cast (valid_getD ts hv i).2.2.le
-  have hc (i : ℕ) : 0≤C ts i := by exact_mod_cast (valid_getD ts hv i).1
-  have hx : 0≤x := by exact_mod_cast initial_nonneg rs cut U hU ha ht
+  have hr0 (i : ℕ) : 0≤R ts i := by unfold R; exact_mod_cast (valid_getD ts hv i).2.1
+  have hr1 (i : ℕ) : R ts i≤1 := by unfold R; exact_mod_cast (valid_getD ts hv i).2.2.le
+  have hc (i : ℕ) : 0≤C ts i := by unfold C; exact_mod_cast (valid_getD ts hv i).1
+  have hx : 0≤x := by dsimp [x]; exact_mod_cast initial_nonneg rs cut U hU ha ht
   have hZ (l : ℕ → ℕ) : 0≤Z l := score_nonneg _ _ _ hx hc _
   have hF := source_window_score_le D m s p d z hz hD (R ts) (K ts) (C ts) x
     hx hc hr0 hr1 hK hR signedEnvelope signedEnvelope_mono

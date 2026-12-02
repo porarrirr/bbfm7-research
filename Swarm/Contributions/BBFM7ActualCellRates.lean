@@ -48,8 +48,18 @@ def A0 (c : Cell) (U : Option ℚ) : ℝ :=
 
 lemma ledger_amin (c : Cell) (U : Option ℚ) :
     (L c U).amin=aminQ c U := by
-  cases U <;> simp [L,literalLedger,aminQ,ConcreteAngularWitness.amin,
-    rows,vu,VupperTable,raw,term,div_one]
+  cases U with
+  | none => rfl
+  | some u =>
+    change down (sumQ ((groups (rows c) none).map (fun x =>
+      down (x.row.tl * min x.o x.g * (1-x.row.tu/c.N)))) / vu c) =
+      down (ConcreteAngularTable.raw c none 1 / vu c)
+    have he : ConcreteAngularTable.term c 1 =
+        fun x => down (x.row.tl * min x.o x.g * (1-x.row.tu/c.N)) := by
+      funext x
+      simp only [ConcreteAngularTable.term, div_one]
+    rw [ConcreteAngularTable.raw, he]
+
 
 lemma literal_guards (c : Cell) (U : Option ℚ) (h : (L c U).guard) :
     1<vl c ∧ 16/25≤aminQ c U ∧ 0<(L c U).base ∧
@@ -69,7 +79,7 @@ lemma literal_guards (c : Cell) (U : Option ℚ) (h : (L c U).guard) :
     exact of_decide_eq_true hh
   · intro i hi
     have hm : midBreak i∈(bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter
-        (fun s => s>bcut)) := by interval_cases i <;> decide
+        (fun s => s>bcut)) := by interval_cases i <;> decide +kernel
     have he : midEnd i=(if midBreak i=bcut then 5/16 else min 2 (midBreak i+1/16)) := by
       interval_cases i <;> norm_num [midBreak,midEnd,bcut]
     rw [he]
@@ -107,7 +117,7 @@ theorem physical_geometry (c : Cell) (hc : CellOK c) (U : Option ℚ)
     dsimp [S,R]
     rw [mul_pow,Real.sq_sqrt hv.le]
   have hsle : (smin c:ℝ)≤S c := by
-    have hh := (sqrtRound_sound (c.N*vl c) (by positivity)).1
+    have hh := (sqrtRound_sound (c.N*vl c) (mul_nonneg (by linarith only [hc.Nmin]) hvq.le)).1
     have hb : ((c.N*vl c:ℚ):ℝ)≤(S c)^2 := by
       rw [hS2,Rat.cast_mul]
       exact (mul_le_mul_of_nonneg_right hc.Nlo hvR.le).trans hvlow
@@ -253,7 +263,7 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
   have hfourth : Q4 c≤24*b4 c U*(R c.m c.lam)^4 := by
     have hh := hnormcost.1
     have he : c.lam^4*Q4 c/(24*W^2)=Q4 c/(24*(R c.m c.lam)^4) := by
-      dsimp [W]; field_simp [hc.lpos.ne',hr.ne'] <;> ring
+      dsimp [W]; field_simp [hc.lpos.ne',hr.ne']
     rw [he] at hh
     have h := (div_le_iff₀ (by positivity : 0<24*(R c.m c.lam)^4)).1 hh
     change Q4 c≤b4 c U*(24*(R c.m c.lam)^4) at h
@@ -262,7 +272,7 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
     have hh := hnormcost.2.1
     have he : (c.lam^3*Q3 c)^2/(72*W^3)=
         (Q3 c/(6*(R c.m c.lam)^3))^2/2 := by
-      dsimp [W]; field_simp [hc.lpos.ne',hr.ne'] <;> ring
+      dsimp [W]; field_simp [hc.lpos.ne',hr.ne']; ring
     rw [he,←hp_eq] at hh
     have ht : Q3 c/(6*(R c.m c.lam)^3)≤b3 c U := by
       by_contra! hn'
@@ -275,8 +285,9 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
     have hh := hnormcost.2.2
     have he : kap c U*(c.lam^3*Q3 c)/(6*W^2)=
         kap c U*Q3 c/(6*c.lam*(R c.m c.lam)^4) := by
-      dsimp [W]; field_simp [hc.lpos.ne',hr.ne'] <;> ring
+      dsimp [W]; field_simp [hc.lpos.ne',hr.ne']
     rw [he] at hh
+    have hl := hc.lpos
     have h := (div_le_iff₀ (by positivity : 0<6*c.lam*(R c.m c.lam)^4)).1 hh
     change kap c U*Q3 c≤bx c U*(6*c.lam*(R c.m c.lam)^4) at h
     nlinarith only [h]
@@ -294,9 +305,7 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
   have hAp0R : 0≤((L c U).Ap:ℝ) :=
     (div_nonneg (Real.sqrt_nonneg _) hs.le).trans hf.2.2
   have hAn : E c.m c.lam (adverse c.m c.lam (kap c U))≤((L c U).An:ℝ) := by
-    unfold E adverse
-    rw [actual_scaled_mean _ _ _ _ hz]
-    exact hf.2.1
+    exact (actual_scaled_mean (dep c) c.m (ztilt c.lam) (kap c U) hz _).le.trans hf.2.1
   have hAp := actual_scaled_square (dep c) c.m (ztilt c.lam) (kap c U)
     ((L c U).Ap:ℝ) hz hs _ hf.2.2
   have hA := actual_scaled_square (dep c) c.m (ztilt c.lam) (kap c U)
@@ -314,10 +323,10 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
         fun p => ((kap c U)^2/W)*((c.lam*meanLoss (dep c) (ztilt c.lam) p-4)/kap c U)^2 := by
       funext p
       dsimp [W]
-      field_simp [hc.lpos.ne',hr.ne',hs.ne'] <;> ring
+      field_simp [hc.lpos.ne',hr.ne',hs.ne']
     rw [he]
     unfold E
-    rw [joint_scale (dep c) c.m c.m 0 le_rfl (ztilt c.lam) hz]
+    rw [joint_scale (depth c.m) c.m c.m 0 le_rfl (ztilt c.lam) hz]
     rw [heA]
     calc
       _ ≤ ((kap c U)^2/W)*((L c U).A:ℝ)^2 :=
@@ -330,10 +339,15 @@ theorem actual_rates (c : Cell) (hc : CellOK c) (U : Option ℚ)
   have hbeq : 1-(3/2)*D0 c U-(13/5)*(A0 c U)^2=((L c U).base:ℝ) := by
     rw [heA]
     unfold D0
-    cases U <;> simp [L,literalLedger,normN,vl,VlowerTable,VlowerTerm] <;>
-      push_cast <;> ring
+    have hbaseQ : (L c U).base = 1-(3/2)*(L c U).D/(vl c*normN c U)
+        -(13/5)*(L c U).A*(L c U).A/(vl c*normN c U) := by cases U <;> rfl
+    rw [hbaseQ]
+    push_cast
+    ring
+  have hvar : E c.m c.lam (fun p => varShift (dep c) (ztilt c.lam) p/(V c.m c.lam))≤D0 c U := by
+    cases U <;> exact hD
   refine ⟨hg,hB4n,hBxn,hs,by exact_mod_cast hAn0R,by exact_mod_cast hAp0R,
-    hfourth,hthird,hcross,hAn,hAp,hD,hM,?_,hp_eq,hbeq⟩
+    hfourth,hthird,hcross,hAn,hAp,hvar,hM,?_,hp_eq,hbeq⟩
   rw [hbeq]
   exact_mod_cast hbase.le
 

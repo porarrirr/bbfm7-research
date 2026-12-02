@@ -30,7 +30,7 @@ lemma logistic_drop_quarter (t : ℝ) (ht : 0≤t) :
   have hc : Continuous p := by
     unfold p
     exact continuous_const.div (continuous_const.add Real.continuous_exp)
-      (fun _ => by positivity)
+      (fun x => (add_pos zero_lt_one (Real.exp_pos x)).ne')
   have hlt : t<2*t := by linarith
   obtain ⟨c,_,hs⟩ := exists_hasDerivAt_eq_slope p (fun x => -v x)
     hlt hc.continuousOn (fun x _ => p_deriv x)
@@ -71,7 +71,7 @@ lemma fine_prefix_coeff (lam : ℝ) (hl : 0≤lam) (s : ℕ)
     (hs : s=0 ∨ lam*(2:ℝ)^s≤1/4096) :
     (∑ i∈range s,lossCoeff lam (Real.exp (-lam)) i)≤1/(6*(4096:ℝ)^2) := by
   rcases hs with rfl|hs
-  · simp; norm_num
+  · simp
   calc
     _≤∑ i∈range s,(lam*(2:ℝ)^i)^2/2 :=
       Finset.sum_le_sum (fun i _ => literal_lossCoeff_fine lam hl i)
@@ -96,19 +96,26 @@ lemma predecessor_norm (D m s : ℕ) (lam : ℝ) (hl : 0<lam) (hd : s≤D)
   by_cases h : s=0
   · subst s
     unfold actualNorm predecessor
-    simp only [if_true,zero_pow (by norm_num : 2≠0)]
+    simp only [ite_true,zero_pow (by norm_num : 2≠0)]
     rw [joint_const D m m 0 le_rfl _ (Real.exp_pos _).le 0,Real.sqrt_zero]
     norm_num
-  · simp only [predecessor,if_neg h]
+  · have hpred : predecessor s = fun l => (l (s-1):ℝ) :=
+      funext (fun l => by simp only [predecessor, h, ↓reduceIte])
+    rw [hpred]
     exact actual_fine_lag_norm D m (s-1) (Real.exp (-lam)) (Real.exp_pos _)
       (Real.exp_le_one_iff.mpr (by linarith)) (by omega)
       (fine_prefix_prob lam hl.le s (s-1) hs (by omega))
 
 lemma up_le_step (x : ℚ) : up x≤x+1/(10:ℚ)^20 := by
-  have h := Int.lt_floor_add_one (-x*(grid:ℚ))
+  have hg : (0 : ℚ) < (grid : ℚ) := by norm_num [grid]
+  have h : -x * (grid : ℚ) < (⌊-x * (grid : ℚ)⌋ : ℚ) + 1 := Int.lt_floor_add_one (-x * (grid : ℚ))
+  have hdiv : (-x * (grid : ℚ)) / (grid : ℚ) < ((⌊-x * (grid : ℚ)⌋ : ℚ) + 1) / (grid : ℚ) :=
+    div_lt_div_of_pos_right h hg
+  rw [mul_div_cancel_right₀ (-x) hg.ne', add_div] at hdiv
+  have hg_eq : (grid : ℚ) = (10 : ℚ) ^ 20 := by norm_num [grid]
   unfold up down
-  norm_num [grid] at h ⊢
-  linarith only [h]
+  rw [hg_eq] at hdiv ⊢
+  linarith only [hdiv]
 
 lemma row_ac_fine_upper (a b : ℚ) (j : ℕ) (hb : 0≤b) (hb' : b≤1) :
     weight a b j≤((2:ℝ)^j/4096)^2/2+1/10^20 := by
@@ -125,8 +132,10 @@ lemma row_ac_fine_upper (a b : ℚ) (j : ℕ) (hb : 0≤b) (hb' : b≤1) :
       have hh := mul_le_mul_of_nonneg_left (min_le_right x (tu/4))
         (show 0≤2*tu by positivity)
       nlinarith only [hh]
-    have h3 : (up (2*tu*min x (tu/4)):ℝ)≤(tu:ℝ)^2/2+1/10^20 := by
-      exact_mod_cast (show up (2*tu*min x (tu/4))≤tu^2/2+1/(10:ℚ)^20 by linarith only [h1,h2])
+    have h3q : up (2*tu*min x (tu/4)) ≤ tu^2/2 + 1/(10:ℚ)^20 := by linarith only [h1, h2]
+    have h3 : (up (2*tu*min x (tu/4)):ℝ) ≤ ((tu^2/2 + 1/(10:ℚ)^20 : ℚ) : ℝ) := by
+      exact_mod_cast h3q
+    push_cast at h3
     have h4 := pow_le_pow_left₀ (show (0:ℝ)≤tu by exact_mod_cast ht) ht' 2
     linarith only [h3,h4]
   unfold weight
@@ -181,11 +190,11 @@ theorem actual_fine_residual (D m s cut : ℕ) (lam : ℝ) (hl : 0<lam)
       (carryCoeff a b cut) hc0 rfl
 
 lemma logistic_drop_sum (f : ℕ → ℝ) (s d : ℕ) :
-    (∑ i∈range d,f (s+i)-f (s+i+1))=f s-f (s+d) := by
+    (∑ i∈range d, (f (s+i)-f (s+i+1)))=f s-f (s+d) := by
   induction d with
   | zero => simp
   | succ d ih =>
-    rw [Finset.sum_range_succ,ih,Nat.add_succ]
+    rw [Finset.sum_range_succ, ih, show s + (d + 1) = s + d + 1 by omega]
     ring
 
 lemma path_capacity (D m i : ℕ) (lam : ℝ) (hl : 0<lam) (hi : i<D)
@@ -230,14 +239,14 @@ lemma p_le_exp (t : ℝ) : p t≤Real.exp (-t) := by
   exact div_le_self (Real.exp_pos _).le (by linarith only [Real.exp_pos (-t)])
 
 lemma exp_neg64_le : Real.exp (-64)≤(1/2:ℝ)^64 := by
-  have h : (2:ℝ)≤Real.exp 1 := by linarith only [Real.add_one_le_exp (1:ℝ)]
-  have h64 := pow_le_pow_left₀ (by norm_num : (0:ℝ)≤2) h 64
+  have h1 : Real.exp (-1) ≤ 1/2 := by
+    rw [Real.exp_neg, inv_eq_one_div]
+    exact one_div_le_one_div_of_le (by norm_num) (by linarith only [Real.add_one_le_exp (1:ℝ)])
+  have h64 : (Real.exp (-1))^64 ≤ (1/2:ℝ)^64 :=
+    pow_le_pow_left₀ (Real.exp_pos _).le h1 64
   rw [← Real.exp_nat_mul] at h64
-  norm_num at h64
-  rw [Real.exp_neg,inv_eq_one_div]
-  calc
-    _≤1/(2:ℝ)^64 := div_le_div_of_nonneg_left (by norm_num) (by positivity) h64
-    _=_ := by norm_num
+  have he : ((64:ℕ):ℝ) * (-1) = (-64:ℝ) := by norm_num
+  rwa [he] at h64
 
 /-- The finite band's entire beyond-table tail, strictly within the
 literal 10^-8 constant. This is true for arbitrary finite depth. -/
@@ -245,16 +254,25 @@ theorem finite_omitted_high (D m s h : ℕ) (lam : ℝ) (hl : 0<lam)
     (hD : s+h≤D) (hN : (m:ℝ)*lam≤400) (ht : 64≤lam*(2:ℝ)^s)
     (l : ℕ → ℕ) (hcap : CapOK D m l) :
     (∑ j∈range h,lossCoeff lam (Real.exp (-lam)) (s+j)*(l (s+j):ℝ))≤1/10^8 := by
-  have h := actual_suffix_logistic_bound D m s h lam hl hD l hcap
+  have hbound := actual_suffix_logistic_bound D m s h lam hl hD l hcap
   have hp : p (lam*(2:ℝ)^s)≤(1/2:ℝ)^64 :=
     (p_le_exp _).trans ((Real.exp_le_exp.mpr (by linarith only [ht])).trans exp_neg64_le)
-  have hpos : 0≤(m:ℝ)*lam := by positivity
   have hdrop : p (lam*(2:ℝ)^s)-p (lam*(2:ℝ)^(s+h))≤(1/2:ℝ)^64 := by
     linarith only [hp,p_nonneg (lam*(2:ℝ)^(s+h))]
   have hm := mul_le_mul_of_nonneg_left hdrop (show 0≤2*((m:ℝ)*lam) by positivity)
   have hm' := mul_le_mul_of_nonneg_right hN (show 0≤2*(1/2:ℝ)^64 by positivity)
-  norm_num at hm hm' ⊢
-  linarith only [h,hm,hm']
+  have hsmall : (1/2:ℝ)^64 ≤ 1/10^12 := by
+    have h10 : (1/2:ℝ)^10 ≤ 1/1000 := by norm_num
+    have h40 : ((1/2:ℝ)^10)^4 ≤ (1/1000:ℝ)^4 := pow_le_pow_left₀ (by positivity) h10 4
+    have hle : (1/2:ℝ)^64 ≤ (1/2:ℝ)^40 := pow_le_pow_of_le_one (by positivity) (by norm_num) (by omega)
+    have heq : ((1/2:ℝ)^10)^4 = (1/2:ℝ)^40 := by rw [← pow_mul]
+    rw [heq] at h40
+    have hnum : (1/1000:ℝ)^4 = 1/10^12 := by norm_num
+    linarith only [hle, h40, hnum]
+  have hfin : 400 * (2 * (1/2:ℝ)^64) ≤ 1/10^8 := by
+    have := mul_le_mul_of_nonneg_left hsmall (show 0 ≤ (800:ℝ) by norm_num)
+    linarith only [this]
+  linarith only [hbound, hm, hm', hfin]
 
 lemma remainder_exact (a b : ℚ) (cut : ℕ) (hc : 1≤cut) (hc' : cut≤4) :
     remainder (table a b) cut=
@@ -283,11 +301,12 @@ theorem actual_coarse_partition (D s d cut pivot : ℕ) (lam z : ℝ)
   rw [hstart]
   rw [show D-(pivot+cut+1)=(6-cut)+(D-(pivot+7)) by omega,split_sum]
   rw [remainder_exact a b cut hc hc']
-  simp only [List.map_map,Function.comp_apply,physical,row_index]
+  simp only [List.map_map]
   rw [list_sum_range]
   congr 1
   · apply Finset.sum_congr rfl
     intro i _
+    simp only [Function.comp_apply, physical, row_index]
     rw [show pivot+(cut+13+i)-12=pivot+cut+1+i by omega]
   · apply Finset.sum_congr rfl
     intro i _
@@ -330,7 +349,7 @@ theorem finite_table_coarse (D m pivot cut : ℕ) (lam : ℝ) (hl : 0<lam)
     _≤_ := by
       have hu : ((r.ac*U/r.tl:ℚ):ℝ)≤(up (r.ac*U/r.tl):ℝ) := by exact_mod_cast le_up _
       push_cast at hu
-      convert hu using 1 <;> ring
+      convert hu using 1; ring
 
 /-- The exact hcoarse premise in actual_finite_hdom, with no source
 coarse assumption: floor capacity plus the logistic suffix telescope. -/
