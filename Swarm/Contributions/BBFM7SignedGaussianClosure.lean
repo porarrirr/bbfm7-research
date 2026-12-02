@@ -73,6 +73,7 @@ theorem gaussian_weighted_abs (m k : ℕ) (lam s : ℝ) (w : AngularCell)
     unfold mixAt mixGaussian
     rw [← joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz.le]
     apply joint_abs_cap
+    · exact hz.le
     intro p hp
     exact single_layer_gaussian (depth m) m w.j (ztilt lam) (V m lam) w.damp
       w.extra s w.o w.g p k hv hw.index hp hw.originalBound hw.mergedBound hw.baseBound hw.extraBound
@@ -82,7 +83,7 @@ theorem gaussian_weighted_abs (m k : ℕ) (lam s : ℝ) (w : AngularCell)
     hz.le hw.extraNonneg hmean
   have h := mul_le_mul_of_nonneg_right hr (Real.exp_nonneg (-w.damp*s^2))
   have hp := mul_le_mul_of_nonneg_left (hphase.trans (by
-    simpa only [mul_comm] using h))
+    unfold W; simpa only [mul_comm] using h))
     (show 0 ≤ s^(2*n) by rw [pow_mul]; positivity)
   unfold chord H
   rw [show -(w.damp+w.extra)*s^2 = -w.damp*s^2+ -(w.extra*s^2) by ring,Real.exp_add]
@@ -126,7 +127,7 @@ theorem gaussian_curve_eq (m k : ℕ) (lam s : ℝ) (hv : 0 < V m lam) :
         (s/R m lam)^2/2)) := by
     congr 1
     rw [div_pow,Real.sq_sqrt hv.le]
-    field_simp [hv.ne'] <;> ring
+    field_simp [hv.ne']
   have hc : Real.cos ((bitsMean (actualBits (depth m) m (ztilt lam) p)-(k:ℝ))/
       R m lam*s) = Real.cos ((bitsMean (actualBits (depth m) m (ztilt lam) p)-
         (k:ℝ))*(s/R m lam)) := by
@@ -253,8 +254,8 @@ theorem lattice_defect_bounds (m : ℕ) (lam s : ℝ) (hv : 0 < V m lam) :
     field_simp [hv.ne']
   have he4 : V m lam*((s/R m lam)^4/12)=s^4/(12*V m lam) := by
     rw [div_pow,show (R m lam)^4=V m lam^2 by
-      rw [show (4:ℕ)=2*2 by rfl,pow_mul,Real.sq_sqrt hv.le]]
-    field_simp [hv.ne'] <;> ring
+      rw [show (4:ℕ)=2*2 by rfl,pow_mul,Real.sq_sqrt hv.le] ]
+    field_simp [hv.ne']
   have h1 := mul_le_mul_of_nonneg_left h.2 hv.le
   unfold multiplier
   exact ⟨sub_nonneg.mpr (multiplier_bounds m lam s hv).2,by linarith only [he,he4,h1]⟩
@@ -272,14 +273,16 @@ theorem gaussian_lattice_payment (m k : ℕ) (lam s0 : ℝ) (w : AngularCell)
   have hG : Continuous (fun s => (1/(12*V m lam))*chord w 2 s) := by
     unfold chord H; fun_prop
   have h := intervalIntegral.integral_mono_on hs
-    (hF.intervalIntegrable _ _) (hG.intervalIntegrable _ _)
+    (hF.intervalIntegrable (μ := MeasureTheory.volume) _ _) (hG.intervalIntegrable (μ := MeasureTheory.volume) _ _)
     (fun s _ => by
       have hd := lattice_defect_bounds m lam s hv
       have h1 := mul_le_mul_of_nonneg_left (le_abs_self (mixAt m k lam s)) hd.1
       have h2 := mul_le_mul_of_nonneg_right hd.2 (abs_nonneg (mixAt m k lam s))
       have h3 := mul_le_mul_of_nonneg_left (gaussian_weighted_abs m k lam s w hl hv hw 2)
         (show 0 ≤ 1/(12*V m lam) by positivity)
-      nlinarith only [h1,h2,h3])
+      have e : 1/(12*V m lam)*(s^(2*2)*|mixAt m k lam s|) =
+          s^4/(12*V m lam)*|mixAt m k lam s| := by ring
+      linarith only [h1,h2,h3,e])
   rw [intervalIntegral.integral_const_mul] at h
   exact h.trans (mul_le_mul_of_nonneg_left
     (rewardPayment_sound w 0 0 s0 none 2 (by linarith [hw.dampMin]) hw.extraNonneg
@@ -308,7 +311,7 @@ theorem gaussian_score_from_moments (m k : ℕ) (lam D0 A0 : ℝ)
     have hh : (refMean (depth m) m (ztilt lam)-
         (refMean (depth m) m (ztilt lam)-4/lam)-meanLoss (depth m) (ztilt lam) p)/
           R m lam = -((lam*meanLoss (depth m) (ztilt lam) p-4)/(lam*R m lam)) := by
-      field_simp [hl.ne',hr.ne'] <;> ring
+      field_simp [hl.ne',hr.ne']; ring
     rw [hh,neg_sq]
     ring
   unfold gaussianScore
