@@ -1,0 +1,189 @@
+import Swarm.Contributions.BBFM7ModerateLiteralPolarBudget
+
+/-! Reference variance soundness for the unchanged directed scalar ledger.
+Retain the true floor capacity and sum every omitted dyadic layer.
+No upper bound on m or exhausting depth is used. -/
+open Finset
+open scoped BigOperators
+namespace Swarm.BBFM7.ModerateReferenceVariance
+open SourcePathKernel SourcePathKernel.JointMoments
+open SourcePathKernel.JointMoments.AggregateLoss
+open SourcePathKernel.JointFourier.CenteredBits
+open RetainedFourier RetainedFourier.GoodPath
+open SingleGeometricLedger
+noncomputable section
+set_option maxHeartbeats 4000000
+
+def lower (M : ℕ) (lo hi : ℚ) : ℚ :=
+  down (sumQ ((rows lo hi).map (fun r => 2*(r.w:ℚ)*r.v*(1-(r.w:ℚ)/M))))
+
+def upper (lo hi : ℚ) : ℚ :=
+  up (sumQ ((rows lo hi).map (fun r => 2*(r.w:ℚ)*r.V))+pad)
+
+private theorem sumQ_eq_sum (xs : List ℚ) : sumQ xs = xs.sum := by
+  unfold sumQ
+  have h (ys : List ℚ) (x : ℚ) : ys.foldl (·+·) x = x+ys.sum := by
+    induction ys generalizing x with
+    | nil => simp
+    | cons y ys ih => simp only [List.foldl_cons,List.sum_cons,ih]; ring
+  simpa using h xs 0
+
+private theorem cast_row_sum {α : Type} (xs : List α) (f : α → ℚ) :
+    (sumQ (xs.map f):ℝ) = (xs.map (fun x => (f x:ℝ))).sum := by
+  rw [sumQ_eq_sum]
+  induction xs with
+  | nil => simp
+  | cons x xs ih => simp [List.sum_cons,ih]
+
+private theorem row_sum_cast (lo hi : ℚ) (f : Row → ℚ) :
+    (sumQ ((rows lo hi).map f):ℝ) =
+      ∑ i ∈ range 9, (f (row lo hi i):ℝ) := by
+  rw [cast_row_sum,rows,List.map_map]
+  exact range_map_sum _ _
+
+/-- Both floor inequalities, with lower row-band endpoint M, not m. -/
+theorem floor_bounds (m M w : ℕ) (hM : 0 < M) (hm : M ≤ m) (hw : 0 < w) :
+    (m:ℝ)*(1-(w:ℝ)/M) ≤ ((m/w:ℕ):ℝ)*(w:ℝ) ∧
+      ((m/w:ℕ):ℝ)*(w:ℝ) ≤ (m:ℝ) := by
+  have hM0 : 0 < (M:ℝ) := by exact_mod_cast hM
+  have hw0 : 0 < (w:ℝ) := by exact_mod_cast hw
+  have hmm : (M:ℝ) ≤ (m:ℝ) := by exact_mod_cast hm
+  have hdiv := Nat.mod_add_div m w
+  have hmod := Nat.mod_lt m hw
+  have hn : m ≤ (m/w)*w+w := by
+    rw [Nat.mul_comm (m/w) w]
+    omega
+  have hr : (m:ℝ) ≤ ((m/w:ℕ):ℝ)*(w:ℝ)+(w:ℝ) := by exact_mod_cast hn
+  have hratio := mul_le_mul_of_nonneg_right hmm (show 0 ≤ (w:ℝ)/M by positivity)
+  have he : (M:ℝ)*((w:ℝ)/M)=(w:ℝ) := by field_simp
+  rw [he] at hratio
+  exact ⟨by nlinarith only [hr,hratio],by exact_mod_cast Nat.div_mul_le_self m w⟩
+
+private theorem variance_nonneg_le (x : ℝ) (hx : 0 ≤ x) :
+    0 ≤ variance (probability x) ∧ variance (probability x) ≤ x := by
+  obtain ⟨hp0,hp1⟩ := probability_bounds x hx
+  have hp : probability x ≤ x := by
+    unfold probability
+    apply (div_le_iff₀ (by linarith : 0 < 1+x)).2
+    nlinarith only [sq_nonneg x]
+  unfold variance
+  exact ⟨mul_nonneg hp0 (sub_nonneg.mpr hp1),by nlinarith only [hp,sq_nonneg (probability x)]⟩
+
+/-- Full arbitrary-depth reference variance lies in the literal ledger
+interval [m*vl,m*vu]; the omitted variance is absorbed by its existing pad. -/
+theorem reference_variance_bounds (n m M : ℕ) (lo hi : ℚ) (z : ℝ)
+    (hM : 0 < M) (hm : M ≤ m) (hz : 0 < z) (hz1 : z ≤ 8/9)
+    (hl : 0 ≤ (lo:ℝ)) (hzl : (lo:ℝ) ≤ z) (hzh : z ≤ (hi:ℝ))
+    (hg : ∀ i < 9, rowGood (row lo hi i) = true) :
+    (m:ℝ)*(lower M lo hi:ℝ) ≤ refVariance (9+n) m z ∧
+      refVariance (9+n) m z ≤ (m:ℝ)*(upper lo hi:ℝ) := by
+  let w (i : ℕ) : ℝ := (2:ℝ)^i
+  let v (i : ℕ) : ℝ := variance (probability (levelTilt i z))
+  let F (i : ℕ) : ℝ := 2*(levelRow i m:ℝ)*(w i)^2*v i
+  have hv (i : ℕ) : 0 ≤ v i ∧ v i ≤ levelTilt i z := by
+    exact variance_nonneg_le _ (levelTilt_range i z hz (by linarith)).1.le
+  have hF (i : ℕ) : 0 ≤ F i := by
+    dsimp [F]
+    exact mul_nonneg (by positivity) (hv i).1
+  have hlo : (m:ℝ)*(∑ i ∈ range 9,
+      2*w i*((row lo hi i).v:ℝ)*(1-w i/M)) ≤ ∑ i ∈ range 9,F i := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro i hi'
+    have hr := ModerateLedgerPolarRows.row_enclosures lo hi z i hl hzl hzh
+      (hg i (Finset.mem_range.mp hi'))
+    have hvl : ((row lo hi i).v:ℝ) ≤ v i := by
+      simpa only [v,levelTilt_pow,variance,probability,ModerateLedgerPolarRows.var,
+        ModerateLedgerPolarRows.prob] using hr.2.2.2.2.1
+    have hgood := hg i (Finset.mem_range.mp hi')
+    simp only [rowGood,decide_eq_true_eq] at hgood
+    have hv0 : 0 ≤ ((row lo hi i).v:ℝ) := by exact_mod_cast hgood.2.2.2.2.2.2.2.1
+    have hb := floor_bounds m M (2^i) hM hm (by positivity)
+    simp only [Nat.cast_pow,Nat.cast_ofNat] at hb
+    change (m:ℝ)*(1-w i/M) ≤ ((m/2^i:ℕ):ℝ)*w i ∧ _ at hb
+    rw [← levelRow_div] at hb
+    have h1 := mul_le_mul_of_nonneg_right hb.1 (show 0 ≤ 2*w i*((row lo hi i).v:ℝ) by positivity)
+    have h2 := mul_le_mul_of_nonneg_left hvl (show 0 ≤ 2*(levelRow i m:ℝ)*(w i)^2 by positivity)
+    dsimp [F]
+    nlinarith only [h1,h2]
+  have hhi : (∑ i ∈ range 9,F i) ≤ (m:ℝ)*(∑ i ∈ range 9,2*w i*((row lo hi i).V:ℝ)) := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro i hi'
+    have hr := ModerateLedgerPolarRows.row_enclosures lo hi z i hl hzl hzh
+      (hg i (Finset.mem_range.mp hi'))
+    have hvu : v i ≤ ((row lo hi i).V:ℝ) := by
+      simpa only [v,levelTilt_pow,variance,probability,ModerateLedgerPolarRows.var,
+        ModerateLedgerPolarRows.prob] using hr.2.2.2.2.2.1
+    have hv0 := (hv i).1.trans hvu
+    have hb := (floor_bounds m M (2^i) hM hm (by positivity)).2
+    simp only [Nat.cast_pow,Nat.cast_ofNat,← levelRow_div] at hb
+    change (levelRow i m:ℝ)*w i ≤ (m:ℝ) at hb
+    have h1 := mul_le_mul_of_nonneg_left hvu (show 0 ≤ 2*(levelRow i m:ℝ)*(w i)^2 by positivity)
+    have h2 := mul_le_mul_of_nonneg_right hb (show 0 ≤ 2*w i*((row lo hi i).V:ℝ) by positivity)
+    dsimp [F]
+    nlinarith only [h1,h2]
+  let g (j : ℕ) : ℝ := (1024/10^25:ℝ)*(1/4)^j
+  have htail : (∑ j ∈ range n,F (9+j)) ≤ (m:ℝ)*(pad:ℝ) := by
+    calc
+      _ ≤ ∑ j ∈ range n,(m:ℝ)*g j := by
+        apply Finset.sum_le_sum
+        intro j _
+        let i := 9+j
+        have hb := (floor_bounds m M (2^i) hM hm (by positivity)).2
+        simp only [Nat.cast_pow,Nat.cast_ofNat,← levelRow_div] at hb
+        change (levelRow i m:ℝ)*w i ≤ (m:ℝ) at hb
+        have hd := ModerateNormalizedSuffix.depth_nine_decay j z hz hz1
+        change w i*levelTilt i z ≤ _ at hd
+        have h1 := mul_le_mul_of_nonneg_left (hv i).2 (show 0 ≤ 2*(levelRow i m:ℝ)*(w i)^2 by positivity)
+        have h2 := mul_le_mul_of_nonneg_right hb (show 0 ≤ 2*w i*levelTilt i z by
+          exact mul_nonneg (by positivity) (levelTilt_range i z hz (by linarith)).1.le)
+        have h3 := mul_le_mul_of_nonneg_left hd (show 0 ≤ 2*(m:ℝ) by positivity)
+        change F i ≤ (m:ℝ)*g j
+        dsimp [F,g]
+        nlinarith only [h1,h2,h3]
+      _ = (m:ℝ)*(∑ j ∈ range n,g j) := by rw [Finset.mul_sum]
+      _ ≤ _ := by
+        apply mul_le_mul_of_nonneg_left _ (by positivity)
+        have h := AllTiltDisplacement.finite_decay_sum g n (fun j => by dsimp [g]; positivity)
+          (fun j => by dsimp [g]; rw [pow_succ]; nlinarith only [show 0 ≤ (1/4:ℝ)^j by positivity])
+        exact h.trans (by norm_num [g,pad])
+  have htail0 : 0 ≤ ∑ j ∈ range n,F (9+j) := Finset.sum_nonneg (fun j _ => hF (9+j))
+  have hL : (lower M lo hi:ℝ) ≤ ∑ i ∈ range 9,
+      2*w i*((row lo hi i).v:ℝ)*(1-w i/M) := by
+    have h := down_le (sumQ ((rows lo hi).map (fun r => 2*(r.w:ℚ)*r.v*(1-(r.w:ℚ)/M))))
+    have h' : (lower M lo hi:ℝ) ≤
+        (sumQ ((rows lo hi).map (fun r => 2*(r.w:ℚ)*r.v*(1-(r.w:ℚ)/M))):ℝ) := by
+      unfold lower
+      exact_mod_cast h
+    rw [row_sum_cast] at h'
+    convert h' using 1
+    apply Finset.sum_congr rfl
+    intro i _
+    dsimp [w,row]
+    push_cast
+    rfl
+  have hH : (∑ i ∈ range 9,2*w i*((row lo hi i).V:ℝ))+(pad:ℝ) ≤ (upper lo hi:ℝ) := by
+    have h := le_up (sumQ ((rows lo hi).map (fun r => 2*(r.w:ℚ)*r.V))+pad)
+    have h' : (sumQ ((rows lo hi).map (fun r => 2*(r.w:ℚ)*r.V))+pad:ℚ) ≤ upper lo hi := h
+    have h'' : ((sumQ ((rows lo hi).map (fun r => 2*(r.w:ℚ)*r.V))+pad:ℚ):ℝ) ≤ (upper lo hi:ℝ) := by exact_mod_cast h'
+    push_cast at h''
+    rw [row_sum_cast] at h''
+    convert h'' using 2
+    apply Finset.sum_congr rfl
+    intro i _
+    dsimp [w,row]
+    push_cast
+    rfl
+  change _ ≤ ∑ i ∈ range (9+n),F i ∧ ∑ i ∈ range (9+n),F i ≤ _
+  rw [Finset.sum_range_add]
+  constructor
+  · have h := mul_le_mul_of_nonneg_left hL (show 0 ≤ (m:ℝ) by positivity)
+    linarith only [h,hlo,htail0]
+  · have h := mul_le_mul_of_nonneg_left hH (show 0 ≤ (m:ℝ) by positivity)
+    nlinarith only [h,hhi,htail]
+
+end
+#print axioms floor_bounds
+#print axioms reference_variance_bounds
+end Swarm.BBFM7.ModerateReferenceVariance
