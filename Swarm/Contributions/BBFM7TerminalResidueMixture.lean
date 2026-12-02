@@ -31,7 +31,7 @@ lemma layer_sum (g : ℕ → ℝ) (n c : ℕ) (hc : c ≤ n) :
           if n+1≤j then g j-g (j+1) else 0)=0 := by
         apply Finset.sum_eq_zero
         intro j hj
-        have hj' := mem_range.mp hj
+        have hj' : j < n+1 := mem_range.mp hj
         rw [ite_eq_right (by omega : ¬n+1≤j)]
       rw [hz, add_zero]
 
@@ -130,7 +130,7 @@ theorem raw_mixture {α : Type*} (s : Finset α) (c : α → ℕ) (n K L : ℕ)
     (rs : List (ℝ×ℝ)) (hr : Good rs)
     (G : ℕ → ℝ) (F : ℝ → ℝ)
     (hG : Antitone G) (hG0 : ∀ i, 0≤G i)
-    (hz : ∀ i, L ≤ i → G i=0) (hF : Monotone F) (A : ℝ)
+    (hz : ∀ i, L ≤ i → G i = 0) (hF : Monotone F) (A : ℝ)
     (hpre : ∀ j≤n,
       (∑ a ∈ s.filter (fun a => c a≤j),
         w a*(score K rs F (x a)-A))≤0) :

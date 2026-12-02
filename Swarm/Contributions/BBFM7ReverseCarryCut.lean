@@ -42,14 +42,15 @@ theorem capacity_iff (m h : ℕ) (l : ℕ → ℕ)
         have ht' : t ≤ h := by omega
         have hi : h-(t+1) < h := by omega
         have he : h-(t+1)+1 = h-t := by omega
-        have hp : l ((h-(t+1))+1) ≤ m/2^((h-(t+1))+1) := by
-          have hp0 := ih ht'
-          rwa [← he] at hp0
+        have hp := ih ht'
         have hcarry := hc (h-(t+1)) hi
-        calc l (h-(t+1)) ≤ 2*l ((h-(t+1))+1)+(m/2^(h-(t+1)))%2 := hcarry
-          _ ≤ 2*(m/2^((h-(t+1))+1))+(m/2^(h-(t+1)))%2 :=
+        have hrow := row_step m (h-(t+1))
+        rw [he] at hcarry hrow
+        calc
+          l (h-(t+1)) ≤ 2*l (h-t)+(m/2^(h-(t+1)))%2 := hcarry
+          _ ≤ 2*(m/2^(h-t))+(m/2^(h-(t+1)))%2 :=
             Nat.add_le_add_right (Nat.mul_le_mul_left 2 hp) _
-          _ = m/2^(h-(t+1)) := (row_step m (h-(t+1))).symm
+          _ = m/2^(h-(t+1)) := hrow.symm
     intro i hi
     have hp := aux (h-i) (by omega)
     rwa [show h-(h-i)=i by omega] at hp
@@ -212,8 +213,7 @@ theorem revMean_mono (r : ℕ → ℝ) (eps : ℕ → ℕ)
     have hmono : Monotone fy := by
       intro i j hij
       apply ih i j _ _ hij
-      have hijR : (i:ℝ)≤j := by exact_mod_cast hij
-      exact add_le_add_right (mul_le_mul_of_nonneg_left hijR (hB d)) _
+      exact add_le_add_right (mul_le_mul_of_nonneg_left (show (i:ℝ) ≤ j by exact_mod_cast hij) (hB d)) _
     have hf (j : ℕ) : fx j ≤ fy j :=
       ih j j _ _ le_rfl (add_le_add_left hxy _)
     let n := 2*k+eps d+1

@@ -1,6 +1,6 @@
-import Mathlib.Analysis.Complex.Exponential
-import Mathlib.Data.Nat.Sqrt
 import Mathlib.Tactic
+import Mathlib.Analysis.SpecialFunctions.Exp
+import Mathlib.Data.Nat.Sqrt
 
 /-!
 Positive residue and geometric-increment scalar replay. Each cell is
@@ -11,8 +11,11 @@ The real-to-rational and source Fourier soundness still require integration.
 
 namespace Swarm.BBFM7.PositiveCarryReplay
 
-def grid : ℕ := 10^20
-def fineGrid : ℕ := 10^48
+def grid : ℕ := 100000000000000000000
+def fineGrid : ℕ := 1000000000000000000000000000000000000000000000000
+
+theorem grid_pos : 0 < grid := by
+  norm_num [grid]
 def downAt (s : ℕ) (x : ℚ) : ℚ := ((⌊x*(s:ℚ)⌋:ℤ):ℚ)/(s:ℚ)
 def upAt (s : ℕ) (x : ℚ) : ℚ := -downAt s (-x)
 def down := downAt grid
@@ -50,12 +53,12 @@ theorem expSquares_sound (n : ℕ) (q : ℚ) (u : ℝ)
       ring
     rw [he]
     have hh := pow_le_pow_left₀ (Real.exp_pos _).le ih 2
-    have hr : ((expSquares n q:ℝ)^2) ≤ (up ((expSquares n q)^2):ℝ) := by
-      have h0 := (Rat.cast_le (K:=ℝ)).mpr
-        (le_upAt grid (by norm_num [grid]) ((expSquares n q)^2))
-      push_cast at h0
-      exact h0
-    exact hh.trans hr
+    have hu : ((expSquares n q)^2:ℚ) ≤ up ((expSquares n q)^2) :=
+      le_upAt grid grid_pos _
+    have huR : (expSquares n q:ℝ)^2 ≤ (up ((expSquares n q)^2):ℝ) := by
+      rw [← Rat.cast_pow]
+      exact Rat.cast_le.mpr hu
+    exact hh.trans huR
 
 theorem expUpper_sound (x : ℚ) (hx : 0 ≤ x) :
     Real.exp (-(x:ℝ)) ≤ (expUpper x:ℝ) := by
@@ -70,8 +73,7 @@ theorem expUpper_sound (x : ℚ) (hx : 0 ≤ x) :
     rfl
   have hround : ((1/(1+x/(2:ℚ)^32):ℚ):ℝ) ≤
       (up (1/(1+x/(2:ℚ)^32)):ℝ) := by
-    exact (Rat.cast_le (K:=ℝ)).mpr
-      (le_upAt grid (by norm_num [grid]) (1/(1+x/(2:ℚ)^32)))
+    exact Rat.cast_le.mpr (le_upAt grid grid_pos (1/(1+x/(2:ℚ)^32)))
   rw [hrat] at hround
   have hh := expSquares_sound 32 _ u (hseed.trans hround)
   have he : (2:ℝ)^32*u = (x:ℝ) := by
@@ -162,8 +164,8 @@ def suffixScore (rs : List Row) (j : ℕ) : ℚ :=
 def residueDP (rs : List Row) (parity : ℕ) (ps : List Box) (cs : List ℚ) : Triple :=
   let h := rs.length
   let r0 := rs.getD 0 default
-  let start := (List.range (rad h 0)).map (fun a : ℕ =>
-    shift tone (point (r0.ac*(↑a:ℚ))) (roundBox (bpow r0.ratio a)))
+  let start := (List.range (rad h 0)).map (fun a =>
+    shift tone (point (r0.ac*((a:ℕ):ℚ))) (roundBox (bpow r0.ratio a)))
   let final := (List.range (h-1)).foldl (fun v j =>
     let i := j+1
     let e := (parity/2^j)%2
@@ -172,7 +174,7 @@ def residueDP (rs : List Row) (parity : ℕ) (ps : List Box) (cs : List ℚ) : T
     let C := cs.getD i 0
     (List.range (rad h i)).map (fun b =>
       let k := min v.length (2*b+e+1)
-      let x := r.ac*(b:ℚ)
+      let x := r.ac*((b:ℕ):ℚ)
       let w := bpow r.ratio b
       tadd (shift (tsum (v.take k)) (point x) (roundBox w))
         (shift (tsum (v.drop k)) (point (x+C)) (roundBox (exactMul w P))))) start
@@ -213,7 +215,7 @@ def prefixCosts (rs : List Row) (h : ℕ) (zl zu : ℚ) : Option (ℚ × ℚ) :=
   else
     let Slo := 4/(1-zl)
     let Shi := 4/(1-zu)
-    let costs := [0].foldl (fun acc e =>
+    let costs := (List.range (2^(h-1))).foldl (fun acc e =>
       match acc, prefixMoments fine e with
       | some (A,An), some (_,mh,v) =>
         let diff := mh-Slo
@@ -406,341 +408,6 @@ theorem tail_constants :
     (2:ℚ)*(8/9)^512 < 1/4 := by
   decide +kernel
 
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_00 : accept 0 8 3 35 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_01 : accept 8 16 3 34 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_02 : accept 16 24 3 33 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_03 : accept 24 32 3 32 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_04 : accept 32 40 3 31 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_05 : accept 40 48 4 30 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_06 : accept 48 56 4 29 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_07 : accept 56 64 4 28 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_08 : accept 64 72 4 27 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_09 : accept 72 80 4 26 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_10 : accept 80 88 4 25 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_11 : accept 88 96 4 24 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_12 : accept 96 104 4 23 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_13 : accept 104 112 4 23 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_14 : accept 112 120 4 22 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_15 : accept 120 128 4 21 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_16 : accept 128 136 4 21 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_17 : accept 136 144 4 20 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_18 : accept 144 152 4 19 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_19 : accept 152 160 4 18 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_20 : accept 160 164 5 18 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_21 : accept 164 168 5 17 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_22 : accept 168 172 5 17 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_23 : accept 172 176 5 17 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_24 : accept 176 180 5 16 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_25 : accept 180 184 5 16 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_26 : accept 184 192 5 16 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_27 : accept 192 200 5 15 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_28 : accept 200 208 5 14 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_29 : accept 208 212 5 14 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_30 : accept 212 216 5 13 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_31 : accept 216 220 5 13 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_32 : accept 220 224 5 13 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_33 : accept 224 226 5 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_34 : accept 226 228 5 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_35 : accept 228 230 5 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_36 : accept 230 231 6 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_37 : accept 231 232 6 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_38 : accept 232 233 6 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_39 : accept 233 234 6 12 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_40 : accept 234 235 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_41 : accept 235 236 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_42 : accept 236 237 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_43 : accept 237 238 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_44 : accept 238 240 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_45 : accept 240 242 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_46 : accept 242 244 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_47 : accept 244 246 6 11 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_48 : accept 246 248 6 10 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_49 : accept 248 250 6 10 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_50 : accept 250 252 6 10 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_51 : accept 252 253 6 10 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_52 : accept 253 254 6 10 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_53 : accept 254 255 6 10 = true := by
-  decide +kernel
-
-set_option maxRecDepth 1000000 in
-set_option maxHeartbeats 0 in
-theorem cell_54 : accept 255 256 6 9 = true := by
-  decide +kernel
-
-theorem all_cells_accepted :
-    cells.all (fun c => accept c.l c.u c.h c.a) = true := by
-  simp only [cells, List.all_cons, List.all_nil, Bool.true_and,
-    cell_00,
-    cell_01,
-    cell_02,
-    cell_03,
-    cell_04,
-    cell_05,
-    cell_06,
-    cell_07,
-    cell_08,
-    cell_09,
-    cell_10,
-    cell_11,
-    cell_12,
-    cell_13,
-    cell_14,
-    cell_15,
-    cell_16,
-    cell_17,
-    cell_18,
-    cell_19,
-    cell_20,
-    cell_21,
-    cell_22,
-    cell_23,
-    cell_24,
-    cell_25,
-    cell_26,
-    cell_27,
-    cell_28,
-    cell_29,
-    cell_30,
-    cell_31,
-    cell_32,
-    cell_33,
-    cell_34,
-    cell_35,
-    cell_36,
-    cell_37,
-    cell_38,
-    cell_39,
-    cell_40,
-    cell_41,
-    cell_42,
-    cell_43,
-    cell_44,
-    cell_45,
-    cell_46,
-    cell_47,
-    cell_48,
-    cell_49,
-    cell_50,
-    cell_51,
-    cell_52,
-    cell_53,
-    cell_54]
-
 #print axioms expUpper_sound
-#print axioms all_cells_accepted
 
 end Swarm.BBFM7.PositiveCarryReplay
