@@ -1,4 +1,5 @@
 import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Data.Fintype.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
 

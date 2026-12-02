@@ -40,7 +40,7 @@ theorem exp_inv32 (x : ℝ) (hx : 0≤x) :
   have he : Real.exp (x/32)^32=Real.exp x := by
     calc
       _ = Real.exp ((32:ℝ)*(x/32)) := (exp_nmul (x/32) 32).symm
-      _ = _ := by congr 1 <;> ring
+      _ = _ := by congr 1; ring
   rw [he] at h
   rw [Real.exp_neg,inv_eq_one_div]
   exact one_div_le_one_div_of_le (pow_pos hp 32) h
@@ -69,13 +69,13 @@ theorem base_upper (d b : ℝ) (hd : 0<d) (hb : 0≤b)
 
 private theorem even_two (d : ℝ) (hd : 0<d) :
     closedEven d 2=(3/(4*d^2))*closedEven d 0 := by
-  norm_num [closedEven] <;> field_simp [hd.ne'] <;> ring
+  norm_num [closedEven]; field_simp [hd.ne']; ring
 private theorem even_three (d : ℝ) (hd : 0<d) :
     closedEven d 3=(15/(8*d^3))*closedEven d 0 := by
-  norm_num [closedEven] <;> field_simp [hd.ne'] <;> ring
+  norm_num [closedEven]; field_simp [hd.ne']; ring
 private theorem even_four (d : ℝ) (hd : 0<d) :
     closedEven d 4=(105/(16*d^4))*closedEven d 0 := by
-  norm_num [closedEven] <;> field_simp [hd.ne'] <;> ring
+  norm_num [closedEven]; field_simp [hd.ne']; ring
 
 theorem moment_two_upper (d b M : ℝ) (hd : 0<d) (hb : 0≤b)
     (hs : (22/7:ℝ)≤4*d*b^2) (hM : (3/(4*d^2))*b≤M) : closedEven d 2≤M := by
@@ -113,26 +113,26 @@ theorem cell_margin (i : Fin 10) (V : ℝ) (hV : ((data i).v0:ℝ)≤V) :
   have hc4 : 0≤(c.c4:ℝ) := by exact_mod_cast hc.c4_nn
   have hc6 : 0≤(c.c6:ℝ) := by exact_mod_cast hc.c6_nn
   have ht0' := tail_upper (1/2) c.s0 c.x0 c.e0 c.t0 (by norm_num) hs0
-    (by exact_mod_cast hc.x0_nn) (by exact_mod_cast hc.x0_le)
-    (by exact_mod_cast hc.e0_guard) (by exact_mod_cast hc.t0_guard)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.x0_nn) (by simpa using Rat.cast_mono (K := ℝ) hc.x0_le)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.e0_guard) (by simpa using Rat.cast_mono (K := ℝ) hc.t0_guard)
   have hth' := tail_upper c.dh c.s0 c.xh c.eh c.th hdh hs0
-    (by exact_mod_cast hc.xh_nn) (by exact_mod_cast hc.xh_le)
-    (by exact_mod_cast hc.eh_guard) (by exact_mod_cast hc.th_guard)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.xh_nn) (by simpa using Rat.cast_mono (K := ℝ) hc.xh_le)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.eh_guard) (by simpa using Rat.cast_mono (K := ℝ) hc.th_guard)
   have hi04' := moment_two_upper (1/2) c.b0 c.i04 (by norm_num)
-    (by exact_mod_cast hc.b0_nn) (by exact_mod_cast hc.b0_sq)
-    (by exact_mod_cast hc.i04_guard)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.b0_nn) (by simpa using Rat.cast_mono (K := ℝ) hc.b0_sq)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.i04_guard)
   have hi06' := moment_three_upper (1/2) c.b0 c.i06 (by norm_num)
-    (by exact_mod_cast hc.b0_nn) (by exact_mod_cast hc.b0_sq)
-    (by exact_mod_cast hc.i06_guard)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.b0_nn) (by simpa using Rat.cast_mono (K := ℝ) hc.b0_sq)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.i06_guard)
   have hid4' := moment_two_upper c.d c.bd c.id4 hd
-    (by exact_mod_cast hc.bd_nn) (by exact_mod_cast hc.bd_sq)
-    (by exact_mod_cast hc.id4_guard)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.bd_nn) (by simpa using Rat.cast_mono (K := ℝ) hc.bd_sq)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.id4_guard)
   have hid6' := moment_three_upper c.d c.bd c.id6 hd
-    (by exact_mod_cast hc.bd_nn) (by exact_mod_cast hc.bd_sq)
-    (by exact_mod_cast hc.id6_guard)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.bd_nn) (by simpa using Rat.cast_mono (K := ℝ) hc.bd_sq)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.id6_guard)
   have hid8' := moment_four_upper c.d c.bd c.id8 hd
-    (by exact_mod_cast hc.bd_nn) (by exact_mod_cast hc.bd_sq)
-    (by exact_mod_cast hc.id8_guard)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.bd_nn) (by simpa using Rat.cast_mono (K := ℝ) hc.bd_sq)
+    (by simpa using Rat.cast_mono (K := ℝ) hc.id8_guard)
   have hinv : 1/(12*V)≤1/(12*(c.v0:ℝ)) :=
     one_div_le_one_div_of_le (by positivity) (by linarith only [hV])
   have hVterm : (1/(12*V))*closedEven (1/2) 2≤(c.i04:ℝ)/(12*c.v0) := by
@@ -148,7 +148,7 @@ theorem cell_margin (i : Fin 10) (V : ℝ) (hV : ((data i).v0:ℝ)≤V) :
   have hc6term := mul_le_mul_of_nonneg_left hid8' hc6
   have hm : (c.th:ℝ)+1/50000+1/5+c.t0+c.i04/(12*(c.v0:ℝ))+
     (c.q:ℝ)*c.i06+(c.c2:ℝ)*c.id4+(c.c4:ℝ)*c.id6+(c.c6:ℝ)*c.id8≤5/4 := by
-    exact_mod_cast hc.margin
+    simpa using Rat.cast_mono (K := ℝ) hc.margin
   unfold lowBudget
   linarith only [hm,ht0',hth',hVterm,hqterm,hc2term,hc4term,hc6term]
 

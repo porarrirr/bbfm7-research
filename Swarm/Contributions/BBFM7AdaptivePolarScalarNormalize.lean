@@ -70,7 +70,7 @@ theorem normalized (i : Fin 10) (N V J Q R rootRate : ℝ)
       _ = (c.q:ℝ)*(N*(c.vl:ℝ))^2 := by ring
       _ ≤ (c.q:ℝ)*V^2 := mul_le_mul_of_nonneg_left hVL2 hq
   · have hcoef : (32/31:ℝ)*(D c:ℝ)^2≤(c.c2:ℝ)*2*(c.vl:ℝ) := by
-      exact_mod_cast hc.c2_bound
+      simpa using Rat.cast_mono (K := ℝ) hc.c2_bound
     apply (div_le_iff₀ (by positivity : 0<2*V)).2
     calc
       _ ≤ ((c.c2:ℝ)*2*(c.vl:ℝ))*N :=
@@ -88,7 +88,7 @@ theorem normalized (i : Fin 10) (N V J Q R rootRate : ℝ)
       rw [Real.sqrt_sq hns0] at h
       exact h
     have hcoef : (32/31:ℝ)*(D c:ℝ)*(c.j3:ℝ)≤
-        (c.c4:ℝ)*6*(c.ns:ℝ)*(c.vl:ℝ)^2 := by exact_mod_cast hc.c4_bound
+        (c.c4:ℝ)*6*(c.ns:ℝ)*(c.vl:ℝ)^2 := by simpa using Rat.cast_mono (K := ℝ) hc.c4_bound
     have hcoef' : (32/31:ℝ)*(D c:ℝ)*(c.j3:ℝ)≤
         (c.c4:ℝ)*6*T*(c.vl:ℝ)^2 := hcoef.trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hns
@@ -107,7 +107,7 @@ theorem normalized (i : Fin 10) (N V J Q R rootRate : ℝ)
       _ = _ := by ring
   · have hJ2 : J^2≤(N*(c.j3:ℝ))^2 := pow_le_pow_left₀ hJ0 hJ 2
     have hcoef : (32/31:ℝ)*(c.j3:ℝ)^2≤
-        (c.c6:ℝ)*72*(c.n:ℝ)*(c.vl:ℝ)^3 := by exact_mod_cast hc.c6_bound
+        (c.c6:ℝ)*72*(c.n:ℝ)*(c.vl:ℝ)^3 := by simpa using Rat.cast_mono (K := ℝ) hc.c6_bound
     have hcoef' : (32/31:ℝ)*(c.j3:ℝ)^2≤
         (c.c6:ℝ)*72*N*(c.vl:ℝ)^3 := hcoef.trans
       (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hN
@@ -130,7 +130,7 @@ theorem normalized (i : Fin 10) (N V J Q R rootRate : ℝ)
       _ ≤ N*((c.r:ℝ)/2) := mul_le_mul_of_nonneg_left hcoef hNp.le
       _ ≤ R := by linarith only [hR]
   · have hcoef : (c.dh:ℝ)*(c.vu:ℝ)≤
-        (9/10:ℝ)*((c.root:ℝ)-2/(c.n:ℝ)) := by exact_mod_cast hc.dh_bound
+        (9/10:ℝ)*((c.root:ℝ)-2/(c.n:ℝ)) := by simpa using Rat.cast_mono (K := ℝ) hc.dh_bound
     have hdiv : 1≤N/(c.n:ℝ) := (le_div_iff₀ hn).2 (by simpa using hN)
     have hstep : N*((9/10:ℝ)*((c.root:ℝ)-2/(c.n:ℝ))) =
         (9/10:ℝ)*(N*(c.root:ℝ)-2*(N/(c.n:ℝ))) := by ring
