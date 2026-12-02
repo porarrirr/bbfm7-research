@@ -10,6 +10,7 @@ import Swarm.Contributions.BBFM7AdaptiveScalarCapIdentity8
 import Swarm.Contributions.BBFM7AdaptiveScalarCapIdentity9
 
 namespace Swarm.BBFM7.AdaptiveScalarCapIdentity
+set_option linter.auxLemma false
 
 theorem cap_match (i : Fin 10) : CapMatch i := by
   fin_cases i

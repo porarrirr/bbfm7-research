@@ -185,7 +185,7 @@ theorem base_upper (d b : ℝ) (hd : 0<d) (hb : 0≤b)
     (hs : 1≤d*b^2) : closedEven d 0≤b := by
   have hp : Real.pi/d≤(2*b)^2 := by
     apply (div_le_iff₀ hd).2
-    nlinarith only [Real.pi_lt_four,hs]
+    nlinarith only [Real.pi_le_four,hs]
   have hh := Real.sqrt_le_sqrt hp
   rw [Real.sqrt_sq (show 0≤2*b by positivity)] at hh
   simp only [closedEven]

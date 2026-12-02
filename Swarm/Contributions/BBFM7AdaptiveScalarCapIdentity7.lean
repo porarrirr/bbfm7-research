@@ -6,6 +6,7 @@ noncomputable section
 set_option maxRecDepth 10000
 set_option maxHeartbeats 2000000
 set_option linter.unnecessarySeqFocus false
+set_option linter.auxLemma false
 
 private theorem lo_7_1 : rlo 7 1 = (602611:ℚ)/1000000 := by
   first | rfl | decide +kernel
@@ -122,23 +123,23 @@ private theorem vhi_7 : varianceHi 7 = (2462433:ℚ)/1000000 := by
 private theorem jcap_7 : cubicHi 7 = (4384525:ℚ)/1000000+1/10^12 := by
   unfold cubicHi
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  norm_num [W, cubic_7_1, cubic_7_2, cubic_7_4, cubic_7_8, cubic_7_16, cubic_7_32] <;> decide +kernel
+  norm_num [W, cubic_7_1, cubic_7_2, cubic_7_4, cubic_7_8, cubic_7_16, cubic_7_32]
 
 private theorem qcap_7 : quarticHi 7 = 2*((137989:ℚ)/1000000+1/10^12) := by
   unfold quarticHi
   simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-  norm_num [W, quartic_7_1, quartic_7_2, quartic_7_4, quartic_7_8, quartic_7_16, quartic_7_32] <;> decide +kernel
+  norm_num [W, quartic_7_1, quartic_7_2, quartic_7_4, quartic_7_8, quartic_7_16, quartic_7_32]
 
 theorem match_7 : CapMatch (7:Fin 10) := by
   constructor
   · norm_num [caps,mkCaps,scaled,BellmanExactBreakpoints.baseNum,BellmanExactBreakpoints.left,BellmanExactBreakpoints.boundaries]
-  · rw [vlo_7]
+  · rw [show ((7 : Fin 10) : ℕ) = 7 from rfl, vlo_7]
     norm_num [caps,mkCaps,scaled]
-  · rw [vhi_7]
+  · rw [show ((7 : Fin 10) : ℕ) = 7 from rfl, vhi_7]
     norm_num [caps,mkCaps,scaled]
-  · rw [jcap_7]
+  · rw [show ((7 : Fin 10) : ℕ) = 7 from rfl, jcap_7]
     norm_num [caps,mkCaps,scaled]
-  · rw [qcap_7]
+  · rw [show ((7 : Fin 10) : ℕ) = 7 from rfl, qcap_7]
     norm_num [caps,mkCaps,scaled]
   · norm_num [AdaptiveBellmanRounding.D,BellmanExactBreakpoints.witness,BellmanExactBreakpoints.witnesses,D,data,mkCell]
   · norm_num [AdaptiveTwoLayerReserve.rootLower,AdaptiveTwoLayerReserve.rootDigits,caps,mkCaps,scaled]
