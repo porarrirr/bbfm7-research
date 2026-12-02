@@ -143,6 +143,13 @@ theorem sameState_sound {s t : State} (h : sameState s t = true) : s = t := by
   cases t
   simp_all
 
+theorem sameState_complete (s : State) : sameState s s = true := by
+  have sameCache_self (es : List Entry) : sameCache es es = true := by
+    induction es with
+    | nil => rfl
+    | cons e es ih => simp [sameCache, ih]
+  simp [sameState, sameStream, sameCache_self]
+
 theorem checkpoint_rep {p N n m d : ℕ} {s t : State}
     (hs : s.Rep p N m d) (hcap : m+n < 2^d)
     (h : sameState (next p N n m s) t = true) : t.Rep p N (m+n) d :=

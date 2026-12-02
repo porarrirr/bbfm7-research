@@ -96,3 +96,24 @@ the earlier isolated result. Windows ending at 1072, 1120 and 1151 close
 
 [The reuse driver](finite-cut-resume-reuse.md) reproduces the adjacent
 comparison windows without building new checkpoint candidates.
+
+## Upper-row experiment
+
+For `m=2047`, the replay uses `p=8174`, `N=9014` and `d=11`. The
+original row-from-zero check failed at `-M47500` after 98.30 seconds and
+48,706,420 KiB peak RSS. A 192-row checkpoint transition on Colab from
+576 to 768 failed at the same cap after 418.12 seconds and 48,910,200 KiB.
+The 192-row transition from 1152 to 1344 failed after 495.00 seconds and
+49,051,792 KiB. The retry splits those memory-intensive blocks at verified
+adjacent boundaries and retains the same representation checks.
+
+`BBFM7LazyCarryCutResumeStrict.lean` proves that forcing each closed word
+before the next transition yields the same `next` and `replayBelow`.
+For the local transition 384 to 576, forcing increased the build time
+from 422.14 to 500.73 seconds and peak RSS from 11,002,176 to 12,471,200
+KiB. The shorter retries use the original transition evaluator.
+
+The closed Boolean comparison of all 9,012 centers for row 2047 passed
+from the generated row-2046 candidate. The comparison alone does not prove
+a source inequality. The eventual source theorem must also consume the
+row-2046 representation proof derived by composing all validated edges.

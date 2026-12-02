@@ -17,13 +17,14 @@ lake exe cache get
 lake build +Swarm.Contributions.BBFM7LazyCarryCutResume
 "$work/python/bin/python" "$work/generate.py" "$work/m1152" 1152 1152 4607 4167 144
 bash "$work/verify.sh" "$work/m1152" 12000
-"$work/python/bin/python" "$work/generate.py" "$work/m2047" 2047 2047 8174 9014 192
+"$work/python/bin/python" "$work/generate.py" "$work/m2047" 2047 2047 8174 9014 96
 bash "$work/verify.sh" "$work/m2047" 47500
 ```
 
 The last six generator arguments are the output directory, first checked row,
 last checked row, radix exponent, digit capacity, and maximum checkpoint
-stride. Use a fresh output directory when changing these parameters. The
+stride. The 2047 command uses 96-row blocks after two
+192-row blocks reached the Colab memory cap. Use a fresh output directory when changing these parameters. The
 driver checks every adjacent checkpoint equality, including the initial
 transition from `start`, and builds, replays and prints the axioms of the
 source theorem and rejects any axiom outside the standard allowlist. The
