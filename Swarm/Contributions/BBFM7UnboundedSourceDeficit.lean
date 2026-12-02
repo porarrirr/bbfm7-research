@@ -37,9 +37,9 @@ theorem dominator_none_eq (rs : List Row) (N : ℚ) (cut m : ℕ) :
       (up ((q.1+f)/rt+highPay rs N cut false),
        up ((q.2.1+f)/rt+highPay rs N cut true),
        up ((q.2.2+f)/rt+highPay rs N cut false)) := by
-  unfold dominator ustats uinitial uterms selected remainder
-    coeff roundedPay finePay highPay
-  simp only [List.foldl_map,ustep]
+  unfold dominator ustats uinitial uterms selected
+    coeff roundedPay finePay highPay remainder
+  simp only [List.foldl_map,ustep,show (2:ℚ)*4 = 8 by norm_num,show (4:ℚ)*4 = 16 by norm_num]
   rfl
 
 
@@ -49,8 +49,8 @@ lemma normalize_payment (u v w rt root : ℝ) (hrt : 0<rt) (hroot : rt≤root)
   have hr : 0<root := hrt.trans_le hroot
   calc
     u/root≤(v+root*w)/root := div_le_div_of_nonneg_right h hr.le
-    _ = v/root+w := by field_simp [ne_of_gt hr]; ring
-    _ ≤ v/rt+w := add_le_add_right (div_le_div_of_nonneg_left hv hrt hroot) _
+    _ = v/root+w := by field_simp [ne_of_gt hr]
+    _ ≤ v/rt+w := by linarith only [div_le_div_of_nonneg_left hv hrt hroot]
 
 /-- Source endpoint for the unchanged none branch. No limit, signed-moment
 premise, infinite comparator, or independent source lag is used.
@@ -86,14 +86,14 @@ theorem actual_unbounded_dominator_budget (D m s p d : ℕ) (lam z n : ℝ)
   let f := (finePay rs cut:ℝ)
   let root := Real.sqrt n
   have hv := uterms_valid rs cut m ha hr
-  have hc (i : ℕ) : 0≤C ts i := by exact_mod_cast (valid_getD ts hv i).1
+  have hc (i : ℕ) : 0≤C ts i := show (0:ℝ) ≤ ((ts.getD i default).coeff:ℝ) by exact_mod_cast (valid_getD ts hv i).1
   have hxQ : 0≤uinitial rs cut := by
     unfold uinitial
     apply sumQ_nonneg
     intro a ha'
     rcases List.mem_map.mp ha' with ⟨r,hm,rfl⟩
     exact ha r (List.mem_filter.mp hm).1
-  have hx : 0≤x := by exact_mod_cast hxQ
+  have hx : 0≤x := show (0:ℝ) ≤ (uinitial rs cut:ℝ) by exact_mod_cast hxQ
   have hZ (l : ℕ → ℕ) : 0≤Z l := score_nonneg _ _ _ hx hc _
   have hX (l : ℕ → ℕ) : 0≤X l := scaledLoss_nonneg D lam z hl hz hz1 l
   have hpay := actual_window_unbounded_pay D m s p d z hz hD rs cut ha hr hlen hK hR
@@ -149,11 +149,20 @@ theorem actual_unbounded_dominator_budget (D m s p d : ℕ) (lam z n : ℝ)
     jointExpect D m m 0 z (fun l => adverse (X l))/root≤_ ∧
     actualNorm D m z (fun l => adverse (X l))/root≤_
   exact ⟨(normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqA hf0) hA').trans
-      (by exact_mod_cast le_up ((Q.1+finePay rs cut)/sqrtDown N+highPay rs N cut false)),
+      (by have h := le_up ((Q.1+finePay rs cut)/sqrtDown N+highPay rs N cut false)
+          have h' := (Rat.cast_le (K := ℝ)).mpr h
+          push_cast at h'
+          exact h'),
     (normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqAn hf0) hAn').trans
-      (by exact_mod_cast le_up ((Q.2.1+finePay rs cut)/sqrtDown N+highPay rs N cut true)),
+      (by have h := le_up ((Q.2.1+finePay rs cut)/sqrtDown N+highPay rs N cut true)
+          have h' := (Rat.cast_le (K := ℝ)).mpr h
+          push_cast at h'
+          exact h'),
     (normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqAp hf0) hAp').trans
-      (by exact_mod_cast le_up ((Q.2.2+finePay rs cut)/sqrtDown N+highPay rs N cut false))⟩
+      (by have h := le_up ((Q.2.2+finePay rs cut)/sqrtDown N+highPay rs N cut false)
+          have h' := (Rat.cast_le (K := ℝ)).mpr h
+          push_cast at h'
+          exact h')⟩
 
 /-- Exact unbounded fine payment, rather than the finite band's fixed
 1/40. The remaining scalar sum is the geometric fine-level sum and
