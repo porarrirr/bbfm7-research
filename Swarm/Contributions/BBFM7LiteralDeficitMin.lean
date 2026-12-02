@@ -82,7 +82,7 @@ lemma pow_ge_succ (n : ℕ) : (n:ℝ)+1≤(2:ℝ)^n := by
   | succ n ih =>
     rw [Nat.cast_succ,pow_succ]
     have h := mul_le_mul_of_nonneg_right ih (by norm_num : (0:ℝ)≤2)
-    linarith only [h,Nat.cast_nonneg (R:=ℝ) n]
+    linarith only [h,(show (0:ℝ)≤(n:ℝ) by exact_mod_cast Nat.zero_le n)]
 
 theorem pivot_exists_small (lam : ℝ) (hl : 0<lam) (hl8 : lam≤1/8) :
     ∃ pivot : ℕ, 1/2<lam*(2:ℝ)^pivot ∧ lam*(2:ℝ)^pivot≤1 := by
@@ -188,7 +188,9 @@ theorem actual_deficit_all_cells (m : ℕ) (lam : ℝ) (hl : 0<lam) (hl8 : lam�
   obtain ⟨i,hi,ha,hb⟩ := pivot_cell u hp0.le hp1
   obtain ⟨b,hb4,hN,hU⟩ := band_cover ((m:ℝ)*lam) hn
   have hN0 : 128≤(band b).1 := by interval_cases b <;> norm_num [band]
-  have hapos : 0<((128+(i:ℚ))/256) := by positivity
+  have hapos : 0<((128+(i:ℚ))/256) := by
+    have hi0 : (0:ℚ) ≤ i := by exact_mod_cast Nat.zero_le i
+    linarith only [hi0]
   have hble : ((129+(i:ℚ))/256)≤1 := by
     have h : (i:ℚ)≤127 := by exact_mod_cast (show i≤127 by omega)
     linarith only [h]
