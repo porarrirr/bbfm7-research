@@ -117,12 +117,12 @@ theorem arc_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
     (secant_sound d c b r hd (ha.trans hac) hcb)
 
 private lemma gaussianI_zero (d : ℚ) :
-    gaussianI d 0 = up ((887/1000:ℚ)/sqrtDown d) := by
+    gaussianI d 0 = DirectedScalarReplay.up ((887/1000:ℚ)/sqrtDown d) := by
   rfl
 
 private lemma gaussianI_even_succ (d : ℚ) (n : ℕ) :
     gaussianI d (2*(n+1)) =
-      up (gaussianI d (2*n)*((2*n+1:ℕ):ℚ)/(2*d)) := by
+      DirectedScalarReplay.up (gaussianI d (2*n)*((2*n+1:ℕ):ℚ)/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
   have h2 : (2*n)/2=n := by omega
@@ -130,12 +130,12 @@ private lemma gaussianI_even_succ (d : ℚ) (n : ℕ) :
   simp [gaussianI,h0,h1,h2,h3,List.range_succ,List.foldl_append]
 
 private lemma tail_even_zero (d a : ℚ) (ha : a ≠ 0) :
-    tail d a 0 = up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
+    tail d a 0 = DirectedScalarReplay.up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
   simp [tail,ha]
 
 private lemma tail_even_succ (d a : ℚ) (ha : a ≠ 0) (n : ℕ) :
     tail d a (2*(n+1)) =
-      up ((a^(2*n+1)*(expBox (d*a*a)).2+
+      DirectedScalarReplay.up ((a^(2*n+1)*(expBox (d*a*a)).2+
         ((2*n+1:ℕ):ℚ)*tail d a (2*n))/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
@@ -168,7 +168,7 @@ theorem gaussianI_sound_even (d : ℚ) (hd : 1/(2*(grid:ℚ)) ≤ d) (n : ℕ) :
         div_le_div_of_nonneg_right hp'' (Real.sqrt_nonneg _)
       _ ≤ (887/1000:ℝ)/(sqrtDown d:ℝ) :=
         div_le_div_of_nonneg_left (by norm_num) hs (sqrtRound_sound d hdq.le).1
-      _ ≤ (up ((887/1000:ℚ)/sqrtDown d):ℝ) := by
+      _ ≤ (DirectedScalarReplay.up ((887/1000:ℚ)/sqrtDown d):ℝ) := by
         simpa using upR ((887/1000:ℚ)/sqrtDown d)
   | succ n ih =>
     rw [gaussianI_even_succ, show 2*(n+1)=2*n+2 by omega, gauss_moment_step hdR (2*n)]

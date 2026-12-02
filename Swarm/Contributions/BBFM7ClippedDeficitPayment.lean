@@ -61,7 +61,7 @@ lemma clipJoint_cs (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
 /-- Use arbitrary outward square-root witness T, so this lemma applies
 to the exact rational T computed by the executable checker. -/
 theorem clip_abs_product_le (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
-    (f g : (ℕ → ℕ) → ℝ) (A B T : ℝ) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (f g : (ℕ → ℕ) → ℝ) (A B T : ℝ) (hA : 0 ≤ A) (_hB : 0 ≤ B)
     (hT : 0 ≤ T) (hf : clipJoint d r K (fun e => (f e)^2) ≤ A)
     (hg : clipJoint d r K (fun e => (g e)^2) ≤ B) (hAB : A*B ≤ T^2) :
     clipJoint d r K (fun e => |f e*g e|) ≤ T := by
@@ -159,13 +159,19 @@ theorem roundedPay_sound (hr : ∀ i, 0 ≤ r i) (hr1 : ∀ i, r i ≤ 1)
     simp only [sub_zero] at h
     rw [h]
     have hu : (v:ℝ)+(mh:ℝ)^2 ≤ (e2:ℝ) := by
-      exact_mod_cast le_up (v+mh*mh)
+      have h := Rat.cast_le (K:=ℝ) |>.mpr (le_up (v+mh*mh))
+      push_cast at h
+      show _ ≤ ((up (v+mh*mh):ℚ):ℝ)
+      linarith only [h]
     linarith only [hmu2,hvar,hu]
   have hD : clipJoint d r K (fun e => (Z e-8)^2) ≤ (d2:ℝ) := by
     rw [hs 8]
     have h := square_interval (ml:ℝ) (mh:ℝ) mu 8 hml hmh
     have hu : (v:ℝ)+max (((ml:ℝ)-8)^2) (((mh:ℝ)-8)^2) ≤ (d2:ℝ) := by
-      exact_mod_cast le_up (v+max ((ml-8)^2) ((mh-8)^2))
+      have h := Rat.cast_le (K:=ℝ) |>.mpr (le_up (v+max ((ml-8)^2) ((mh-8)^2)))
+      push_cast at h
+      show _ ≤ ((up (v+max ((ml-8)^2) ((mh-8)^2)):ℚ):ℝ)
+      linarith only [h]
     linarith only [h,hvar,hu]
   have hP : clipJoint d r K (fun e => (Z e-4)^2) ≤ (P4:ℝ) := by
     rw [hs 4]

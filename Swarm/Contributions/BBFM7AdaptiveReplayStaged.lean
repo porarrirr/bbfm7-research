@@ -176,14 +176,7 @@ def marginFromPrep (rs : List Row) (N : ℚ) (U : Option ℚ) (p : ReplayPrep) :
 theorem marginFromRows_eq_prep (rs : List Row) (N : ℚ) (U : Option ℚ) :
     marginFromRows rs N U = marginFromPrep rs N U (replayPrep rs N U) := by
   unfold marginFromRows marginFromPrep replayPrep
-  first
-  | rfl
-  | dsimp only
-    generalize ((List.range 4).map (fun i => dominator rs N (i+1) 4 U)).foldl
-      (fun (a,n,p) (x,y,z) => (min a x,min n y,min p z))
-      (dominator rs N 1 4 U) = q
-    rcases q with ⟨A,An,Ap⟩
-    rfl
+  rfl
 
 theorem adaptive_accepted_staged (b i : ℕ) (rs : List Row) (p : ReplayPrep)
     (hrows : (List.range 19).map
