@@ -21,3 +21,21 @@ Serial verification of the sharded module on arm64 macOS:
 
 `#print axioms tilt2471_ok` reported only `propext`, `Classical.choice` and
 `Quot.sound`. The known external exact scan is diagnostic input only.
+
+## Bounded center calculation
+
+`degree9_eq_center` proves once that the protected center sum stops at
+scale eight for all coarse rows from 256 through 511. The bounded checker
+uses this identity while retaining the original window guard, the same
+carry recurrence and the remaining metadata. Its soundness theorem
+`checkTiltRange_of_boundedRange` establishes the original checker Boolean.
+
+The bounded checker accepted all of tilt `2471/4096` in one kernel decision
+in 11.56 s (3,253,256,192 bytes maximum RSS). The landed first proof
+retains its independently replayed five-shard form.
+
+`tilt2544_ok` verifies all 1,056 guards for `M = 256..287` and
+`a = 224..287` at width 528. Its sharded build took 28.72 s
+(3,632,988,160 bytes maximum RSS). Independent `leanchecker` replay took
+75.76 s (2,110,111,744 bytes maximum RSS). The theorem depends only on
+`propext`, `Classical.choice` and `Quot.sound`.
