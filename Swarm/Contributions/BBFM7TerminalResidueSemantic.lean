@@ -70,7 +70,8 @@ theorem sum_box_last (n : ℕ) (D : ℕ → ℕ) (F : (ℕ → ℕ) → ℝ) :
     (∑ a∈box (n+1) D,F a)=
       ∑ b∈range (D n),∑ a∈box n D,F (appendDigit n a b) := by
   classical
-  rw [← Finset.sum_product]
+  rw [← Finset.sum_product (range (D n)) (box n D)
+    (fun p => F (appendDigit n p.2 p.1))]
   symm
   refine Finset.sum_bij (fun p _ => appendDigit n p.2 p.1) ?_ ?_ ?_ ?_
   · intro p hp
@@ -121,7 +122,9 @@ lemma prefixRWeight_append (r P : ℕ → ℝ) (eps a : ℕ → ℕ) (i b : ℕ)
       (r (i+1)^b*P (i+1)^carryBit (eps i) (a i) b)*
       prefixRWeight r P eps a i := by
   unfold prefixRWeight
-  rw [prod_range_succ,prod_range_succ,append_at,force_append]
+  have hrw := Finset.prod_range_succ (fun j => r j^appendDigit (i+1) a b j) (i+1)
+  have hpw := Finset.prod_range_succ (fun j => P j^forced eps (appendDigit (i+1) a b) j) (i+1)
+  rw [hrw,hpw,append_at,force_append]
   have h1 : (∏ j∈range (i+1),r j^appendDigit (i+1) a b j)=
       ∏ j∈range (i+1),r j^a j := by
     apply prod_congr rfl
@@ -142,7 +145,9 @@ lemma prefixRScore_append (B C : ℕ → ℝ) (eps a : ℕ → ℕ) (i b : ℕ) 
       prefixRScore B C eps a i+
         (B (i+1)*(b:ℝ)+C (i+1)*(carryBit (eps i) (a i) b:ℝ)) := by
   unfold prefixRScore
-  rw [sum_range_succ,sum_range_succ,append_at,force_append]
+  have hbs := Finset.sum_range_succ (fun j => B j*(appendDigit (i+1) a b j:ℝ)) (i+1)
+  have hcs := Finset.sum_range_succ (fun j => C j*(forced eps (appendDigit (i+1) a b) j:ℝ)) (i+1)
+  rw [hbs,hcs,append_at,force_append]
   have h1 : (∑ j∈range (i+1),B j*(appendDigit (i+1) a b j:ℝ))=
       ∑ j∈range (i+1),B j*(a j:ℝ) := by
     apply sum_congr rfl
@@ -159,14 +164,15 @@ lemma prefixRScore_append (B C : ℕ → ℝ) (eps a : ℕ → ℕ) (i b : ℕ) 
   ring
 
 lemma count_le (eps a : ℕ → ℕ) (i : ℕ) :
-    prefixCount eps a i≤i := by
+    prefixCount eps a i ≤ i := by
   induction i with
   | zero => simp [prefixCount,forced]
   | succ i ih =>
     unfold prefixCount at *
     rw [sum_range_succ]
-    have h : forced eps a (i+1)≤1 := by unfold forced carryBit; split <;> omega
-    omega
+    change (∑ j ∈ range (i+1), forced eps a j)+carryBit (eps i) (a i) (a (i+1)) ≤ i+1
+    unfold carryBit
+    split <;> omega
 
 /-- Scalar semantic bucket, for an arbitrary signed test function.
 The first three monomials will give the exact moment triples. -/
@@ -181,9 +187,10 @@ lemma bucket_zero_count (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ →
   unfold bucketPay
   apply sum_eq_zero
   intro a _
-  simp [show ¬prefixCount eps a i=cnt by
-    have h := count_le eps a i
-    omega]
+  rw [ite_eq_right (by
+    intro hbad
+    have hle := count_le eps a i
+    omega)]
 
 lemma bucket_zero_digit (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ)
     (i cnt b : ℕ) (hc : D i≤b) (F : ℝ → ℝ) :
@@ -214,12 +221,15 @@ lemma bucket_base (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ)
       if cnt=0 then r 0^b*F (B 0*(b:ℝ)) else 0 := by
   unfold bucketPay
   rw [sum_box_last 0]
-  simp only [box,sum_singleton,append_at,prefixCount,prefixRWeight,prefixRScore,
-    sum_range_one,prod_range_one,forced,pow_zero,mul_one,Nat.cast_zero,mul_zero,add_zero]
+  simp only [box,sum_singleton,prefixCount,prefixRWeight,prefixRScore,forced]
   rw [Finset.sum_eq_single b]
-  · by_cases h : cnt=0 <;> simp [h,Ne.symm]
+  · by_cases h : cnt=0 <;> simp [h,Ne.symm,appendDigit]
   · intro j _ hj
-    simp [hj]
+    exact ite_eq_right (by
+      intro hbad
+      have h2 := hbad.2
+      change j=b at h2
+      exact hj h2)
   · intro hn
     exact False.elim (hn (mem_range.mpr hb))
 
@@ -246,7 +256,7 @@ theorem bucket_step (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ
     apply sum_congr rfl
     intro a _
     by_cases ha : a≤2*b+eps i
-    · simp only [ha,not_true_eq_false,false_and,if_false,if_true,mul_zero,add_zero]
+    · simp only [ha,not_true_eq_false,false_and,ite_false,ite_true,mul_zero,add_zero]
       rw [Finset.mul_sum]
       apply sum_congr rfl
       intro x _
@@ -255,22 +265,30 @@ theorem bucket_step (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ
         simp [carryBit,ha,mul_assoc]
       · simp [hx]
     · by_cases hc : 0<cnt
-      · simp only [ha,not_false_eq_true,true_and,hc,if_false,if_true,zero_add,mul_zero]
+      · simp only [ha,not_false_eq_true,true_and,hc,ite_false,ite_true,zero_add,mul_zero]
         rw [Finset.mul_sum]
         apply sum_congr rfl
         intro x _
         by_cases hx : x i=a
         · have he : ¬ x i≤2*b+eps i := by simpa [hx] using ha
           have hcnt : prefixCount eps x i+1=cnt ↔ prefixCount eps x i=cnt-1 := by omega
-          simp [carryBit,he,hcnt,hx,pow_one,mul_assoc]
+          rw [ite_eq_left hx]
+          simp only [hx,and_true]
+          have cb : carryBit (eps i) a b=1 := by simp [carryBit,ha]
+          rw [cb]
+          simp only [hcnt]
+          rw [mul_ite]
+          ring
         · simp [hx]
-      · simp only [ha,not_false_eq_true,true_and,hc,if_false,mul_zero,add_zero]
+      · simp only [ha,not_false_eq_true,true_and,hc,ite_false,mul_zero,add_zero]
         apply sum_eq_zero
         intro x _
         by_cases hx : x i=a
         · have he : ¬x i≤2*b+eps i := by simpa [hx] using ha
           have hh : prefixCount eps x i+1≠cnt := by omega
-          simp [hx,carryBit,he,hh]
+          rw [ite_eq_left hx]
+          have cb : carryBit (eps i) (x i) b=1 := by simp [carryBit,he]
+          rw [cb,ite_eq_right hh]
         · simp [hx]
   · intro a _ ha
     apply sum_eq_zero
@@ -330,7 +348,7 @@ theorem final_class_pay (h j : ℕ) (r B : ℕ → ℝ) (eps : ℕ → ℕ) (F :
       · intro hn
         exact False.elim (hn (mem_range.mpr (by omega)))
     · have hc' : ¬forcedCount h eps a≤j := hc
-      simp only [hc',if_false]
+      simp only [hc',ite_false]
       symm
       apply sum_eq_zero
       intro c hmem

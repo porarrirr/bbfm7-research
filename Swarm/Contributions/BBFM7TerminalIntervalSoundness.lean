@@ -1,4 +1,5 @@
 import Swarm.Contributions.BBFM7TerminalResidueReplay
+import Swarm.Contributions.BBFM7PositiveCarryResidue
 import Swarm.Contributions.BBFM7TerminalSignedMoments
 
 /-! Real semantics of the positive directed arithmetic in the terminal
@@ -83,7 +84,7 @@ lemma div_encl (a b : Box) (x y : ℝ) (ha : Encl a x) (hb : Encl b y)
       ((mul_le_mul_of_nonneg_left hb.2.1 ha.nonneg).trans
         (mul_le_mul_of_nonneg_right ha.2.2 hy.le))
 
-def RTriple := ℝ×ℝ×ℝ
+abbrev RTriple := ℝ×ℝ×ℝ
 def rz : RTriple := (0,0,0)
 def ro : RTriple := (1,0,0)
 
@@ -108,26 +109,30 @@ lemma shift3 (p : Triple) (x : RTriple) (c w : Box) (C W : ℝ)
   have h := mul_encl _ _ _ _ hw
     (add_encl _ _ _ _ hp.2.2 (add_encl _ _ _ _ (add_encl _ _ _ _ hcs hcs)
       (mul_encl _ _ _ _ hcc hp.1)))
-  convert h using 1 <;> simp only [shift,shiftMoments] <;> ring
+  convert h using 1
+  rfl
+  change W*(x.2.2+2*C*x.2.1+C^2*x.1) =
+    W*(x.2.2+(C*x.2.1+C*x.2.1+C*C*x.1))
+  ring
 
 def rsum (xs : List RTriple) : RTriple := xs.foldl addMoments rz
 
 lemma addMoments_assoc (a b c : RTriple) :
     addMoments (addMoments a b) c = addMoments a (addMoments b c) := by
-  rcases a with ⟨a,b,c'⟩
-  rcases b with ⟨d,e,f⟩
-  rcases c with ⟨g,h,i⟩
+  rcases a with ⟨a1,a2,a3⟩
+  rcases b with ⟨b1,b2,b3⟩
+  rcases c with ⟨c1,c2,c3⟩
   simp only [addMoments,add_assoc]
 
 lemma addMoments_zero (a : RTriple) : addMoments rz a=a := by
-  rcases a with ⟨a,b,c⟩
+  rcases a with ⟨a1,a2,a3⟩
   simp [addMoments,rz]
 
 lemma tadd_assoc (a b c : Triple) :
     tadd (tadd a b) c=tadd a (tadd b c) := by
-  rcases a with ⟨⟨a,b⟩,⟨c,d⟩,⟨e,f⟩⟩
-  rcases b with ⟨⟨g,h⟩,⟨i,j⟩,⟨k,l⟩⟩
-  rcases c with ⟨⟨m,n⟩,⟨o,p⟩,⟨q,r⟩⟩
+  rcases a with ⟨⟨a1,a2⟩,⟨a3,a4⟩,⟨a5,a6⟩⟩
+  rcases b with ⟨⟨b1,b2⟩,⟨b3,b4⟩,⟨b5,b6⟩⟩
+  rcases c with ⟨⟨c1,c2⟩,⟨c3,c4⟩,⟨c5,c6⟩⟩
   simp [tadd,badd,add_assoc]
 
 lemma fold_encl (xs : List Triple) (ys : List RTriple)
@@ -184,22 +189,18 @@ theorem sqrt_bounds (x : ℚ) (hx : 0≤x) :
     nlinarith only [hhiR]
   rw [hl,hu]
   constructor
-  · by_contra! h
-    nlinarith only [Real.sq_sqrt hx0,Real.sqrt_nonneg (x:ℝ),hs0,hl2,
-      mul_pos (sub_pos.mpr h) (show 0<(s:ℝ)/grid+Real.sqrt (x:ℝ) by linarith)]
-  · by_contra! h
-    nlinarith only [Real.sq_sqrt hx0,Real.sqrt_nonneg (x:ℝ),hs1,hu2,
-      mul_pos (sub_pos.mpr h) (show 0<Real.sqrt (x:ℝ)+((s:ℝ)+1)/grid by linarith)]
+  · exact (Real.le_sqrt hs0 hx0).2 hl2
+  · exact (Real.sqrt_le_left hs1).2 hu2
 
 /-- The directed first/second geometric payments are monotone in the
 actual ratio. The proof explicitly pays both denominators. -/
-lemma geo_mu_mono (p q : ℝ) (hp : 0≤p) (hpq : p≤q) (hq : q<1) :
+lemma geo_mu_mono (p q : ℝ) (_hp : 0≤p) (hpq : p≤q) (hq : q<1) :
     mu p≤mu q := by
   unfold mu
   apply (div_le_div_iff₀ (by linarith) (by linarith)).2
   nlinarith only [hpq]
 
-lemma geo_var_mono (p q : ℝ) (hp : 0≤p) (hpq : p≤q) (hq : q<1) :
+lemma geo_var_mono (p q : ℝ) (_hp : 0≤p) (hpq : p≤q) (hq : q<1) :
     variance p≤variance q := by
   unfold variance
   apply (div_le_div_iff₀ (sq_pos_of_pos (by linarith : 0<1-p))
@@ -207,7 +208,7 @@ lemma geo_var_mono (p q : ℝ) (hp : 0≤p) (hpq : p≤q) (hq : q<1) :
   have hs : (1-q)^2≤(1-p)^2 := by
     exact pow_le_pow_left₀ (by linarith) (by linarith) 2
   calc
-    _ ≤ p*(1-p)^2 := mul_le_mul_of_nonneg_left hs hp
+    _ ≤ p*(1-p)^2 := mul_le_mul_of_nonneg_left hs _hp
     _ ≤ _ := mul_le_mul_of_nonneg_right hpq (sq_nonneg _)
 
 def PairEncl (q : Box×ℚ) (p : ℝ×ℝ) : Prop :=
@@ -291,7 +292,11 @@ theorem classMoment_sound (ps : List Box) (cs : List ℚ) (t : Triple)
     intro hh
     have hbad : (bdiv t.second t.mass).hi-(bdiv t.first t.mass).lo^2<0 ∨
         (bdiv t.first t.mass).lo<0 := hh
-    simp [TerminalResidueReplay.classMoment,not_le.mpr hpos,hbad] at ha
+    have hnone : TerminalResidueReplay.classMoment ps cs t = none := by
+      simp only [TerminalResidueReplay.classMoment,not_le.mpr hpos,ite_false,
+        ite_eq_left hbad]
+    rw [hnone] at ha
+    contradiction
   have hml0 : (0:ℝ)≤(mbox.lo:ℝ) := by exact_mod_cast hm.1
   have hvar : x.2.2/x.1-(x.2.1/x.1)^2≤(v0:ℝ) := by
     have hsq := pow_le_pow_left₀ hml0 hm.2.1 2
@@ -305,7 +310,7 @@ theorem classMoment_sound (ps : List Box) (cs : List ℚ) (t : Triple)
   have he : out=(down q.1,up q.2.1,up q.2.2) := by
     have hh : TerminalResidueReplay.classMoment ps cs t =
         some (down q.1,up q.2.1,up q.2.2) := by
-      simp only [TerminalResidueReplay.classMoment,not_le.mpr hpos,if_false]
+      simp only [TerminalResidueReplay.classMoment,not_le.mpr hpos,ite_false]
       change (if v0<0 ∨ mbox.lo<0 then none else
         some (down q.1,up q.2.1,up q.2.2))=_
       rw [ite_eq_right hguard]

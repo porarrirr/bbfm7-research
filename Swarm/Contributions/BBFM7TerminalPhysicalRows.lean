@@ -104,7 +104,11 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
   have hph1 : ph≤1/2 := by
     have hyh : y/(1+y)≤1/2 := by
       have hh := p_half (y:ℝ) (by exact_mod_cast hy0) (by exact_mod_cast hy1)
-      exact_mod_cast hh
+      change (y:ℝ)/(1+(y:ℝ))≤1/2 at hh
+      have hh' : ((y/(1+y):ℚ):ℝ)≤(((1/2:ℚ)):ℝ) := by
+        push_cast
+        exact hh
+      exact Rat.cast_le.mp hh' 
     exact (up_mono _ _ hyh).trans (by rw [up_half])
   have hql : (ql:ℝ)≤pReal (t*t) := by
     have hr : (ql:ℝ)≤pReal ((x:ℝ)*(x:ℝ)) := by
@@ -121,7 +125,11 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
     have h0 : bVar (ph:ℝ)≤(vh:ℝ) := by
       dsimp [vh,bVar]
       exact_mod_cast le_upAt grid (by decide) (ph*(1-ph))
-    exact (var_mono _ _ hph (by exact_mod_cast hph1)).trans h0
+    have hph1R : (ph:ℝ)≤(1/2:ℝ) := by
+      have hq := (Rat.cast_le (K:=ℝ)).mpr hph1
+      norm_num at hq ⊢
+      exact hq
+    exact (var_mono _ _ hph hph1R).trans h0
   have hvh1 : vh≤1/4 := by
     have hh : ph*(1-ph)≤1/4 := by nlinarith [sq_nonneg (ph-1/2)]
     exact (up_mono _ _ hh).trans (by rw [up_quarter])
@@ -171,16 +179,22 @@ theorem rawRow_sound (zl zu : ℚ) (z : ℝ) (i : ℕ)
   let a := up (2*(n:ℚ)*min (ph-ql) (y*(1-x)/((1+x)*(1+x*x))))
   have hmin : pReal t-pReal (t*t)≤
       (min (ph-ql) (y*(1-x)/((1+x)*(1+x*x))):ℝ) := by
-    rw [Rat.cast_min]
+    push_cast at h1 h2
     exact le_min h1 h2
   have hac : physicalScore z i≤(a:ℝ) := by
+    have hq : (2*(n:ℚ)*min (ph-ql) (y*(1-x)/((1+x)*(1+x*x))):ℚ)≤
+        up (2*(n:ℚ)*min (ph-ql) (y*(1-x)/((1+x)*(1+x*x)))) :=
+      le_upAt grid (by decide) _
     have hh : ((2*(n:ℚ)*min (ph-ql) (y*(1-x)/((1+x)*(1+x*x))):ℚ):ℝ)≤(a:ℝ) := by
-      exact_mod_cast le_upAt grid (by decide) _
-    exact (by
+      dsimp [a]
+      exact_mod_cast hq
+    have hm : physicalScore z i≤
+        ((2*(n:ℚ)*min (ph-ql) (y*(1-x)/((1+x)*(1+x*x))):ℚ):ℝ) := by
       unfold physicalScore
       change 2*(n:ℝ)*(pReal t-pReal (t*t))≤_
       push_cast
-      exact mul_le_mul_of_nonneg_left hmin (by positivity)).trans hh
+      exact mul_le_mul_of_nonneg_left hmin (by positivity)
+    exact hm.trans hh
   have hphysical : 0≤physicalScore z i := by
     unfold physicalScore
     exact mul_nonneg (by positivity) hgap
@@ -206,14 +220,14 @@ lemma fold_sum (xs : List ℚ) (a : ℚ) :
   | cons i xs ih => simp [ih,add_assoc]
 
 lemma suffix_list_set (n j : ℕ) :
-    ((List.range n).drop j).toFinset=(range n).filter (fun i => j≤i) := by
+    ((List.range n).drop j).toFinset=(range n).filter (fun i => j ≤ i) := by
   ext i
   rw [List.mem_toFinset,List.range_eq_range',List.drop_range']
   simp only [Nat.mul_one,Nat.zero_add,List.mem_range'_1,mem_filter,mem_range]
   omega
 
 lemma suffix_list_nodup (n j : ℕ) : ((List.range n).drop j).Nodup :=
-  (List.nodup_range _).drop _
+  (List.nodup_range : (List.range n).Nodup).drop
 
 theorem suffix_input_sound (rs : List Row) (h : ℕ) (hn : rs.length=h+1)
     (r : ℕ → ℝ) (hr : ∀ i≤h,Encl (rs.getD i default).ratio (r i))
@@ -223,7 +237,7 @@ theorem suffix_input_sound (rs : List Row) (h : ℕ) (hn : rs.length=h+1)
       (PositiveCarryReplay.suffixScore rs j:ℝ)=
         PositiveCarryResidue.suffixScore h (ratPrefix rs) j := by
   let xs := (List.range rs.length).drop j
-  have hset : xs.toFinset=(range (h+1)).filter (fun i => j≤i) := by
+  have hset : xs.toFinset=(range (h+1)).filter (fun i => j ≤ i) := by
     dsimp [xs]
     rw [suffix_list_set,hn]
   have hnodup : xs.Nodup := suffix_list_nodup _ _
@@ -259,12 +273,14 @@ theorem suffix_input_sound (rs : List Row) (h : ℕ) (hn : rs.length=h+1)
     simp [rad,radix,hn]
   refine ⟨?_,?_,hs⟩
   · simpa only [PositiveCarryReplay.suffixRatio,xs,one_mul,hprod] using hp
-  · rw [← Rat.cast_nonneg,hs]
+  · rw [← Rat.cast_nonneg (K:=ℝ),hs]
     unfold PositiveCarryResidue.suffixScore
     apply sum_nonneg
     intro i hi
     have hh := mem_range.mp (mem_filter.mp hi).1
-    exact mul_nonneg (by exact_mod_cast hB i (by omega)) (by positivity)
+    exact mul_nonneg (by
+      change (0:ℝ)≤((rs.getD i default).ac:ℝ)
+      exact_mod_cast hB i (by omega)) (by positivity)
 
 end
 

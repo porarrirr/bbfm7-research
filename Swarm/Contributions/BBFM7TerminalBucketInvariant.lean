@@ -20,14 +20,18 @@ lemma rfold_sum (xs : List RTriple) (a : RTriple) :
        a.2.1+(xs.map (fun x => x.2.1)).sum,
        a.2.2+(xs.map (fun x => x.2.2)).sum) := by
   induction xs generalizing a with
-  | nil => simp
+  | nil => rcases a with ⟨a1,a2,a3⟩; simp
   | cons x xs ih =>
-    simp only [List.foldl_cons,ih,List.map_cons,List.sum_cons,addMoments,add_assoc]
+    rw [List.foldl_cons,ih]
+    rcases x with ⟨x1,x2,x3⟩
+    rcases a with ⟨a1,a2,a3⟩
+    simp [addMoments,add_assoc]
 
 lemma rsum_components (xs : List RTriple) :
     rsum xs=((xs.map Prod.fst).sum,(xs.map (fun x => x.2.1)).sum,
       (xs.map (fun x => x.2.2)).sum) := by
-  simp [rsum,rfold_sum,rz]
+  rw [rsum,rfold_sum]
+  simp [rz]
 
 lemma rsum_append (xs ys : List RTriple) :
     rsum (xs++ys)=addMoments (rsum xs) (rsum ys) := by
@@ -57,7 +61,7 @@ lemma sum3F_partition (n k : ℕ) (f : ℕ → RTriple) :
 lemma rsum_take_range (n k : ℕ) (f : ℕ → RTriple) :
     rsum (((List.range n).map f).take k)=
       sum3F ((range n).filter (fun a => a<k)) f := by
-  rw [List.take_map,List.take_range,rsum_range]
+  rw [← List.map_take,List.take_range,rsum_range]
   have h : range (min k n)=(range n).filter (fun a => a<k) := by
     ext a
     simp only [mem_range,mem_filter,lt_min_iff,and_comm]
@@ -80,7 +84,7 @@ lemma rsum_drop_range (n k : ℕ) (f : ℕ → RTriple) :
   rw [hL,hR,hx] at hh
   simp only [addMoments,Prod.mk.injEq,add_left_cancel_iff] at hh
   rcases hh with ⟨h1,h2,h3⟩
-  simp [hx,h1,h2,h3]
+  simp [h1,h2,h3]
 
 lemma bucket_poly (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ)
     (i c b : ℕ) (A L K : ℝ) :
@@ -93,7 +97,10 @@ lemma bucket_poly (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ)
     ← Finset.sum_add_distrib,← Finset.sum_add_distrib]
   apply sum_congr rfl
   intro a _
-  by_cases h : prefixCount eps a i=c ∧ a i=b <;> simp [h] <;> ring
+  by_cases h : prefixCount eps a i=c ∧ a i=b
+  · simp [h]
+    ring
+  · simp [h]
 
 lemma bucket_shift_first (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ)
     (i c b : ℕ) (t : ℝ) :
@@ -149,7 +156,7 @@ theorem exact_step (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ)
   simp only [id_eq] at h2
   by_cases hc : c=0
   · subst c
-    simp only [Nat.lt_irrefl,and_false,if_false,Finset.sum_const_zero,mul_zero,add_zero] at h1 h2 h3
+    simp only [Nat.lt_irrefl,and_false,ite_false,Finset.sum_const_zero,mul_zero,add_zero] at h1 h2 h3
     rw [← Finset.sum_filter] at h1 h2 h3
     rw [aggregate_shift_first] at h2
     rw [aggregate_shift_second] at h3
@@ -228,10 +235,10 @@ lemma forall₂_drop {α β : Type*} (R : α → β → Prop) (xs : List α) (ys
 
 lemma exact_row (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ) (i c : ℕ) :
     (exactTable D r B P C eps i).getD c []=
-      if c≤i then (List.range (D i)).map (exactBucket D r B P C eps i c) else [] := by
+      if c ≤ i then (List.range (D i)).map (exactBucket D r B P C eps i c) else [] := by
   unfold exactTable
   rw [List.getD_eq_getElem?_getD,List.getElem?_map]
-  by_cases hc : c≤i
+  by_cases hc : c ≤ i
   · rw [List.getElem?_range (by omega),Option.map_some,Option.getD_some,ite_eq_left hc]
   · have hn : (List.range (i+1))[c]?=none := by
       apply List.getElem?_eq_none
@@ -243,7 +250,7 @@ lemma row_take (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ) (i 
     rsum (((exactTable D r B P C eps i).getD c []).take k)=
       sum3F ((range (D i)).filter (fun a => a<k)) (exactBucket D r B P C eps i c) := by
   rw [exact_row]
-  by_cases hc : c≤i
+  by_cases hc : c ≤ i
   · rw [ite_eq_left hc,rsum_take_range]
   · simp [hc,rsum,rz,sum3F,exact_zero_count D r B P C eps i c _ (by omega)]
 
@@ -251,13 +258,13 @@ lemma row_drop (D : ℕ → ℕ) (r B P C : ℕ → ℝ) (eps : ℕ → ℕ) (i 
     rsum (((exactTable D r B P C eps i).getD c []).drop k)=
       sum3F ((range (D i)).filter (fun a => ¬a<k)) (exactBucket D r B P C eps i c) := by
   rw [exact_row]
-  by_cases hc : c≤i
+  by_cases hc : c ≤ i
   · rw [ite_eq_left hc,rsum_drop_range]
   · simp [hc,rsum,rz,sum3F,exact_zero_count D r B P C eps i c _ (by omega)]
 
 def boxStart (rs : List Row) : List (List Triple) :=
   let r0 := rs.getD 0 default
-  [(List.range (rad rs.length 0)).map (fun a =>
+  [(List.range (rad rs.length 0)).map (fun a : ℕ =>
     shift tone (point (r0.ac*(a:ℚ))) (roundBox (bpow r0.ratio a)))]
 
 def boxStep (rs : List Row) (parity : ℕ) (ps : List Box) (cs : List ℚ)
@@ -330,7 +337,7 @@ lemma boxStep_sound (rs : List Row) (parity : ℕ) (ps : List Box) (cs : List �
         (exactBucket (rad rs.length) r B P C eps j (cnt-1)) := by
     by_cases hc : cnt=0
     · simp [hc,rsum]
-    · simp only [hc,if_false,row_drop]
+    · simp only [hc,ite_false,row_drop]
   rw [hs] at hdrop
   have hx := point_encl ((rs.getD (j+1) default).ac*(b:ℚ))
     (mul_nonneg hB (by positivity))

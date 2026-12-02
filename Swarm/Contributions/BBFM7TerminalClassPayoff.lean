@@ -23,12 +23,13 @@ def varOf {α : Type*} (s : Finset α) (w x : α → ℝ) : ℝ :=
 lemma centered_moment {α : Type*} (s : Finset α) (w x : α → ℝ)
     (hW : 0<massOf s w) (A C : ℝ) :
     (∑ a∈s,w a*((x a+A)^2+C))=
-      massOf s w*((meanOf s w+A)^2+varOf s w+C) := by
+      massOf s w*((meanOf s w x+A)^2+varOf s w x+C) := by
   have he (a : α) : w a*((x a+A)^2+C)=
       w a*(x a)^2+(2*A)*(w a*x a)+(A^2+C)*w a := by ring
   simp_rw [he,Finset.sum_add_distrib,← Finset.mul_sum]
   unfold varOf meanOf massOf at *
-  field_simp [hW.ne'] <;> ring
+  field_simp [hW.ne']
+  ring
 
 lemma variance_nonneg {α : Type*} (s : Finset α) (w x : α → ℝ)
     (hw : ∀ a∈s,0≤w a) (hW : 0<massOf s w) :
@@ -100,8 +101,12 @@ theorem signed_class_payment {α : Type*} (s : Finset α) (w x : α → ℝ)
         sum_le_sum (fun a ha => mul_le_mul_of_nonneg_left
           (squarePay_score K rs hr S (x a) c hc hcs) (hw a ha))
       _ = W*((mu0-c)^2+v0) := by
-        rw [show ∀ a : α,x a+totalMean rs-c=x a+(totalMean rs-c) by intro a; ring]
-        rw [centered_moment s w x hW]
+        have hcongr : (∑ a∈s,w a*((x a+totalMean rs-c)^2+totalVariance rs)) =
+            ∑ a∈s,w a*((x a+(totalMean rs-c))^2+totalVariance rs) := by
+          apply Finset.sum_congr rfl
+          intro a _
+          ring
+        rw [hcongr,centered_moment s w x hW (totalMean rs-c) (totalVariance rs)]
         dsimp [W,mu0,v0]
         ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hb hW.le
@@ -168,8 +173,12 @@ theorem directed_class_payment {α : Type*} (s : Finset α) (w x : α → ℝ)
   have hq : 0≤V+d^2 := add_nonneg hV (sq_nonneg _)
   have hs := (sqrt_bounds (V+d^2) hq).2
   have htpos : 0<(t0:ℝ) := by
-    dsimp [t0,su,sl]
-    positivity
+    have hslq : 0≤sl (V+d^2) := by unfold sl; positivity
+    have hgq : 0<(1/(grid:ℚ)) := by norm_num [grid]
+    have hqpos : 0<su (V+d^2) := by
+      unfold su
+      exact add_pos_of_nonneg_of_pos hslq hgq
+    exact_mod_cast hqpos
   have hs2 : (V:ℝ)+(d:ℝ)^2≤(t0:ℝ)^2 := by
     have hn := pow_le_pow_left₀ (Real.sqrt_nonneg ((V+d^2:ℚ):ℝ)) hs 2
     rw [Real.sq_sqrt (by exact_mod_cast hq)] at hn

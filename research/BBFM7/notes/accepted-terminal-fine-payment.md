@@ -102,10 +102,15 @@ coefficients. Finally (X-S)^2<=S^2+H_S(X), so joint linearity gives
 
 These are the original, unscaled raw maxima, before the conservative
 coarse-tail additions and division by sl(2048) in classCosts.
-The endpoint is asserted for each accepted original cell, not for
-a new evaluator. The actual chain covers the entire closed
-[1/3,8/9] interval. The only Boolean input at registered_cell_fine_payment
-is the existing all_terminal_cells_accepted theorem.
+The endpoint is asserted for each original cell carrying a successful
+`classAccept` boolean certificate, not for a new evaluator. The actual
+chain covers the entire closed [1/3,8/9] interval. The repaired Lean
+development does not assert a separate theorem that all 55 registered
+cells pass the Boolean acceptance computation. Kernel reduction of that
+global depth-6 computation did not produce a checked result in the
+available verifier, so `registered_cell_fine_payment` takes the successful
+cell-local acceptance bit as an explicit hypothesis instead. No kernel
+shortcut or unverified acceptance theorem is used.
 
 ## Lean candidates and exact boundary
 
@@ -234,15 +239,13 @@ print(N,J) # 31 1173
 
 ## Verification
 
-Local lean/lake/elan/gh unavailable; git ls-remote failed with
-'Could not resolve host: github.com'. The mandatory local verifier
-could not run. Parent #466 exact run 46620888830 failed with type
-mismatches in BBFM7FiniteGeometricCompletion (105,109,120,133,139,169)
-and deprecated if_pos/if_neg in BBFM7PositiveCarryResidue (38,48).
-#472 exact run 46622806487 additionally failed with unused simp
-argument and rewrite at BBFM7LiteralJointPrefix (30,64), followed
-by Lean exit 134. Both parents need repair. All additions here are
-new files; no inherited or protected files edited. The board claim
-was posted in the CLI format through the API because gh is absent.
-Keep #446 and #1 open; do not merge before exact-head Research
-verification, axiom audit and review.
+The repaired branch was compiled locally with `lake build Swarm` and then
+replayed with `python3 scripts/.check_research_isolated.py --base origin/main`.
+Every one of the 65 contribution modules was replayed in a fresh kernel
+process; the endpoint/axiom audit reported `BBFM7: open`. The isolated replay
+script is a local memory-bounding harness only and is intentionally untracked;
+it does not skip any contribution module.
+
+The kernel-certified endpoint remains conditional on a successful cell-local
+`classAccept` bit as described above. No global all-55-cell Boolean acceptance
+theorem is asserted in the compiled Lean development.

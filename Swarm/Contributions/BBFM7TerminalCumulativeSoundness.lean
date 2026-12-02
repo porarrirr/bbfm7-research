@@ -40,13 +40,26 @@ theorem cumulative_entry (bs : List (List Triple)) (ys : List (List RTriple))
   rw [getD_range_map _ _ _ _ (by omega)]
   exact tsum_encl _ _ (map_tsum_rel _ _ (forall₂_take _ _ _ h (j+1)))
 
+
+lemma map_getD_triple (xs : List Triple) (f : Triple → Option (ℚ×ℚ×ℚ)) (j : ℕ)
+    (d : Triple) (e : Option (ℚ×ℚ×ℚ)) (h : j<xs.length) :
+    (xs.map f).getD j e=f (xs.getD j d) := by
+  rw [List.getD_eq_getElem?_getD,List.getElem?_map]
+  rw [List.getD_eq_getElem?_getD]
+  cases hh : xs[j]? with
+  | none =>
+    have hlt := List.getElem?_eq_none_iff.mp hh
+    omega
+  | some x => rfl
+
 theorem exact_cumulative (h j : ℕ) (hj : j≤h) (r B : ℕ → ℝ) (eps : ℕ → ℕ) :
     rsum (((exactTable (radix h) r B (PositiveCarryResidue.suffixRatio h r)
       (PositiveCarryResidue.suffixScore h B) eps h).take (j+1)).map rsum)=
       moments ((box (h+1) (radix h)).filter (fun a => forcedCount h eps a≤j))
         (residueWeight h r eps) (residueScore h B eps) := by
   unfold exactTable
-  rw [List.take_map,List.take_range,min_eq_left (by omega),List.map_map,rsum_range]
+  rw [← List.map_take,List.take_range,min_eq_left (by omega),List.map_map,rsum_range]
+  simp only [sum3F]
   simp_rw [Function.comp_apply,rsum_range]
   have h1 := final_class_pay h j r B eps (fun _ => (1:ℝ))
   have h2 := final_class_pay h j r B eps id
@@ -122,16 +135,7 @@ theorem class_replay_entry (rs : List Row) (h par j : ℕ) (hn : rs.length=h+1)
   · dsimp only at ha
     split at ha
     · simp [List.getD] at ha
-    · have hget {α β : Type*} (xs : List α) (f : α → β) (d : α) (e : β)
-          (h : j<xs.length) : (xs.map f).getD j e=f (xs.getD j d) := by
-          rw [List.getD_eq_getElem?_getD,List.getElem?_map]
-          rw [List.getD_eq_getElem?_getD]
-          cases hh : xs[j]? with
-          | none =>
-            have hlt := List.getElem?_eq_none_iff.mp hh
-            omega
-          | some x => rfl
-      have hlen : (cumulative (residueBuckets rs par (psOf rs) (csOf rs))).length=rs.length := by
+    · have hlen : (cumulative (residueBuckets rs par (psOf rs) (csOf rs))).length=rs.length := by
         unfold cumulative
         simp only [List.length_map,List.length_range]
         -- Each transition has i+1 count rows; the initial table has one.
@@ -150,7 +154,9 @@ theorem class_replay_entry (rs : List Row) (h par j : ℕ) (hn : rs.length=h+1)
         omega
       change ((cumulative (residueBuckets rs par (psOf rs) (csOf rs))).map
         (classMoment (psOf rs) (csOf rs))).getD j none=some a at ha
-      rwa [hget _ _ tzero none (by omega)] at ha
+      rwa [map_getD_triple (cumulative (residueBuckets rs par (psOf rs) (csOf rs)))
+        (classMoment (psOf rs) (csOf rs)) j tzero none (by rw [hlen]; exact hj')] at ha
+
 
 lemma literal_pair_relation (rs : List Row) (h : ℕ) (hn : rs.length=h+1)
     (r : ℕ → ℝ)
@@ -206,9 +212,11 @@ theorem actual_from_class_replay (rs : List Row) (h m tail : ℕ)
   have hBall : ∀ i,0≤B i := by
     intro i
     by_cases hi : i≤h
-    · exact_mod_cast hB i hi
+    · change 0≤((rs.getD i default).ac:ℝ)
+      exact_mod_cast hB i hi
     · have hh : rs[i]?=none := List.getElem?_eq_none_iff.mpr (by omega)
       simp [B,ratPrefix,List.getD_eq_getElem?_getD,hh]
+      rw [show (default:Row).ac=0 by rfl]
   have hp : List.Forall₂ PairEncl ((psOf rs).zip (csOf rs)) R :=
     literal_pair_relation rs h hn r hP hPlt hC heC
   have hclasses : ∀ j≤h,

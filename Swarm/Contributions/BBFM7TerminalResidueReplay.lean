@@ -61,6 +61,27 @@ def classMoments (rs : List Row) (parity : ℕ) : List (Option (ℚ×ℚ×ℚ)) 
     if ps.all (fun p => decide (0<p.lo ∧ p.lo≤p.hi ∧ p.hi<1)) = false then [none]
     else (cumulative (residueBuckets rs parity ps cs)).map (classMoment ps cs)
 
+abbrev costOf (Slo Shi : ℚ) (x : ℚ×ℚ×ℚ) : ℚ×ℚ :=
+  let (_,mh,v) := x
+  let d := mh-Slo
+  (su (Shi^2+v+(max 0 d)^2),up ((su (v+d^2)+d)/2))
+
+abbrev costStep (Slo Shi : ℚ) (acc : Option (ℚ×ℚ))
+    (x : Option (ℚ×ℚ×ℚ)) : Option (ℚ×ℚ) :=
+  match acc,x with
+  | some a,some x =>
+    let c := costOf Slo Shi x
+    some (max a.1 c.1,max a.2 c.2)
+  | _,_ => none
+
+abbrev parityStep (rs : List Row) (Slo Shi : ℚ)
+    (acc : Option (ℚ×ℚ)) (e : ℕ) : Option (ℚ×ℚ) :=
+  (classMoments rs e).foldl (costStep Slo Shi) acc
+
+abbrev rawCosts (rs : List Row) (H : ℕ) (zl zu : ℚ) : Option (ℚ×ℚ) :=
+  (List.range (2^(H-1))).foldl
+    (parityStep (rs.take H) (4/(1-zl)) (4/(1-zu))) (some (0,0))
+
 def classCosts (rs : List Row) (h : ℕ) (zl zu : ℚ) : Option (ℚ×ℚ) :=
   let fine := rs.take h
   let coarse := rs.drop h
@@ -68,14 +89,7 @@ def classCosts (rs : List Row) (h : ℕ) (zl zu : ℚ) : Option (ℚ×ℚ) :=
   else
     let Slo := 4/(1-zl)
     let Shi := 4/(1-zu)
-    let costs := (List.range (2^(h-1))).foldl (fun acc e =>
-      (classMoments fine e).foldl (fun a b =>
-        match a,b with
-        | some (A,An), some (_,mh,v) =>
-          let diff := mh-Slo
-          some (max A (su (Shi^2+v+(max 0 diff)^2)),
-            max An (up ((su (v+diff^2)+diff)/2)))
-        | _,_ => none) acc) (some (0,0))
+    let costs := (List.range (2^(h-1))).foldl (parityStep fine Slo Shi) (some (0,0))
     match costs with
     | none => none
     | some (A,An) => some
