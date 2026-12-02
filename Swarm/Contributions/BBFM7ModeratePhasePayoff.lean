@@ -42,7 +42,9 @@ theorem expected_loss {α : Type} (E : (α → ℝ) → ℝ) (P : α → Prop)
       t*max 0 (D x-S)*T x+(T x)^2/2) ≤
         m*q*t^2/2+Real.sqrt m*p*B*t+B^2/2 := by
   let F := fun x => max 0 (D x-S)
-  have hpoint := hmono _ (fun x => (t^2/2)*(F x)^2+(t*B)*F x+B^2/2)
+  have hpoint := hmono (fun x => t^2*max 0 (D x*(D x-2*S))/2+
+      t*max 0 (D x-S)*T x+(T x)^2/2)
+    (fun x => (t^2/2)*(F x)^2+(t*B)*F x+B^2/2)
     (fun x hx => by
       have hh := signed_loss_bound S (D x) (T x) B t (hD x hx) hB
         (hT x hx).1 (hT x hx).2 ht
