@@ -54,7 +54,7 @@ lemma v_neg_formula (t : ℝ) :
   have h₁ : 1+Real.exp t ≠ 0 := by positivity
   have h₂ : 1+(Real.exp t)⁻¹ ≠ 0 := by positivity
   field_simp [hp,h₁,h₂]
-  all_goals ring
+  ring
 
 lemma v_le_decay (t : ℝ) : v t ≤ Real.exp (-t) := by
   rw [v_neg_formula]
@@ -200,7 +200,9 @@ theorem logistic_secant {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
   have hc : Continuous p := by
     unfold p
     exact continuous_const.div (continuous_const.add Real.continuous_exp)
-      (fun _ => by positivity)
+      (fun x => by
+        have hpos : 0 < (1:ℝ)+Real.exp x := add_pos zero_lt_one (Real.exp_pos x)
+        exact ne_of_gt hpos)
   obtain ⟨c,hc',he⟩ := exists_hasDerivAt_eq_slope p (fun x => -v x)
     hh hc.continuousOn (fun x _ => p_deriv x)
   have hvc := v_antitone (hs.trans hc'.1.le) hc'.2.le
@@ -304,7 +306,7 @@ theorem variance_small_upper (m : ℕ) (l : ℝ) (hl : 0 < l) :
     intro i _
     have h := mul_le_mul_of_nonneg_left (term_upper m l hl.le i) hl.le
     convert h using 1
-    all_goals ring
+    ring
   have hmul := mul_le_mul_of_nonneg_left
     (show dyadSum (fun x => x*v x) l (Nat.log 2 m+1) ≤ 1 by linarith only [hs,hhalf])
     (show 0 ≤ 2*(m:ℝ) by positivity)
