@@ -45,7 +45,7 @@ def lowTriple (c : Cell) (U : Option ℚ) (i : ℕ) : ℚ×ℚ×ℚ :=
   let J := moment (lowD c B) a b 6
   let K := lowReward c B a b 3 2
   (lowReward c B a b 3 1,lowReward c B a b 4 1,
-    up (min ((L c U).An*J) ((L c U).Ap*sqrtUp (J*K))))
+    DirectedScalarReplay.up (min ((L c U).An*J) ((L c U).Ap*sqrtUp (J*K))))
 
 def lowTotal (c : Cell) (U : Option ℚ) : ℚ×ℚ×ℚ :=
   (List.range 9).foldl (fun (x,y,z) i =>
@@ -97,7 +97,7 @@ lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).e6=min (lowTotal c U).1 (lowReward c bcut 0 (wholeUpper c U) 3 1) ∧
     (L c U).e8=min (lowTotal c U).2.1 (lowReward c bcut 0 (wholeUpper c U) 4 1) ∧
     (L c U).ep=min (lowTotal c U).2.2
-      (up ((L c U).An*moment (lowD c bcut) 0 (wholeUpper c U) 6)) := by
+      (DirectedScalarReplay.up ((L c U).An*moment (lowD c bcut) 0 (wholeUpper c U) 6)) := by
   unfold L literalLedger lowTotal lowTriple lowReward lowD
     wholeUpper lowLower lowUpper lowAl lowBu smin smax vl vu rows
     VlowerTable VupperTable VlowerTerm bcut
@@ -135,8 +135,8 @@ lemma actual_reward_nonneg (c : Cell) (hc : CellOK c) (B : ℚ) (q : ℕ)
   rw [intervalIntegral.integral_same] at h
   exact h.trans (by simpa only [onePayment] using hpay)
 
-lemma up_mono (x y : ℚ) (h : x≤y) : up x≤up y := by
-  unfold up down
+lemma up_mono (x y : ℚ) (h : x≤y) : DirectedScalarReplay.up x≤DirectedScalarReplay.up y := by
+  unfold DirectedScalarReplay.up down
   have hg : (0:ℚ)≤grid := by norm_num [grid]
   have hfloor : ⌊-y*(grid:ℚ)⌋≤⌊-x*(grid:ℚ)⌋ :=
     Int.floor_mono (mul_le_mul_of_nonneg_right (neg_le_neg h) hg)
@@ -162,7 +162,7 @@ theorem combine_low_minima (c : Cell) (U : Option ℚ)
     (h6g : (∫ s in (0:ℝ)..(R c.m c.lam*(9*c.lam/32)),errorPair c.m c.lam s)≤
       (b3^2/2)*(lowReward c bcut 0 (wholeUpper c U) 4 1:ℝ))
     (hxg : (∫ s in (0:ℝ)..(R c.m c.lam*(9*c.lam/32)),errorCross c.m c.lam s)≤
-      bx*(up ((L c U).An*moment (lowD c bcut) 0 (wholeUpper c U) 6):ℝ)) :
+      bx*(DirectedScalarReplay.up ((L c U).An*moment (lowD c bcut) 0 (wholeUpper c U) 6):ℝ)) :
     (∫ s in (0:ℝ)..(R c.m c.lam*(9*c.lam/32)),errorFourth c.m c.lam s)+
     (∫ s in (0:ℝ)..(R c.m c.lam*(9*c.lam/32)),errorPair c.m c.lam s)+
     (∫ s in (0:ℝ)..(R c.m c.lam*(9*c.lam/32)),errorCross c.m c.lam s)≤
