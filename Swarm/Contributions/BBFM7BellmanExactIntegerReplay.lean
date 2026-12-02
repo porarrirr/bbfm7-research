@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
 
 /-! Exact saturation endpoints for the signed carry Bellman budget.
 The finite integer checks use a shared scale, verified row guards, and no rational gcd.
