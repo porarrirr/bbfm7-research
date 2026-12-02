@@ -15,3 +15,24 @@ Refs #314, #1, #544, #547, #526, #522, #494. This branch builds on the exact #54
 The standalone Lean queue cannot import Mathlib (batch 9db12448-9ee4-4a5c-8494-2810c9490efa). A separate core-only test of zero cases and ordinary kernel decisions passed (batch f6df51c9-8d93-4456-88b9-4393b2962a63), but that does not validate these Mathlib-dependent modules. The repository toolchain and local checker were unavailable in this session. The full staged evaluator equality, witnesses, analytic repairs, final theorem and runtime improvement are unverified pending Research CI. Do not merge or close #314 on the strength of this note.
 
 Next verification: run the repository Research CI on this exact branch, inspect the first failing file and continue the proof repair without introducing assumptions or changing the cell cover.
+
+## Lean 4.36 replay
+
+The analytic repairs from `916b7d234c49dee242fe6ae7d3f00aa2cb725e15` are
+retained. The staged proof bounds the original rational evaluator from below.
+Each of the 305 cell lemmas checks the row identity and the preparation,
+dominator, damping, low arc, middle arc, reference and final comparisons.
+The four bands contain 105, 84, 61 and 55 cells. The adaptive endpoints and
+the strict `9/500` test are unchanged.
+
+A one-cell pilot for band 0, index 0, used
+`128 ≤ (m : ℝ) * lam ≤ 144` and
+`1/2 < lam * 2^pivot ≤ 130/256`. Its literal acceptance and the transport
+through all three integral payments to the two neighboring coefficients of
+`numB (2*m)` both passed Lean and independent leanchecker replay. This pilot
+used the analytic proof sources recorded in `7562e124`.
+
+The full target is `Swarm.BBFM7.ActualCellRateSeam.smallInteriorLC`.
+Its binders match the small-interior input of PR #578. The research build
+and audit can be reproduced with
+`python3 scripts/check_research.py --base origin/main`.
