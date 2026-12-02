@@ -43,7 +43,8 @@ theorem powLoop_encl (r : ℚ) (fuel k : ℕ) (a b : ℚ × ℚ) (x y : ℚ)
   | succ f ih =>
     by_cases h0 : k=0
     · subst k
-      simpa [powLoop] using ha
+      change Encl a (x*y^0)
+      simpa only [pow_zero, mul_one] using ha
     · have hk' : k/2 < 2^f := by
         rw [pow_succ] at hk
         omega
@@ -75,20 +76,25 @@ theorem powBox_encl (r : ℚ) (K : ℕ) (hr : 0 ≤ r) :
     1 r ⟨by norm_num, le_rfl, le_rfl⟩ ⟨hr, le_rfl, le_rfl⟩
     Nat.lt_log2_self
 
-private lemma roundUp_cast (x : ℚ) : (x:ℝ) ≤ (up x:ℝ) := by
+private lemma cast_le_up (x : ℚ) : (x:ℝ) ≤ (up x:ℝ) := by
   exact_mod_cast le_up x
 
--- Keep the rounded endpoints abstract during real/rational casts.
-set_option maxHeartbeats 4000000 in
-private theorem geom_sound_abstract (r l h : ℚ) (K : ℕ)
-    (hr : 0 ≤ r) (hr1 : r < 1) (hlo : l ≤ r^K) (hhi : r^K ≤ h) :
+private lemma cast_round_variance (e m : ℚ) :
+    (e:ℝ)-(m:ℝ)*(m:ℝ) ≤ (up (max 0 (e-m*m)):ℝ) := by
+  have h : e-m*m ≤ up (max 0 (e-m*m)) :=
+    (le_max_right 0 (e-m*m)).trans (le_up _)
+  exact_mod_cast h
+
+/-- Abstract the two rounded power endpoints before real algebra. -/
+private theorem geom_formula_sound (r l h : ℚ) (K : ℕ)
+    (hr : 0 ≤ r) (hr1 : r < 1) (hlq : l ≤ r^K) (hhq : r^K ≤ h) :
     let ml := max 0 (down (r*(1-h)/(1-r)))
     let mh := up (r*(1-l)/(1-r))
     let e2 := up (r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2)
     0 ≤ ml ∧ (ml:ℝ) ≤ clippedMean (r:ℝ) K ∧
-    clippedMean (r:ℝ) K ≤ (mh:ℝ) ∧
-    clippedSecond (r:ℝ) K-(clippedMean (r:ℝ) K)^2 ≤
-      (up (max 0 (e2-ml*ml)):ℝ) := by
+      clippedMean (r:ℝ) K ≤ (mh:ℝ) ∧
+      clippedSecond (r:ℝ) K-(clippedMean (r:ℝ) K)^2 ≤
+        (up (max 0 (e2-ml*ml)):ℝ) := by
   let ml := max 0 (down (r*(1-h)/(1-r)))
   let mh := up (r*(1-l)/(1-r))
   let e2 := up (r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2)
@@ -99,8 +105,8 @@ private theorem geom_sound_abstract (r l h : ℚ) (K : ℕ)
   have hrR : (0:ℝ) ≤ r := by exact_mod_cast hr
   have hr1R : (r:ℝ) < 1 := by exact_mod_cast hr1
   have hd : 0 < 1-(r:ℝ) := by linarith
-  have hl : (l:ℝ) ≤ (r:ℝ)^K := by exact_mod_cast hlo
-  have hh : (r:ℝ)^K ≤ (h:ℝ) := by exact_mod_cast hhi
+  have hl : (l:ℝ) ≤ (r:ℝ)^K := by exact_mod_cast hlq
+  have hh : (r:ℝ)^K ≤ (h:ℝ) := by exact_mod_cast hhq
   have hnn := clippedMean_nonneg (r:ℝ) hrR K
   have hml0 : (r:ℝ)*(1-h)/(1-r) ≤ clippedMean (r:ℝ) K := by
     rw [clippedMean_closed _ hr1R]
@@ -132,12 +138,10 @@ private theorem geom_sound_abstract (r l h : ℚ) (K : ℕ)
     exact sub_le_sub_left (mul_le_mul_of_nonneg_left hl hc) _
   have he2U : (r:ℝ)*((1+r)-((2*(K:ℝ)+1)-(2*(K:ℝ)-1)*(r:ℝ))*(l:ℝ))/(1-r)^2 ≤
       (e2:ℝ) := by
-    let x : ℚ := r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2
-    have hx := roundUp_cast x
-    change _ ≤ (up x:ℝ)
-    dsimp only [x] at hx
-    push_cast at hx
-    exact hx
+    have hcast := cast_le_up
+      (r*((1+r)-((2*(K:ℚ)+1)-(2*(K:ℚ)-1)*r)*l)/(1-r)^2)
+    push_cast at hcast
+    exact hcast
   have hmlq : 0 ≤ ml := le_max_left _ _
   have hmlR : (0:ℝ) ≤ ml := by exact_mod_cast hmlq
   have hsq := pow_le_pow_left₀ hmlR hml 2
@@ -145,22 +149,20 @@ private theorem geom_sound_abstract (r l h : ℚ) (K : ℕ)
       (e2:ℝ)-(ml:ℝ)*(ml:ℝ) := by
     nlinarith only [he2.trans he2U, hsq]
   have hvU : (e2:ℝ)-(ml:ℝ)*(ml:ℝ) ≤ (up (max 0 (e2-ml*ml)):ℝ) := by
-    have hq : e2-ml*ml ≤ up (max 0 (e2-ml*ml)) :=
-      (le_max_right 0 (e2-ml*ml)).trans (le_up _)
-    have hR : ((e2-ml*ml:ℚ):ℝ) ≤ (up (max 0 (e2-ml*ml)):ℝ) :=
-      Rat.cast_le.mpr hq
-    push_cast at hR
-    exact hR
+    exact cast_round_variance e2 ml
   exact ⟨hmlq,hml,hmh0.trans hmhU,hv.trans hvU⟩
 
-/-- Specialize the abstract interval transport to the literal rounded power. -/
+/-- Exact comparator statistics for the original evaluator. -/
 theorem geom_sound (r : ℚ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r < 1) :
     0 ≤ (geom r K).1 ∧
     ((geom r K).1:ℝ) ≤ clippedMean (r:ℝ) K ∧
     clippedMean (r:ℝ) K ≤ ((geom r K).2.1:ℝ) ∧
     clippedSecond (r:ℝ) K-(clippedMean (r:ℝ) K)^2 ≤ ((geom r K).2.2:ℝ) := by
-  have hp := powBox_encl r K hr
-  exact geom_sound_abstract r (powBox r K).1 (powBox r K).2 K hr hr1 hp.2.1 hp.2.2
+  cases he : powBox r K with
+  | mk l h =>
+    have hp := powBox_encl r K hr
+    rw [he] at hp
+    simpa only [geom, he] using geom_formula_sound r l h K hr hr1 hp.2.1 hp.2.2
 
 /-- The variance is nonnegative for the precise clipped law; this is
 needed when summing outward products, not a statistical assumption. -/

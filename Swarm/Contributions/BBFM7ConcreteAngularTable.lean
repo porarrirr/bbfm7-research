@@ -62,10 +62,11 @@ def pick (B : Option ℚ) (r : Row) : Option Group :=
 
 lemma groups_eq (c : Cell) (B : Option ℚ) :
     groups (rows c) B=(rows c).filterMap (pick B) := by
-  unfold groups
-  apply List.filterMap_congr
-  intro x _
-  cases B <;> rfl
+  unfold DirectedScalarReplay.groups
+  apply congrArg ((rows c).filterMap)
+  funext r
+  unfold pick
+  rfl
 
 lemma pick_data (B : Option ℚ) (r : Row) (x : Group)
     (h : pick B r=some x) :
@@ -92,7 +93,7 @@ lemma sinc_cast (x : ℚ) : (sinc x:ℝ)=sinc7 (x:ℝ) := by
   ring
 
 def physical (c : Cell) (B : Option ℚ) (i : ℕ) : Option Group :=
-  if c.pivot-3 ≤ i ∧ i < c.pivot+7 then
+  if (c.pivot - 3 ≤ i) ∧ (i < c.pivot + 7) then
     pick B (row c.a c.b (9+(i-(c.pivot-3))))
   else none
 
@@ -164,8 +165,12 @@ lemma picked_coeffs (c : Cell) (hc : CellOK c) (B : Option ℚ)
   obtain ⟨hr,htl,htu⟩ := row_info c hc j hj
   obtain ⟨hxr,_,hcut,ho,hg⟩ := pick_data B r x hx
   have ht : 0<t := by dsimp [t]; have := hc.lpos; positivity
-  have hb : 0≤b := by dsimp [b]; exact_mod_cast hB
-  have hcutR : b*(r.tu:ℝ)≤2 := by dsimp [b]; exact_mod_cast hcut
+  have hb : 0≤b := by
+    dsimp only [b]
+    exact_mod_cast hB
+  have hcutR : b*(r.tu:ℝ)≤2 := by
+    dsimp only [b]
+    exact_mod_cast hcut
   have hle := mul_le_mul_of_nonneg_left hr.le_tu hb
   have hbt : 0≤b*t := mul_nonneg hb ht.le
   have hbt2 : b*t≤2 := hle.trans hcutR
@@ -238,6 +243,7 @@ lemma all_coeffs (c : Cell) (hc : CellOK c) (B : Option ℚ)
         (x.o:ℝ)≤original c.lam (beta B:ℝ) i ∧
         (x.g:ℝ)≤merged c.lam (beta B:ℝ) i from
         ⟨by exact_mod_cast hh.1,by exact_mod_cast hh.2.1,hh.2.2.1,hh.2.2.2⟩)
+    · simp at h
 
 /-- Physical floor, with N the actual count and N0 the left cell
 endpoint. No replacement of floor(m/2^i) by m/2^i is made. -/
@@ -295,18 +301,15 @@ lemma raw_eq (c : Cell) (B : Option ℚ) (delta : ℚ) :
     (raw c B delta:ℝ)=∑ j ∈ range 10,(atTerm c B delta (9+j):ℝ) := by
   unfold raw
   rw [groups_eq,sum_filterMap]
-  rw [rows,List.map_map,sumQ_range]
-  simp only [Function.comp_def]
-  trans ∑ j ∈ range 19,(atTerm c B delta j:ℝ)
-  · apply Finset.sum_congr rfl
-    intro j _
-    cases h : pick B (row c.a c.b j) <;> simp [atTerm,h]
-  · rw [show (19:ℕ)=9+10 by decide,split_sum]
-    have hzero : (∑ j ∈ range 9,(atTerm c B delta j:ℝ))=0 := by
-      apply Finset.sum_eq_zero
-      intro j hj
-      simp [atTerm,pick,show (row c.a c.b j).j<9 from mem_range.mp hj]
-    rw [hzero,zero_add]
+  simp only [rows,List.map_map]
+  rw [sumQ_range]
+  change (∑ j ∈ range 19,(atTerm c B delta j:ℝ))=_
+  rw [show (19:ℕ)=9+10 by decide,split_sum]
+  have hzero : (∑ j ∈ range 9,(atTerm c B delta j:ℝ))=0 := by
+    apply Finset.sum_eq_zero
+    intro j hj
+    simp [atTerm,pick,show (row c.a c.b j).j<9 from mem_range.mp hj]
+  rw [hzero,zero_add]
 
 /-- Both exact checker base numerators: delta=2 for the angular
 damp formula, delta=1 for the finite Gaussian amin formula. -/
@@ -397,7 +400,9 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
   have hN := Npos c hc
   have hl := hc.lpos
   have hvr : (0:ℝ)<vu c := by exact_mod_cast hvu
-  have hD0 : 0≤D := by dsimp [D]; exact_mod_cast hd
+  have hD0 : 0≤D := by
+    dsimp only [D]
+    exact_mod_cast hd
   have hd' : D≤(R-(9*(q:ℝ))/(32*(c.N:ℝ)))/(vu c:ℝ) := by
     change (down ((raw c B 2-9*(q:ℚ)/(32*c.N))/vu c):ℝ)≤_
     exact (rd _).trans_eq (by push_cast; rfl)
@@ -411,7 +416,7 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
     have hh := mul_le_mul_of_nonneg_right hc.Nlo
       (show 0≤9*(q:ℝ)/(32*(c.N:ℝ)) by positivity)
     have he : (c.N:ℝ)*(9*(q:ℝ)/(32*(c.N:ℝ)))=(q:ℝ)*(9/32) := by
-      field_simp [hN.ne']
+      field_simp [hN.ne'] <;> ring
     rw [he] at hh
     exact hh
   have hV := mul_le_mul_of_nonneg_left (variance_upper c hc) hD0
@@ -420,7 +425,7 @@ theorem damp_bound (c : Cell) (hc : CellOK c) (B : Option ℚ) (hB : 0≤beta B)
     nlinarith only [h2,hbase,hq,hV]
   have he : c.lam^2*(D*V c.m c.lam+(q:ℝ)*(9/32)/c.lam^2) =
       c.lam^2*D*V c.m c.lam+(q:ℝ)*(9/32) := by
-    field_simp [hl.ne']
+    field_simp [hl.ne'] <;> ring
   apply (mul_le_mul_iff_of_pos_left (sq_pos_of_pos hl)).mp
   rw [he]
   exact hgoal

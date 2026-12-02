@@ -63,11 +63,10 @@ lemma coarse_start_bound (t : ℝ) (ht : 64 ≤ t) (q : ℕ) (hq : q ≤ 3) :
   have hprod := mul_le_mul_of_nonneg_right hh (Real.exp_pos (-t)).le
   rw [mul_assoc,← Real.exp_add] at hprod
   have hqR : (q:ℝ) ≤ 3 := by exact_mod_cast hq
-  have hxq := mul_le_mul_of_nonneg_right hqR hx
   have he : (q:ℝ)*x-t ≤ -64 := by
-    have heq : x = (t-64)/3 := rfl
-    rw [heq] at hxq ⊢
-    linarith only [hxq]
+    calc
+      _ ≤ 3*x-t := sub_le_sub_right (mul_le_mul_of_nonneg_right hqR hx) _
+      _ = _ := by dsimp [x]; ring
   exact hprod.trans (mul_le_mul_of_nonneg_left
     ((Real.exp_le_exp.mpr he).trans exp64_bound) (by positivity))
 
@@ -118,7 +117,6 @@ lemma pivot_layer_eq (lam u : ℝ) (p i : ℕ)
 
 theorem pivot_exists (lam : ℝ) (hl : 0 < lam) (hl8 : lam ≤ 1/8) :
     ∃ p : ℕ, 3 ≤ p ∧ 1/2 < lam*(2:ℝ)^p ∧ lam*(2:ℝ)^p ≤ 1 := by
-  classical
   have hpow (n : ℕ) : (n:ℝ)+1 ≤ (2:ℝ)^n := by
     induction n with
     | zero => norm_num
@@ -133,6 +131,7 @@ theorem pivot_exists (lam : ℝ) (hl : 0 < lam) (hl8 : lam ≤ 1/8) :
     nlinarith only [hh,h]
   let P : ℕ → Prop := fun n => (1/2:ℝ) < lam*(2:ℝ)^n
   have hex : ∃ n, P n := ⟨n,hbig⟩
+  classical
   let p := Nat.find hex
   have hp : P p := Nat.find_spec hex
   have hp3 : 3 ≤ p := by

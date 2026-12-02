@@ -203,7 +203,11 @@ theorem gaussian_tail_step {d a : ℝ} (hd : 0 < d) (ha : 0 ≤ a) (n : ℕ) :
   have hn := (gauss_moment_integrable hd n).mono_set (Ioi_subset_Ioi ha)
   rw [integral_sub h2 (hn.const_mul _),integral_const_mul] at hftc
   dsimp [F] at hftc
-  linear_combination hftc
+  calc
+    _ = (0 - -a^(n+1)*Real.exp (-d*a^2)/(2*d))+
+        ((n+1:ℝ)/(2*d))*(∫ s in Ioi a,s^n*Real.exp (-d*s^2)) :=
+      sub_eq_iff_eq_add.mp hftc
+    _ = _ := by ring
 
 theorem gaussian_tail_one {d : ℝ} (hd : 0 < d) (a : ℝ) (ha : 0 ≤ a) :
     (∫ s in Ioi a,s^1*Real.exp (-d*s^2)) =
@@ -267,7 +271,7 @@ theorem evenTail_sound (d a : ℝ) (hd : 0 < d) (ha : 0 ≤ a) (n : ℕ) :
     simp only [Nat.mul_zero,evenTail]
     by_cases h : a=0
     · subst a
-      rw [ite_eq_left rfl, gauss_moment_0]
+      rw [ite_eq_left rfl,gauss_moment_0]
     · rw [ite_eq_right h]
       apply le_min
       · rw [← gauss_moment_0 (d := d)]
@@ -323,10 +327,10 @@ theorem evenMoment_sound (d a l u : ℝ) (b : Option ℝ) (n : ℕ)
   | none =>
     rw [evenMoment,intervalIntegral.integral_of_le hlu]
     have hdom := (gauss_moment_integrable hd (2*n)).mono_set (Ioi_subset_Ioi ha)
-    exact (setIntegral_mono_set hdom (ae_restrict_of_ae (ae_of_all volume (fun s : ℝ =>
-      show 0 ≤ s^(2*n)*Real.exp (-d*s^2) from
-        mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
-          (Real.exp_pos _).le)))
+    exact (setIntegral_mono_set hdom (ae_of_all _ (fun s => by
+      change 0 ≤ s^(2*n)*Real.exp (-d*s^2)
+      rw [pow_mul]
+      positivity))
       (Filter.Eventually.of_forall (fun s hs => hal.trans_lt hs.1))).trans
         (evenTail_sound d a hd ha n)
   | some b =>
@@ -356,10 +360,10 @@ theorem evenMoment_tail_sound (d a l : ℝ) (n : ℕ)
     (hd : 0 < d) (ha : 0 ≤ a) (hal : a ≤ l) :
     (∫ s in Ioi l,s^(2*n)*Real.exp (-d*s^2)) ≤ evenMoment d a none n := by
   have hdom := (gauss_moment_integrable hd (2*n)).mono_set (Ioi_subset_Ioi ha)
-  exact (setIntegral_mono_set hdom (ae_restrict_of_ae (ae_of_all volume (fun s : ℝ =>
-    show 0 ≤ s^(2*n)*Real.exp (-d*s^2) from
-      mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
-        (Real.exp_pos _).le))) (Filter.Eventually.of_forall (fun s hs => hal.trans_lt hs))).trans
+  exact (setIntegral_mono_set hdom (ae_of_all _ (fun s => by
+    change 0 ≤ s^(2*n)*Real.exp (-d*s^2)
+    rw [pow_mul]
+    positivity)) (Filter.Eventually.of_forall (fun s hs => hal.trans_lt hs))).trans
       (evenTail_sound d a hd ha n)
 
 end

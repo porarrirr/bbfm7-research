@@ -209,7 +209,7 @@ theorem tail_sound_even (d a : ℚ) (hd : 1/(2*(grid:ℚ)) ≤ d)
     push_cast
     apply le_min
     · have hm := setIntegral_mono_set (gauss_moment_integrable hdR 0)
-        (Filter.Eventually.filter_mono MeasureTheory.ae_restrict_le (ae_of_all volume (fun s : ℝ => show 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2) from by positivity)))
+        (ae_of_all _ (fun s : ℝ => show 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2) from by positivity))
         (Filter.Eventually.of_forall (fun s (hs : s ∈ Ioi (a:ℝ)) => haR.le.trans_lt hs))
       exact hm.trans (by simpa using gaussianI_sound_even d hd 0)
     · exact (gaussian_tail_zero_upper hdR haR).trans
@@ -245,10 +245,9 @@ theorem moment_interval_sound_even (d a : ℚ) (b : Option ℚ) (n : ℕ)
     rw [moment,intervalIntegral.integral_of_le hlu]
     have hdom := (gauss_moment_integrable hdR (2*n)).mono_set (Ioi_subset_Ioi haR)
     have hm := setIntegral_mono_set hdom
-      (Filter.Eventually.filter_mono MeasureTheory.ae_restrict_le
-      (ae_of_all volume (fun s : ℝ => show 0 ≤ s^(2*n)*Real.exp (-(d:ℝ)*s^2) from
+      (ae_of_all _ (fun s : ℝ => show 0 ≤ s^(2*n)*Real.exp (-(d:ℝ)*s^2) from
         mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
-          (Real.exp_pos _).le)))
+          (Real.exp_pos _).le))
       (Filter.Eventually.of_forall (fun s (hs : s∈Ioc l u) => hal.trans_lt hs.1))
     exact hm.trans (tail_sound_even d a hd ha n)
   | some b =>
