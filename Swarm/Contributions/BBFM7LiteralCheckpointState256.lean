@@ -24,7 +24,7 @@ theorem massStep256 : advance 1 0 8 248 mass248=mass256 :=
   mass_step radix 2306 true 8 248 mass248 value248 mass256 value256 run256
 
 theorem valueStep256 : advance radix modulus 8 248 value248=value256 :=
-  value_step radix 2306 true 8 248 mass248 value248 mass256 value256 run256
+  value_step_at 1024 2306 true 8 248 mass248 value248 mass256 value256 run256
 
 theorem massPrefix256 : advance 1 0 256 0 (Stream.start 1 0 9)=mass256 :=
   chain_advance 1 0 248 8 9 mass248 mass256 massPrefix248 massStep256

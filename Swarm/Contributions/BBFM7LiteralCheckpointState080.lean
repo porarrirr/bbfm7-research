@@ -24,7 +24,7 @@ theorem massStep80 : advance 1 0 16 64 mass64=mass80 :=
   mass_step radix 2306 false 16 64 mass64 value64 mass80 value80 run80
 
 theorem valueStep80 : advance radix modulus 16 64 value64=value80 :=
-  value_step radix 2306 false 16 64 mass64 value64 mass80 value80 run80
+  value_step_at 1024 2306 false 16 64 mass64 value64 mass80 value80 run80
 
 theorem massPrefix80 : advance 1 0 80 0 (Stream.start 1 0 9)=mass80 :=
   chain_advance 1 0 64 16 9 mass64 mass80 massPrefix64 massStep80

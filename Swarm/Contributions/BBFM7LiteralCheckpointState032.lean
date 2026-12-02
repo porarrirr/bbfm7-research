@@ -24,7 +24,7 @@ theorem massStep32 : advance 1 0 16 16 mass16=mass32 :=
   mass_step radix 2306 false 16 16 mass16 value16 mass32 value32 run32
 
 theorem valueStep32 : advance radix modulus 16 16 value16=value32 :=
-  value_step radix 2306 false 16 16 mass16 value16 mass32 value32 run32
+  value_step_at 1024 2306 false 16 16 mass16 value16 mass32 value32 run32
 
 theorem massPrefix32 : advance 1 0 32 0 (Stream.start 1 0 9)=mass32 :=
   chain_advance 1 0 16 16 9 mass16 mass32 massPrefix16 massStep32

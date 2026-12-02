@@ -41,8 +41,14 @@ theorem runFast_eq (p N : ℕ) (check : Bool) (n m : ℕ) (ms vs : Stream) (ok :
   | succ n ih =>
     simp only [runFast,runOriginal,ShiftAdd.stepBits_eq,Nat.pow_mul,RollingBits.fastBits_eq,ih]
 
+/-- Structural binary length; `Nat.log2` uses well-founded recursion,
+which the kernel does not unfold efficiently. -/
+def bitLen : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | f+1, b => if b ≤ 1 then 0 else bitLen f (b >>> 1) + 1
+
 def run (b N : ℕ) (check : Bool) (n m : ℕ) (ms vs : Stream) (ok : Bool) :=
-  if b = 1 <<< b.log2 then runFast b.log2 N check n m ms vs ok
+  if b = 1 <<< bitLen b b then runFast (bitLen b b) N check n m ms vs ok
   else runOriginal b N check n m ms vs ok
 
 theorem run_eq_original (b N : ℕ) (check : Bool) (n m : ℕ) (ms vs : Stream) (ok : Bool) :
@@ -50,7 +56,7 @@ theorem run_eq_original (b N : ℕ) (check : Bool) (n m : ℕ) (ms vs : Stream) 
   unfold run
   split
   · rename_i h
-    have hb : b=2^b.log2 := by simpa only [Nat.shiftLeft_eq,Nat.one_mul] using h
+    have hb : b=2^bitLen b b := by simpa only [Nat.shiftLeft_eq,Nat.one_mul] using h
     rw [runFast_eq,← hb]
   · rfl
 
@@ -108,6 +114,14 @@ identical at checkpoint theorem applications, rather than asking the
 elaborator to normalize a multi-million-bit exponent. -/
 def radixAt (p : ℕ) : ℕ := 2^p
 def modulusAt (p N : ℕ) : ℕ := (radixAt p)^N
+
+/-- Value step stated with the shared symbolic modulus, so checkpoint
+applications never unify a literal power with `modulusAt`. -/
+theorem value_step_at (p N : ℕ) (check : Bool) (n m : ℕ)
+    (ms vs ms' vs' : Stream)
+    (h : run (radixAt p) N check n m ms vs true = (ms', vs', true)) :
+    advance (radixAt p) (modulusAt p N) n m vs = vs' :=
+  value_step (radixAt p) N check n m ms vs ms' vs' h
 
 theorem checked_range (lo len p N d : ℕ) (ms vs : Stream)
     (hm : advance 1 0 lo 0 (Stream.start 1 0 d)=ms)

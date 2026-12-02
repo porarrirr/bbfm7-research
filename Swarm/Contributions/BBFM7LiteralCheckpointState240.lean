@@ -24,7 +24,7 @@ theorem massStep240 : advance 1 0 8 232 mass232=mass240 :=
   mass_step radix 2306 true 8 232 mass232 value232 mass240 value240 run240
 
 theorem valueStep240 : advance radix modulus 8 232 value232=value240 :=
-  value_step radix 2306 true 8 232 mass232 value232 mass240 value240 run240
+  value_step_at 1024 2306 true 8 232 mass232 value232 mass240 value240 run240
 
 theorem massPrefix240 : advance 1 0 240 0 (Stream.start 1 0 9)=mass240 :=
   chain_advance 1 0 232 8 9 mass232 mass240 massPrefix232 massStep240
