@@ -118,8 +118,10 @@ theorem actual_phase_square (d m k : ℕ) (lam S : ℝ)
   rw [joint_linear _ _ _ _ le_rfl z hz.le] at hcmp
   simp only [one_mul,zero_mul,add_zero] at hcmp
   have hSs := pow_le_pow_left₀ hS0 hS 2
-  have hRR : 1 ≤ R^2 := by nlinarith only [mul_nonneg (sub_nonneg.mpr hR)
-    (show 0 ≤ R+1 by linarith)]
+  have hRR : 1 ≤ R^2 := by
+    have hRnn : 0 ≤ R := by linarith
+    have hsq := mul_le_mul hR hR (by norm_num) hRnn
+    nlinarith only [hsq]
   change E (fun l => (bitsMean (actualBits (d+1) m z l)-(k:ℝ))^2) ≤ _
   nlinarith only [hcmp,hLS,hSs,hRR,hR2]
 
@@ -207,13 +209,20 @@ theorem actual_gaussian_lower (m k : ℕ) (lam theta : ℝ)
   have hh := joint_mono_cap (d+1) m m 0 le_rfl z hz0 _ _ hpt
   rw [joint_linear _ _ _ _ le_rfl z hz0] at hh
   change (-G*theta^2/2)*E a+(-D*theta^2/2)*E b+G*(1+10*(m:ℝ)*theta^2) ≤ _ at hh
-  have h1 := mul_le_mul_of_nonpos_left hA
-    (show -G*theta^2/2 ≤ 0 by exact div_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hG0) (sq_nonneg _)) (by norm_num))
-  have h2 := mul_le_mul_of_nonpos_left hB
-    (show -D*theta^2/2 ≤ 0 by exact div_nonpos_of_nonpos_of_nonneg
-      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hD0) (sq_nonneg _)) (by norm_num))
-  change G-D*((m:ℝ)*theta^2/500000) ≤ _
+  have hcoeffG : -G*theta^2/2 ≤ 0 := by
+    exact div_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hG0) (sq_nonneg _))
+      (by norm_num)
+  have hcoeffD : -D*theta^2/2 ≤ 0 := by
+    exact div_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hD0) (sq_nonneg _))
+      (by norm_num)
+  have h1 := mul_le_mul_of_nonpos_left hA hcoeffG
+  have h2 := mul_le_mul_of_nonpos_left hB hcoeffD
+  rw [mixGaussian]
+  change G-D*((m:ℝ)*theta^2/500000) ≤
+    jointExpect (d+1) m m 0 z (fun lag =>
+      shiftedGaussian (actualBits (d+1) m z lag) theta (k:ℝ))
   nlinarith only [hh,h1,h2]
 
 /-- One explicit low-arc inequality on the actual numerator. All
@@ -263,7 +272,9 @@ theorem actual_low_phase (m k : ℕ) (lam theta S : ℝ)
     change Real.exp (-10*(m:ℝ)*theta^2)-D*((m:ℝ)*theta^2/500000) ≤
       mixGaussian (d+1) m z theta k at hg
     linarith only [hg,he]
-  convert hfin using 1 <;> dsimp [D,U,T,A] <;> ring
+  convert hfin using 1
+  dsimp [D,U,T,A]
+  ring
 
 #print axioms actual_phase_square
 #print axioms actual_gaussian_lower

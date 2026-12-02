@@ -72,14 +72,14 @@ lemma positive_integral (M : ℝ) (hM : 10^12 ≤ M) :
     dsimp [g]
     linarith only [h]
   have hlow := intervalIntegral.integral_mono_on (show (0:ℝ) ≤ 1/4 by norm_num)
-    (Continuous.intervalIntegrable (show Continuous (fun s : ℝ => (27/80:ℝ)*s^2) by fun_prop) _ _)
-    (hgc.intervalIntegrable _ _) hp
+    (Continuous.intervalIntegrable (μ:=volume) (show Continuous (fun s : ℝ => (27/80:ℝ)*s^2) by fun_prop) _ _)
+    (hgc.intervalIntegrable (μ:=volume) _ _) hp
   rw [intervalIntegral.integral_const_mul,integral_pow] at hlow
   norm_num at hlow
   have htail : 0 ≤ ∫ s in (1/4:ℝ)..(Real.sqrt M*(1/8)),g s :=
     intervalIntegral.integral_nonneg ha (fun s _ => by dsimp [g]; positivity)
   have hsplit := intervalIntegral.integral_add_adjacent_intervals
-    (hgc.intervalIntegrable (0:ℝ) (1/4)) (hgc.intervalIntegrable (1/4) (Real.sqrt M*(1/8)))
+    (hgc.intervalIntegrable (μ:=volume) (0:ℝ) (1/4)) (hgc.intervalIntegrable (μ:=volume) (1/4) (Real.sqrt M*(1/8)))
   linarith only [hlow,htail,hsplit]
 
 lemma eighth_moments :
@@ -96,17 +96,26 @@ lemma eighth_moments :
   have hs := Real.sqrt_le_sqrt hpi
   rw [Real.sqrt_sq (by norm_num : (0:ℝ) ≤ 6)] at hs
   norm_num at h2 h4 h6 h8
+  simp only [← neg_mul] at h0 h2 h4 h6 h8 ⊢
+  norm_num at h0
+  have hsqrt : Real.sqrt Real.pi*Real.sqrt 8 = Real.sqrt (Real.pi/(1/8:ℝ)) := by
+    rw [← Real.sqrt_mul (by positivity)]
+    congr 1
+    ring
+  have hI : (∫ s in Ioi (0:ℝ),Real.exp (-((1/8:ℝ)*s^2))) ≤ 3 := by
+    rw [h0,hsqrt]
+    linarith only [hs]
   constructor
   · rw [h4,h2]
-    norm_num at h0 ⊢
-    linarith only [h0,hs]
+    norm_num
+    linarith only [hI]
   constructor
   · rw [h6,h4,h2]
-    norm_num at h0 ⊢
-    linarith only [h0,hs]
+    norm_num
+    linarith only [hI]
   · rw [h8,h6,h4,h2]
-    norm_num at h0 ⊢
-    linarith only [h0,hs]
+    norm_num
+    linarith only [hI]
 
 /-- Integral comparison with a single analytic Gaussian majorant.
 The constants are rational and uniform over the full row half-line. -/
@@ -128,11 +137,11 @@ lemma error_integral (M : ℝ) (hM : 10^12 ≤ M) :
     intro theta
     have h2 : (R*theta)^2=M*theta^2 := by rw [mul_pow,hRsq]
     have h4 : (R*theta)^4=M^2*theta^4 := by
-      rw [show (4:ℕ)=2*2 by norm_num,pow_mul,h2,mul_pow,← pow_mul]; ring
+      rw [show (4:ℕ)=2*2 by norm_num,pow_mul,h2,mul_pow,← pow_mul]
     have h6 : (R*theta)^6=M^3*theta^6 := by
-      rw [show (6:ℕ)=2*3 by norm_num,pow_mul,h2,mul_pow,← pow_mul]; ring
+      rw [show (6:ℕ)=2*3 by norm_num,pow_mul,h2,mul_pow,← pow_mul]
     have h8 : (R*theta)^8=M^4*theta^8 := by
-      rw [show (8:ℕ)=2*4 by norm_num,pow_mul,h2,mul_pow,← pow_mul]; ring
+      rw [show (8:ℕ)=2*4 by norm_num,pow_mul,h2,mul_pow,← pow_mul]
     change M*errorCurve M theta=g (R*theta)
     dsimp [errorCurve,g,C4,C6,C8]
     rw [h2,h4,h6,h8]
@@ -140,7 +149,8 @@ lemma error_integral (M : ℝ) (hM : 10^12 ≤ M) :
     rw [hExp]
     field_simp [hm.ne',hR.ne']
     ring_nf
-    linear_combination -(66:ℝ)*M^3*theta^6*Real.exp (-M*theta^2/8)*hRsq)
+    rw [← hRsq,Real.sqrt_sq hR.le]
+    ring_nf)
   rw [hscale]
   have h4 : IntegrableOn (fun s : ℝ => C4*(s^4*Real.exp (-(1/8:ℝ)*s^2))) (Ioi 0) :=
     (gauss_moment_integrable (by norm_num : (0:ℝ)<1/8) 4).const_mul C4
@@ -163,8 +173,22 @@ lemma error_integral (M : ℝ) (hM : 10^12 ≤ M) :
       C6*(∫ s in Ioi (0:ℝ),s^6*Real.exp (-(1/8:ℝ)*s^2))+
       C8*(∫ s in Ioi (0:ℝ),s^8*Real.exp (-(1/8:ℝ)*s^2)) := by
     dsimp [g]
-    rw [integral_add (h4.add h6) h8,integral_add h4 h6,
+    have h67 : IntegrableOn (fun s : ℝ =>
+        C6*(s^6*Real.exp (-(1/8:ℝ)*s^2)) +
+        C8*(s^8*Real.exp (-(1/8:ℝ)*s^2))) (Ioi 0) := h6.add h8
+    have hassoc : (∫ s in Ioi (0:ℝ),
+        C4*(s^4*Real.exp (-(1/8:ℝ)*s^2)) +
+          C6*(s^6*Real.exp (-(1/8:ℝ)*s^2)) +
+          C8*(s^8*Real.exp (-(1/8:ℝ)*s^2))) =
+      ∫ s in Ioi (0:ℝ),
+        C4*(s^4*Real.exp (-(1/8:ℝ)*s^2)) +
+          (C6*(s^6*Real.exp (-(1/8:ℝ)*s^2)) +
+            C8*(s^8*Real.exp (-(1/8:ℝ)*s^2))) := by
+      apply MeasureTheory.integral_congr_ae
+      exact Filter.Eventually.of_forall (fun s => add_assoc _ _ _)
+    rw [hassoc,integral_add h4 h67,integral_add h6 h8,
       integral_const_mul,integral_const_mul,integral_const_mul]
+    ring
   rw [hrew] at hext
   obtain ⟨hm4,hm6,hm8⟩ := eighth_moments
   have hbound := add_le_add (add_le_add (mul_le_mul_of_nonneg_left hm4 hc4)
@@ -217,7 +241,7 @@ lemma high_volume_small (M : ℝ) (hM : 10^12 ≤ M) :
     _ ≤ (64*M*M)*Real.exp (-M/1024) :=
       mul_le_mul_of_nonneg_right hMR (Real.exp_nonneg _)
     _ ≤ (64*M*M)*(24/(M/1024)^4) := mul_le_mul_of_nonneg_left hExp (by positivity)
-    _ = (64*24*1024^4:ℝ)/M^2 := by field_simp [hm.ne']; ring
+    _ = (64*24*1024^4:ℝ)/M^2 := by field_simp [hm.ne']
     _ ≤ _ := by
       apply (div_le_iff₀ (sq_pos_of_pos hm)).2
       have hsq := pow_le_pow_left₀ (by norm_num : (0:ℝ) ≤ 10^12) hM 2
@@ -236,7 +260,9 @@ theorem actual_moderate_curvature (m k : ℕ) (lam S : ℝ)
   let z := Real.exp (-lam)
   let M : ℝ := m
   let F : ℝ → ℝ := fun theta => 2*(1-Real.cos theta)*jointPhase (d+1) m z k theta
-  have hm' : 10^12 ≤ M := by exact_mod_cast hm
+  have hm' : (10^12:ℝ) ≤ M := by
+    dsimp [M]
+    exact_mod_cast hm
   have hm0 : 0 < M := by linarith
   have hz0 : 0 < z := Real.exp_pos _
   have hz1 : z ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
@@ -269,8 +295,9 @@ theorem actual_moderate_curvature (m k : ℕ) (lam S : ℝ)
   have hpcont : Continuous (positiveCurve M) := by unfold positiveCurve; fun_prop
   have hecont : Continuous (errorCurve M) := by unfold errorCurve; fun_prop
   have hint := intervalIntegral.integral_mono_on (show (0:ℝ) ≤ 1/8 by norm_num)
-    ((hpcont.sub hecont).intervalIntegrable _ _) (hcont.intervalIntegrable _ _) hpw
-  rw [intervalIntegral.integral_sub (hpcont.intervalIntegrable _ _) (hecont.intervalIntegrable _ _)] at hint
+    ((hpcont.sub hecont).intervalIntegrable (μ:=volume) _ _) (hcont.intervalIntegrable (μ:=volume) _ _) hpw
+  simp only [Pi.sub_apply] at hint
+  rw [intervalIntegral.integral_sub (hpcont.intervalIntegrable (μ:=volume) _ _) (hecont.intervalIntegrable (μ:=volume) _ _)] at hint
   have hscale : 0 < M*Real.sqrt M := by positivity
   have hlow := mul_le_mul_of_nonneg_left hint hscale.le
   rw [mul_sub] at hlow
@@ -288,8 +315,8 @@ theorem actual_moderate_curvature (m k : ℕ) (lam S : ℝ)
     dsimp [F,M] at *
     nlinarith only [h,hp]
   have hhi := intervalIntegral.integral_mono_on hapi
-    ((continuous_const : Continuous (fun _ : ℝ => -(16*Real.exp (-M/1024)))).intervalIntegrable _ _)
-    (hcont.intervalIntegrable _ _) hh
+    ((continuous_const : Continuous (fun _ : ℝ => -(16*Real.exp (-M/1024)))).intervalIntegrable (μ:=volume) _ _)
+    (hcont.intervalIntegrable (μ:=volume) _ _) hh
   rw [intervalIntegral.integral_const,smul_eq_mul] at hhi
   have hhi' : -(64*Real.exp (-M/1024)) ≤ ∫ theta in (1/8:ℝ)..Real.pi,F theta := by
     have hpi := mul_le_mul_of_nonneg_right (show Real.pi-1/8 ≤ 4 by linarith [Real.pi_lt_four])
@@ -298,7 +325,7 @@ theorem actual_moderate_curvature (m k : ℕ) (lam S : ℝ)
   have hhscale := mul_le_mul_of_nonneg_left hhi' hscale.le
   have hvol := high_volume_small M hm'
   have hsplit := intervalIntegral.integral_add_adjacent_intervals
-    (hcont.intervalIntegrable (0:ℝ) (1/8)) (hcont.intervalIntegrable (1/8) Real.pi)
+    (hcont.intervalIntegrable (μ:=volume) (0:ℝ) (1/8)) (hcont.intervalIntegrable (μ:=volume) (1/8) Real.pi)
   have hscaled : 0 < M*Real.sqrt M*(∫ theta in (0:ℝ)..Real.pi,F theta) := by
     rw [← hsplit,mul_add]
     nlinarith only [hlow,hP,hE,hhscale,hvol]
@@ -333,7 +360,9 @@ theorem actual_moderate_lc_shift4 (m k : ℕ) (z : ℝ)
     have hh := Real.log_le_log (Real.exp_pos (-2)) h2
     rw [Real.log_exp] at hh
     dsimp [lam]; linarith
-  have hS0 : 0 ≤ S := by dsimp [S]; positivity
+  have hS0 : 0 ≤ S := by
+    dsimp [S]
+    exact div_nonneg (by norm_num) (by linarith : 0 ≤ 1-z)
   have hS : S ≤ 36 := by
     dsimp [S]
     apply (div_le_iff₀ (by linarith : 0 < 1-z)).2

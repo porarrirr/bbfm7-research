@@ -146,14 +146,16 @@ theorem actual_high_phase (d m k : ℕ) (z theta : ℝ)
   simp only [zero_mul,add_zero] at hh
   have hM : E f ≤ 3 := by
     change jointExpect (d+1) m m 0 z (fun l => Real.exp (prob z*(l 0:ℝ)/2)) ≤ 3
-    rw [joint_marginal (d+1) 0 m m 0 (by omega) le_rfl z hz0.le]
+    rw [joint_marginal (d+1) 0 m m 0 (by omega) le_rfl z hz0.le
+      (fun n => Real.exp (prob z*(n:ℝ)/2))]
     have hm := actual_scaled_lag_mgf 0 m 0 z hz0 hz1
     simpa only [levelTilt] using hm
   have hba : b ≤ a := by
     apply Real.exp_le_exp.mpr
     have hm0 : 0 ≤ (m:ℝ) := by positivity
     linarith only [hm0]
-  have hmul := mul_le_mul_of_nonneg_left hM (Real.exp_nonneg _)
+  have hb0 : 0 ≤ b := Real.exp_nonneg _
+  have hmul := mul_le_mul_of_nonneg_left hM hb0
   change |jointPhase (d+1) m z k theta| ≤ 4*a
   change |jointPhase (d+1) m z k theta| ≤ b*E f+a at hh
   linarith only [hh,hmul,hba]
