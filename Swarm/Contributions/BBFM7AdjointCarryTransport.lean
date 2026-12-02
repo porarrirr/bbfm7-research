@@ -233,6 +233,8 @@ theorem actual_window_payment (m s padn d : ℕ) (lam z : ℝ)
 def table (a b : ℚ) : List Row := (List.range 19).map (row a b)
 def weight (a b : ℚ) (q : ℕ) : ℝ := ((row a b q).ac:ℝ)
 
+lemma weight_eq (a b : ℚ) (q : ℕ) : ((row a b q).ac:ℝ)=weight a b q := rfl
+
 lemma weight_nonneg (a b : ℚ) (q : ℕ) : 0≤weight a b q := by
   unfold weight
   apply Rat.cast_nonneg.mpr
@@ -265,6 +267,76 @@ lemma table_initial (a b : ℚ) (cut : ℕ) (hc : 1≤cut) (hc' : cut≤4) :
       simpa [weight,sumQ_eq_sum] using congrArg (fun x : ℝ => x+weight a b n) ih
   exact h _
 
+lemma range_filter_ge (n q : ℕ) :
+    (List.range n).filter (fun j => q ≤ j) =
+      (List.range (n-q)).map (fun j => q+j) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.range_succ, List.filter_append]
+    by_cases hqn : q ≤ n
+    · rw [ih]
+      have hs : n+1-q = n-q+1 := by omega
+      rw [hs, List.range_succ, List.map_append]
+      simp [hqn, Nat.add_sub_cancel' hqn]
+    · have hq : n+1-q = 0 := by omega
+      have hempty : (List.range n).filter (fun j => q ≤ j) = [] := by
+        rw [List.filter_eq_nil_iff]
+        intro j hj hjq
+        simp at hjq
+        have hjn : j < n := List.mem_range.mp hj
+        omega
+      rw [hempty]
+      have hlast : (List.filter (fun j => q ≤ j) [n]) = [] := by
+        simp [hqn]
+      rw [hlast, hq]
+      simp
+
+lemma list_sum_range_eq_finset (f : ℕ → ℚ) (n : ℕ) :
+    (List.map f (List.range n)).sum = ∑ i∈range n, f i := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [List.sum_range_succ, Finset.sum_range_succ, ih]
+
+lemma coeff_row_sum (a b : ℚ) (cut q : ℕ)
+    (hc : 1≤cut) (hc' : cut≤4) :
+    coeff (selected (table a b) cut) (row a b q) =
+      ∑ i∈range (cut+13-q), ((row a b (q+i)).ac)/(2:ℚ)^i := by
+  rw [coeff,selected_exact a b cut hc hc']
+  rw [row_index a b q]
+  rw [List.filter_map]
+  have hf : ((fun s => decide (q ≤ s.j)) ∘ row a b) = fun j => decide (q≤j) := rfl
+  rw [hf,range_filter_ge]
+  simp only [List.map_map]
+  rw [sumQ_eq_sum]
+  rw [list_sum_range_eq_finset]
+  apply Finset.sum_congr rfl
+  intro i hi
+  simp [row_index]
+
+lemma coeff_row_adj (a b : ℚ) (cut q : ℕ)
+    (hc : 1≤cut) (hc' : cut≤4) :
+    ((coeff (selected (table a b) cut) (row a b q):ℚ):ℝ) =
+      adj (weight a b) q (cut+13-q) := by
+  rw [coeff_row_sum a b cut q hc hc',adj_sum]
+  push_cast
+  apply Finset.sum_congr rfl
+  intro i hi
+  rw [weight_eq]
+
+lemma uterms_coeff (a b : ℚ) (cut m j : ℕ)
+    (hc : 1≤cut) (hc' : cut≤4) (hj : j<cut+13) :
+    C (uterms (table a b) cut m) j =
+      (coeff (selected (table a b) cut) (row a b j):ℝ) := by
+  interval_cases cut <;> interval_cases j <;> rfl
+
+lemma terms_coeff (a b U : ℚ) (cut j : ℕ)
+    (hc : 1≤cut) (hc' : cut≤4) (hj : j<cut+13) :
+    C (terms (table a b) cut U) j =
+      (coeff (selected (table a b) cut) (row a b j):ℝ) := by
+  interval_cases cut <;> interval_cases j <;> rfl
+
 /-- Literal equality of the backward adjoint and the coefficient that
 the existing rational fold computes. Only finite index equalities
 are reduced, not the transcendental row data or a curvature oracle. -/
@@ -272,9 +344,11 @@ lemma table_coeff (a b U : ℚ) (cut m j : ℕ)
     (hc : 1≤cut) (hc' : cut≤4) (hj : j<cut+13) :
     C (uterms (table a b) cut m) j=adj (weight a b) j (cut+13-j) ∧
     C (terms (table a b) cut U) j=adj (weight a b) j (cut+13-j) := by
-  constructor <;> interval_cases cut <;> interval_cases j <;>
-    norm_num [C,uterms,terms,table,selected,coeff,sumQ,weight,adj,row_index,
-      List.range_succ,List.filter_append,List.map_append,List.foldl_append] <;> ring
+  constructor
+  · rw [uterms_coeff a b cut m j hc hc' hj]
+    exact coeff_row_adj a b cut j hc hc'
+  · rw [terms_coeff a b U cut j hc hc' hj]
+    exact coeff_row_adj a b cut j hc hc'
 
 lemma table_predecessor_sum (a b : ℚ) (n : ℕ) :
     (sumQ (((List.range n).map (row a b)).map
