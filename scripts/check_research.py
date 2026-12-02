@@ -2,6 +2,7 @@
 """Verify research contributions and report registered theorem endpoints."""
 
 import argparse
+import concurrent.futures
 import json
 import os
 from pathlib import Path
@@ -96,7 +97,24 @@ def main():
         *("+" + module for module in registered_modules), env=build_env,
     )
     if contributions:
-        run("Kernel replay", "lake", "env", "leanchecker", *contributions)
+        replay_workers = int(build_env.get("RESEARCH_BUILD_THREADS", "1"))
+        print("Kernel replay started", flush=True)
+        replay_start = time.monotonic()
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=replay_workers) as executor:
+                futures = [
+                    executor.submit(
+                        subprocess.run,
+                        ["lake", "env", "leanchecker", module],
+                        cwd=ROOT,
+                        check=True,
+                    )
+                    for module in contributions
+                ]
+                for future in futures:
+                    future.result()
+        finally:
+            print(f"Kernel replay took {time.monotonic() - replay_start:.1f} s", flush=True)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "Audit.lean"
         path.write_text(

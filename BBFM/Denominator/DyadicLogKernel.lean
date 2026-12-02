@@ -30,7 +30,7 @@ lemma inverse_binomial_nondivisor (i j : ℕ) (hi : 1 ≤ i) (hd : ¬ i ∣ j) :
   have hc := one_add_X_constant i hi
   have he := PowerSeries.mul_inv_cancel (1+X^i : ℝ⟦X⟧) (by rw [hc]; norm_num)
   induction j using Nat.strong_induction_on with
-  | h j ih =>
+  | ind j ih =>
     have hj0 : j ≠ 0 := by intro h; subst j; exact hd (dvd_zero i)
     have hh := congrArg (coeff j) he
     rw [add_mul,one_mul,map_add,coeff_X_pow_mul',coeff_one,if_neg hj0] at hh
