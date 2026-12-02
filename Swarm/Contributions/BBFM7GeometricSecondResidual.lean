@@ -154,7 +154,7 @@ theorem secondResidual_positive (m k : ℕ) (hm : 5 ≤ m)
   have hlower : ∀ j : ℕ, j < c → 0 < (secondResidual (2*m)).coeff j := by
     intro j
     induction j using Nat.strong_induction_on with
-    | h j ih =>
+    | ind j ih =>
       intro hj
       by_cases hj0 : j=0
       · simpa only [hj0] using h0
@@ -570,7 +570,7 @@ theorem shape_of_symmetric_positive_lc (P : ℤ[X]) (d : ℕ)
   have hlt : ∀ j : ℕ, k < j → j ≤ d → P.coeff j < P.coeff k := by
     intro j
     induction j using Nat.strong_induction_on with
-    | h j ih =>
+    | ind j ih =>
       intro hkj hjd
       have he := hdec (j-1) (by omega) (by omega)
       rw [show j-1+1=j by omega] at he

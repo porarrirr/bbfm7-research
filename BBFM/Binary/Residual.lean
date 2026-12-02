@@ -26,11 +26,12 @@ lemma amplitude_even_formula (m : ℕ) :
     amplitude (2 * m) = (2 : ℤ) ^ (m + padicValNat 2 m.factorial) := by
   let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   induction m with
-  | zero => norm_num [amplitude, numB_zero]
+  | zero => norm_num [amplitude, numB_zero, Nat.padicValNat_def]
   | succ m ih =>
     have hf : padicValNat 2 (m + 1).factorial =
         padicValNat 2 (m + 1) + padicValNat 2 m.factorial := by
-      rw [Nat.factorial_succ, padicValNat.mul (by omega) (Nat.factorial_ne_zero _)]
+      simp only [Nat.padicValNat_def]
+      rw [Nat.factorial_succ, Nat.multiplicity_mul (by omega) (Nat.factorial_ne_zero _)]
     rw [show 2 * (m + 1) = 2 * m + 2 by omega, amplitude_even, ih, hf]
     unfold jumpLength
     push_cast
@@ -44,7 +45,8 @@ lemma amplitude_even_bound (m : ℕ) : 0 < amplitude (2 * m) ∧ amplitude (2 * 
   constructor
   · positivity
   · apply pow_le_pow_right₀ (by norm_num : (1 : ℤ) ≤ 2)
-    have h := padicValNat_factorial_le (p := 2) m
+    have h := multiplicity_factorial_le (p := 2) m
+    rw [Nat.padicValNat_def]
     omega
 
 /-- Exact source evaluation, with the uniform exponential bound needed for residual correction. -/
