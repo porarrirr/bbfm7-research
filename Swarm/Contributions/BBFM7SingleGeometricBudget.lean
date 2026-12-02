@@ -17,9 +17,9 @@ noncomputable section
 lemma slope_nonneg (d : ℕ) (C : ℕ → ℝ) (hC : ∀ i, 0 ≤ C i) :
     0 ≤ slope d C := by
   induction d generalizing C with
-  | zero => simp [slope]
+  | zero => simp [SingleGeometricMoments.slope]
   | succ d ih =>
-    rw [slope]
+    rw [SingleGeometricMoments.slope]
     exact add_nonneg (hC 0) (div_nonneg (ih _ (fun i => hC (i+1))) (by norm_num))
 
 /-- Deterministic budgets for a chosen finite prefix. M and V are outward
@@ -80,9 +80,10 @@ def finiteVar (r : ℝ) (K : ℕ) : ℝ :=
 lemma geomMean_le_finite (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1) :
     capMean (fun h => r^h) K ≤ finiteMean r K := by
   by_cases h : r = 1
-  · rw [finiteMean, if_pos h]
-    exact geomMean_le_cap r K hr hr1
-  · rw [finiteMean, if_neg h]
+  · subst r
+    simp only [finiteMean, ↓reduceIte]
+    exact geomMean_le_cap 1 K (by norm_num) le_rfl
+  · simp only [finiteMean, h, ↓reduceIte]
     exact le_min (geomMean_le_cap r K hr hr1)
       (geomMean_le_ratio r K hr (lt_of_le_of_ne hr1 h))
 
@@ -90,8 +91,8 @@ lemma geomVar_le_finite (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1) :
     capVar (fun h => r^h) K ≤ finiteVar r K := by
   by_cases h : r = 1
   · subst r
-    rw [finiteVar, if_pos rfl, (geom_one K).2]
-  · rw [finiteVar, if_neg h]
+    simp only [finiteVar, ↓reduceIte, (geom_one K).2, le_rfl]
+  · simp only [finiteVar, h, ↓reduceIte]
     exact le_min (geomVar_le_cap r K hr hr1)
       (geomVar_le_ratio r K hr (lt_of_le_of_ne hr1 h))
 
@@ -214,7 +215,7 @@ theorem cell_probability_gap (lo x hi : ℝ) (hlo : 0 ≤ lo)
         x*(1-x)/((1+x)*(1+x^2)) := by
       unfold probability
       field_simp
-      <;> ring
+      ring
     rw [he]
     have hnum : x*(1-x) ≤ hi*(1-lo) :=
       mul_le_mul hh (sub_le_sub_left hl 1) (sub_nonneg.mpr hx1) (hx.trans hh)

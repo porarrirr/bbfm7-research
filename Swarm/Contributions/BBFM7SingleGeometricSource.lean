@@ -104,7 +104,7 @@ theorem actual_meanLoss_prefix_sq (h d m U : ℕ) (z s : ℝ)
       rw [meanLoss_eq_lagPay]
       exact positive_sq_monotone s (lagPay_mono_weights h (meanWeight z) C l hw)
     _ = jointExpect h m m 0 z (fun l => (max 0 (lagPay h C l-s))^2) :=
-      joint_prefix_payoff h d m m 0 z C _ hh le_rfl hz.le
+      joint_prefix_payoff h d m m 0 z C (fun y => (max 0 (y-s))^2) hh le_rfl hz.le
     _ ≤ _ := actual_positive_sq_budget h m U z s R C M V hm hz hr hR hC hM hV
 
 theorem actual_meanLoss_prefix_first (h d m U : ℕ) (z s t : ℝ)
@@ -125,7 +125,7 @@ theorem actual_meanLoss_prefix_first (h d m U : ℕ) (z s t : ℝ)
       exact max_le_max le_rfl (sub_le_sub_right
         (lagPay_mono_weights h (meanWeight z) C l hw) s)
     _ = jointExpect h m m 0 z (fun l => max 0 (lagPay h C l-s)) :=
-      joint_prefix_payoff h d m m 0 z C _ hh le_rfl hz.le
+      joint_prefix_payoff h d m m 0 z C (fun y => max 0 (y-s)) hh le_rfl hz.le
     _ ≤ _ := actual_positive_first_budget h m U z s t R C M V
       hm hz hr hR hC hM hV ht hguard
 
@@ -150,10 +150,12 @@ theorem actual_suffix_first (d h m : ℕ) (z : ℝ) (hz : 0 ≤ z) :
         pathExpect i m m 0 z (fun l => (l:ℝ)) := by
   unfold suffixLoss
   rw [AggregateLoss.joint_sum]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [joint_scale d m m 0 le_rfl z hz,
-    joint_marginal d i m m 0 (mem_range.mp (mem_sdiff.mp hi).1) le_rfl z hz]
+  · apply Finset.sum_congr rfl
+    intro i hi
+    rw [joint_scale d m m 0 le_rfl z hz,
+      joint_marginal d i m m 0 (mem_range.mp (mem_sdiff.mp hi).1) le_rfl z hz]
+  · exact le_rfl
+  · exact hz
 
 /-- No actual-lag independence is needed for the second omitted-level
 payment: use the audited L2 triangle inequality on the literal law. -/
@@ -173,7 +175,7 @@ theorem actual_suffix_L2 (d h m : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) :
     dsimp [g]
     ring
   rw [he, joint_scale d m m 0 le_rfl z hz.le,
-    joint_marginal d i m m 0 (mem_range.mp (mem_sdiff.mp hi).1) le_rfl z hz.le,
+    joint_marginal d i m m 0 (mem_range.mp (mem_sdiff.mp hi).1) le_rfl z hz.le (fun x : ℕ => (x : ℝ)^2),
     Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (meanWeight_nonneg z i hz hz1)]
 
 /-- Adverse phase payment: favorable shifts have no square penalty. -/
@@ -186,6 +188,11 @@ lemma adverse_quadratic_le (D s : ℝ) (hD : 0 ≤ D) (hs : 0 ≤ s) :
     norm_num
   · rw [max_eq_right (sub_nonneg.mpr (le_of_not_ge h))]
     exact max_le (sq_nonneg _) (by nlinarith only [sq_nonneg s])
+
+lemma meanLoss_nonneg (d : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) (l : ℕ → ℕ) :
+    0 ≤ meanLoss d z l := by
+  rw [meanLoss_eq_lagPay, lagPay_eq_sum]
+  exact Finset.sum_nonneg (fun i _ => mul_nonneg (meanWeight_nonneg z i hz hz1) (Nat.cast_nonneg _))
 
 theorem actual_adverse_phase_payment (d m : ℕ) (z s : ℝ)
     (hz : 0 < z) (hz1 : z ≤ 1) (hs : 0 ≤ s) :
