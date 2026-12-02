@@ -27,7 +27,7 @@ lemma jump_eval_packed (m b : ℕ) : (jump m).eval (b : ℤ) = (packedJump m b :
 
 theorem numB_eval_packed (m b : ℕ) : (numB (2 * m)).eval (b : ℤ) = (packedEven m b : ℕ) := by
   induction m using Nat.strong_induction_on generalizing b with
-  | h m ih =>
+  | ind m ih =>
     cases m with
     | zero => simp [numB_zero, packedEven]
     | succ m =>
