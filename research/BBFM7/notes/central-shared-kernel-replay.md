@@ -31,7 +31,7 @@ carry recurrence and the remaining metadata. Its soundness theorem
 `checkTiltRange_of_boundedRange` establishes the original checker Boolean.
 
 The bounded checker accepted all of tilt `2471/4096` in one kernel decision
-in 11.56 s (3,253,256,192 bytes maximum RSS). The landed first proof
+in 11.56 s (3,253,256,192 bytes maximum RSS). The committed first proof
 retains its independently replayed five-shard form.
 
 `tilt2544_ok` verifies all 1,056 guards for `M = 256..287` and
@@ -64,3 +64,23 @@ The first all-row geometry run used 16 rows per decision and hit the
 repository memory cap after 305.78 s, with peak RSS of 7,552,040,960 bytes.
 The revised geometry proof uses four rows per decision and proves the
 center equality symbolically with `degree9_eq_center`.
+
+## Coarse-row schedule and source transport
+
+The initial geometry declaration also attempted a monolithic sum of all
+column lengths. Isolating the sum reproduced the kernel memory failure.
+After setting the sum aside, checking four rows through whole-column
+lookups still hit the cap (80.86 s and 6,913,654,784 bytes peak RSS).
+
+The verified geometry reads each witness through its indexed column.
+`lookupWitnessChunks_eq` checks chunk lengths and proves that this read
+returns the same witness as the replay array. The schedule then proves
+that each transposed row is the original row of replay witnesses.
+The four blocks cover `M = 256..511` without gaps. The exact row checks
+include all scalar tests, overlaps and both endpoints.
+
+`sharedRowCheck` and `actual_numB_central_lc_of_sharedColumns` pass
+serial Lean and independent kernel replay with only the standard
+axioms. The latter reaches the literal `numB` inequality for
+`m ≥ 512` and complete reference depth, conditional on the concrete
+column decisions.
