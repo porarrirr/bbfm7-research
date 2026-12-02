@@ -28,7 +28,7 @@ set_option maxHeartbeats 16000000
 set_option maxRecDepth 8192
 
 lemma ledger_err (c : Cell) (U : Option ℚ) :
-    (L c U).err=up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
+    (L c U).err=DirectedScalarReplay.up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
       (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
       (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U)) := by
   cases U <;> rfl
@@ -45,8 +45,8 @@ def refLattice (c : Cell) (U : Option ℚ) : ℚ :=
     (aminQ c U/2) 4 (vu c) 1
 
 lemma ledger_ref (c : Cell) (U : Option ℚ) :
-    (L c U).ref=up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
-  rw [show (L c U).ref=up (DirectedScalarReplay.reward (groups (rows c) none) c.N (bcut*smin c) none
+    (L c U).ref=DirectedScalarReplay.up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
+  rw [show (L c U).ref=DirectedScalarReplay.up (DirectedScalarReplay.reward (groups (rows c) none) c.N (bcut*smin c) none
       ((L c U).amin/2) 2 (vu c) 1+
       DirectedScalarReplay.reward (groups (rows c) none) c.N 0 none
         ((L c U).amin/2) 4 (vu c) 1/(768*c.N*vl c)) by cases U <;> rfl]
@@ -90,8 +90,8 @@ theorem actual_cell_low_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
   let q : ℚ := (L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
       (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
       (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U)
-  have hr : q≤up q := le_up q
-  have hr' : (q:ℝ)≤(up q:ℝ) := Rat.cast_le.mpr hr
+  have hr : q≤DirectedScalarReplay.up q := le_up q
+  have hr' : (q:ℝ)≤(DirectedScalarReplay.up q:ℝ) := Rat.cast_le.mpr hr
   have hqcost : b4 c U*((L c U).e6:ℝ)+
       ((L c U).B3:ℝ)^2/(72*(vl c:ℝ)^3*(c.N:ℝ))*((L c U).e8:ℝ)+
       bx c U*((L c U).ep:ℝ)=(q:ℝ) := by

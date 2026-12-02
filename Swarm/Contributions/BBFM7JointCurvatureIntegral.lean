@@ -10,6 +10,7 @@ open scoped BigOperators Interval
 namespace Swarm.BBFM7.SourcePathKernel.JointFourier
 open JointMoments JointMoments.AggregateLoss
 noncomputable section
+set_option maxHeartbeats 1000000
 
 def centeredPoint (z theta : ℝ) : ℂ :=
   (z : ℂ) * Complex.exp ((theta : ℂ) * Complex.I)
@@ -26,17 +27,20 @@ lemma source_mass_eq (m : ℕ) (z : ℝ) :
   unfold ExactFourier.mass mass
   rfl
 
+private lemma re_div_left (c e : ℂ) (w : ℝ) :
+    (c * e).re / w = (((w : ℂ)⁻¹ * c) * e).re := by
+  rw [← Complex.div_ofReal_re]
+  congr 1
+  rw [div_eq_mul_inv]
+  ac_rfl
+
 theorem jointPhase_eq (d m : ℕ) (hm : m < 2^d) (z : ℝ) (hz : 0 ≤ z)
     (k : ℕ) (theta : ℝ) :
     jointPhase d m z k theta =
       ExactFourier.phase (numB (2*m)) z k theta := by
   rw [jointPhase, source_joint_eval d m hm z hz, ExactFourier.phase_eval,
     source_mass_eq]
-  unfold centerFactor centeredPoint evalC
-  rw [← Complex.div_ofReal_re]
-  congr 1
-  rw [div_eq_mul_inv]
-  ac_rfl
+  exact re_div_left _ _ _
 
 /-- Exact signed lattice second difference, including the first
 internal coefficient. No asymptotic or numerical inversion. -/

@@ -122,12 +122,12 @@ private lemma gaussianI_zero (d : ℚ) :
 
 private lemma gaussianI_even_succ (d : ℚ) (n : ℕ) :
     gaussianI d (2*(n+1)) =
-      up (gaussianI d (2*n)*((2*n+1:ℕ):ℚ)/(2*d)) := by
+      DirectedScalarReplay.up (gaussianI d (2*n)*((2*n+1:ℕ):ℚ)/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
   have h2 : (2*n)/2=n := by omega
   have h3 : (2*(n+1))/2=n+1 := by omega
-  simp [gaussianI,h0,h1,h2,h3,List.range_succ,List.foldl_append]
+  simp [gaussianI,h1,h3,List.range_succ,List.foldl_append]
 
 private lemma tail_even_zero (d a : ℚ) (ha : a ≠ 0) :
     tail d a 0 = up (min (gaussianI d 0) ((expBox (d*a*a)).2/(2*d*a))) := by
@@ -135,13 +135,13 @@ private lemma tail_even_zero (d a : ℚ) (ha : a ≠ 0) :
 
 private lemma tail_even_succ (d a : ℚ) (ha : a ≠ 0) (n : ℕ) :
     tail d a (2*(n+1)) =
-      up ((a^(2*n+1)*(expBox (d*a*a)).2+
+      DirectedScalarReplay.up ((a^(2*n+1)*(expBox (d*a*a)).2+
         ((2*n+1:ℕ):ℚ)*tail d a (2*n))/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
   have h2 : (2*n)/2=n := by omega
   have h3 : (2*(n+1))/2=n+1 := by omega
-  simp [tail,ha,h0,h1,h2,h3,List.range_succ,List.foldl_append]
+  simp [tail,ha,h1,h3,List.range_succ,List.foldl_append]
 
 /-- Exact executable whole-half-line evaluator at the even powers
 used by margin. Its base is justified by pi < 3.1416, not by a
