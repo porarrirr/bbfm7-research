@@ -9,7 +9,11 @@ namespace Swarm.BBFM7.DirectedScalarReplay
 set_option maxHeartbeats 0
 set_option maxRecDepth 1000000
 
+namespace AdaptiveReplayStaging
+
 deriving instance DecidableEq for Row
+
+end AdaptiveReplayStaging
 
 structure ReplayPrep where
   vl : ℚ
