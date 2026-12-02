@@ -11,10 +11,11 @@ and uses the transitive Lean imports of these endpoints.
 | #494 | `6c92d3e3e67363d67f3c6a53c49ac4c81e2924e0` | Original numerator small-tilt endpoint for `N ≥ 20000` |
 | #367 | `0dfa7fcbfb1597a0c2a3fc692af1e21d9163e287` | Original numerator central band from `fullReplay = true` |
 
-Shared imports use the #540 versions when present. The #410 dependencies
-in the #494 import tree use the compatibility fixes from
-`9133b692ffd2a2464b9debf76ba402e4311c426c` where needed. All imports added
-by this branch are contribution modules.
+Shared imports use the #540 versions where possible. The three shared
+modules `BBFM7JointCurvatureIntegral`, `BBFM7ReferenceVariance`, and
+`BBFM7SourceFourierTail` use the #410 Lean 4.36 compatibility versions
+from `9133b692ffd2a2464b9debf76ba402e4311c426c`. All imports added by
+this branch are contribution modules.
 
 ## Exact interfaces and coverage
 

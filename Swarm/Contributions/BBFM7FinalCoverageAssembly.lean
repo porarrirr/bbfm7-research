@@ -35,7 +35,7 @@ theorem moderateShift_eq_refMean (m r : ℕ) (z : ℝ) :
     OuterEndpoints.moderateShift m z =
       refMean (Nat.log 2 m + 1 + r) m z - 4 / (1 - z) := by
   unfold OuterEndpoints.moderateShift
-  rw [AdaptiveBellmanCoordinate.refMean_pad _ _ _ _
+  rw [AdaptiveBellmanCoordinate.refMean_pad (Nat.log 2 m + 1) m r z
     (Nat.lt_pow_succ_log_self (by decide) m), refMean_eq_outerMean]
 
 /-- The count used in geometric coverage is exactly the source effective count. -/
