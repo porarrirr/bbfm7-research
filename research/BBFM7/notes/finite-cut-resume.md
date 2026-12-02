@@ -247,3 +247,37 @@ for group in project1728 project2046 assembled; do
   )
 done
 ```
+
+## Closed finite input for #578
+
+`Swarm.BBFM7.LazyCarry.BitReplay.Resume.finiteInteriorLC` has type
+`Swarm.BBFM7.FinalCoverageAssembly.FiniteInteriorLC` from #578 at
+`f50eb267`. The final module joins the lower proof through 1344,
+the four projected intervals 1345–1536, 1537–1728, 1729–1920 and
+1921–2046, and the closed row-2047 proof. The statement retains the
+strict interior and the exact #578 cutoff, including the seam at 512.
+Every certificate in the join has a proved starting representation
+and retains the mass guard and both adjacent coefficients.
+
+All certificate modules were built and independently replayed with
+Lean and Mathlib 4.36.0. The final assembly built in 4.04 s and replayed
+in 12.31 s on macOS arm64, with peak RSS of 3,576,736 KiB and 3,060,320
+KiB, respectively. Its axiom audit reports only `propext`,
+`Classical.choice` and `Quot.sound`. The last two Colab windows ended
+at 1888 and 1904. Their builds at `-M24500` took 198.80 s and 208.60 s
+and peaked at 19,487,020 KiB and 19,290,388 KiB. Their independent
+replays took 223.52 s and 223.80 s.
+
+The `finite-interior-final-extension-sources-logs.tar.gz` bundle
+contains the exact consumed sources, per-module logs, build order
+and `FinalFiniteInterior.lean`. Set `deps` to the compiled import
+directories from the through-1536 and row-2047 bundles, their lower
+prerequisites and the #578 assembly. As above, use a common
+`Swarm` search root for the compiled contributions when importing
+modules from separate checkouts.
+
+```sh
+out="$(mktemp -d)"
+tar -xzf /path/to/finite-interior-final-extension-sources-logs.tar.gz -C "$out"
+bash "$out/verify-final-extension.sh" "$out" "$deps" 47500
+```
