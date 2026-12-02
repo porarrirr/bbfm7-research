@@ -16,10 +16,10 @@ noncomputable section
 set_option maxHeartbeats 2000000
 
 def scaledLag (i : ℕ) (z : ℝ) (l : ℕ → ℕ) : ℝ :=
-  prob (levelTilt i z)*(l i:ℝ)
+  SmallTilt.prob (levelTilt i z)*(l i:ℝ)
 
 def lossWeight (i : ℕ) (z : ℝ) : ℝ :=
-  2*(2:ℝ)^i*(prob (levelTilt i z)-prob ((levelTilt i z)^2))
+  2*(2:ℝ)^i*(SmallTilt.prob (levelTilt i z)-SmallTilt.prob ((levelTilt i z)^2))
 
 def layerLoss (i : ℕ) (z : ℝ) (l : ℕ → ℕ) : ℝ :=
   lossWeight i z*(l i:ℝ)
@@ -29,7 +29,7 @@ def deepLoss (d : ℕ) (z : ℝ) (l : ℕ → ℕ) : ℝ :=
 
 lemma lossWeight_bounds (i : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) :
     0 ≤ lossWeight i z ∧
-    lossWeight i z ≤ 2*(2:ℝ)^i*prob (levelTilt i z) := by
+    lossWeight i z ≤ 2*(2:ℝ)^i*SmallTilt.prob (levelTilt i z) := by
   have ht := tilt_all i z hz hz1
   have hp := prob_child_le (levelTilt i z) ht.1 ht.2
   have hp0 := prob_nonneg ((levelTilt i z)^2) (sq_nonneg _)
@@ -81,24 +81,24 @@ theorem scaled_joint_moments (d m i : ℕ) (z : ℝ)
     let E1 := jointExpect d m m 0 z (scaledLag i z)
     let E2 := jointExpect d m m 0 z (fun l => (scaledLag i z l)^2)
     0 ≤ E1 ∧ E1 ≤ 3/2 ∧ 0 ≤ E2 ∧ E2 ≤ 3 ∧
-      E2 ≤ (3/2)*prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i := by
+      E2 ≤ (3/2)*SmallTilt.prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i := by
   dsimp
   let X := scaledLag i z
   let E1 := jointExpect d m m 0 z X
   let E2 := jointExpect d m m 0 z (fun l => (X l)^2)
-  let C := prob (levelTilt i z)*((m:ℝ)/(2:ℝ)^i)
+  let C := SmallTilt.prob (levelTilt i z)*((m:ℝ)/(2:ℝ)^i)
   change 0 ≤ E1 ∧ E1 ≤ 3/2 ∧ 0 ≤ E2 ∧ E2 ≤ 3 ∧
-    E2 ≤ (3/2)*prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i
+    E2 ≤ (3/2)*SmallTilt.prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i
   have hM := actual_scaled_lag_moments i m 0 z hz hz1
   have h1 : E1 ≤ 3/2 := by
     unfold E1 X scaledLag
     rw [joint_marginal d i m m 0 hi le_rfl z hz.le
-      (fun l => prob (levelTilt i z)*(l:ℝ))]
+      (fun l => SmallTilt.prob (levelTilt i z)*(l:ℝ))]
     exact hM.1
   have h2 : E2 ≤ 3 := by
     unfold E2 X scaledLag
     rw [joint_marginal d i m m 0 hi le_rfl z hz.le
-      (fun l => (prob (levelTilt i z)*(l:ℝ))^2)]
+      (fun l => (SmallTilt.prob (levelTilt i z)*(l:ℝ))^2)]
     exact hM.2
   have hC : 0 ≤ C := mul_nonneg
     (prob_nonneg _ (tilt_all i z hz hz1).1.le) (by positivity)
@@ -124,14 +124,14 @@ theorem normalized_scaled_caps (d m M i : ℕ) (z : ℝ)
     (hi : i < d) (hM : 0 < M) (hm : M ≤ m) (hz : 0 < z) (hz1 : z ≤ 1) :
     let E1 := jointExpect d m m 0 z (scaledLag i z)
     let E2 := jointExpect d m m 0 z (fun l => (scaledLag i z l)^2)
-    let root := Real.sqrt ((3/2:ℝ)*prob (levelTilt i z)/(2:ℝ)^i)
+    let root := Real.sqrt ((3/2:ℝ)*SmallTilt.prob (levelTilt i z)/(2:ℝ)^i)
     E1/Real.sqrt m ≤ min ((3/2:ℝ)/Real.sqrt M) root ∧
     Real.sqrt E2/Real.sqrt m ≤ min (Real.sqrt (3/(M:ℝ))) root := by
   dsimp
   let X := scaledLag i z
   let E1 := jointExpect d m m 0 z X
   let E2 := jointExpect d m m 0 z (fun l => (X l)^2)
-  let R := (3/2:ℝ)*prob (levelTilt i z)/(2:ℝ)^i
+  let R := (3/2:ℝ)*SmallTilt.prob (levelTilt i z)/(2:ℝ)^i
   change E1/Real.sqrt m ≤ min ((3/2:ℝ)/Real.sqrt M) (Real.sqrt R) ∧
     Real.sqrt E2/Real.sqrt m ≤ min (Real.sqrt (3/(M:ℝ))) (Real.sqrt R)
   obtain ⟨_,h1,h20,h2,hmix⟩ := scaled_joint_moments d m i z hi hz hz1
@@ -144,7 +144,7 @@ theorem normalized_scaled_caps (d m M i : ℕ) (z : ℝ)
   have hr : Real.sqrt E2/Real.sqrt m ≤ Real.sqrt R :=
     normalized_sqrt E2 m R h20 hm0 hR (by
       calc
-        E2 ≤ (3/2)*prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i := hmix
+        E2 ≤ (3/2)*SmallTilt.prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i := hmix
         _ = (m:ℝ)*R := by unfold R; ring)
   have hs : Real.sqrt E2/Real.sqrt m ≤ Real.sqrt (3/(M:ℝ)) := by
     apply normalized_sqrt E2 m _ h20 hm0 (by positivity)
@@ -169,8 +169,8 @@ actual probability into the normalized moment payment. This also works
 when the outward-rounded lower probability is zero. -/
 theorem normalized_loss_ratio (d m i : ℕ) (z c R : ℝ)
     (hi : i < d) (hz : 0 < z) (hz1 : z ≤ 1)
-    (hc : 0 ≤ c) (hw : lossWeight i z ≤ c*prob (levelTilt i z))
-    (hR : 0 ≤ R) (hcap : (3/2:ℝ)*prob (levelTilt i z)/(2:ℝ)^i ≤ R)
+    (hc : 0 ≤ c) (hw : lossWeight i z ≤ c*SmallTilt.prob (levelTilt i z))
+    (hR : 0 ≤ R) (hcap : (3/2:ℝ)*SmallTilt.prob (levelTilt i z)/(2:ℝ)^i ≤ R)
     (hm : 0 < m) :
     Real.sqrt (jointExpect d m m 0 z (fun l => (layerLoss i z l)^2)) /
       Real.sqrt m ≤ c*Real.sqrt R := by
@@ -189,7 +189,7 @@ theorem normalized_loss_ratio (d m i : ℕ) (z c R : ℝ)
     have hle : Y l ≤ c*X l := by
       unfold Y X layerLoss scaledLag
       calc
-        _ ≤ (c*prob (levelTilt i z))*(l i:ℝ) :=
+        _ ≤ (c*SmallTilt.prob (levelTilt i z))*(l i:ℝ) :=
           mul_le_mul_of_nonneg_right hw (Nat.cast_nonneg _)
         _ = _ := by ring
     calc
@@ -198,8 +198,8 @@ theorem normalized_loss_ratio (d m i : ℕ) (z c R : ℝ)
   have hm0 : (0:ℝ) < m := by exact_mod_cast hm
   have hE : E2 ≤ (m:ℝ)*R := by
     calc
-      _ ≤ (3/2)*prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i := hM.2.2.2.2
-      _ = (m:ℝ)*((3/2)*prob (levelTilt i z)/(2:ℝ)^i) := by ring
+      _ ≤ (3/2)*SmallTilt.prob (levelTilt i z)*(m:ℝ)/(2:ℝ)^i := hM.2.2.2.2
+      _ = (m:ℝ)*((3/2)*SmallTilt.prob (levelTilt i z)/(2:ℝ)^i) := by ring
       _ ≤ _ := mul_le_mul_of_nonneg_left hcap hm0.le
   have hF0 : 0 ≤ F2 := joint_nonneg_all d m m 0 le_rfl z hz.le _ (fun l => sq_nonneg (Y l))
   have hn := normalized_sqrt F2 m (c^2*R) hF0 hm0
@@ -220,6 +220,8 @@ theorem deep_tilt_box (j : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 8/9) :
     rw [Nat.add_zero, pow_zero, mul_one, levelTilt_pow]
     calc
       z^(2^9:ℕ) ≤ (8/9:ℝ)^(2^9:ℕ) := pow_le_pow_left₀ hz.le hz1 _
+      _ = ((8/9:ℝ)^64)^8 := by rw [show (2^9:ℕ) = 64 * 8 by norm_num, pow_mul]
+      _ ≤ (1/1800:ℝ)^8 := pow_le_pow_left₀ (by positivity) (by norm_num) 8
       _ ≤ _ := by norm_num
   | succ j ih =>
     have hpow : (1/16:ℝ)^j ≤ 1 :=
@@ -230,10 +232,9 @@ theorem deep_tilt_box (j : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 8/9) :
         _ ≤ _ := ih
         _ ≤ (1/10^26:ℝ)*1 := mul_le_mul_of_nonneg_left hpow (by norm_num)
         _ ≤ _ := by norm_num
-    rw [show 9+(j+1) = (9+j)+1 by omega, SmallTilt.tilt_succ, pow_succ]
+    rw [show 9+(j+1) = (9+j)+1 by omega, SmallTilt.tilt_succ]
     calc
-      _ ≤ levelTilt (9+j) z*(1/16) := by
-        simpa only [pow_two, mul_comm] using mul_le_mul_of_nonneg_left hx hx0
+      _ ≤ levelTilt (9+j) z*(1/16) := by nlinarith only [hx, hx0]
       _ ≤ ((1/10^26:ℝ)*(1/16)^j)*(1/16) :=
         mul_le_mul_of_nonneg_right ih (by norm_num)
       _ = _ := by ring
@@ -254,12 +255,12 @@ theorem deep_layer_L2 (d m j : ℕ) (z : ℝ)
     unfold q
     rw [mul_pow, ← pow_mul, Nat.mul_comm j 2, pow_mul]
     norm_num
-  have hp : prob (levelTilt i z) ≤ q^2 := by
+  have hp : SmallTilt.prob (levelTilt i z) ≤ q^2 := by
     rw [hq2]
     exact (prob_le_tilt _ (tilt_all i z hz hz').1.le).trans (deep_tilt_box j z hz hz1)
-  have hcap : (3/2:ℝ)*prob (levelTilt i z)/(2:ℝ)^i ≤ ((3/2)*q)^2 := by
+  have hcap : (3/2:ℝ)*SmallTilt.prob (levelTilt i z)/(2:ℝ)^i ≤ ((3/2)*q)^2 := by
     apply (div_le_iff₀ (by positivity : 0 < (2:ℝ)^i)).2
-    change (3/2:ℝ)*prob (levelTilt i z) ≤ ((3/2)*q)^2*w
+    change (3/2:ℝ)*SmallTilt.prob (levelTilt i z) ≤ ((3/2)*q)^2*w
     calc
       _ ≤ (3/2:ℝ)*q^2 := mul_le_mul_of_nonneg_left hp (by norm_num)
       _ ≤ ((3/2)*q)^2 := by nlinarith only [sq_nonneg q]
@@ -335,20 +336,20 @@ theorem meanLoss_split_nine (d : ℕ) (z : ℝ) (l : ℕ → ℕ) (hd : 9 ≤ d)
 No division by a zero lower endpoint is made. -/
 theorem cell_loss_ratio (i : ℕ) (z pLo B : ℝ)
     (hz : 0 < z) (hz1 : z ≤ 1) (hp0 : 0 ≤ pLo)
-    (hp : pLo ≤ prob (levelTilt i z)) (hB : lossWeight i z ≤ B) :
+    (hp : pLo ≤ SmallTilt.prob (levelTilt i z)) (hB : lossWeight i z ≤ B) :
     let c := if pLo=0 then 2*(2:ℝ)^i else min (2*(2:ℝ)^i) (B/pLo)
-    0 ≤ c ∧ lossWeight i z ≤ c*prob (levelTilt i z) := by
+    0 ≤ c ∧ lossWeight i z ≤ c*SmallTilt.prob (levelTilt i z) := by
   dsimp
   have hw := lossWeight_bounds i z hz hz1
   by_cases hpz : pLo=0
-  · rw [if_pos hpz]
+  · simp only [hpz, ↓reduceIte]
     exact ⟨by positivity,hw.2⟩
-  · rw [if_neg hpz]
+  · simp only [hpz, ↓reduceIte]
     have hp' : 0 < pLo := lt_of_le_of_ne hp0 (Ne.symm hpz)
     have hB0 : 0 ≤ B := hw.1.trans hB
     have hr : 0 ≤ B/pLo := div_nonneg hB0 hp0
     refine ⟨le_min (by positivity) hr,?_⟩
-    have hquot : lossWeight i z ≤ (B/pLo)*prob (levelTilt i z) := by
+    have hquot : lossWeight i z ≤ (B/pLo)*SmallTilt.prob (levelTilt i z) := by
       calc
         _ ≤ B := hB
         _ = (B/pLo)*pLo := by field_simp [hpz]
@@ -364,8 +365,8 @@ only the second moment. The real cell endpoint P bounds the mixed cap. -/
 theorem cell_normalized_loss (d m M i : ℕ) (z pLo P B : ℝ)
     (hi : i < d) (hM : 0 < M) (hm : M ≤ m)
     (hz : 0 < z) (hz1 : z ≤ 1)
-    (hp0 : 0 ≤ pLo) (hp : pLo ≤ prob (levelTilt i z))
-    (hP : prob (levelTilt i z) ≤ P) (hB : lossWeight i z ≤ B) :
+    (hp0 : 0 ≤ pLo) (hp : pLo ≤ SmallTilt.prob (levelTilt i z))
+    (hP : SmallTilt.prob (levelTilt i z) ≤ P) (hB : lossWeight i z ≤ B) :
     let c := if pLo=0 then 2*(2:ℝ)^i else min (2*(2:ℝ)^i) (B/pLo)
     let root := Real.sqrt ((3/2:ℝ)*P/(2:ℝ)^i)
     jointExpect d m m 0 z (layerLoss i z)/Real.sqrt m ≤
@@ -389,7 +390,7 @@ theorem cell_normalized_loss (d m M i : ℕ) (z pLo P B : ℝ)
   have hpoint (l : ℕ → ℕ) : Y l ≤ c*X l := by
     unfold Y X layerLoss scaledLag
     calc
-      _ ≤ (c*prob (levelTilt i z))*(l i:ℝ) :=
+      _ ≤ (c*SmallTilt.prob (levelTilt i z))*(l i:ℝ) :=
         mul_le_mul_of_nonneg_right hw (Nat.cast_nonneg _)
       _ = _ := by ring
   have hEY : jointExpect d m m 0 z Y ≤ c*jointExpect d m m 0 z X := by
