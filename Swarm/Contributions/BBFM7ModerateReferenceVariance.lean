@@ -183,7 +183,69 @@ theorem reference_variance_bounds (n m M : ℕ) (lo hi : ℚ) (z : ℝ)
   · have h := mul_le_mul_of_nonneg_left hH (show 0 ≤ (m:ℝ) by positivity)
     nlinarith only [h,hhi,htail]
 
+/-- Extract the original guard, not a separate lower-variance premise. -/
+theorem accepted_variance_guards (M : ℕ) (U : Option ℕ) (c : Cell)
+    (ha : accept M U c = true) :
+    let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+    let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+    let a : ℚ := (c.a:ℚ)/256
+    2048≤M ∧ c.l<c.u ∧ c.u≤4096 ∧ 0<a ∧ a≤1-hi ∧
+      (4/(1-hi))*a≤3/2 ∧ 0<lower M lo hi ∧ lower M lo hi≤upper lo hi := by
+  let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+  let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+  let a : ℚ := (c.a:ℚ)/256
+  have hbase : 2048≤M ∧ c.l<c.u ∧ c.u≤4096 ∧ 0<a ∧ a≤1-hi ∧
+      (4/(1-hi))*a≤3/2 := by
+    by_contra h
+    have hn : marginData M U c = none := by
+      unfold marginData
+      change (if ¬ (2048≤M ∧ c.l<c.u ∧ c.u≤4096 ∧ 0<a ∧ a≤1-hi ∧
+        (4/(1-hi))*a≤3/2) then none else _) = none
+      rw [if_pos h]
+    simp [accept,hn] at ha
+  have hvar : 0<lower M lo hi ∧ lower M lo hi≤upper lo hi := by
+    by_contra h
+    have hf : decide (0<lower M lo hi ∧ lower M lo hi≤upper lo hi) = false :=
+      decide_eq_false_iff_not.mpr h
+    unfold lower upper at hf
+    have hf' : decide (0<down (sumQ ((rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096))).map
+        (fun r => 2*(r.w:ℚ)*r.v*(1-(r.w:ℚ)/M)))) ∧
+        down (sumQ ((rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096))).map
+        (fun r => 2*(r.w:ℚ)*r.v*(1-(r.w:ℚ)/M)))) ≤
+        up (sumQ ((rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096))).map
+        (fun r => 2*(r.w:ℚ)*r.V))+pad)) = false := hf
+    have hn : marginData M U c = none := by
+      simp only [marginData,hf',Bool.not_false,Bool.true_or,ite_true,ite_self]
+    simp [accept,hn] at ha
+  exact ⟨hbase.1,hbase.2.1,hbase.2.2.1,hbase.2.2.2.1,hbase.2.2.2.2.1,
+    hbase.2.2.2.2.2,hvar.1,hvar.2⟩
+
+/-- The reference-variance bound has no external row or variance
+assumptions: acceptance is the existing scalar certificate. -/
+theorem accepted_reference_variance (n m M : ℕ) (U : Option ℕ) (c : Cell) (z : ℝ)
+    (hm : M≤m) (hz : 0<z) (hz1 : z≤8/9)
+    (hl : (1/3:ℝ)+5*(c.l:ℝ)/(9*4096)≤z)
+    (hh : z≤(1/3:ℝ)+5*(c.u:ℝ)/(9*4096))
+    (ha : accept M U c = true) :
+    let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+    let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+    0 < (lower M lo hi:ℝ) ∧
+      (m:ℝ)*(lower M lo hi:ℝ) ≤ refVariance (9+n) m z ∧
+      refVariance (9+n) m z ≤ (m:ℝ)*(upper lo hi:ℝ) := by
+  let lo : ℚ := 1/3+5*(c.l:ℚ)/(9*4096)
+  let hi : ℚ := 1/3+5*(c.u:ℚ)/(9*4096)
+  have hguard := accepted_variance_guards M U c ha
+  have hM : 0<M := by have := hguard.1; omega
+  have hl0 : 0≤(lo:ℝ) := by unfold lo; push_cast; positivity
+  have hzl : (lo:ℝ)≤z := by unfold lo; push_cast; exact hl
+  have hzh : z≤(hi:ℝ) := by unfold hi; push_cast; exact hh
+  have h := reference_variance_bounds n m M lo hi z hM hm hz hz1 hl0 hzl hzh
+    (ModerateLiteralPolarBudget.accepted_polar_guards M U c ha).1
+  exact ⟨by exact_mod_cast hguard.2.2.2.2.2.2.1,h.1,h.2⟩
+
 end
+#print axioms accepted_variance_guards
+#print axioms accepted_reference_variance
 #print axioms floor_bounds
 #print axioms reference_variance_bounds
 end Swarm.BBFM7.ModerateReferenceVariance
