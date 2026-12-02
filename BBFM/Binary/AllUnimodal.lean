@@ -9,7 +9,7 @@ theorem strong_even (m : ℕ) (hm : 24 ≤ m) : Strong (2 * m) := by
   suffices ∀ m : ℕ, 24 ≤ m → Strong (2 * m) from this m hm
   intro m
   induction m using Nat.strong_induction_on with
-  | h m ih =>
+  | ind m ih =>
     intro hm
     by_cases hsmall : m ≤ 48
     · exact ⟨BinaryCertificate.numB_shape_even_le96 m (by omega) hsmall,
