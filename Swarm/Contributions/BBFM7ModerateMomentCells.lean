@@ -22,7 +22,10 @@ theorem accepted_budget (M : ℕ) (U : Option ℕ) (c : Cell)
       have hb' : momentBudget
           (rows (1/3+5*(c.l:ℚ)/(9*4096)) (1/3+5*(c.u:ℚ)/(9*4096)))
           (1/3+5*(c.l:ℚ)/(9*4096)) M U = none := hb
-      simp [marginData,hb']
+      unfold marginData
+      dsimp only
+      rw [hb']
+      simp
     simp [accept,hn] at ha
   | some b =>
     exact ⟨b.1,b.2,rfl⟩

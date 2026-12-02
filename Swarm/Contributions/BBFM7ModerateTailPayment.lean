@@ -186,7 +186,7 @@ theorem actual_row_tailPayment (d m M i : ℕ) (lo hi : ℚ) (z : ℝ)
   push_cast at hsq
   have ha : jointExpect d m m 0 z f/Real.sqrt (m:ℝ) ≤ (aQ:ℝ) := by
     have hround := up_real (cQ*min ((3/2:ℚ)/sl (M:ℚ)) rootQ)
-    rw [Rat.cast_mul,Rat.cast_min,hc] at hround
+    rw [Rat.cast_mul,Rat.cast_min,Rat.cast_div,hc] at hround
     exact (hraw.1.trans (mul_le_mul_of_nonneg_left (min_le_min hdiv hroot) hc0)).trans hround
   have hb : Real.sqrt (jointExpect d m m 0 z (fun l => (f l)^2))/Real.sqrt (m:ℝ) ≤
       (bQ:ℝ) := by

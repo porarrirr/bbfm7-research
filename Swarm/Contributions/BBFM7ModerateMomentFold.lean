@@ -130,7 +130,7 @@ theorem prePure_state (W : ℕ → ℚ) (b : ℕ → MomentBox) (h : ℕ) (hh : 
     (a.1:ℝ) = meanUpper h C (fun i => (b i).meanHi) ∧
     (a.2:ℝ) = varUpper h C (fun i => (b i).varHi) := by
   interval_cases h
-  · constructor <;> rfl
+  · constructor <;> simp [prePure, preInit, sumQ, meanUpper, varUpper]
   · constructor
     · change (((0:ℚ) + W 0*(1-1/(2:ℚ)^0) + ((0:ℚ) + W 0/(2:ℚ)^0)*(b 0).meanHi:ℚ):ℝ) = ((0:ℝ)+(0:ℝ)/2+((W 0:ℝ)+(0:ℝ)/2)*((b 0).meanHi:ℝ))
       push_cast
@@ -225,7 +225,9 @@ theorem preFold_state (lo hi : ℚ) (U : Option ℕ) (h : ℕ) (hh : h ≤ 9)
     funext i
     by_cases hi' : i<h
     · have hi9 : i<9 := by omega
-      simp [hi',W,rs,row_lookup lo hi i hi9]
+      simp [hi', W, rs]
+      rw [← List.getD_eq_getElem?_getD]
+      exact congrArg Row.B (row_lookup lo hi i hi9)
     · simp [hi']
   dsimp only at hstate
   rw [hC] at hstate
@@ -282,92 +284,90 @@ theorem tailFold_state (r : ℕ → Row) (M : ℕ) (U : Option ℕ) (h : ℕ) (h
     · change (((1/10^9:ℚ) + (tailPayment M U (r 0)).1 + (tailPayment M U (r 1)).1 + (tailPayment M U (r 2)).1 + (tailPayment M U (r 3)).1 + (tailPayment M U (r 4)).1 + (tailPayment M U (r 5)).1 + (tailPayment M U (r 6)).1 + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 0)).2 + (tailPayment M U (r 1)).2 + (tailPayment M U (r 2)).2 + (tailPayment M U (r 3)).2 + (tailPayment M U (r 4)).2 + (tailPayment M U (r 5)).2 + (tailPayment M U (r 6)).2 + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 1)).1 + (tailPayment M U (r 2)).1 + (tailPayment M U (r 3)).1 + (tailPayment M U (r 4)).1 + (tailPayment M U (r 5)).1 + (tailPayment M U (r 6)).1 + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 1)).2 + (tailPayment M U (r 2)).2 + (tailPayment M U (r 3)).2 + (tailPayment M U (r 4)).2 + (tailPayment M U (r 5)).2 + (tailPayment M U (r 6)).2 + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 2)).1 + (tailPayment M U (r 3)).1 + (tailPayment M U (r 4)).1 + (tailPayment M U (r 5)).1 + (tailPayment M U (r 6)).1 + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 2)).2 + (tailPayment M U (r 3)).2 + (tailPayment M U (r 4)).2 + (tailPayment M U (r 5)).2 + (tailPayment M U (r 6)).2 + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 3)).1 + (tailPayment M U (r 4)).1 + (tailPayment M U (r 5)).1 + (tailPayment M U (r 6)).1 + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 3)).2 + (tailPayment M U (r 4)).2 + (tailPayment M U (r 5)).2 + (tailPayment M U (r 6)).2 + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 4)).1 + (tailPayment M U (r 5)).1 + (tailPayment M U (r 6)).1 + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 4)).2 + (tailPayment M U (r 5)).2 + (tailPayment M U (r 6)).2 + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 5)).1 + (tailPayment M U (r 6)).1 + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 5)).2 + (tailPayment M U (r 6)).2 + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 6)).1 + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 6)).2 + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 7)).1 + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 7)).2 + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ) + (tailPayment M U (r 8)).1:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
     · change (((1/10^9:ℚ) + (tailPayment M U (r 8)).2:ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
+      ring
   · constructor
     · change (((1/10^9:ℚ):ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
     · change (((1/10^9:ℚ):ℚ):ℝ) = _
       push_cast
       norm_num [Finset.sum_range_succ]
-      all_goals ring
 
 end
 #print axioms fold_boxes
