@@ -104,7 +104,7 @@ theorem logconcave_of_positive_kernel (a b : ℕ → ℝ) (r : ℝ) (K : ℕ)
       normRatio a j-normRatio a (j-1)≤4 := by
     intro j
     induction j using Nat.strong_induction_on with
-    | h j ih =>
+    | ind j ih =>
       intro hjK
       by_cases hj0 : j=0
       · subst j; simp
