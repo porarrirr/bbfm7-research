@@ -1,3 +1,4 @@
+import Mathlib.Analysis.Real.Pi.Bounds
 import Swarm.Contributions.BBFM7ExactFourierInversion
 import Mathlib.Tactic
 
@@ -165,7 +166,7 @@ theorem exp_inv32 (x : ℝ) (hx : 0≤x) :
   have he : Real.exp (x/32)^32=Real.exp x := by
     calc
       _ = Real.exp ((32:ℝ)*(x/32)) := (exp_nmul (x/32) 32).symm
-      _ = _ := by congr 1 <;> ring
+      _ = _ := by congr 1; ring
   rw [he] at h
   rw [Real.exp_neg,inv_eq_one_div]
   exact one_div_le_one_div_of_le (pow_pos hp 32) h
@@ -185,7 +186,7 @@ theorem base_upper (d b : ℝ) (hd : 0<d) (hb : 0≤b)
     (hs : 1≤d*b^2) : closedEven d 0≤b := by
   have hp : Real.pi/d≤(2*b)^2 := by
     apply (div_le_iff₀ hd).2
-    nlinarith only [Real.pi_lt_four,hs]
+    nlinarith only [Real.pi_lt_d2,hs]
   have hh := Real.sqrt_le_sqrt hp
   rw [Real.sqrt_sq (show 0≤2*b by positivity)] at hh
   simp only [closedEven]
@@ -193,13 +194,13 @@ theorem base_upper (d b : ℝ) (hd : 0<d) (hb : 0≤b)
 
 private theorem even_two (d : ℝ) (hd : 0<d) :
     closedEven d 2=(3/(4*d^2))*closedEven d 0 := by
-  norm_num [closedEven] <;> field_simp [hd.ne'] <;> ring
+  norm_num [closedEven]; field_simp [hd.ne']; ring
 private theorem even_three (d : ℝ) (hd : 0<d) :
     closedEven d 3=(15/(8*d^3))*closedEven d 0 := by
-  norm_num [closedEven] <;> field_simp [hd.ne'] <;> ring
+  norm_num [closedEven]; field_simp [hd.ne']; ring
 private theorem even_four (d : ℝ) (hd : 0<d) :
     closedEven d 4=(105/(16*d^4))*closedEven d 0 := by
-  norm_num [closedEven] <;> field_simp [hd.ne'] <;> ring
+  norm_num [closedEven]; field_simp [hd.ne']; ring
 
 theorem moment_two_upper (d b M : ℝ) (hd : 0<d) (hb : 0≤b)
     (hs : 1≤d*b^2) (hM : (3/(4*d^2))*b≤M) : closedEven d 2≤M := by
