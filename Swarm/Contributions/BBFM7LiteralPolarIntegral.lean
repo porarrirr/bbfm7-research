@@ -96,9 +96,10 @@ private lemma main_ge : (5/4:ℝ) ≤ tailMoment (1/2) 0 2 := by
     closedEven_eq _ (by norm_num) 1
   rw [h]
   norm_num [closedEven]
-  have hp : 0 ≤ Real.pi/(1/2:ℝ) := by positivity
-  have hs := Real.sq_sqrt hp
-  have hn := Real.sqrt_nonneg (Real.pi/(1/2:ℝ))
+  have hs : (Real.sqrt Real.pi * Real.sqrt 2)^2 = 2 * Real.pi := by
+    rw [mul_pow, Real.sq_sqrt Real.pi_pos.le, Real.sq_sqrt (by norm_num)]
+    ring
+  have hn : 0 ≤ Real.sqrt Real.pi * Real.sqrt 2 := by positivity
   nlinarith only [hs,hn,Real.pi_gt_d2]
 
 def lowLower (V q c2 c4 c6 d s : ℝ) : ℝ :=

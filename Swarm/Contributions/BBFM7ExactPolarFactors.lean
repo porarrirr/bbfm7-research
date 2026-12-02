@@ -136,7 +136,7 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
           p*(realPart p t^2+imagPart p t^2))/
           (realPart p t^2+imagPart p t^2) := by
         field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]
-        <;> ring
+        ring
       _ = _ := by rw [hnum,hd]
   convert hh using 1 <;> first | rfl | simpa using he.symm
 
@@ -165,7 +165,7 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
   have hfd (s : ℝ) : HasDerivAt f
       (-(variance p*(1-2*p)*(1-Real.cos s))/(1-2*angularCost p s)+K*s^2/2) s := by
     have hpow : HasDerivAt (fun y : ℝ => K*y^3/6) (K*s^2/2) s := by
-      convert ((hasDerivAt_id s).pow 3).const_mul (K/6) using 1 <;> try rfl
+      convert ((hasDerivAt_id s).pow 3).const_mul (K/6) using 1
       all_goals
         first
         | (funext y; simp only [Pi.pow_apply, id_eq]; ring)

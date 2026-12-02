@@ -21,7 +21,7 @@ private theorem two_layer_reserve_lower (i : Fin 10) (m : ℕ) (z : ℝ)
     ((m:ℝ)*z)*((AdaptivePolarScalar.data i).r:ℝ)≤
       2*TwoLayerPolarDamping.reserveCoeff m z := by
   let c := AdaptivePolarScalar.data i
-  have hc := LargeShiftCellMatch.matches i
+  have hc := LargeShiftCellMatch.«matches» i
   have h0 := (AdaptiveDeterministicBudget.cell_ratio_cast i z hl hu
     (AdaptiveDeterministicBudget.W 0)).1
   have h4 := (AdaptiveDeterministicBudget.cell_ratio_cast i z hl hu
@@ -36,8 +36,9 @@ private theorem two_layer_reserve_lower (i : Fin 10) (m : ℕ) (z : ℝ)
       TwoLayerPolarDamping.v ((z^2)^2) := by
     have he := AdaptiveDeterministicBudget.variance_ratio z hz
       (AdaptiveDeterministicBudget.W 2) (by norm_num [AdaptiveDeterministicBudget.W])
-    rw [show AdaptiveDeterministicBudget.W 2=4 by norm_num [AdaptiveDeterministicBudget.W],
-      show z^4=(z^2)^2 by ring] at he
+    rw [show z^AdaptiveDeterministicBudget.W 2=(z^2)^2 by
+      norm_num [AdaptiveDeterministicBudget.W]
+      ring] at he
     exact (mul_le_mul_of_nonneg_left h4 hz).trans he.symm.le
   have hmR : (2048:ℝ)≤(m:ℝ) := by exact_mod_cast hm
   have hfN : m≤2*(m/2)+1 := by omega
@@ -55,7 +56,9 @@ private theorem two_layer_reserve_lower (i : Fin 10) (m : ℕ) (z : ℝ)
   have hr : (c.r:ℝ)≤
       2*((191/192:ℝ)*(AdaptiveDeterministicBudget.rlo i.val (AdaptiveDeterministicBudget.W 0):ℝ)+
         (11/3:ℝ)*(1-2/2048)*(AdaptiveDeterministicBudget.rlo i.val (AdaptiveDeterministicBudget.W 2):ℝ)) := by
-    exact_mod_cast hc.reserve
+    have h := Rat.cast_le (K := ℝ).mpr hc.reserve
+    push_cast at h
+    exact h
   calc
     _ ≤ ((m:ℝ)*z)*2*((191/192:ℝ)*(AdaptiveDeterministicBudget.rlo i.val (AdaptiveDeterministicBudget.W 0):ℝ)+
         (11/3:ℝ)*(1-2/2048)*(AdaptiveDeterministicBudget.rlo i.val (AdaptiveDeterministicBudget.W 2):ℝ)) := by
@@ -66,8 +69,7 @@ private theorem two_layer_reserve_lower (i : Fin 10) (m : ℕ) (z : ℝ)
         (z*(AdaptiveDeterministicBudget.rlo i.val (AdaptiveDeterministicBudget.W 2):ℝ)))) := by ring
     _ ≤ _ := by
       unfold TwoLayerPolarDamping.reserveCoeff
-      simpa only [mul_assoc] using
-        (mul_le_mul_of_nonneg_left (add_le_add hroot hchild') (show (0:ℝ)≤2 by norm_num))
+      linarith only [hroot, hchild']
 
 private theorem root_rate_lower (i : Fin 10) (m : ℕ) (z : ℝ)
     (hz : 0≤z)
@@ -75,7 +77,7 @@ private theorem root_rate_lower (i : Fin 10) (m : ℕ) (z : ℝ)
     (hu : z≤(AdaptiveDeterministicBudget.cellHi i.val:ℝ)) :
     ((m:ℝ)*z)*((AdaptivePolarScalar.data i).root:ℝ)≤
       (m:ℝ)*LiteralRootArc.unitVar z := by
-  have hc := LargeShiftCellMatch.matches i
+  have hc := LargeShiftCellMatch.«matches» i
   have hr : ((AdaptivePolarScalar.data i).root:ℝ)≤
       (AdaptiveDeterministicBudget.rlo i.val (AdaptiveDeterministicBudget.W 0):ℝ) :=
     by exact_mod_cast hc.root
@@ -83,12 +85,9 @@ private theorem root_rate_lower (i : Fin 10) (m : ℕ) (z : ℝ)
     (AdaptiveDeterministicBudget.W 0)).1
   have hv : z*AdaptiveDeterministicBudget.ratio z (AdaptiveDeterministicBudget.W 0)=
       LiteralRootArc.unitVar z := by
-    have he := AdaptiveDeterministicBudget.variance_ratio z hz
-      (AdaptiveDeterministicBudget.W 0) (by norm_num [AdaptiveDeterministicBudget.W])
-    rw [show z^AdaptiveDeterministicBudget.W 0=z by norm_num [AdaptiveDeterministicBudget.W]] at he
-    change TwoLayerPolarDamping.v z = _ at he
-    rw [TwoLayerPolarDamping.v_eq z hz] at he
-    exact he.symm
+    unfold AdaptiveDeterministicBudget.ratio LiteralRootArc.unitVar
+    norm_num [AdaptiveDeterministicBudget.W]
+    ring
   calc
     _ = (m:ℝ)*(z*((AdaptivePolarScalar.data i).root:ℝ)) := by ring
     _ ≤ (m:ℝ)*(z*AdaptiveDeterministicBudget.ratio z (AdaptiveDeterministicBudget.W 0)) :=
@@ -99,7 +98,7 @@ private theorem root_rate_lower (i : Fin 10) (m : ℕ) (z : ℝ)
 private theorem cubic_nonneg (dep m : ℕ) (z : ℝ) (hz : 0≤z) (hz1 : z≤1/3) :
     0≤ExactPolar.cubicBudget dep m z (1/4) := by
   have he := ExactPolar.errorList_bounds
-    (ExactPolar.actualBits dep m z (fun _ => 0)) (1/4)
+    (actualBits dep m z (fun _ => 0)) (1/4)
     (by norm_num) (ExactPolar.small_actual dep m z (fun _ => 0) hz hz1)
   have hc := ExactPolar.actual_cubic_budget dep m z (1/4) (1/4)
     (fun _ => 0) hz hz1 (by norm_num) le_rfl (by intro i hi; exact Nat.zero_le _)
@@ -125,7 +124,7 @@ theorem actual_large_shift_lc (m k : ℕ) (z : ℝ)
   let Q := ExactPolar.quarticBudget dep m z (1/4)
   let R := TwoLayerPolarDamping.reserveCoeff m z
   let U := (m:ℝ)*LiteralRootArc.unitVar z
-  have hmatch := LargeShiftCellMatch.matches i
+  have hmatch := LargeShiftCellMatch.«matches» i
   have H : AdaptivePolarScalar.Cert c := AdaptivePolarScalar.cert_all i
   have hN0 : 0≤N := mul_nonneg (Nat.cast_nonneg _) hz.le
   have hdl : 6≤dep := by dsimp [dep]; omega
@@ -144,6 +143,7 @@ theorem actual_large_shift_lc (m k : ℕ) (z : ℝ)
     have he : c.witness=BellmanExactBreakpoints.witness j := hmatch.witness_eq
     rw [he]
     push_cast
+    rfl
   have hclo : ((c.lo:ℝ)/288)≤z := by
     have he : c.lo=BellmanExactBreakpoints.left j := hmatch.lo_eq
     rw [he]
@@ -154,7 +154,10 @@ theorem actual_large_shift_lc (m k : ℕ) (z : ℝ)
       (show 0≤(c.lo:ℝ)/288 by positivity) (Nat.cast_nonneg m)
     dsimp [N]
     nlinarith only [h]
-  have hnQ : (c.n:ℝ)≤max 49 (2048*(c.lo:ℝ)/288) := by exact_mod_cast H.n_floor
+  have hnQ : (c.n:ℝ)≤max 49 (2048*(c.lo:ℝ)/288) := by
+    have h := Rat.cast_le (K := ℝ).mpr H.n_floor
+    push_cast at h
+    exact h
   have hn : (c.n:ℝ)≤N := hnQ.trans (max_le hN hleft)
   have hb := AdaptiveDeterministicBudget.actual_same_cell_budgets i dep m z hdl hm hl hu
   have hvl : (c.vl:ℝ)≤(AdaptiveDeterministicBudget.varianceLo i.val:ℝ) :=

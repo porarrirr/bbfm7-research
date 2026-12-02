@@ -291,7 +291,7 @@ theorem literal_split (k d m w : ℕ) (z : ℝ) :
       sourceRow (d+k) m w (z^w)::
         (prefixRows k d (m/2) z (2*w)++literalRows d (m/2^(k+1)) z (2^(k+1)*w))
     rw [ih (m/2) (2*w),Nat.div_div_eq_div_mul,pow_succ]
-    simp only [Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm]
+    simp only [Nat.mul_assoc,Nat.mul_comm]
 
 theorem prefix_dom (k d m M w : ℕ) (z : ℝ) (Z : ℚ)
     (hw : 1≤w) (hm : m*w≤M) (hz : 0<z) (hZ : z≤(Z:ℝ)) (hZ1 : (Z:ℝ)≤1/3) :
