@@ -232,7 +232,7 @@ theorem positive_reverse_counterexample (p : ℤ) (hp : 1≤p) :
     PowerConcaveAt p 9 9 5 ∧ PowerConcaveAt p 9 5 0 ∧
     ¬ PowerConcaveAt p 5 4 5 := by
   simp only [PowerConcaveAt]
-  norm_num <;> omega
+  norm_num; omega
 
 end
 end Swarm.BBFM7.ReverseBernoulli
