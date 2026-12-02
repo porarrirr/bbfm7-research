@@ -112,16 +112,21 @@ theorem conditional_exp_cap (m a b : ℕ) (ha : a ≤ m) (z t a2 T : ℝ)
         simpa only [mul_comm A (1-r-x)] using hcross
       _ = 1+r*x/(1-r-x) := by field_simp [ne_of_gt hD]; ring
       _ ≤ 1+r*x/(1-r-a2*T) := by
-        apply add_le_add_left
+        apply add_le_add_right
         exact div_le_div_of_nonneg_left (mul_nonneg hr hx) hD0 (by linarith)
       _ = 1+t*(r*T/(1-r-a2*T)) := by dsimp [x]; ring
-      _ ≤ _ := Real.add_one_le_exp _
+      _ ≤ _ := by
+        have hle := Real.add_one_le_exp (t*(r*T/(1-r-a2*T)))
+        linarith
   let C := Real.exp (t*T*((m-a:ℕ):ℝ))
   have he : (fun i : ℕ => Real.exp (t*T*((m-a+i:ℕ):ℝ))) =
       (fun i => C*u^i) := by
     funext i
     rw [Nat.cast_add, show t*T*(((m-a:ℕ):ℝ)+(i:ℝ)) =
-      t*T*((m-a:ℕ):ℝ)+x*(i:ℝ) by dsimp [x]; ring,Real.exp_add,exp_nat_mul]
+      t*T*((m-a:ℕ):ℝ)+x*(i:ℝ) by dsimp [x]; ring,Real.exp_add]
+    change C*Real.exp (x*(i:ℝ))=C*u^i
+    congr 1
+    rw [mul_comm x (i:ℝ),Real.exp_nat_mul]
   change weighted w (fun i => Real.exp (t*T*((m-a+i:ℕ):ℝ))) n / W ≤ _
   rw [he, weighted_scale, mul_div_assoc]
   calc

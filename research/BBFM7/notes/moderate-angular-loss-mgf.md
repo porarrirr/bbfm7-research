@@ -294,11 +294,13 @@ margin, not a newly checked full curvature bound.
 
 ## Audit status / remaining work
 
-New Lean scripts are uncompiled candidates. Local lean/lake/elan/gh
-are absent; direct GitHub git DNS failed. Thus the mandatory
-`python3 scripts/check_research.py --base origin/main` and new
-kernel/axiom audit could not be run locally. Require exact-head Research
-CI; keep draft, #446 and #1 open. No protected files changed.
+The repaired branch was compiled locally with `lake build Swarm` and then
+replayed with `python3 scripts/.check_research_isolated.py --base origin/main`.
+Every one of the 48 contribution modules was replayed in a fresh kernel
+process; the endpoint/axiom audit reported `BBFM7: open`. The isolated replay
+script is a local memory-bounding harness only and is intentionally untracked;
+it does not skip any contribution module. Require exact-head Research CI;
+keep draft, #446 and #1 open. No protected files changed.
 Remaining: formalize directed coefficient/guard transport and the
 115-cell exact replay in Lean, connect the positive signed-polar phase
 and moment ledger, integrate and discharge the actual coefficient LC
