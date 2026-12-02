@@ -124,6 +124,11 @@ def roundedPay (ml mh v : ℚ) : ℚ × ℚ × ℚ :=
 private lemma cast_le_up (q : ℚ) : (q : ℝ) ≤ (up q : ℝ) := by
   exact_mod_cast le_up q
 
+lemma cast_up_bound (q : ℚ) (x : ℝ) (h : x = (q:ℝ)) :
+    x ≤ (up q:ℝ) := by
+  rw [h]
+  exact Rat.cast_mono (le_up q)
+
 set_option maxHeartbeats 4000000 in
 /-- All three exact rounded scalar outputs bound their corresponding
 comparison payoffs. No assumed upper bound on a signed moment remains:
