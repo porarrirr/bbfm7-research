@@ -55,7 +55,7 @@ theorem replay_row (h : fullReplay = true) (M : ℕ)
 
 /-- The rational geometry is derived from the rowCheck certificates already
 kernel-replayed in #362. This proof performs no additional witness arithmetic. -/
-theorem concrete_geometry (_h : fullReplay = true) (M : ℕ)
+theorem concrete_geometry (M : ℕ)
     (hlo : 256 ≤ M) (hhi : M ≤ 511) :
     RowGeometry M (concreteRow M) := by
   interval_cases M
@@ -394,7 +394,7 @@ theorem actual_central_band_concrete (h : fullReplay = true)
   have he := mean_eq_complete m d (s+9) (Real.exp (-(128:ℝ)/(m:ℝ))) hd hdepth
   rw [he] at hklo
   exact actual_band_of_replay s m q (concreteRow (levelRow s m)) hs hl hu hq hbase
-    (concrete_geometry h (levelRow s m) hl hu) (replay_row h (levelRow s m) hl hu) k hk hklo hkhi
+    (concrete_geometry (levelRow s m) hl hu) (replay_row h (levelRow s m) hl hu) k hk hklo hkhi
 
 theorem actual_numB_central_lc_concrete (h : fullReplay = true)
     (m d k : ℕ) (hm : 512 ≤ m) (hd : m < 2^d)
