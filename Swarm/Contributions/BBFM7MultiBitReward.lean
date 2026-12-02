@@ -32,14 +32,14 @@ lemma capAvg_const (T : ℕ → ℝ) (K : ℕ) (hT : T 0 = 1) (a : ℝ) :
 
 lemma capAvg_affine_sq (T : ℕ → ℝ) (K : ℕ) (hT : T 0 = 1)
     (a b v : ℝ) :
-    capAvg T K (fun e => (a+b*(e:ℝ))^2+v) =
+    capAvg T K (fun e : ℕ => (a+b*(e:ℝ))^2+v) =
       (a+b*capMean T K)^2+b^2*capVar T K+v := by
   have he : (fun e : ℕ => (a+b*(e:ℝ))^2+v) =
-      (fun e => b^2*(e:ℝ)^2 + (2*a*b)*(e:ℝ) + (a^2+v)) := by
+      (fun e : ℕ => b^2*(e:ℝ)^2 + (2*a*b)*(e:ℝ) + (a^2+v)) := by
     funext e
     ring
   rw [he, capAvg_add, capAvg_add, capAvg_scale, capAvg_scale, capAvg_const T K hT]
-  unfold capMean capVar capSecond
+  simp only [capMean,capVar,capSecond]
   ring
 
 /-- The accumulated coefficient of the current excess. -/
@@ -88,7 +88,7 @@ theorem dom_mean (d U : ℕ) (T : ℕ → ℕ → ℝ) (C : ℕ → ℝ)
       ((u+(e:ℝ)+1)/2) (x+C 0*(u+(e:ℝ))) (fun y => y)) = _
     have he : (fun e : ℕ => dom d (U/2) Ts Cs
       ((u+(e:ℝ)+1)/2) (x+C 0*(u+(e:ℝ))) (fun y => y)) =
-      (fun e => b*(e:ℝ)+a) := by
+      (fun e : ℕ => b*(e:ℝ)+a) := by
       funext e
       rw [ih _ _ _ _ _ (tailOK_shift T hT)]
       dsimp [a, b, slope, Cs]
@@ -117,7 +117,7 @@ theorem dom_centered_sq (d U : ℕ) (T : ℕ → ℕ → ℝ) (C : ℕ → ℝ)
       ((u+(e:ℝ)+1)/2) (x+C 0*(u+(e:ℝ))) (fun y => (y-s)^2)) = _
     have he : (fun e : ℕ => dom d (U/2) Ts Cs
       ((u+(e:ℝ)+1)/2) (x+C 0*(u+(e:ℝ))) (fun y => (y-s)^2)) =
-      (fun e => (a+b*(e:ℝ))^2+v) := by
+      (fun e : ℕ => (a+b*(e:ℝ))^2+v) := by
       funext e
       rw [ih _ _ _ _ _ (tailOK_shift T hT)]
       dsimp [a, b, v, slope, Cs]
