@@ -26,7 +26,7 @@ lemma char_norm_eq_pathAmp (d m : ℕ) (z theta : ℝ) (l : ℕ → ℕ)
   have hc : ‖cis (argList (actualBits d m z l) theta)‖ = 1 := by
     unfold cis
     exact Complex.norm_exp_ofReal_mul_I _
-  rw [hc, mul_one, Complex.norm_real, abs_of_nonneg (ampList_nonneg _ _)]
+  rw [hc, mul_one, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (ampList_nonneg _ _)]
   rfl
 
 /-- Apply the signed shifted-reference majorant to the exact adverse

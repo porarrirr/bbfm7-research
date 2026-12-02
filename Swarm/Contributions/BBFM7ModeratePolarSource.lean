@@ -254,7 +254,7 @@ theorem actual_polar_real (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ
       rw [show (refMean d m z-meanLoss d z l-(k:ℝ))*theta+
         errorList (actualBits d m z l) theta =
         -(k:ℝ)*theta+((refMean d m z-meanLoss d z l)*theta+
-          errorList (actualBits d m z l) theta) by ring,cis_add]
+          errorList (actualBits d m z l) theta) by ring, cis_add (-(k:ℝ)*theta)]
       ring]
   simp [pathAmp,actualBits,Complex.mul_re,cis_re]
 
@@ -317,6 +317,7 @@ theorem reference_path_loss (d m : ℕ) (z w theta : ℝ) (l : ℕ → ℕ)
         (pow_nonneg (amplitude_nonneg _ _) _)
     have h := mul_le_mul h1 h2
       (mul_nonneg hnn (Real.exp_pos _).le) hnn'
+    rw [neg_mul] at h
     nlinarith only [h]
 
 lemma meanLoss_nonneg (d : ℕ) (z : ℝ) (l : ℕ → ℕ)
@@ -336,9 +337,11 @@ lemma referenceCost_nonneg (d m : ℕ) (z theta : ℝ)
   have h := small_actual d m z (fun _ => 0) hz hz1
   change 0 ≤ modulusCostList bs theta
   change SmallBits bs at h
+  revert h
   induction bs with
-  | nil => simp [modulusCostList,bitSum]
+  | nil => intro _; simp [modulusCostList,bitSum]
   | cons b bs ih =>
+    intro h
     have hb := h b (by simp)
     change 0 ≤ amplitudeCost b.1 (b.2*theta)+modulusCostList bs theta
     exact add_nonneg (div_nonneg (mul_nonneg (sq_nonneg _) (by positivity))
