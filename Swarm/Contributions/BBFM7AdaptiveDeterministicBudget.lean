@@ -16,6 +16,7 @@ open RetainedFourier RetainedFourier.GoodPath
 open scoped BigOperators
 
 noncomputable section
+set_option maxRecDepth 100000
 
 def W (i : ℕ) : ℕ := 2^i
 

@@ -1,6 +1,4 @@
 import Swarm.Contributions.BBFM7BellmanExactIntegerReplay
-import Mathlib.Data.Real.Basic
-import Mathlib.Data.Finset.Max
 
 namespace Swarm.BBFM7.BellmanExactBreakpoints
 
@@ -20,24 +18,24 @@ def total (rs : List Row) (x : ℝ) : ℝ := (baseScaled rs:ℝ)^2+score rs x
 
 private lemma cast_min (a b : ℕ) : ((min a b : ℕ):ℝ)=min (a:ℝ) (b:ℝ) := by
   rcases le_total a b with h | h
-  · rw [min_eq_left h,min_eq_left (by exact_mod_cast h : (a:ℝ)≤b)]
-  · rw [min_eq_right h,min_eq_right (by exact_mod_cast h : (b:ℝ)≤a)]
+  · rw [min_eq_left h,min_eq_left (by exact_mod_cast h : (a:ℝ) ≤ b)]
+  · rw [min_eq_right h,min_eq_right (by exact_mod_cast h : (b:ℝ) ≤ a)]
 private lemma cast_sub (a b : ℕ) : ((a-b:ℕ):ℝ)=max 0 ((a:ℝ)-(b:ℝ)) := by
-  by_cases h : b≤a
-  · rw [Nat.cast_sub h,max_eq_right (sub_nonneg.mpr (by exact_mod_cast h : (b:ℝ)≤a))]
-  · have h' : a≤b := le_of_not_ge h
+  by_cases h : b ≤ a
+  · rw [Nat.cast_sub h,max_eq_right (sub_nonneg.mpr (by exact_mod_cast h : (b:ℝ) ≤ a))]
+  · have h' : a ≤ b := le_of_not_ge h
     rw [Nat.sub_eq_zero_of_le h',Nat.cast_zero,
-      max_eq_left (sub_nonpos.mpr (by exact_mod_cast h' : (a:ℝ)≤b))]
-private lemma scaled_min (q x y : ℝ) (hq : 0≤q) :
+      max_eq_left (sub_nonpos.mpr (by exact_mod_cast h' : (a:ℝ) ≤ b))]
+private lemma scaled_min (q x y : ℝ) (hq : 0 ≤ q) :
     min (q*x) (q*y)=q*min x y := by
   rcases le_total x y with h | h
   · rw [min_eq_left (mul_le_mul_of_nonneg_left h hq),min_eq_left h]
   · rw [min_eq_right (mul_le_mul_of_nonneg_left h hq),min_eq_right h]
-private lemma scaled_max (q x : ℝ) (hq : 0≤q) :
+private lemma scaled_max (q x : ℝ) (hq : 0 ≤ q) :
     max 0 (q*x)=q*max 0 x := by
-  by_cases h : 0≤x
+  by_cases h : 0 ≤ x
   · rw [max_eq_right h,max_eq_right (mul_nonneg hq h)]
-  · have h' : x≤0 := le_of_not_ge h
+  · have h' : x ≤ 0 := le_of_not_ge h
     rw [max_eq_left h',max_eq_left (mul_nonpos_of_nonneg_of_nonpos hq h'),mul_zero]
 private lemma scaled_div (a p q : ℝ) (hq : q≠0) :
     q*(a*(p/q))=a*p := by
@@ -82,22 +80,22 @@ theorem total_cast (rs : List Row) (p q : ℕ) (hq : 0<q) :
   simp only [totalNum,total,Nat.cast_add,Nat.cast_pow,Nat.cast_mul,score_cast rs p q hq]
   ring
 
-private lemma u_mono (r : Row) {L U : ℝ} (h : L≤U) : u r L≤u r U :=
-  add_le_add_right (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) _
-private lemma v_mono (r : Row) {L U : ℝ} (h : L≤U) : v r L≤v r U :=
-  add_le_add_right (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) _
-private lemma u_nonneg (r : Row) {L : ℝ} (h : 0≤L) : 0≤u r L :=
+private lemma u_mono (r : Row) {L U : ℝ} (h : L ≤ U) : u r L ≤ u r U :=
+  add_le_add (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) le_rfl
+private lemma v_mono (r : Row) {L U : ℝ} (h : L ≤ U) : v r L ≤ v r U :=
+  add_le_add (min_le_min le_rfl (mul_le_mul_of_nonneg_left h (Nat.cast_nonneg r.c))) le_rfl
+private lemma u_nonneg (r : Row) {L : ℝ} (h : 0 ≤ L) : 0 ≤ u r L :=
   add_nonneg (le_min (Nat.cast_nonneg r.s) (mul_nonneg (Nat.cast_nonneg r.c) h)) (Nat.cast_nonneg r.b)
-private lemma sumU_mono (rs : List Row) {L U : ℝ} (h : L≤U) : sumU rs L≤sumU rs U := by
+private lemma sumU_mono (rs : List Row) {L U : ℝ} (h : L ≤ U) : sumU rs L ≤ sumU rs U := by
   induction rs with
   | nil => simp [sumU]
   | cons r rs ih => exact add_le_add (u_mono r h) ih
 
-private lemma min_chord (s c L U t : ℝ) (hc : 0≤c) (hLU : L≤U)
-    (ht0 : 0≤t) (ht1 : t≤1) (h : s≤c*L ∨ c*U≤s) :
+private lemma min_chord (s c L U t : ℝ) (hc : 0 ≤ c) (hLU : L ≤ U)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (h : s ≤ c*L ∨ c*U ≤ s) :
     min s (c*((1-t)*L+t*U))=(1-t)*min s (c*L)+t*min s (c*U) := by
-  have hL : L≤(1-t)*L+t*U := by nlinarith only [mul_nonneg ht0 (sub_nonneg.mpr hLU)]
-  have hU : (1-t)*L+t*U≤U := by
+  have hL : L ≤ (1-t)*L+t*U := by nlinarith only [mul_nonneg ht0 (sub_nonneg.mpr hLU)]
+  have hU : (1-t)*L+t*U ≤ U := by
     nlinarith only [mul_nonneg (sub_nonneg.mpr ht1) (sub_nonneg.mpr hLU)]
   rcases h with h | h
   · rw [min_eq_left (h.trans (mul_le_mul_of_nonneg_left hL hc)),min_eq_left h,
@@ -108,23 +106,23 @@ private lemma min_chord (s c L U t : ℝ) (hc : 0≤c) (hLU : L≤U)
     ring
 
 def noCross (r : Row) (L U : ℝ) : Prop :=
-  ((r.s:ℝ)≤(r.c:ℝ)*L ∨ (r.c:ℝ)*U≤(r.s:ℝ)) ∧
-  ((r.v:ℝ)≤(r.c:ℝ)*L ∨ (r.c:ℝ)*U≤(r.v:ℝ))
+  ((r.s:ℝ) ≤ (r.c:ℝ)*L ∨ (r.c:ℝ)*U ≤ (r.s:ℝ)) ∧
+  ((r.v:ℝ) ≤ (r.c:ℝ)*L ∨ (r.c:ℝ)*U ≤ (r.v:ℝ))
 
-private lemma u_chord (r : Row) (L U t : ℝ) (hLU : L≤U)
-    (ht0 : 0≤t) (ht1 : t≤1) (h : noCross r L U) :
+private lemma u_chord (r : Row) (L U t : ℝ) (hLU : L ≤ U)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (h : noCross r L U) :
     u r ((1-t)*L+t*U)=(1-t)*u r L+t*u r U := by
   unfold u
   rw [min_chord _ _ _ _ _ (Nat.cast_nonneg r.c) hLU ht0 ht1 h.1]
   ring
-private lemma v_chord (r : Row) (L U t : ℝ) (hLU : L≤U)
-    (ht0 : 0≤t) (ht1 : t≤1) (h : noCross r L U) :
+private lemma v_chord (r : Row) (L U t : ℝ) (hLU : L ≤ U)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (h : noCross r L U) :
     v r ((1-t)*L+t*U)=(1-t)*v r L+t*v r U := by
   unfold v
   rw [min_chord _ _ _ _ _ (Nat.cast_nonneg r.c) hLU ht0 ht1 h.2]
   ring
-private lemma sumU_chord (rs : List Row) (L U t : ℝ) (hLU : L≤U)
-    (ht0 : 0≤t) (ht1 : t≤1) (h : ∀ r∈rs, noCross r L U) :
+private lemma sumU_chord (rs : List Row) (L U t : ℝ) (hLU : L ≤ U)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (h : ∀ r∈rs, noCross r L U) :
     sumU rs ((1-t)*L+t*U)=(1-t)*sumU rs L+t*sumU rs U := by
   induction rs with
   | nil => simp [sumU]
@@ -137,19 +135,19 @@ private lemma sumU_chord (rs : List Row) (L U t : ℝ) (hLU : L≤U)
 /-- Direct convexity of a nonnegative increasing affine factor
 times the positive part of another increasing affine factor. -/
 theorem product_chord (u0 u1 y0 y1 t : ℝ)
-    (hu0 : 0≤u0) (hu : u0≤u1) (hy : y0≤y1) (ht0 : 0≤t) (ht1 : t≤1) :
-    ((1-t)*u0+t*u1)*max 0 ((1-t)*y0+t*y1)≤
+    (hu0 : 0 ≤ u0) (hu : u0 ≤ u1) (hy : y0 ≤ y1) (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
+    ((1-t)*u0+t*u1)*max 0 ((1-t)*y0+t*y1) ≤
       (1-t)*(u0*max 0 y0)+t*(u1*max 0 y1) := by
-  have ht : 0≤1-t := sub_nonneg.mpr ht1
-  have hU : 0≤(1-t)*u0+t*u1 :=
+  have ht : 0 ≤ 1-t := sub_nonneg.mpr ht1
+  have hU : 0 ≤ (1-t)*u0+t*u1 :=
     add_nonneg (mul_nonneg ht hu0) (mul_nonneg ht0 (hu0.trans hu))
-  have hmax : max 0 ((1-t)*y0+t*y1)≤(1-t)*max 0 y0+t*max 0 y1 := by
+  have hmax : max 0 ((1-t)*y0+t*y1) ≤ (1-t)*max 0 y0+t*max 0 y1 := by
     apply max_le
     · exact add_nonneg (mul_nonneg ht (le_max_left _ _)) (mul_nonneg ht0 (le_max_left _ _))
     · exact add_le_add (mul_le_mul_of_nonneg_left (le_max_right _ _) ht)
         (mul_le_mul_of_nonneg_left (le_max_right _ _) ht0)
   have hp := mul_le_mul_of_nonneg_left hmax hU
-  have hm : max 0 y0≤max 0 y1 := max_le_max le_rfl hy
+  have hm : max 0 y0 ≤ max 0 y1 := max_le_max le_rfl hy
   have hc := mul_nonneg (mul_nonneg (mul_nonneg ht0 ht) (sub_nonneg.mpr hu)) (sub_nonneg.mpr hm)
   calc
     _ ≤ ((1-t)*u0+t*u1)*((1-t)*max 0 y0+t*max 0 y1) := hp
@@ -159,10 +157,10 @@ theorem product_chord (u0 u1 y0 y1 t : ℝ)
           (1-t)*(u0*max 0 y0)+t*(u1*max 0 y1) := by ring
       linarith only [he,hc]
 
-theorem total_chord (rs : List Row) (L U t : ℝ) (hL : 0≤L) (hLU : L≤U)
-    (ht0 : 0≤t) (ht1 : t≤1) (h : ∀ r∈rs,noCross r L U) :
-    total rs ((1-t)*L+t*U)≤(1-t)*total rs L+t*total rs U := by
-  have hs : score rs ((1-t)*L+t*U)≤(1-t)*score rs L+t*score rs U := by
+theorem total_chord (rs : List Row) (L U t : ℝ) (hL : 0 ≤ L) (hLU : L ≤ U)
+    (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (h : ∀ r∈rs,noCross r L U) :
+    total rs ((1-t)*L+t*U) ≤ (1-t)*total rs L+t*total rs U := by
+  have hs : score rs ((1-t)*L+t*U) ≤ (1-t)*score rs L+t*score rs U := by
     induction rs with
     | nil => simp [score]
     | cons r rs ih =>
@@ -173,7 +171,7 @@ theorem total_chord (rs : List Row) (L U t : ℝ) (hL : 0≤L) (hLU : L≤U)
           t*(v r U+2*sumU rs U-2*(scale:ℝ)) := by
         rw [v_chord r L U t hLU ht0 ht1 hr,sumU_chord rs L U t hLU ht0 ht1 hrest]
         ring
-      have hy : v r L+2*sumU rs L-2*(scale:ℝ)≤v r U+2*sumU rs U-2*(scale:ℝ) := by
+      have hy : v r L+2*sumU rs L-2*(scale:ℝ) ≤ v r U+2*sumU rs U-2*(scale:ℝ) := by
         linarith only [v_mono r hLU,sumU_mono rs hLU]
       have hp := product_chord (u r L) (u r U) _ _ t (u_nonneg r hL) (u_mono r hLU) hy ht0 ht1
       simp only [score,u_chord r L U t hLU ht0 ht1 hr,he]
@@ -181,8 +179,8 @@ theorem total_chord (rs : List Row) (L U t : ℝ) (hL : 0≤L) (hLU : L≤U)
   unfold total
   nlinarith only [hs]
 
-private lemma score_sat (rs : List Row) (L N : ℝ) (hLN : L≤N)
-    (h : ∀ r∈rs,(r.s:ℝ)≤(r.c:ℝ)*L ∧ (r.v:ℝ)≤(r.c:ℝ)*L) :
+private lemma score_sat (rs : List Row) (L N : ℝ) (hLN : L ≤ N)
+    (h : ∀ r∈rs,(r.s:ℝ) ≤ (r.c:ℝ)*L ∧ (r.v:ℝ) ≤ (r.c:ℝ)*L) :
     score rs N=score rs L := by
   have hu : ∀ r∈rs,u r N=u r L := by
     intro r hr
@@ -209,34 +207,34 @@ private lemma score_sat (rs : List Row) (L N : ℝ) (hLN : L≤N)
 
 /-- Exact endpoint transport, including the saturated half-line. -/
 theorem endpoint_bound (rs : List Row) (B : Finset ℝ) (base H N : ℝ)
-    (hb0 : 0≤base) (hH : 0≤H) (hN : base≤N) (hb : base∈B)
+    (hb0 : 0 ≤ base) (hH : 0 ≤ H) (hN : base ≤ N) (hb : base∈B)
     (hpoints : ∀ r∈rs, 0<(r.c:ℝ) ∧
       (r.s:ℝ)/(r.c:ℝ)∈B ∧ (r.v:ℝ)/(r.c:ℝ)∈B)
-    (hcheck : ∀ x∈B,base≤x → total rs x≤H*x) :
-    total rs N≤H*N := by
+    (hcheck : ∀ x∈B,base ≤ x → total rs x ≤ H*x) :
+    total rs N ≤ H*N := by
   classical
-  let A := B.filter (fun x => base≤x ∧ x≤N)
+  let A := B.filter (fun x => base ≤ x ∧ x ≤ N)
   have hA : A.Nonempty := ⟨base,Finset.mem_filter.mpr ⟨hb,le_rfl,hN⟩⟩
   let L := A.max' hA
   have hLmem : L∈A := Finset.max'_mem A hA
-  have hL : L∈B ∧ base≤L ∧ L≤N := Finset.mem_filter.mp hLmem
-  have below (x : ℝ) (hx : x∈B) (hxN : x≤N) : x≤L := by
-    by_cases h : base≤x
+  have hL : L∈B ∧ base ≤ L ∧ L ≤ N := Finset.mem_filter.mp hLmem
+  have below (x : ℝ) (hx : x∈B) (hxN : x ≤ N) : x ≤ L := by
+    by_cases h : base ≤ x
     · exact Finset.le_max' A x (Finset.mem_filter.mpr ⟨hx,h,hxN⟩)
     · exact (le_of_not_ge h).trans hL.2.1
-  let Z := B.filter (fun x => N≤x)
+  let Z := B.filter (fun x => N ≤ x)
   by_cases hZ : Z.Nonempty
   · let U := Z.min' hZ
     have hUmem : U∈Z := Finset.min'_mem Z hZ
-    have hU : U∈B ∧ N≤U := Finset.mem_filter.mp hUmem
-    have hLU : L≤U := hL.2.2.trans hU.2
+    have hU : U∈B ∧ N ≤ U := Finset.mem_filter.mp hUmem
+    have hLU : L ≤ U := hL.2.2.trans hU.2
     by_cases he : L=U
     · have hNL : N=L := le_antisymm (by simpa only [← he] using hU.2) hL.2.2
       rw [hNL]
       exact hcheck L hL.1 hL.2.1
     · have hlt : L<U := lt_of_le_of_ne hLU he
-      have loc (x : ℝ) (hx : x∈B) : x≤L ∨ U≤x := by
-        by_cases hxN : x≤N
+      have loc (x : ℝ) (hx : x∈B) : x ≤ L ∨ U ≤ x := by
+        by_cases hxN : x ≤ N
         · exact Or.inl (below x hx hxN)
         · exact Or.inr (Finset.min'_le Z x (Finset.mem_filter.mpr ⟨hx,le_of_not_ge hxN⟩))
       have hnc : ∀ r∈rs,noCross r L U := by
@@ -250,8 +248,8 @@ theorem endpoint_bound (rs : List Row) (B : Finset ℝ) (base H N : ℝ)
           · exact Or.inl (by simpa only [mul_comm] using (div_le_iff₀ hc).mp hh)
           · exact Or.inr (by simpa only [mul_comm] using (le_div_iff₀ hc).mp hh)
       let t := (N-L)/(U-L)
-      have ht0 : 0≤t := div_nonneg (sub_nonneg.mpr hL.2.2) (sub_nonneg.mpr hLU)
-      have ht1 : t≤1 := by
+      have ht0 : 0 ≤ t := div_nonneg (sub_nonneg.mpr hL.2.2) (sub_nonneg.mpr hLU)
+      have ht1 : t ≤ 1 := by
         dsimp [t]
         apply (div_le_iff₀ (sub_pos.mpr hlt)).mpr
         linarith only [hU.2]
@@ -265,11 +263,11 @@ theorem endpoint_bound (rs : List Row) (B : Finset ℝ) (base H N : ℝ)
         _ ≤ (1-t)*total rs L+t*total rs U := hc
         _ ≤ (1-t)*(H*L)+t*(H*U) := add_le_add h1 h2
         _ = H*N := by rw [←hx]; ring
-  · have loc (x : ℝ) (hx : x∈B) : x≤L := by
-      by_cases hxN : N≤x
+  · have loc (x : ℝ) (hx : x∈B) : x ≤ L := by
+      by_cases hxN : N ≤ x
       · exact False.elim (hZ ⟨x,Finset.mem_filter.mpr ⟨hx,hxN⟩⟩)
       · exact below x hx (le_of_not_ge hxN)
-    have hs : ∀ r∈rs,(r.s:ℝ)≤(r.c:ℝ)*L ∧ (r.v:ℝ)≤(r.c:ℝ)*L := by
+    have hs : ∀ r∈rs,(r.s:ℝ) ≤ (r.c:ℝ)*L ∧ (r.v:ℝ) ≤ (r.c:ℝ)*L := by
       intro r hr
       obtain ⟨hc,h1,h2⟩ := hpoints r hr
       exact ⟨by simpa only [mul_comm] using (div_le_iff₀ hc).mp (loc _ h1),
@@ -281,13 +279,13 @@ theorem endpoint_bound (rs : List Row) (B : Finset ℝ) (base H N : ℝ)
 
 theorem check_endpoint (j : ℕ) (hj : j<10) (x : ℕ × ℕ) (hx : x∈endpoints j) :
     0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
-      totalNum (rows j) x.1 x.2≤slope j*x.1*x.2) :=
+      totalNum (rows j) x.1 x.2 ≤ slope j*x.1*x.2) :=
   of_decide_eq_true (List.all_eq_true.mp (checked j hj) x hx)
 
 /-- Closed count bound on every real count in an accepted physical cell. -/
 theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
-    (hN : (baseNum j:ℝ)/288≤N) :
-    total (rows j) N≤(slope j:ℝ)*N := by
+    (hN : (baseNum j:ℝ)/288 ≤ N) :
+    total (rows j) N ≤ (slope j:ℝ)*N := by
   classical
   let B := ((endpoints j).map (fun x : ℕ × ℕ => (x.1:ℝ)/x.2)).toFinset
   have hin (x : ℕ × ℕ) (hx : x∈endpoints j) : (x.1:ℝ)/x.2∈B :=
@@ -300,7 +298,11 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
       (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
     have h2 : (r.v,r.c)∈endpoints j := List.mem_cons_of_mem _
       (List.mem_flatMap.mpr ⟨r,hr,by simp⟩)
-    exact ⟨by exact_mod_cast (check_endpoint j hj _ h1).1,hin _ h1,hin _ h2⟩
+    have hrcN : 0 < r.c := by
+      interval_cases j <;> simp [rows] at hr <;>
+        rcases hr with rfl | rfl | rfl | rfl | rfl | rfl <;>
+        norm_num
+    exact ⟨Nat.cast_pos.mpr hrcN,hin (r.s,r.c) h1,hin (r.v,r.c) h2⟩
   · intro x hx hbx
     obtain ⟨p,hp,rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hx)
     obtain ⟨hq,hguard⟩ := check_endpoint j hj p hp
@@ -309,15 +311,18 @@ theorem physical_count (j : ℕ) (hj : j<10) (N : ℝ)
     · have hh : (p.1:ℝ)*288<(baseNum j:ℝ)*(p.2:ℝ) := by exact_mod_cast hbad
       have h := (div_le_div_iff₀ (by norm_num : (0:ℝ)<288) hqR).mp hbx
       linarith only [hh,h]
-    · have hh : (totalNum (rows j) p.1 p.2:ℝ)≤(slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ) := by
+    · have hh : (totalNum (rows j) p.1 p.2:ℝ) ≤ (slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ) := by
         exact_mod_cast hgood
       rw [total_cast _ _ _ hq] at hh
-      apply (mul_le_mul_left (show 0<(p.2:ℝ)^2 by positivity)).mp
+      have hq2 : 0<(p.2:ℝ)^2 := by positivity
       calc
-        _ ≤ (slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ) := hh
-        _ = _ := by
+        total (rows j) ((p.1:ℝ)/(p.2:ℝ)) =
+            ((p.2:ℝ)^2*total (rows j) ((p.1:ℝ)/(p.2:ℝ)))/(p.2:ℝ)^2 := by
           field_simp [ne_of_gt hqR]
-          all_goals ring
+        _ ≤ ((slope j:ℝ)*(p.1:ℝ)*(p.2:ℝ))/(p.2:ℝ)^2 :=
+          (div_le_div_iff_of_pos_right hq2).mpr hh
+        _ = (slope j:ℝ)*((p.1:ℝ)/(p.2:ℝ)) := by
+          field_simp [ne_of_gt hqR]
 
 end
 end Swarm.BBFM7.BellmanExactBreakpoints

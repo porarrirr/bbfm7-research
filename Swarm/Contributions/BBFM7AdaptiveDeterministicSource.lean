@@ -106,7 +106,7 @@ theorem rounded_variance_upper (j : Fin 10) (d m : ℕ) (z : ℝ)
     refVariance d m z ≤ ((m:ℝ)*z)*
       ((∑ i ∈ range 6, 2*(W i:ℝ)*(rhi j.val (W i):ℝ))+1/10^12) := by
   have hz : 0≤z := (show 0≤(cellLo j.val:ℝ) by unfold cellLo; positivity).trans hlz
-  have hu : (cellHi j.val:ℝ)≤1/3 := by exact_mod_cast cellHi_le j
+  have hu : (cellHi j.val:ℝ)≤1/3 := cellHi_real_le j
   rw [actual_variance_eq d m z hz]
   apply (sourceCost_upper vRow d m z hz (fun i => by unfold vRow ratio; positivity)).trans
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -136,7 +136,7 @@ private lemma phase_id (z : ℝ) (hz : 0≤z) (w : ℕ) :
     1-2*probability (z^w)=phaseRatio z w := by
   unfold probability phaseRatio
   field_simp [show (1+z^w)≠0 by positivity]
-  <;> ring
+  ring_nf
 
 private lemma den_id (z : ℝ) (hz : 0≤z) (w : ℕ) (hw : 0<w) :
     polarDen (probability (z^w)) ((w:ℝ)*(1/4))=den z w := by
@@ -204,7 +204,7 @@ theorem literal_angular_budgets (j : Fin 10) (d m : ℕ) (z : ℝ) (hd : 6≤d)
     actualQ d m z ≤ ((m:ℝ)*z)*
       ((∑ i ∈ range 6, (Qhi j.val (W i):ℝ))+1/10^12) := by
   have hz : 0≤z := (show 0≤(cellLo j.val:ℝ) by unfold cellLo; positivity).trans hlz
-  have hu : (cellHi j.val:ℝ)≤1/3 := by exact_mod_cast cellHi_le j
+  have hu : (cellHi j.val:ℝ)≤1/3 := cellHi_real_le j
   have hz1 := hzu.trans hu
   have H := continuous_angular_costs j d z hd hlz hzu
   have hp (w : ℕ) : 0≤phaseRatio z w := by
@@ -219,9 +219,8 @@ theorem literal_angular_budgets (j : Fin 10) (d m : ℕ) (z : ℝ) (hd : 6≤d)
     have hw : 0<W i := by unfold W; positivity
     unfold jRow
     apply mul_nonneg (sq_nonneg _)
-    apply (div_nonneg (mul_nonneg (mul_nonneg (by norm_num) (hr _)) (hp _))
-      (hd0 _ hw)).trans
-    exact le_max_left _ _
+    exact (div_nonneg (mul_nonneg (mul_nonneg (by norm_num) (hr _)) (hp _))
+      (hd0 _ hw)).trans (le_max_left _ _)
   have hQ (i : ℕ) : 0≤qRow z (W i) := by
     unfold qRow
     exact div_nonneg (mul_nonneg (mul_nonneg (by positivity) (hr _))
@@ -273,14 +272,25 @@ theorem actual_same_cell_budgets (j : Fin 10) (d m : ℕ) (z : ℝ)
   have hvl : (varianceLo j.val:ℝ) ≤
       ∑ i ∈ range 6, 2*(W i:ℝ)*(rlo j.val (W i):ℝ)*(1-(W i:ℝ)/2048) := by
     unfold varianceLo
+    have hsum_eq : (∑ i ∈ range 6, 2*(W i:ℝ)*(rlo j.val (W i):ℝ)*(1-(W i:ℝ)/2048)) =
+        (((∑ i ∈ range 6, 2*(W i:ℚ)*rlo j.val (W i)*(1-(W i:ℚ)/2048)):ℚ):ℝ) := by
+      push_cast
+      ring
+    rw [hsum_eq]
     exact_mod_cast hvL
   have hvu : (∑ i ∈ range 6, 2*(W i:ℝ)*(rhi j.val (W i):ℝ))+1/10^12 ≤
       (varianceHi j.val:ℝ) := by
     unfold varianceHi
+    have hsum_eq : (∑ i ∈ range 6, 2*(W i:ℝ)*(rhi j.val (W i):ℝ))+1/10^12 =
+        ((((∑ i ∈ range 6, 2*(W i:ℚ)*rhi j.val (W i))+1/10^12):ℚ):ℝ) := by
+      push_cast
+      ring
+    rw [hsum_eq]
     exact_mod_cast hvU
   have hj : (∑ i ∈ range 6, (Jhi j.val (W i):ℝ))+1/10^12 = (cubicHi j.val:ℝ) := by
     unfold cubicHi
     push_cast
+    ring
   have hq : (∑ i ∈ range 6, (Qhi j.val (W i):ℝ))+1/10^12 ≤ (quarticHi j.val:ℝ) := by
     unfold quarticHi
     push_cast

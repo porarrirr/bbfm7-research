@@ -334,11 +334,25 @@ theorem actual_polar_real (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ
       (ampList (actualBits d m z l) theta:ℂ)*cis
         ((refMean d m z-meanLoss d z l-(k:ℝ))*theta+
           errorList (actualBits d m z l) theta) by
-      rw [show (refMean d m z-meanLoss d z l-(k:ℝ))*theta+
-        errorList (actualBits d m z l) theta =
-        -(k:ℝ)*theta+((refMean d m z-meanLoss d z l)*theta+
-          errorList (actualBits d m z l) theta) by ring,cis_add]
-      ring]
+      have hcexp : cis (-(k:ℝ)*theta)*
+          (cis ((refMean d m z-meanLoss d z l)*theta)*
+          cis (errorList (actualBits d m z l) theta)) =
+        cis ((refMean d m z-meanLoss d z l-(k:ℝ))*theta+
+          errorList (actualBits d m z l) theta) := by
+        rw [← cis_add,← cis_add]
+        congr 1
+        ring
+      calc
+        cis (-(k:ℝ)*theta)*((ampList (actualBits d m z l) theta:ℂ)*
+            cis ((refMean d m z-meanLoss d z l)*theta+
+              errorList (actualBits d m z l) theta))
+          = (ampList (actualBits d m z l) theta:ℂ)*
+            (cis (-(k:ℝ)*theta)*cis ((refMean d m z-meanLoss d z l)*theta+
+              errorList (actualBits d m z l) theta)) := by ring
+        _ = (ampList (actualBits d m z l) theta:ℂ)*
+            (cis (-(k:ℝ)*theta)*(cis ((refMean d m z-meanLoss d z l)*theta)*
+              cis (errorList (actualBits d m z l) theta))) := by rw [cis_add]
+        _ = _ := by rw [hcexp]]
   simp [pathAmp,actualBits,Complex.mul_re,cis_re]
 
 def literalPayment (d m : ℕ) (z theta : ℝ) (k : ℕ) (l : ℕ → ℕ) : ℝ :=
@@ -380,7 +394,10 @@ theorem actual_source_polar_lower (d m : ℕ) (z theta : ℝ) (k : ℕ)
         (reference_le_path (d+1) m z 1 theta l hz hz1 hl)
       have hu := pathAmp_recovered_upper d m z theta l hz hz1 hl
       have hneg := mul_le_mul_of_nonneg_right hu hp
+      have hpaeq : pathAmp (d+1) m z 1 theta l =
+          ampList (actualBits (d+1) m z l) theta := rfl
       have hcos := mul_le_mul_of_nonneg_left hc ha
+      rw [← hpaeq] at hcos
       change B-F l ≤ _
       dsimp [F,B,literalPayment]
       change 0 ≤ pathAmp (d+1) m z 1 theta l at ha

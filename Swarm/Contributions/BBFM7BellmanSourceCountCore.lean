@@ -1,5 +1,4 @@
-import Mathlib.Data.Real.Basic
-import Mathlib.Data.Rat.Cast.Order
+import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic
 
 /-! Real Bellman row monotonicity and tail payment from #480.
@@ -108,7 +107,11 @@ theorem score_append_bound (xs ys : List RRow) (S : ℝ)
         r.v+2*sumU rs-2*S+2*sumU ys := by ring
     have hp := mul_le_mul_of_nonneg_left hm (good_head r rs hx).1
     simp only [List.cons_append,score,sumU,sumU_append,he]
-    nlinarith only [hp,ih (good_tail r rs hx)]
+    calc
+      _ ≤ r.u * (max 0 (r.v+2*sumU rs-2*S)+2*sumU ys) +
+          (score rs S+2*sumU rs*sumU ys+score ys S) :=
+        add_le_add hp (ih (good_tail r rs hx))
+      _ = _ := by ring
 
 /-- A deliberately coarse bound for the tiny dyadic tail. -/
 theorem score_bound (rs : List RRow) (S : ℝ) (hS : 0 ≤ S) (hg : goodRows rs) :
@@ -125,9 +128,23 @@ theorem score_bound (rs : List RRow) (S : ℝ) (hS : 0 ≤ S) (hg : goodRows rs)
       · linarith only [hr.2.1,hu]
       · linarith only [hS]
     have hp := mul_le_mul_of_nonneg_left hm hr.1
-    simp only [score,sumU,sumV]
-    nlinarith only [hp,ih ht, mul_nonneg hr.1 hv,
-      mul_nonneg hu hr.2.1, sq_nonneg r.u, mul_nonneg hr.1 hu]
+    have hrow : r.v+2*sumU rs ≤ r.v+sumV rs+2*(r.u+sumU rs) := by
+      linarith only [hr.1,hv]
+    have hrest : sumV rs+2*sumU rs ≤ r.v+sumV rs+2*(r.u+sumU rs) := by
+      linarith only [hr.1,hr.2.1]
+    change r.u*max 0 (r.v+2*sumU rs-2*S)+score rs S ≤
+      (r.u+sumU rs)*(r.v+sumV rs+2*(r.u+sumU rs))
+    calc
+      _ ≤ r.u*(r.v+sumV rs+2*(r.u+sumU rs)) +
+          sumU rs*(r.v+sumV rs+2*(r.u+sumU rs)) :=
+        add_le_add (hp.trans (mul_le_mul_of_nonneg_left hrow hr.1))
+          ((ih ht).trans (mul_le_mul_of_nonneg_left hrest hu))
+      _ = _ := by ring
+
+private lemma self_rows (xs : List RRow) : List.Forall₂ rowLE xs xs := by
+  induction xs with
+  | nil => exact .nil
+  | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih
 
 /-- Uniform removal of all rows beyond the six explicit strides.
 The hypotheses here are deterministic normalized row sums, not
@@ -139,23 +156,36 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
     (htV : sumV ys ≤ T/10^12) :
     S^2+score (xs++ys) S ≤
       (1+C)^2+score xs 1+T^2/10^9 := by
-  have hmono : List.Forall₂ rowLE xs xs := by
-    induction xs with
-    | nil => exact .nil
-    | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih
-  have hs := score_mono hmono hx S 1 hS
-  have hs2 : S^2 ≤ (1+C)^2 := by
-    have hh := mul_nonneg (sub_nonneg.mpr hC) (show 0 ≤ 1+C+S by linarith)
-    nlinarith only [hh]
+  have hs := score_mono (self_rows xs) hx S 1 hS
+  have hs2 : S^2 ≤ (1+C)^2 :=
+    pow_le_pow_left₀ (by linarith only [hS]) hC 2
   have ht := score_bound ys S (by linarith) hy
   have hu0 := sumU_nonneg ys hy
   have hv0 := sumV_nonneg ys hy
-  have hx0 := sumU_nonneg xs hx
   have hcross := mul_le_mul hU htU hu0 (show 0 ≤ 40*T by linarith only [hT])
   have htail := mul_le_mul htU (show sumV ys+2*sumU ys ≤ 3*(T/10^12) by
     linarith only [htU,htV]) (by linarith only [hu0,hv0]) (show 0 ≤ T/10^12 by linarith only [hT])
-  have hsplit := score_append_bound xs ys S hx hy
-  nlinarith only [hs,hs2,ht,hcross,htail,hsplit,sq_nonneg T]
+  have hcross' : 2*sumU xs*sumU ys ≤ (80/10^12:ℝ)*T^2 := calc
+    _ = 2*(sumU xs*sumU ys) := by ring
+    _ ≤ 2*((40*T)*(T/10^12)) :=
+      mul_le_mul_of_nonneg_left hcross (by norm_num)
+    _ = _ := by ring
+  have htail' : score ys S ≤ (3/10^24:ℝ)*T^2 := calc
+    _ ≤ sumU ys*(sumV ys+2*sumU ys) := ht
+    _ ≤ (T/10^12)*(3*(T/10^12)) := htail
+    _ = _ := by ring
+  have hsum : (80/10^12:ℝ)*T^2+(3/10^24:ℝ)*T^2 ≤ T^2/10^9 := calc
+    _ = ((80/10^12+3/10^24:ℝ))*T^2 := by ring
+    _ ≤ (1/10^9:ℝ)*T^2 :=
+      mul_le_mul_of_nonneg_right (by norm_num) (sq_nonneg T)
+    _ = _ := by ring
+  calc
+    _ ≤ (1+C)^2+(score xs S+2*sumU xs*sumU ys+score ys S) :=
+      add_le_add hs2 (score_append_bound xs ys S hx hy)
+    _ ≤ (1+C)^2+(score xs 1+(80/10^12:ℝ)*T^2+(3/10^24:ℝ)*T^2) :=
+      add_le_add le_rfl (add_le_add (add_le_add hs hcross') htail')
+    _ = (1+C)^2+score xs 1+((80/10^12:ℝ)*T^2+(3/10^24:ℝ)*T^2) := by ring
+    _ ≤ _ := by linarith [hsum]
 
 end
 
