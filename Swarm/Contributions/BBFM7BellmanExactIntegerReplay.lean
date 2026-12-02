@@ -123,7 +123,7 @@ def endpoints (j : ℕ) : List (ℕ × ℕ) :=
   (baseNum j,288)::(rows j).flatMap (fun r => [(r.s,r.c),(r.v,r.c)])
 def pointCheck (j : ℕ) (x : ℕ × ℕ) : Bool :=
   decide (0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
-    totalNum (rows j) x.1 x.2≤slope j*x.1*x.2))
+    totalNum (rows j) x.1 x.2≤ slope j*x.1*x.2))
 def check (j : ℕ) : Bool := (endpoints j).all (pointCheck j)
 
 
@@ -198,7 +198,7 @@ private theorem endpoint0_12 : pointCheck 0 (64000001,1) = true := by
 
 private theorem points0 (x : ℕ × ℕ) (hx : x∈endpoints 0) :
     0<x.2 ∧ (x.1*288<baseNum 0*x.2 ∨
-      totalNum (rows 0) x.1 x.2≤slope 0*x.1*x.2) := by
+      totalNum (rows 0) x.1 x.2≤ slope 0*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -284,7 +284,7 @@ private theorem endpoint1_12 : pointCheck 1 (64000001,1) = true := by
 
 private theorem points1 (x : ℕ × ℕ) (hx : x∈endpoints 1) :
     0<x.2 ∧ (x.1*288<baseNum 1*x.2 ∨
-      totalNum (rows 1) x.1 x.2≤slope 1*x.1*x.2) := by
+      totalNum (rows 1) x.1 x.2≤ slope 1*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -370,7 +370,7 @@ private theorem endpoint2_12 : pointCheck 2 (64000001,1) = true := by
 
 private theorem points2 (x : ℕ × ℕ) (hx : x∈endpoints 2) :
     0<x.2 ∧ (x.1*288<baseNum 2*x.2 ∨
-      totalNum (rows 2) x.1 x.2≤slope 2*x.1*x.2) := by
+      totalNum (rows 2) x.1 x.2≤ slope 2*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -456,7 +456,7 @@ private theorem endpoint3_12 : pointCheck 3 (64000001,1) = true := by
 
 private theorem points3 (x : ℕ × ℕ) (hx : x∈endpoints 3) :
     0<x.2 ∧ (x.1*288<baseNum 3*x.2 ∨
-      totalNum (rows 3) x.1 x.2≤slope 3*x.1*x.2) := by
+      totalNum (rows 3) x.1 x.2≤ slope 3*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -542,7 +542,7 @@ private theorem endpoint4_12 : pointCheck 4 (64000001,1) = true := by
 
 private theorem points4 (x : ℕ × ℕ) (hx : x∈endpoints 4) :
     0<x.2 ∧ (x.1*288<baseNum 4*x.2 ∨
-      totalNum (rows 4) x.1 x.2≤slope 4*x.1*x.2) := by
+      totalNum (rows 4) x.1 x.2≤ slope 4*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -628,7 +628,7 @@ private theorem endpoint5_12 : pointCheck 5 (64000001,1) = true := by
 
 private theorem points5 (x : ℕ × ℕ) (hx : x∈endpoints 5) :
     0<x.2 ∧ (x.1*288<baseNum 5*x.2 ∨
-      totalNum (rows 5) x.1 x.2≤slope 5*x.1*x.2) := by
+      totalNum (rows 5) x.1 x.2≤ slope 5*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -714,7 +714,7 @@ private theorem endpoint6_12 : pointCheck 6 (64000001,1) = true := by
 
 private theorem points6 (x : ℕ × ℕ) (hx : x∈endpoints 6) :
     0<x.2 ∧ (x.1*288<baseNum 6*x.2 ∨
-      totalNum (rows 6) x.1 x.2≤slope 6*x.1*x.2) := by
+      totalNum (rows 6) x.1 x.2≤ slope 6*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -800,7 +800,7 @@ private theorem endpoint7_12 : pointCheck 7 (64000001,1) = true := by
 
 private theorem points7 (x : ℕ × ℕ) (hx : x∈endpoints 7) :
     0<x.2 ∧ (x.1*288<baseNum 7*x.2 ∨
-      totalNum (rows 7) x.1 x.2≤slope 7*x.1*x.2) := by
+      totalNum (rows 7) x.1 x.2≤ slope 7*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -886,7 +886,7 @@ private theorem endpoint8_12 : pointCheck 8 (64000001,1) = true := by
 
 private theorem points8 (x : ℕ × ℕ) (hx : x∈endpoints 8) :
     0<x.2 ∧ (x.1*288<baseNum 8*x.2 ∨
-      totalNum (rows 8) x.1 x.2≤slope 8*x.1*x.2) := by
+      totalNum (rows 8) x.1 x.2≤ slope 8*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -972,7 +972,7 @@ private theorem endpoint9_12 : pointCheck 9 (64000001,1) = true := by
 
 private theorem points9 (x : ℕ × ℕ) (hx : x∈endpoints 9) :
     0<x.2 ∧ (x.1*288<baseNum 9*x.2 ∨
-      totalNum (rows 9) x.1 x.2≤slope 9*x.1*x.2) := by
+      totalNum (rows 9) x.1 x.2≤ slope 9*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -990,7 +990,7 @@ private theorem points9 (x : ℕ × ℕ) (hx : x∈endpoints 9) :
   · exact of_decide_eq_true endpoint9_11
   · exact of_decide_eq_true endpoint9_12
 
-theorem row_guards (j : ℕ) (hj : j<10) :
+theorem row_guards (j : ℕ) (hj : j < 10) :
     List.Forall₂ (RowOK (right j)) [1,2,4,8,16,32] (rows j) := by
   interval_cases j <;> first
     | exact guards0
@@ -1004,9 +1004,9 @@ theorem row_guards (j : ℕ) (hj : j<10) :
     | exact guards8
     | exact guards9
 
-theorem points_checked (j : ℕ) (hj : j<10) (x : ℕ × ℕ) (hx : x∈endpoints j) :
+theorem points_checked (j : ℕ) (hj : j < 10) (x : ℕ × ℕ) (hx : x∈endpoints j) :
     0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
-      totalNum (rows j) x.1 x.2≤slope j*x.1*x.2) := by
+      totalNum (rows j) x.1 x.2≤ slope j*x.1*x.2) := by
   interval_cases j <;> first
     | exact points0 x hx
     | exact points1 x hx
@@ -1019,7 +1019,7 @@ theorem points_checked (j : ℕ) (hj : j<10) (x : ℕ × ℕ) (hx : x∈endpoint
     | exact points8 x hx
     | exact points9 x hx
 
-theorem checked (j : ℕ) (hj : j<10) : check j = true := by
+theorem checked (j : ℕ) (hj : j < 10) : check j = true := by
   unfold check
   apply List.all_eq_true.mpr
   intro x hx
