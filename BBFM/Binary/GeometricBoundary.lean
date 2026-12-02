@@ -31,7 +31,7 @@ lemma jumpLength_of_even (m : ℕ) (hm : Even m) : jumpLength m = 2 := by
   have hn : ¬ 2 ∣ m + 1 := by
     obtain ⟨r, hr⟩ := hm
     omega
-  rw [jumpLength, padicValNat.eq_zero_of_not_dvd hn]
+  rw [jumpLength, Nat.padicValNat_def, multiplicity_eq_zero_of_not_dvd hn]
   norm_num
 
 lemma geometricCorrection_nonpos_of_odd (m k : ℕ) (hm : Odd m) :
