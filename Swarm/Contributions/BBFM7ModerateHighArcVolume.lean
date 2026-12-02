@@ -68,7 +68,7 @@ theorem signed_high_integral (phase : ℝ → ℝ) (V m M c v vu : ℝ)
   let B := Real.exp (-c*m)+Real.exp (-v*m)
   have hB : 0≤B := by dsimp [B]; positivity
   have hpi : (1:ℝ)≤Real.pi := by linarith [Real.two_le_pi]
-  let f := fun t : ℝ => -(B*t^2)
+  let f := fun t : ℝ => (-B)*t^2
   let g := fun t : ℝ => 2*(1-Real.cos t)*phase t
   have hf : Continuous f := by dsimp [f]; fun_prop
   have hg : Continuous g := by dsimp [g]; fun_prop
@@ -87,7 +87,6 @@ theorem signed_high_integral (phase : ℝ → ℝ) (V m M c v vu : ℝ)
   have hint := intervalIntegral.integral_mono_on hpi hfi hgi hfg
   have hintf : (∫ t in (1:ℝ)..Real.pi,f t) = -B*(Real.pi^3-1)/3 := by
     unfold f
-    simp_rw [neg_mul]
     rw [intervalIntegral.integral_const_mul]
     rw [integral_pow]
     norm_num
