@@ -65,17 +65,20 @@ theorem directed_rounding (mv tail : ℚ × ℚ) (S : ℚ) (M m : ℕ)
   rw [Real.sqrt_sq_eq_abs] at hdelta
   have hnum0 : 0≤Real.sqrt (y:ℝ)+(delta:ℝ) := by
     linarith only [hdelta,neg_abs_le (delta:ℝ)]
-  have hnum := add_le_add_right hsuY (delta:ℝ)
+  have hnum : Real.sqrt (y:ℝ)+(delta:ℝ) ≤ (su y:ℝ)+(delta:ℝ) := by
+    linarith only [hsuY]
   have hnumHi0 := hnum0.trans hnum
+  have hBroot := (div_le_div_of_nonneg_right hsuX hr0.le).trans
+    (div_le_div_of_nonneg_left hsuX0 hsl0 hroot)
   have hB : b ≤ (su x:ℝ)/(sl (M:ℚ):ℝ)+(tail.1:ℝ) :=
-    hb'.trans (add_le_add_right
-      ((div_le_div_of_nonneg_right hsuX hr0.le).trans
-        (div_le_div_of_nonneg_left hsuX0 hsl0 hroot)) _)
+    hb'.trans (by linarith only [hBroot])
+  have hAroot := (div_le_div_of_nonneg_right hnum
+      (mul_pos (by norm_num : (0:ℝ)<2) hr0).le).trans
+    (div_le_div_of_nonneg_left hnumHi0
+      (mul_pos (by norm_num : (0:ℝ)<2) (by exact_mod_cast hsl0))
+      (mul_le_mul_of_nonneg_left hroot (by norm_num)))
   have hA : a ≤ ((su y:ℝ)+(delta:ℝ))/(2*(sl (M:ℚ):ℝ))+(tail.2:ℝ) :=
-    ha'.trans (add_le_add_right
-      ((div_le_div_of_nonneg_right hnum (by positivity)).trans
-        (div_le_div_of_nonneg_left hnumHi0 (by positivity)
-          (mul_le_mul_of_nonneg_left hroot (by norm_num)))) _)
+    ha'.trans (by linarith only [hAroot])
   constructor
   · have hround := up_real ((su x/sl (M:ℚ)+tail.1)^2)
     push_cast at hround
@@ -92,7 +95,7 @@ def sourceQ (d m : ℕ) (z : ℝ) : ℝ :=
   jointExpect d m m 0 z (fun l => (adverse d z l)^2)/(m:ℝ)
 
 def sourceP (d m : ℕ) (z : ℝ) : ℝ :=
-  jointExpect d m m 0 z (adverse d z)/Real.sqrt (m:ℝ)
+  jointExpect d m m 0 z (fun l => adverse d z l)/Real.sqrt (m:ℝ)
 
 /-- Successful evaluation itself supplies all required comparison boxes.
 For U=none the imported prefix theorem uses actual finite cap m/2^i. -/
@@ -129,6 +132,7 @@ theorem momentAt_sound (n m M h : ℕ) (U : Option ℕ) (lo hi : ℚ)
   rw [← hmu',← hvar',← hS,← ht1,← ht2] at hfull
   have hA : A ≤ (Real.sqrt ((mv.2:ℝ)+((mv.1:ℝ)-(S:ℝ))^2)+
       ((mv.1:ℝ)-(S:ℝ)))/(2*Real.sqrt (m:ℝ))+(t.2:ℝ) := by
+    dsimp [A, sourceP, d, adverse]
     simpa only [add_sub_assoc] using hfull.1
   have hB : B ≤ Real.sqrt ((mv.2:ℝ)+(max 0 ((mv.1:ℝ)-(S:ℝ)))^2)/
       Real.sqrt (m:ℝ)+(t.1:ℝ) := hfull.2
@@ -174,6 +178,9 @@ theorem momentBudget_sound (n m M : ℕ) (U : Option ℕ) (lo hi : ℚ) (z : ℝ
   let f := fun i => momentAt rs (comparisonMoments rs U) (4/(1-lo)) M U (i+1)
   let xs := (List.range rs.length).filterMap f
   have hlen : rs.length=9 := by rfl
+  have hmb : momentBudget (rows lo hi) lo M U = (match xs with
+    | [] => none
+    | a::ys => some (ys.foldl (fun acc p => (min acc.1 p.1,min acc.2 p.2)) a)) := rfl
   have hall : ∀ x∈xs, sourceQ (9+n) m z≤(x.1:ℝ) ∧
       sourceP (9+n) m z≤(x.2:ℝ) := by
     intro x hx
@@ -186,10 +193,7 @@ theorem momentBudget_sound (n m M : ℕ) (U : Option ℕ) (lo hi : ℚ) (z : ℝ
         (4/(1-lo)) M U (i+1)=some (x.1,x.2) := he
     exact momentAt_sound n m M (i+1) U lo hi z (by omega) hM hm
       hl hzl hzh hz hz1 hU x.1 x.2 hf
-  change (match xs with
-    | [] => none
-    | a::ys => some (ys.foldl (fun acc p => (min acc.1 p.1,min acc.2 p.2)) a))
-      = some (q,p) at hs
+  rw [hmb] at hs
   cases he : xs with
   | nil =>
     rw [he] at hs
