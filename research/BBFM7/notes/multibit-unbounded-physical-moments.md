@@ -196,7 +196,7 @@ New modules: BBFM7MultiBitCompletion, BBFM7MultiBitSourcePayment,
 BBFM7MultiBitTail, BBFM7MultiBitCellTransport, BBFM7MultiBitExactCell.
 They contain the finite completion, actual prefix marginal,
 actual all-depth layer norms and normalized signed endpoint
-proof scripts. They have NOT been compiled in this environment.
+proof scripts. The repaired branch compiles locally.
 
 Original #493 Research run 46631125882, job 142585628887, compiled
 MultiBitLaw with actual_excess_le_cap and actual_root_payoff_le_dom
@@ -208,12 +208,15 @@ in the #493 branch at d6ce44a55b7490fd2f01314fa932084a5bf133b6;
 repair CI not yet verified. Rebased this independent child branch
 on that repair. No existing files changed relative to its new base.
 
-Local lean/lake/gh unavailable; direct git DNS failed. Required local
-check_research.py --base origin/main could not run. Connector-equivalent
-board protocol and GitHub Research verification used instead.
+The repaired branch was compiled locally with `lake build Swarm` and
+replayed with `python3 scripts/.check_research_isolated.py --base
+origin/main`; all 54 contribution modules were replayed in fresh kernel
+processes and the endpoint/axiom audit reported `BBFM7: open`. The
+isolated replay script is a local memory-bounding harness only and is
+intentionally untracked; it does not skip any contribution module.
 No terminal theorem, protected source edit or issue closure.
-Remaining: exact-head build and leanchecker/axiom audit of both
-parent and child; prove directed scalar evaluation bounds for the
+Remaining: exact-head Research CI of both parent and child; prove
+directed scalar evaluation bounds for the
 exact normalized budgets; instantiate the signed reference-polar
 integral (#478) with the paid moments, deterministic damping,
 reference error and exterior arc, then detilt. The 345 external

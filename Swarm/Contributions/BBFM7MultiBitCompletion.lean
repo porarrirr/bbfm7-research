@@ -67,12 +67,12 @@ theorem aligned_completion (k d n : ℕ) (r : ℕ → ℝ) (hd : d ≤ k+1)
   let b := ((2^k:ℕ):ℝ)
   have hn : 1-q ≠ 0 := by dsimp [q]; linarith
   have hA : massSum d r (2^k) = A-q*A := by
-    change massSum d r (2^k) = A-q*A
     dsimp only [A, completedMass, q] at *
-    field_simp [hn] <;> ring
+    field_simp [hn]
   have hH : firstSum d r (2^k) = H-q*(H+b*A) := by
     dsimp only [H, completedFirst, b, A, completedMass, q] at *
-    field_simp [hn] <;> ring
+    field_simp [hn]
+    ring
   induction n with
   | zero =>
     simp [massSum, firstSum]
@@ -84,10 +84,9 @@ theorem aligned_completion (k d n : ℕ) (r : ℕ → ℝ) (hd : d ≤ k+1)
       ring
     · rw [aligned_first_step k d n r hd, ihH, hH, hA, pow_succ]
       push_cast
-      change H-q^n*(H+b*(n:ℝ)*A)+q^n*
-        (H-q*(H+b*A)+b*(n:ℝ)*(A-q*A)) =
-          H-q^n*q*(H+b*((n:ℝ)+1)*A)
-      ring
+      dsimp only [H,q,A,b]
+      push_cast
+      ring_nf
 
 private lemma capMean_mono_all (T : ℕ → ℝ) (hT : T 0 = 1)
     (hn : ∀ i, 0 ≤ T i) : Monotone (capMean T) := by
@@ -138,7 +137,7 @@ theorem cap_le_completed (k d K : ℕ) (r : ℕ → ℝ)
     exact_mod_cast (show (K:ℝ)+1 ≤ (N:ℝ) by linarith only [hn,hA,hcast])
   have hNK : K ≤ N-1 := by omega
   have hNe : N-1+1 = N := by omega
-  have hNbig : 0 ≤ 2*(N:ℝ)-1-2*(A-1) := by linarith only [hn,hcast,Nat.cast_nonneg (R:=ℝ) K]
+  have hNbig : 0 ≤ 2*(N:ℝ)-1-2*(A-1) := by linarith only [hn,hcast,Nat.cast_nonneg (α := ℝ) K]
   have hqpow : 0 ≤ q^n := pow_nonneg hq0 _
   obtain ⟨hmass, hfirst⟩ := aligned_completion k d n r hd hq
   have hm : capMean T (N-1) = A-q^n*A-1 := by

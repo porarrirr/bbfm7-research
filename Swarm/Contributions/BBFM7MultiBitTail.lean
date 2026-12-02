@@ -48,11 +48,12 @@ lemma layerNorm_high (m i : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) :
       rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity : 0 ≤ 2*w)]
     _ = Real.sqrt ((m:ℝ)*(6*w*p)) := by
       congr 1
-      field_simp [hw.ne'] <;> ring
+      field_simp [hw.ne']
+      ring
     _ ≤ Real.sqrt ((m:ℝ)*(6*w*x)) := Real.sqrt_le_sqrt
       (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hp' (by positivity))
         (Nat.cast_nonneg _))
-    _ = _ := by rw [Real.sqrt_mul (Nat.cast_nonneg _)]; rfl
+    _ = _ := by rw [Real.sqrt_mul (Nat.cast_nonneg _)]
 
 def highPotential (z : ℝ) (i : ℕ) : ℝ :=
   Real.sqrt (6*(2:ℝ)^i*levelTilt i z)
@@ -133,11 +134,31 @@ theorem moderate_tail512 (m t : ℕ) (z : ℝ) (hz : 0 < z) (hz9 : z ≤ 8/9) :
     rw [levelTilt_pow]
     norm_num only [show (2:ℕ)^9=512 by norm_num]
     exact pow_le_pow_left₀ hz.le hz9 _
-  have hc : levelTilt 9 z ≤ 1/8 := ht.trans (by norm_num)
+  have hc : levelTilt 9 z ≤ 1/8 := by
+    apply ht.trans
+    calc
+      (8/9:ℝ)^512 ≤ (8/9:ℝ)^18 :=
+        pow_le_pow_of_le_one (by norm_num) (by norm_num) (by norm_num)
+      _ ≤ 1/8 := by norm_num
   have hpot : highPotential z 9 ≤ 1/(2*10^9) := by
     unfold highPotential
-    have hh : 6*(2:ℝ)^9*levelTilt 9 z ≤ (1/(2*10^9):ℝ)^2 :=
-      (mul_le_mul_of_nonneg_left ht (by positivity)).trans (by norm_num)
+    have hsmall : (8/9:ℝ)^512 ≤ (1/3:ℝ)^50 := by
+      calc
+        _ ≤ (8/9:ℝ)^500 :=
+          pow_le_pow_of_le_one (by norm_num) (by norm_num) (by norm_num)
+        _ = ((8/9:ℝ)^10)^50 := by rw [show 500=10*50 by norm_num, pow_mul]
+        _ ≤ _ := pow_le_pow_left₀ (pow_nonneg (by norm_num) _)
+          (by norm_num : (8/9:ℝ)^10 ≤ 1/3) _
+    have hh : 6*(2:ℝ)^9*levelTilt 9 z ≤ (1/(2*10^9):ℝ)^2 := by
+      have hm := mul_le_mul_of_nonneg_left ht (by positivity : (0:ℝ) ≤ 6*(2:ℝ)^9)
+      norm_num only [show (2:ℕ)^9=512 by norm_num] at hm
+      have hsmall3072 : 3072*(8/9:ℝ)^512 ≤ (1/(2*10^9):ℝ)^2 := by
+        calc
+          _ ≤ 3072*(1/3:ℝ)^50 :=
+            mul_le_mul_of_nonneg_left hsmall (by norm_num)
+          _ ≤ _ := by norm_num
+      rw [show 6*(2:ℝ)^9=3072 by norm_num]
+      exact hm.trans hsmall3072
     exact (Real.sqrt_le_sqrt hh).trans_eq (Real.sqrt_sq (by norm_num))
   calc
     _ ≤ 2*Real.sqrt (m:ℝ)*highPotential z 9 := high_tail_potential m 9 t z hz hz1 hc

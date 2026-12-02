@@ -69,7 +69,8 @@ theorem scoreCoeff_cell (lo hi z : ℝ) (i : ℕ)
       unfold probability
       have hn1 : 1+a ≠ 0 := by positivity
       have hn2 : 1+a^2 ≠ 0 := by positivity
-      field_simp [hn1,hn2] <;> ring
+      field_simp [hn1,hn2]
+      ring
     rw [he]
     have hnum : a*(1-a) ≤ y*(1-x) :=
       mul_le_mul hay (sub_le_sub_left hxa 1) (by linarith) (ha.le.trans hay)

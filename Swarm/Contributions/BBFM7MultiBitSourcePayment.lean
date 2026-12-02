@@ -58,7 +58,7 @@ theorem joint_prefix_pay (h t m a b : ℕ) (ha : a ≤ m) (z : ℝ) (hz : 0 ≤ 
 
 theorem literal_fine_square (h t m U : ℕ) (z s : ℝ)
     (D : ℕ → ℕ) (r : ℕ → ℕ → ℝ) (C : ℕ → ℝ)
-    (hm : m ≤ U) (hz : 0 < z) (hz1 : z ≤ 1)
+    (hm : m ≤ U) (hz : 0 < z) (_hz1 : z ≤ 1)
     (hr : ∀ i j, 0 ≤ r i j ∧ r i j ≤ 1)
     (hratio : ∀ i j, rho (levelTilt j (levelTilt i z)) ≤ r i j)
     (hC : ∀ i, 0 ≤ C i)
@@ -140,7 +140,7 @@ theorem literal_layer_norm (d m i : ℕ) (hi : i < d)
   have he : (fun l : ℕ → ℕ => (B*(l i:ℝ))^2) =
       (fun l => (B/p)^2*(p*(l i:ℝ))^2) := by
     funext l
-    field_simp [hp.ne'] <;> ring
+    field_simp [hp.ne']
   have hnorm : Real.sqrt (jointExpect d m m 0 z (fun l => (B*(l i:ℝ))^2)) =
       B/p*Real.sqrt (jointExpect d m m 0 z (fun l => (p*(l i:ℝ))^2)) := by
     rw [he, joint_scale d m m 0 le_rfl z hz.le, Real.sqrt_mul (sq_nonneg _),
@@ -176,7 +176,7 @@ lemma literal_loss_split (h t : ℕ) (z : ℝ) (l : ℕ → ℕ) :
 theorem literal_tail_norm (m h t : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) :
     Real.sqrt (jointExpect (h+t) m m 0 z (fun l => (tailLoss h t z l)^2)) ≤
       tailNorm m h t z := by
-  let f := fun j l => scoreCoeff z (h+j)*(l (h+j):ℝ)
+  let f : ℕ → (ℕ → ℕ) → ℝ := fun j l => scoreCoeff z (h+j)*(l (h+j):ℝ)
   have hL := joint_minkowski_finset (range t) (h+t) m m 0 le_rfl z hz.le f
   refine hL.trans ?_
   unfold tailNorm
