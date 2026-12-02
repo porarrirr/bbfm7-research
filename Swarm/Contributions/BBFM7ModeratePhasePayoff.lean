@@ -171,7 +171,34 @@ theorem reference_product (A V K E S t : ℝ) (hK : 0 ≤ K)
     _ ≤ A*(b*c) := hA'
     _ = _ := by ring
 
+/-- Positivity of the exact cubic cost, including at zero frequency. -/
+theorem logistic_cost_nonneg (x t : ℝ) (hx : 0 ≤ x) (hx1 : x < 1)
+    (ht : 0 ≤ t) :
+    let p := x/(1+x)
+    let v := p*(1-p)
+    0 ≤ v*(1-2*p)*t^3/(6*(1-v*min 4 (t^2))) := by
+  let p := x/(1+x)
+  have hp : 0 ≤ p := by dsimp [p]; positivity
+  have hp1 : p < 1/2 := by
+    dsimp [p]
+    apply (div_lt_iff₀ (show 0 < 1+x by linarith)).2
+    linarith
+  let v := p*(1-p)
+  have hv : 0 ≤ v := by dsimp [v]; exact mul_nonneg hp (by linarith)
+  have hm := mul_le_mul_of_nonneg_left (min_le_left (4:ℝ) (t^2)) hv
+  have hs : 0 < (1-2*p)^2 := pow_pos (by linarith) _
+  have hd : 0 < 1-v*min 4 (t^2) := by
+    dsimp [v] at hm ⊢
+    nlinarith only [hm,hs]
+  exact div_nonneg (mul_nonneg (mul_nonneg hv (by linarith)) (pow_nonneg ht _)) (by positivity)
+
+theorem tilt_lt_one (z : ℝ) (i : ℕ) (hz : 0 ≤ z) (hz1 : z < 1) :
+    z^(2^i:ℕ) < 1 := by
+  exact pow_lt_one₀ hz hz1 (by positivity)
+
 end
+#print axioms logistic_cost_nonneg
+#print axioms tilt_lt_one
 #print axioms signed_loss_bound
 #print axioms expected_loss
 #print axioms normalized_loss
