@@ -120,7 +120,7 @@ theorem actual_prefix_payoffs (h d m : ℕ) (U : Option ℕ)
     (hU : ∀ N : ℕ, U = some N → m ≤ N)
     (hb : ∀ i<h, momentBox (row lo hi i).rho
       (U.map (fun N => N/2^i)) = some (b i)) :
-    let R := prefixRatio lo hi h
+    let _R := prefixRatio lo hi h
     let C := prefixWeight lo hi h
     let mu := meanUpper h C (fun i => (b i).meanHi)
     let v := varUpper h C (fun i => (b i).varHi)
