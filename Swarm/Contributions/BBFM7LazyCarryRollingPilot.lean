@@ -4,6 +4,7 @@ namespace Swarm.BBFM7.LazyCarry.RollingBits
 
 set_option maxRecDepth 1000000
 set_option maxHeartbeats 0
+set_option exponentiation.threshold 3000
 
 def radix : ℕ := 2^544
 def modulus : ℕ := radix^1058
