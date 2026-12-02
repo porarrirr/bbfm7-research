@@ -100,7 +100,7 @@ theorem actual_adaptive_square (d m j : ℕ) (z : ℝ)
     linarith only [hC,hB,htail.2.2,hBase,hpad]
   have hpay := tail_payment xs ys S C T hx hy hS hSC hT hU htail.1 htail.2.1
   have hscore := literal_score (d+6) m 1 z S (by decide)
-  simp only [Nat.cast_one,pow_one,one_mul,one_pow,hs,qAt,ite_eq_left rfl] at hscore
+  simp only [Nat.cast_one,pow_one,one_mul,one_pow,hs,qAt,ite_true] at hscore
   have hsm := score_mono hdom' hx 1 1 le_rfl
   have hbase : (BellmanExactBreakpoints.baseNum j:ℝ)/288≤N :=
     cell_base m j z hm hz.le hl hN
@@ -122,7 +122,7 @@ theorem actual_adaptive_square (d m j : ℕ) (z : ℝ)
     rw [hCe] at hpay
     nlinarith only [hpay,hsm,hscaled,hnormalized,hbudget,hTsq]
   have hq := q_valid 1 z hz
-  simp only [qAt,ite_eq_left rfl] at hq
+  simp only [qAt,ite_true] at hq
   have h := actual_root_weighted_square (d+5) m z (polarQ z) 1 hz (by linarith only [hz1])
     (by linarith only [hq.1]) hq.2
   change _≤rootMass m m 0 z (polarQ z)*(S^2+extra (d+6) m z (polarQ z) S) at h
@@ -132,7 +132,7 @@ theorem actual_adaptive_square (d m j : ℕ) (z : ℝ)
     have hg := literal_good (d+6) m 1 z hz (by linarith only [hz1])
     rw [hs] at hg
     exact add_nonneg (sq_nonneg _) (score_nonneg _ _ hg)
-  exact h.trans (mul_le_mul hmass htotal hsq0 (by norm_num))
+  exact (h.trans (mul_le_mul hmass htotal hsq0 (by norm_num))).trans_eq (by dsimp [N]; ring)
 
 /-- The root weight is precisely the one used in the polar comparison. -/
 theorem polarQ_eq (z : ℝ) (hz : 0<z) :
@@ -179,7 +179,7 @@ theorem actual_adaptive_three_moments (d m j : ℕ) (z : ℝ)
     dsimp [a]
     rw [mul_pow,Real.sq_sqrt hN0.le]
   have hq := q_valid 1 z hz
-  simp only [qAt,ite_eq_left rfl] at hq
+  simp only [qAt,ite_true] at hq
   have hM : E W≤32/31 := by
     dsimp [E,W]
     change jointExpect ((d+5)+1) m m 0 z (fun l => polarQ z^(l 0))≤32/31
@@ -188,7 +188,7 @@ theorem actual_adaptive_three_moments (d m j : ℕ) (z : ℝ)
   let g := fun l => W l*(L l)^2
   let f := fun l => W l*max 0 (L l)
   have hA : E g≤(32/31:ℝ)*a^2 := by
-    rw [ha2]
+    rw [ha2, ← mul_assoc]
     exact actual_adaptive_square d m j z hm hj hz hl hu hN
   have hpoint (l : ℕ → ℕ) : (2*a)*f l≤g l+a^2*W l := by
     have hW : 0≤W l := by
@@ -205,14 +205,14 @@ theorem actual_adaptive_three_moments (d m j : ℕ) (z : ℝ)
   have hE := joint_mono (d+6) m m 0 le_rfl z hz.le
     (fun l => (2*a)*f l) (fun l => g l+a^2*W l) hpoint
   rw [joint_scale (d+6) m m 0 le_rfl z hz.le,
-    joint_add (d+6) m m 0 le_rfl z hz.le,
+    AggregateLoss.joint_add (d+6) m m 0 le_rfl z hz.le,
     joint_scale (d+6) m m 0 le_rfl z hz.le] at hE
   change (2*a)*E f≤E g+a^2*E W at hE
   have hB : E f≤(32/31:ℝ)*a := by
     have h := mul_le_mul_of_nonneg_left hM (sq_nonneg a)
     have hh : (2*a)*E f≤(2*a)*((32/31:ℝ)*a) := by nlinarith only [hA,hE,h]
-    exact (mul_le_mul_left (show 0<2*a by positivity)).mp hh
-  rw [ha2] at hA
+    exact le_of_mul_le_mul_left hh (by positivity)
+  rw [ha2, ← mul_assoc] at hA
   exact ⟨hM,hA,by simpa only [f,a,mul_assoc] using hB⟩
 
 /-- The exact shift-one reference coordinates used by the original

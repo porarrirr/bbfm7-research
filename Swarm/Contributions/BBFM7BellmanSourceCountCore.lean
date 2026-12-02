@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Basic.Real.Basic
+import Mathlib.Tactic
 
 /-! Real Bellman row monotonicity and tail payment from #480.
 This module intentionally omits the failed recursive rational mesh. -/
@@ -138,6 +139,7 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
     S^2+score (xs++ys) S ≤
       (1+C)^2+score xs 1+T^2/10^9 := by
   have hmono : List.Forall₂ rowLE xs xs := by
+    clear hx hU
     induction xs with
     | nil => exact .nil
     | cons r rs ih => exact .cons ⟨le_rfl,le_rfl,le_rfl⟩ ih

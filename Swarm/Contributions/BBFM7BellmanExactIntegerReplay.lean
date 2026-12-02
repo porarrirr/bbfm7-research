@@ -1,4 +1,5 @@
-import Mathlib
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
 
 /-! Exact saturation endpoints for the signed carry Bellman budget.
 The finite integer checks use a shared scale, verified row guards, and no rational gcd.
@@ -123,7 +124,7 @@ def endpoints (j : ℕ) : List (ℕ × ℕ) :=
   (baseNum j,288)::(rows j).flatMap (fun r => [(r.s,r.c),(r.v,r.c)])
 def pointCheck (j : ℕ) (x : ℕ × ℕ) : Bool :=
   decide (0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
-    totalNum (rows j) x.1 x.2≤slope j*x.1*x.2))
+    totalNum (rows j) x.1 x.2≤ slope j*x.1*x.2))
 def check (j : ℕ) : Bool := (endpoints j).all (pointCheck j)
 
 
@@ -139,7 +140,7 @@ theorem row_guards (j : ℕ) (hj : j<10) :
 
 private theorem points0 (x : ℕ × ℕ) (hx : x∈endpoints 0) :
     0<x.2 ∧ (x.1*288<baseNum 0*x.2 ∨
-      totalNum (rows 0) x.1 x.2≤slope 0*x.1*x.2) := by
+      totalNum (rows 0) x.1 x.2≤ slope 0*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -147,13 +148,13 @@ private theorem points0 (x : ℕ × ℕ) (hx : x∈endpoints 0) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points1 (x : ℕ × ℕ) (hx : x∈endpoints 1) :
     0<x.2 ∧ (x.1*288<baseNum 1*x.2 ∨
-      totalNum (rows 1) x.1 x.2≤slope 1*x.1*x.2) := by
+      totalNum (rows 1) x.1 x.2≤ slope 1*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -161,13 +162,13 @@ private theorem points1 (x : ℕ × ℕ) (hx : x∈endpoints 1) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points2 (x : ℕ × ℕ) (hx : x∈endpoints 2) :
     0<x.2 ∧ (x.1*288<baseNum 2*x.2 ∨
-      totalNum (rows 2) x.1 x.2≤slope 2*x.1*x.2) := by
+      totalNum (rows 2) x.1 x.2≤ slope 2*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -175,13 +176,13 @@ private theorem points2 (x : ℕ × ℕ) (hx : x∈endpoints 2) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points3 (x : ℕ × ℕ) (hx : x∈endpoints 3) :
     0<x.2 ∧ (x.1*288<baseNum 3*x.2 ∨
-      totalNum (rows 3) x.1 x.2≤slope 3*x.1*x.2) := by
+      totalNum (rows 3) x.1 x.2≤ slope 3*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -189,13 +190,13 @@ private theorem points3 (x : ℕ × ℕ) (hx : x∈endpoints 3) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points4 (x : ℕ × ℕ) (hx : x∈endpoints 4) :
     0<x.2 ∧ (x.1*288<baseNum 4*x.2 ∨
-      totalNum (rows 4) x.1 x.2≤slope 4*x.1*x.2) := by
+      totalNum (rows 4) x.1 x.2≤ slope 4*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -203,13 +204,13 @@ private theorem points4 (x : ℕ × ℕ) (hx : x∈endpoints 4) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points5 (x : ℕ × ℕ) (hx : x∈endpoints 5) :
     0<x.2 ∧ (x.1*288<baseNum 5*x.2 ∨
-      totalNum (rows 5) x.1 x.2≤slope 5*x.1*x.2) := by
+      totalNum (rows 5) x.1 x.2≤ slope 5*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -217,13 +218,13 @@ private theorem points5 (x : ℕ × ℕ) (hx : x∈endpoints 5) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points6 (x : ℕ × ℕ) (hx : x∈endpoints 6) :
     0<x.2 ∧ (x.1*288<baseNum 6*x.2 ∨
-      totalNum (rows 6) x.1 x.2≤slope 6*x.1*x.2) := by
+      totalNum (rows 6) x.1 x.2≤ slope 6*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -231,13 +232,13 @@ private theorem points6 (x : ℕ × ℕ) (hx : x∈endpoints 6) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points7 (x : ℕ × ℕ) (hx : x∈endpoints 7) :
     0<x.2 ∧ (x.1*288<baseNum 7*x.2 ∨
-      totalNum (rows 7) x.1 x.2≤slope 7*x.1*x.2) := by
+      totalNum (rows 7) x.1 x.2≤ slope 7*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -245,13 +246,13 @@ private theorem points7 (x : ℕ × ℕ) (hx : x∈endpoints 7) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points8 (x : ℕ × ℕ) (hx : x∈endpoints 8) :
     0<x.2 ∧ (x.1*288<baseNum 8*x.2 ∨
-      totalNum (rows 8) x.1 x.2≤slope 8*x.1*x.2) := by
+      totalNum (rows 8) x.1 x.2≤ slope 8*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -259,13 +260,13 @@ private theorem points8 (x : ℕ × ℕ) (hx : x∈endpoints 8) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 private theorem points9 (x : ℕ × ℕ) (hx : x∈endpoints 9) :
     0<x.2 ∧ (x.1*288<baseNum 9*x.2 ∨
-      totalNum (rows 9) x.1 x.2≤slope 9*x.1*x.2) := by
+      totalNum (rows 9) x.1 x.2≤ slope 9*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -273,13 +274,13 @@ private theorem points9 (x : ℕ × ℕ) (hx : x∈endpoints 9) :
     constructor
     · norm_num
     · first
-      | exact Or.inl (by norm_num [baseNum,left,boundaries])
-      | exact Or.inr (by norm_num [totalNum,baseScaled,scoreNum,sumUNum,uNum,vNum,
-          scale,rows,slope,witness,witnesses,baseNum,left,boundaries,min_def])
+      | (left; norm_num [baseNum, left, boundaries]; done)
+      | (right; norm_num [totalNum, baseScaled, scoreNum, sumUNum, uNum, vNum,
+          scale, rows, slope, witness, witnesses, baseNum, left, boundaries, min_def])
 
 theorem points_checked (j : ℕ) (hj : j<10) (x : ℕ × ℕ) (hx : x∈endpoints j) :
     0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
-      totalNum (rows j) x.1 x.2≤slope j*x.1*x.2) := by
+      totalNum (rows j) x.1 x.2≤ slope j*x.1*x.2) := by
   interval_cases j <;> first
     | exact points0 x hx
     | exact points1 x hx
