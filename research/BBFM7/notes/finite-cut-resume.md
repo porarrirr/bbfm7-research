@@ -213,3 +213,37 @@ tar -xzf /path/to/finite-through1536-extension-sources-logs.tar.gz -C "$out"
 lake build +Swarm.Contributions.BBFM7LazyCarryCutResumeProject
 bash "$out/verify-replay-extension.sh" "$out" "$deps" 15000
 ```
+
+## Joined intervals through 1632 and from 1921
+
+The full-capacity checkpoint at 1536 projects to `N=7226`. Six
+16-row windows cover 1537–1632 and close `finiteInteriorThrough1632`
+when joined to the previous result.
+
+The full-capacity checkpoint at 1920 projects to `N=9013`. Eight
+windows cover 1921–2046. The upper endpoint above joins with those
+windows as `finiteFrom1921Through2047`, using the #578 cutoff throughout.
+All windows and both joined modules passed the ordinary build and
+independent replay. Each joined module uses only the three standard
+axioms. The remaining interval at this checkpoint is 1633–1920.
+
+The `finite-through1632-and-from1921-extension-sources-logs.tar.gz`
+bundle contains the numerals, exact ordered sources and verification
+logs. Include compiled outputs from the row-2047 and through-1536
+bundles in `deps`, together with their prerequisites as above.
+
+```sh
+out="$(mktemp -d)"
+tar -xzf /path/to/finite-through1632-and-from1921-extension-sources-logs.tar.gz -C "$out"
+export ELAN_TOOLCHAIN="$(cat lean-toolchain)"
+export LEAN_PATH="$out/project1728:$out/project2046:$out/assembled:$deps:$(lake env printenv LEAN_PATH)"
+for group in project1728 project2046 assembled; do
+  (
+    cd "$out/$group"
+    while IFS= read -r module; do
+      lean -j1 -M19000 -DwarningAsError=true -o "$module.olean" "$module.lean"
+      leanchecker "$module"
+    done < build-order.txt
+  )
+done
+```
