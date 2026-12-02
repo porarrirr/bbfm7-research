@@ -52,3 +52,15 @@ A resource pilot at the widest tilt, `4096/4096`, also accepted the
 timeline starting at `a = 400` in `boundedRange` at width 4032. It
 covered the 33 prefixes along that timeline and took 6.48 s
 (5,051,564,032 bytes maximum RSS).
+
+The adjacent-range join theorem was used for the next two columns.
+
+| Tilt numerator | Coarse rows | Timeline starts | Guards | Build (max RSS) | Replay (max RSS) |
+| ---: | --- | --- | ---: | --- | --- |
+| 2772 | 256–354 | 224–354 | 3267 | 68.87 s (3,194,781,696 bytes) | 87.16 s (4,241,522,688 bytes) |
+| 2850 | 256–383 | 224–383 | 4224 | 79.56 s (4,153,737,216 bytes) | 95.31 s (4,079,239,168 bytes) |
+
+The first all-row geometry run used 16 rows per decision and hit the
+repository memory cap after 305.78 s, with peak RSS of 7,552,040,960 bytes.
+The revised geometry proof uses four rows per decision and proves the
+center equality symbolically with `degree9_eq_center`.
