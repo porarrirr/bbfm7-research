@@ -16,6 +16,7 @@ open RetainedFourier RetainedFourier.GoodPath
 open scoped BigOperators
 
 noncomputable section
+set_option maxRecDepth 10000
 
 def W (i : ℕ) : ℕ := 2^i
 
@@ -86,14 +87,41 @@ theorem major_tail (n : ℕ) :
     rw [he]
     linarith only [ih,h]
 
+private lemma major6_bound : 64*major 6 < (1/10^12:ℝ) := by
+    have h27 : (1/3:ℝ)^3 ≤ (1/10:ℝ) := by norm_num
+    have h1 : (1/3:ℝ)^63 ≤ (1/10:ℝ)^21 := by
+      rw [show (63:ℕ) = 3 * 21 by decide, pow_mul]
+      exact pow_le_pow_left₀ (by positivity) h27 21
+    have h64 : (W 6 : ℝ) = 64 := by unfold W; norm_num
+    have h63 : W 6 - 1 = 63 := by decide
+    have hbig : (64:ℝ) * (64:ℝ)^3 < (10:ℝ)^9 := by
+      have hlt : (64:ℝ) < (10:ℝ)^2 := by norm_num
+      have hp4 : (64:ℝ)^4 < ((10:ℝ)^2)^4 := pow_lt_pow_left₀ hlt (by norm_num) (by decide)
+      have hp9 : ((10:ℝ)^2)^4 < (10:ℝ)^9 := by rw [← pow_mul]; exact pow_lt_pow_right₀ (by norm_num) (by decide)
+      calc (64:ℝ) * (64:ℝ)^3 = (64:ℝ)^4 := by ring
+        _ < (10:ℝ)^9 := hp4.trans hp9
+    have h10 : (10:ℝ)^9 * (1/10:ℝ)^21 = (1/10^12:ℝ) := by
+      rw [one_div, inv_pow, ← div_eq_mul_inv, show (21:ℕ) = 9 + 12 by decide, pow_add,
+        div_mul_eq_div_div, div_self (by positivity : (10:ℝ)^9 ≠ 0)]
+    calc
+      64 * major 6 = (64:ℝ) * (64:ℝ)^3 * (1/3:ℝ)^63 := by unfold major; rw [h64, h63]; ring
+      _ ≤ (64:ℝ) * (64:ℝ)^3 * (1/10:ℝ)^21 := mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ < (10:ℝ)^9 * (1/10:ℝ)^21 := mul_lt_mul_of_pos_right hbig (by positivity)
+      _ = (1/10^12:ℝ) := h10
+
 theorem tail_pad (n : ℕ) :
     (∑ j ∈ range n, 32*major (6+j)) ≤ (1/10^12:ℝ) := by
   rw [← Finset.mul_sum]
   have h := major_tail n
   have hn := major_nonneg (6+n)
-  have hc : 64*major 6 < (1/10^12:ℝ) := by
-    norm_num [major,W]
-  linarith only [h,hn,hc]
+  have hc := major6_bound
+  have hsum : ∑ j ∈ range n, major (6 + j) ≤ 2 * major 6 :=
+    le_trans (le_add_of_nonneg_right (mul_nonneg (by norm_num) hn)) h
+  calc
+    32 * ∑ j ∈ range n, major (6 + j)
+      ≤ 32 * (2 * major 6) := mul_le_mul_of_nonneg_left hsum (by norm_num)
+    _ = 64 * major 6 := by rw [← mul_assoc]; norm_num
+    _ ≤ (1/10^12:ℝ) := hc.le
 
 def ratio (z : ℝ) (w : ℕ) : ℝ := z^(w-1)/(1+z^w)^2
 def lowRatio (l u : ℝ) (w : ℕ) : ℝ := l^(w-1)/(1+u^w)^2

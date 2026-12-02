@@ -105,7 +105,9 @@ private lemma main_ge : (5/4:ℝ) ≤ tailMoment (1/2) 0 2 := by
     have hmul := mul_lt_mul_of_pos_left hlt
       (show 0 < (5/2:ℝ)+Real.sqrt (Real.pi/(1/2:ℝ)) by linarith only [hn])
     nlinarith only [hmul,hs,Real.pi_gt_d2]
-  linarith only [hb]
+  have heq : Real.sqrt (Real.pi / (1 / 2 : ℝ)) = Real.sqrt Real.pi * Real.sqrt 2 := by
+    rw [div_div_eq_mul_div, div_one, Real.sqrt_mul Real.pi_pos.le]
+  linarith only [hb, heq]
 
 def lowLower (V q c2 c4 c6 d s : ℝ) : ℝ :=
   Real.exp (-s^2/2)*(1-s^2/(12*V)-q*s^4) -

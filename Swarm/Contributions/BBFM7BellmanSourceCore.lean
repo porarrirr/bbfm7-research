@@ -290,9 +290,13 @@ theorem literal_split (k d m w : ℕ) (z : ℝ) :
   induction k generalizing m w with
   | zero => simp [prefixRows]
   | succ k ih =>
-    simp only [Nat.add_succ,literalRows,prefixRows,List.cons_append]
-    rw [ih (m/2) (2*w),Nat.div_div_eq_div_mul,pow_succ]
-    simp only [Nat.mul_assoc,Nat.mul_comm,Nat.mul_left_comm]
+    rw [show d + (k + 1) = (d + k) + 1 by omega]
+    simp only [literalRows, prefixRows, List.cons_append]
+    rw [ih (m/2) (2*w)]
+    congr 1
+    have h1 : m / 2 / 2 ^ k = m / 2 ^ (k + 1) := by rw [Nat.div_div_eq_div_mul, pow_succ']
+    have h2 : 2 ^ k * (2 * w) = 2 ^ (k + 1) * w := by rw [pow_succ']; ring
+    rw [h1, h2]
 
 theorem prefix_dom (k d m M w : ℕ) (z : ℝ) (Z : ℚ)
     (hw : 1≤w) (hm : m*w≤M) (hz : 0<z) (hZ : z≤(Z:ℝ)) (hZ1 : (Z:ℝ)≤1/3) :
