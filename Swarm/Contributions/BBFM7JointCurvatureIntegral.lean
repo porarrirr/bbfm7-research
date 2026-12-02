@@ -26,17 +26,31 @@ lemma source_mass_eq (m : ℕ) (z : ℝ) :
   unfold ExactFourier.mass mass
   rfl
 
+private lemma evalC_apply (t : ℂ) (P : ℤ[X]) :
+    evalC t P = P.eval₂ (Int.castRingHom ℂ) t := rfl
+
+private lemma re_div_mul_eq (c w : ℂ) (x : ℝ) :
+    (c*w).re/x = ((((x:ℂ)⁻¹)*c)*w).re := by
+  rw [← Complex.div_ofReal_re]
+  apply congrArg Complex.re
+  calc
+    c*w/(x:ℂ) = (c*w)*((x:ℂ)⁻¹) := by rw [div_eq_mul_inv]
+    _ = ((x:ℂ)⁻¹)*(c*w) := mul_comm _ _
+    _ = (((x:ℂ)⁻¹)*c)*w := (mul_assoc _ _ _).symm
+
 theorem jointPhase_eq (d m : ℕ) (hm : m < 2^d) (z : ℝ) (hz : 0 ≤ z)
     (k : ℕ) (theta : ℝ) :
     jointPhase d m z k theta =
       ExactFourier.phase (numB (2*m)) z k theta := by
   rw [jointPhase, source_joint_eval d m hm z hz, ExactFourier.phase_eval,
     source_mass_eq]
-  unfold centerFactor centeredPoint evalC
-  rw [← Complex.div_ofReal_re]
-  congr 1
-  rw [div_eq_mul_inv]
-  ac_rfl
+  unfold centerFactor centeredPoint
+  rw [evalC_apply]
+  exact re_div_mul_eq
+    (Complex.exp (-(k : ℂ) * (theta : ℂ) * Complex.I))
+    ((numB (2*m)).eval₂ (Int.castRingHom ℂ)
+      ((z : ℂ) * Complex.exp ((theta : ℂ) * Complex.I)))
+    (mass z (numB (2*m)))
 
 /-- Exact signed lattice second difference, including the first
 internal coefficient. No asymptotic or numerical inversion. -/
