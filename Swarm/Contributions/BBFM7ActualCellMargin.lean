@@ -1,6 +1,7 @@
 import Swarm.Contributions.BBFM7ActualCellRates
 import Swarm.Contributions.BBFM7DirectedReplayAll
 import Swarm.Contributions.BBFM7IntegratedChordSource
+import Mathlib.Data.Rat.Cast.Lemmas
 
 /-! Full literal-cell endpoint candidate. No externally supplied low
 margin, moment, angular, quadrature, or scalar-budget assumption. -/
@@ -28,7 +29,7 @@ set_option maxHeartbeats 16000000
 set_option maxRecDepth 8192
 
 lemma ledger_err (c : Cell) (U : Option ℚ) :
-    (L c U).err=up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
+    (L c U).err=DirectedScalarReplay.up ((L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
       (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
       (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U)) := by
   cases U <;> rfl
@@ -45,8 +46,8 @@ def refLattice (c : Cell) (U : Option ℚ) : ℚ :=
     (aminQ c U/2) 4 (vu c) 1
 
 lemma ledger_ref (c : Cell) (U : Option ℚ) :
-    (L c U).ref=up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
-  rw [show (L c U).ref=up (DirectedScalarReplay.reward (groups (rows c) none) c.N (bcut*smin c) none
+    (L c U).ref=DirectedScalarReplay.up (refTail c U+refLattice c U/(768*c.N*vl c)) := by
+  rw [show (L c U).ref=DirectedScalarReplay.up (DirectedScalarReplay.reward (groups (rows c) none) c.N (bcut*smin c) none
       ((L c U).amin/2) 2 (vu c) 1+
       DirectedScalarReplay.reward (groups (rows c) none) c.N 0 none
         ((L c U).amin/2) 4 (vu c) 1/(768*c.N*vl c)) by cases U <;> rfl]
@@ -90,8 +91,8 @@ theorem actual_cell_low_payment (c : Cell) (hc : CellOK c) (U : Option ℚ)
   let q : ℚ := (L c U).B4*(L c U).e6/(24*vl c*vl c*c.N)+
       (L c U).B3*(L c U).B3*(L c U).e8/(72*(vl c)^3*c.N)+
       (L c U).B3*(L c U).ep/(6*vl c*vl c*countDen c U)
-  have hr : q≤up q := le_up q
-  have hr' : (q:ℝ)≤(up q:ℝ) := Rat.cast_le.mpr hr
+  have hr : q≤DirectedScalarReplay.up q := le_up q
+  have hr' : (q:ℝ)≤(DirectedScalarReplay.up q:ℝ) := Rat.cast_le.mpr hr
   have hqcost : b4 c U*((L c U).e6:ℝ)+
       ((L c U).B3:ℝ)^2/(72*(vl c:ℝ)^3*(c.N:ℝ))*((L c U).e8:ℝ)+
       bx c U*((L c U).ep:ℝ)=(q:ℝ) := by
@@ -202,34 +203,88 @@ theorem actual_cell_reference_payment (c : Cell) (hc : CellOK c) (U : Option ℚ
     multiplier c.m c.lam s*mixAt c.m k c.lam s
   linarith only [htr,hG,hpayt,hprod,href]
 
-/-- The literal accepted-cell theorem on the whole small-tilt region.
-The only index constraint is the shift-four saddle identity. -/
+/-- The actual signed gap uses the same physical ledger on any accepted
+closed interval, not only the original elementary 1/256 cells. -/
+theorem gap_of_signed_ledger (m k : ℕ) (lam : ℝ) (L0 : Ledger)
+    (hpos : (9/500:ℚ)<L0.G-L0.err-L0.t2-L0.ref)
+    (hG : (L0.G:ℝ)-(L0.ref:ℝ) ≤
+      (V m lam)^((3:ℝ)/2)*(∫ t in (0:ℝ)..(9*lam/32),
+        2*(1-Real.cos t)*mixGaussian (Nat.log 2 m+1) m (Real.exp (-lam)) t k))
+    (hE : (V m lam)^((3:ℝ)/2)*(∫ t in (0:ℝ)..(9*lam/32),
+        2*(1-Real.cos t)*jointExpect (Nat.log 2 m+1) m m 0 (Real.exp (-lam))
+          (signedPathErrorS (Nat.log 2 m+1) m lam 4 t)) ≤ (L0.err:ℝ))
+    (hT : (V m lam)^((3:ℝ)/2)*(∫ t in (9*lam/32)..Real.pi,
+        2*(1-Real.cos t)*|ExactFourier.phase
+          (numB (2*m)) (Real.exp (-lam)) k t|) ≤ (L0.t2:ℝ)) :
+    (9/500:ℝ)<actualGap m k lam := by
+  have hq := Rat.cast_strictMono (K:=ℝ) hpos
+  push_cast at hq
+  let P := (V m lam)^((3:ℝ)/2)
+  let IG := ∫ t in (0:ℝ)..(9*lam/32),
+    2*(1-Real.cos t)*mixGaussian (Nat.log 2 m+1) m (Real.exp (-lam)) t k
+  let IE := ∫ t in (0:ℝ)..(9*lam/32),2*(1-Real.cos t)*
+    jointExpect (Nat.log 2 m+1) m m 0 (Real.exp (-lam))
+      (signedPathErrorS (Nat.log 2 m+1) m lam 4 t)
+  let IT := ∫ t in (9*lam/32)..Real.pi,2*(1-Real.cos t)*
+    |ExactFourier.phase (numB (2*m)) (Real.exp (-lam)) k t|
+  unfold actualGap
+  change (9/500:ℝ) < P*(IG-IE-IT)
+  have hdist : P*(IG-IE-IT)=P*IG-P*IE-P*IT := by ring
+  rw [hdist]
+  linarith only [hq,hG,hE,hT]
+
+/-- The same actual physical interval theorem, with a smaller verified
+cover. No accepted margin is an additional endpoint hypothesis. -/
 theorem actual_small_tilt_gap (m k : ℕ) (lam : ℝ) (hl : 0<lam)
     (hl8 : lam≤1/8) (hn : 128≤(m:ℝ)*lam)
     (hk : (k:ℝ)=refMean (Nat.log 2 m+1) m (Real.exp (-lam))-4/lam) :
     (9/500:ℝ)<actualGap m k lam := by
   obtain ⟨b,i,pivot,hb,hi,hp0,hp1,ha,hbnd,hN,hU,_⟩ :=
     actual_deficit_all_cells m lam hl hl8 hn
-  let c : Cell := ⟨(128+(i:ℚ))/256,(129+(i:ℚ))/256,
-    (band b).1,m,pivot,lam,lam*(2:ℝ)^pivot⟩
+  obtain ⟨j,hleft,hright⟩ := adaptive_cover b hb ⟨i,hi⟩
+  obtain ⟨hmin,hmax⟩ := adaptive_bounds b hb j
+  let c : Cell := ⟨(adaptiveLeft b j.val:ℚ)/256,
+    (adaptiveRight b j.val:ℚ)/256,(band b).1,m,pivot,lam,lam*(2:ℝ)^pivot⟩
   let U := (band b).2
   have hpiv3 : 3≤pivot := by
     by_contra! h
     interval_cases pivot <;> norm_num at hp0 <;> linarith only [hp0,hl8]
-  have hapos : 0<c.a := by dsimp [c]; positivity
-  have hbmax : c.b≤1 := by
-    have h : (i:ℚ)≤127 := by exact_mod_cast (show i≤127 by omega)
+  have hapos : 0<c.a := by
+    have hpos : (0:ℚ)<(adaptiveLeft b j.val:ℚ) := by
+      exact_mod_cast (show 0<adaptiveLeft b j.val by omega)
     dsimp [c]
-    linarith only [h]
+    positivity
+  have hbmax : c.b≤1 := by
+    have hm : (adaptiveRight b j.val:ℚ)≤256 := by exact_mod_cast hmax
+    dsimp [c]
+    linarith only [hm]
+  have ha' : (c.a:ℝ)≤c.u := by
+    have h : (adaptiveLeft b j.val:ℝ)≤128+(i:ℝ) := by exact_mod_cast hleft
+    dsimp [c]
+    push_cast at ha ⊢
+    linarith only [ha,h]
+  have hb' : c.u≤(c.b:ℝ) := by
+    have h : (129:ℝ)+(i:ℝ)≤(adaptiveRight b j.val:ℝ) := by exact_mod_cast hright
+    dsimp [c]
+    push_cast at hbnd ⊢
+    linarith only [hbnd,h]
   have hNmin : 128≤c.N := by
     dsimp [c]
     interval_cases b <;> norm_num [band]
-  have hc : CellOK c := ⟨hapos,hbmax,ha,hbnd,hl,hpiv3,rfl,hp0.le,hp1,hNmin,hN⟩
-  have hacc : cellAccepted b i=true := all_cells_accepted ⟨b,hb⟩ ⟨i,hi⟩
-  have hg : (L c U).guard := (accepted_ledger b i hacc).1
-  have rr := actual_rates c hc U hl8 hp0 hU hg
-  exact actual_gap_from_ledger m k b i lam hacc
-    (actual_cell_reference_payment c hc U rr k hl8 hg hk)
+  have hc : CellOK c := ⟨hapos,hbmax,ha',hb',hl,hpiv3,rfl,hp0.le,hp1,hNmin,hN⟩
+  have hacc := all_adaptive_cells_accepted b hb j
+  have hm : (9/500:ℚ)<margin c.a c.b c.N U := of_decide_eq_true hacc
+  have hledger : (L c U).guard ∧
+      (9/500:ℚ)<(L c U).G-(L c U).err-(L c U).t2-(L c U).ref := by
+    rw [←literalLedger_value c.a c.b c.N U] at hm
+    unfold Ledger.value at hm
+    split at hm
+    · rename_i hg
+      exact ⟨hg,hm.trans_le (down_le _)⟩
+    · norm_num at hm
+  have rr := actual_rates c hc U hl8 hp0 hU hledger.1
+  exact gap_of_signed_ledger m k lam (L c U) hledger.2
+    (actual_cell_reference_payment c hc U rr k hl8 hledger.1 hk)
     (actual_cell_low_payment c hc U rr)
     (actual_cell_tail_payment c hc U rr k hl8)
 

@@ -136,7 +136,7 @@ lemma actual_reward_nonneg (c : Cell) (hc : CellOK c) (B : ℚ) (q : ℕ)
   exact h.trans (by simpa only [onePayment] using hpay)
 
 lemma up_mono (x y : ℚ) (h : x≤y) : up x≤up y := by
-  unfold up down
+  unfold DirectedScalarReplay.up DirectedScalarReplay.down
   have hg : (0:ℚ)≤grid := by norm_num [grid]
   have hfloor : ⌊-y*(grid:ℚ)⌋≤⌊-x*(grid:ℚ)⌋ :=
     Int.floor_mono (mul_le_mul_of_nonneg_right (neg_le_neg h) hg)

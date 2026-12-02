@@ -76,13 +76,13 @@ theorem secantReal_le_directed (d a b : ℚ) (r : ℕ)
 
 private lemma tail_step (d a : ℚ) (ha : a≠0) (n : ℕ) :
     tail d a (2*(n+1)) =
-      up ((a^(2*n+1)*(expBox (d*a*a)).2+
+      DirectedScalarReplay.up ((a^(2*n+1)*(expBox (d*a*a)).2+
         ((2*n+1:ℕ):ℚ)*tail d a (2*n))/(2*d)) := by
   have h0 : (2*n)%2=0 := by omega
   have h1 : (2*(n+1))%2=0 := by omega
   have h2 : (2*n)/2=n := by omega
   have h3 : (2*(n+1))/2=n+1 := by omega
-  simp [tail,ha,h0,h1,h2,h3,List.range_succ,List.foldl_append]
+  simp [tail,ha,h1,h3,List.range_succ,List.foldl_append]
 
 private lemma full_eq (d : ℝ) (hd : 0<d) (n : ℕ) :
     evenTail d 0 n = ∫ s in Ioi (0:ℝ),s^(2*n)*Real.exp (-d*s^2) := by
