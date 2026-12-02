@@ -1,7 +1,7 @@
 import Swarm.Contributions.BBFM7CentralSparseRows
 
-/-! Checkpointed evaluation of the exact shared-tilt range checker. Each supplied
-checkpoint is verified as a transition from the preceding checkpoint. -/
+/-! Partition the exact shared-tilt checker by timeline start. The starting
+state of a timeline is independent of the range that stores it. -/
 
 namespace Swarm.BBFM7.CentralSharedReplay
 
@@ -18,20 +18,6 @@ def nextLayers (W n m : ℕ) (layers : List WState) : List WState :=
 def layersAt (W n : ℕ) : ℕ → List WState
   | 0 => initialLayers
   | m + 1 => nextLayers W n m (layersAt W n m)
-
-def advanceLayers (W n : ℕ) (start : ℕ) : ℕ → List WState → List WState
-  | 0, layers => layers
-  | count + 1, layers =>
-    advanceLayers W n (start + 1) count (nextLayers W n start layers)
-
-theorem advanceLayers_layersAt (W n start count : ℕ) :
-    advanceLayers W n start count (layersAt W n start) = layersAt W n (start + count) := by
-  induction count generalizing start with
-  | zero => rfl
-  | succ count ih =>
-    rw [advanceLayers, ← layersAt, ih]
-    congr 1
-    omega
 
 private def rowTable (W n lo hi : ℕ) : List WState × Array WState :=
   (List.range hi).foldl (fun st m =>
@@ -94,27 +80,6 @@ theorem sparseRowsSlice_entry (W n lo hi i : ℕ) (h : lo + i ≤ hi) :
 def timelineAccepts (W n top a : ℕ) (ws : Array Witness) (layers : List WState) : Bool :=
   checkTimeline (floorMask W) (buildFactorList n 4096 1 9) (mkGuardTable W)
     n a ws a (min top (a + 32) + 1 - a) (layers.headD wInit)
-
-def blockAccepts (W n top : ℕ) (ws : Array Witness) (start : ℕ) :
-    ℕ → List WState → Bool
-  | 0, _ => true
-  | count + 1, layers =>
-    timelineAccepts W n top start ws layers &&
-      blockAccepts W n top ws (start + 1) count (nextLayers W n start layers)
-
-theorem timeline_of_block (W n top : ℕ) (ws : Array Witness) (start count a : ℕ)
-    (layers : List WState) (hlayers : layersAt W n start = layers)
-    (hc : blockAccepts W n top ws start count layers = true)
-    (hlo : start ≤ a) (hhi : a < start + count) :
-    timelineAccepts W n top a ws (layersAt W n a) = true := by
-  induction count generalizing start layers with
-  | zero => omega
-  | succ count ih =>
-    obtain ⟨hhead, htail⟩ := Bool.and_eq_true_iff.mp hc
-    by_cases h : start = a
-    · subst a
-      rwa [hlayers]
-    · exact ih (start + 1) _ (by rw [layersAt, hlayers]) htail (by omega) (by omega)
 
 theorem checkTiltRange_of_timelines (W n top lo hi : ℕ) (ws : Array Witness)
     (htop : top < 512) (hlo : lo ≤ hi) (hhi : hi ≤ top) (hsize : ws.size = top - 255)

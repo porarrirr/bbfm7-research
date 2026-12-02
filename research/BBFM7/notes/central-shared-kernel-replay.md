@@ -103,3 +103,31 @@ column. The soundness theorem `checkTiltRange_of_boundedRangeUsing`
 recovers the complete original checker, including that size condition.
 The late shards also use a smaller guard budget. The rerun accepted all
 8,448 guards for `M = 256..511` and `a = 224..511`.
+
+## Complete central-band replay
+
+All 27 shared-tilt columns now have closed `checkTiltRange` theorems.
+For each column, the theorem covers its full range of starting rows
+`224..top`, with witnesses on coarse rows `256..top`. The schedule has
+5,599 witnesses and 33 prefix guards per witness, totaling 184,767 exact
+guards. Each column was built with ordinary `decide +kernel` and
+independently replayed in a serial `leanchecker` process.
+
+`BBFM7CentralSharedFullReplay` supplies the fully verified schedule to
+the original source transport. `sharedColumnsAccepted` covers each
+witness produced by the transposed schedule. `actual_central_band`
+proves the strict coefficient inequality and the stronger relative gap
+for `m ≥ 512`, `q ≤ 2` and complete reference depth on the original
+central band. `actual_numB_central_lc` specializes it to literal
+`numB (2*m)`. Both the build and independent kernel replay of the
+assembled module passed, with only `propext`, `Classical.choice`
+and `Quot.sound` in the axiom audit.
+
+Source scope check:
+
+```sh
+python3 scripts/check_research.py --base origin/main --source-only
+```
+
+The serial validation also runs `leanchecker` on each replay module
+and the final `Swarm.Contributions.BBFM7CentralSharedFullReplay` module.
