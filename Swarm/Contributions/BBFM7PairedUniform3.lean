@@ -69,7 +69,7 @@ theorem positive_uniform_three_factor (m : ℕ) : 1 ≤ m →
       (∀ k, k ≤ 2*center (2*m)-2 → 0 < Q.coeff k) ∧
       (∀ k, 2*center (2*m)-2 < k → Q.coeff k = 0) := by
   induction m using Nat.strong_induction_on with
-  | h m ih =>
+  | ind m ih =>
     intro hm
     by_cases hsmall : m = 1
     · subst m
@@ -291,6 +291,7 @@ lemma lc008 : CoeffLogConcave (numB 8) := by
     rw [numB_support 8 (k+1) (by omega), mul_zero]
     positivity
 
+set_option maxRecDepth 8192 in
 /-- A new sufficient condition for the unchanged registered conjecture.
 The quotient LC for all m≥5 is still a mathematical hypothesis. -/
 theorem corrected_of_uniform_three_quotient
