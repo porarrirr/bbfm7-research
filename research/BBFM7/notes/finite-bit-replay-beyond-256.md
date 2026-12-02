@@ -19,3 +19,10 @@ The independent `leanchecker` replay of `window272` took 18.03 s wall
 and reported maximum RSS 4,239,589,376 bytes (3.95 GiB). Replay of the
 source bridge passed, and the axioms printed for `source_through545`
 were `propext`, `Classical.choice`, and `Quot.sound`.
+
+The remaining ordinary-kernel windows have widths 16 through `m = 384`,
+then widths 8 through `m = 504`, and width 7 for the final window. A
+serial build with the `m = 272` window cached took 741.72 s wall and
+reported maximum RSS 4,999,397,376 bytes (4.66 GiB). The composed theorem
+`source_through1023` covers every `6 ≤ n ≤ 1023` and every `1 ≤ k`, with
+the same three axioms.
