@@ -1,5 +1,6 @@
 import Swarm.Contributions.BBFM7BellmanExactIntegerReplay
 import Mathlib.Data.Nat.Sqrt
+import Mathlib.Data.Rat.Floor
 
 /-! Closed scalar replay using the ten adaptive Bellman cells.
 The same old root mass and arc constants as #480 are retained.
@@ -106,11 +107,18 @@ set_option maxRecDepth 10000 in
 theorem checkedMargin9 : checkMargin 9=true := by decide +kernel
 
 theorem allMargins (j : ℕ) (hj : j<10) : checkMargin j=true := by
-  interval_cases j <;> first
-    | exact checkedMargin0 | exact checkedMargin1 | exact checkedMargin2
-    | exact checkedMargin3 | exact checkedMargin4 | exact checkedMargin5
-    | exact checkedMargin6 | exact checkedMargin7 | exact checkedMargin8
-    | exact checkedMargin9
+  match j, hj with
+  | 0, _ => exact checkedMargin0
+  | 1, _ => exact checkedMargin1
+  | 2, _ => exact checkedMargin2
+  | 3, _ => exact checkedMargin3
+  | 4, _ => exact checkedMargin4
+  | 5, _ => exact checkedMargin5
+  | 6, _ => exact checkedMargin6
+  | 7, _ => exact checkedMargin7
+  | 8, _ => exact checkedMargin8
+  | 9, _ => exact checkedMargin9
+  | _ + 10, h => omega
 
 end Swarm.BBFM7.BellmanAdaptivePolarReplay
 
