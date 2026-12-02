@@ -135,12 +135,14 @@ theorem moderateShift_lower (m : ℕ) (z : ℝ)
     linarith only [hh]
   have hsum : OuterEndpoints.term m 0 z ≤ OuterEndpoints.mean m z := by
     unfold OuterEndpoints.mean
-    exact Finset.single_le_sum
-      (fun i _ => by
-        unfold OuterEndpoints.term OuterEndpoints.p
-        have hz : 0 ≤ z := by linarith
-        positivity)
-      (Finset.mem_range.mpr (by omega))
+    have hz : 0 ≤ z := by linarith
+    have hnn : ∀ i ∈ Finset.range (Nat.log 2 m+1),
+        0 ≤ OuterEndpoints.term m i z := by
+      intro i _
+      unfold OuterEndpoints.term OuterEndpoints.p
+      positivity
+    exact Finset.single_le_sum (f := fun i => OuterEndpoints.term m i z) hnn
+      (Finset.mem_range.mpr (Nat.succ_pos _))
   have hs := (shift_bounds z hz0 hz1).2
   unfold OuterEndpoints.moderateShift
   linarith only [hroot,hsum,hs]
