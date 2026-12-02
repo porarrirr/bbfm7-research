@@ -12,6 +12,27 @@ open SourcePathKernel.JointMoments.AggregateLoss
 
 noncomputable section
 
+abbrev costOf (Slo Shi : ℚ) (x : ℚ×ℚ×ℚ) : ℚ×ℚ :=
+  let (_,mh,v) := x
+  let d := mh-Slo
+  (su (Shi^2+v+(max 0 d)^2),up ((su (v+d^2)+d)/2))
+
+abbrev costStep (Slo Shi : ℚ) (acc : Option (ℚ×ℚ))
+    (x : Option (ℚ×ℚ×ℚ)) : Option (ℚ×ℚ) :=
+  match acc,x with
+  | some a,some x =>
+    let c := costOf Slo Shi x
+    some (max a.1 c.1,max a.2 c.2)
+  | _,_ => none
+
+abbrev parityStep (rs : List Row) (Slo Shi : ℚ)
+    (acc : Option (ℚ×ℚ)) (e : ℕ) : Option (ℚ×ℚ) :=
+  (classMoments rs e).foldl (costStep Slo Shi) acc
+
+abbrev rawCosts (rs : List Row) (H : ℕ) (zl zu : ℚ) : Option (ℚ×ℚ) :=
+  (List.range (2^(H-1))).foldl
+    (parityStep (rs.take H) (4/(1-zl)) (4/(1-zu))) (some (0,0))
+
 def CostLE (a b : ℚ×ℚ) : Prop := a.1≤b.1 ∧ a.2≤b.2
 
 lemma cost_refl (a : ℚ×ℚ) : CostLE a a := ⟨le_rfl,le_rfl⟩
@@ -90,11 +111,19 @@ theorem original_costs_extract (rs : List Row) (H : ℕ) (zl zu : ℚ)
   · contradiction
   · rename_i hg
     have hH : 2≤H ∧ H≤6 := by omega
-    change (match rawCosts rs H zl zu with
+    replace ha : (match rawCosts rs H zl zu with
       | none => none
       | some (A,An) => some
           (up (A/sl M+1/10^9+sumQ ((rs.drop H).map coarseSq)),
-           up (An/sl M+1/10^9+sumQ ((rs.drop H).map coarseFirst))))=some out at ha
+           up (An/sl M+1/10^9+sumQ ((rs.drop H).map coarseFirst))))=some out := by
+      rw [← ha]
+      congr 1
+      unfold rawCosts parityStep
+      congr 1
+      funext acc e
+      congr 1
+      funext a b
+      rcases a with _ | ⟨A, An⟩ <;> rcases b with _ | ⟨_, mh, v⟩ <;> rfl
     cases hc : rawCosts rs H zl zu with
     | none => simp [hc] at ha
     | some a =>
