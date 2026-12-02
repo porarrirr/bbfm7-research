@@ -73,7 +73,7 @@ theorem accept_spec (M : ℕ) (U : Option ℕ) (c : Cell)
   | none => simp [he] at h
   | some v =>
     simp [he] at h
-    exact ⟨v, he, h⟩
+    exact ⟨v, rfl, h⟩
 
 #print axioms allAccepted
 #print axioms tilt_cell_cover
