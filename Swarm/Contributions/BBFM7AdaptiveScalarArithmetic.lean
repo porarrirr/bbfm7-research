@@ -86,10 +86,32 @@ theorem ref_even6 : evenBound (1/2) 3≤ref6 :=
 /-- Fixed physical cell data. The variables are the same as in #507, #508,
 #512 and #479: Q is the full quartic cost, i.e. twice C4 in #507. -/
 structure Cell where
-  n D vl vu J Q root child : ℝ
-  d dh q c2 c4 c6 sqrtN s0 ep : ℝ
-  expRef expHigh tailRef tailHigh : ℝ
-  u0 u1 u2 u3 u4 : ℝ
+  n : ℝ
+  D : ℝ
+  vl : ℝ
+  vu : ℝ
+  J : ℝ
+  Q : ℝ
+  root : ℝ
+  child : ℝ
+  d : ℝ
+  dh : ℝ
+  q : ℝ
+  c2 : ℝ
+  c4 : ℝ
+  c6 : ℝ
+  sqrtN : ℝ
+  s0 : ℝ
+  ep : ℝ
+  expRef : ℝ
+  expHigh : ℝ
+  tailRef : ℝ
+  tailHigh : ℝ
+  u0 : ℝ
+  u1 : ℝ
+  u2 : ℝ
+  u3 : ℝ
+  u4 : ℝ
 
 def reserveLower (a : Cell) : ℝ :=
   ((191/96)*a.root+(22/3)*(1-2/2048)*a.child)/2
