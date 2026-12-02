@@ -153,32 +153,38 @@ theorem residual_shape_even_le96 (m : ℕ) (hm : 5 ≤ m) (hm48 : m ≤ 48) :
 theorem numB_slope_even_le96 (m : ℕ) (hm : 24 ≤ m) (hm48 : m ≤ 48)
     (k : ℕ) (hklo : center (2 * m) - (2 * m + 2) ≤ k) (hkhi : k ≤ center (2 * m)) :
     (3 : ℤ) ^ (2 * m) ≤ (numB (2 * m)).coeff k - (numB (2 * m)).coeff (k - 1) := by
+  have go (n : ℕ) (hn : 2 * m = n)
+      (f : center n - (n + 2) ≤ k → k ≤ center n →
+        (3 : ℤ) ^ n ≤ (numB n).coeff k - (numB n).coeff (k - 1)) :
+      (3 : ℤ) ^ (2 * m) ≤ (numB (2 * m)).coeff k - (numB (2 * m)).coeff (k - 1) := by
+    rw [hn] at hklo hkhi ⊢
+    exact f hklo hkhi
   interval_cases m
-  · exact Bases.slopes048 k hklo hkhi
-  · exact Bases.slopes050 k hklo hkhi
-  · exact Bases.slopes052 k hklo hkhi
-  · exact Bases.slopes054 k hklo hkhi
-  · exact Bases.slopes056 k hklo hkhi
-  · exact Bases.slopes058 k hklo hkhi
-  · exact Bases.slopes060 k hklo hkhi
-  · exact Bases.slopes062 k hklo hkhi
-  · exact Bases.slopes064 k hklo hkhi
-  · exact Bases.slopes066 k hklo hkhi
-  · exact Bases.slopes068 k hklo hkhi
-  · exact Bases.slopes070 k hklo hkhi
-  · exact Bases.slopes072 k hklo hkhi
-  · exact Bases.slopes074 k hklo hkhi
-  · exact Bases.slopes076 k hklo hkhi
-  · exact Bases.slopes078 k hklo hkhi
-  · exact Bases.slopes080 k hklo hkhi
-  · exact Bases.slopes082 k hklo hkhi
-  · exact Bases.slopes084 k hklo hkhi
-  · exact Bases.slopes086 k hklo hkhi
-  · exact Bases.slopes088 k hklo hkhi
-  · exact Bases.slopes090 k hklo hkhi
-  · exact Bases.slopes092 k hklo hkhi
-  · exact Bases.slopes094 k hklo hkhi
-  · exact Bases.slopes096 k hklo hkhi
+  · exact go 48 rfl (Bases.slopes048 k)
+  · exact go 50 rfl (Bases.slopes050 k)
+  · exact go 52 rfl (Bases.slopes052 k)
+  · exact go 54 rfl (Bases.slopes054 k)
+  · exact go 56 rfl (Bases.slopes056 k)
+  · exact go 58 rfl (Bases.slopes058 k)
+  · exact go 60 rfl (Bases.slopes060 k)
+  · exact go 62 rfl (Bases.slopes062 k)
+  · exact go 64 rfl (Bases.slopes064 k)
+  · exact go 66 rfl (Bases.slopes066 k)
+  · exact go 68 rfl (Bases.slopes068 k)
+  · exact go 70 rfl (Bases.slopes070 k)
+  · exact go 72 rfl (Bases.slopes072 k)
+  · exact go 74 rfl (Bases.slopes074 k)
+  · exact go 76 rfl (Bases.slopes076 k)
+  · exact go 78 rfl (Bases.slopes078 k)
+  · exact go 80 rfl (Bases.slopes080 k)
+  · exact go 82 rfl (Bases.slopes082 k)
+  · exact go 84 rfl (Bases.slopes084 k)
+  · exact go 86 rfl (Bases.slopes086 k)
+  · exact go 88 rfl (Bases.slopes088 k)
+  · exact go 90 rfl (Bases.slopes090 k)
+  · exact go 92 rfl (Bases.slopes092 k)
+  · exact go 94 rfl (Bases.slopes094 k)
+  · exact go 96 rfl (Bases.slopes096 k)
 
 end BinaryCertificate
 
