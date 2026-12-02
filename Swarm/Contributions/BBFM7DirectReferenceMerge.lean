@@ -22,7 +22,8 @@ def centered (p x : ℝ) : ℂ := toComplex (bernoulli p x)
 lemma centered_norm_le_one (p x : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     ‖centered p x‖ ≤ 1 := by
   have hs : ‖centered p x‖^2 = bernRe p x^2 + bernIm p x^2 := by
-    rw [Complex.sq_norm, Complex.normSq_apply] <;> rfl
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    simp [centered,toComplex,bernoulli,pow_two]
   rw [bernoulli_modulus_sq] at hs
   have hv := mul_nonneg (variance_nonneg' p hp hp1)
     (sub_nonneg.mpr (Real.cos_le_one x))
@@ -92,7 +93,7 @@ theorem centered_near_one (p x : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
   rw [sq_abs] at hrs his
   have hn : ‖centered p x-1‖^2 = (bernRe p x-1)^2 + bernIm p x^2 := by
     rw [Complex.sq_norm, Complex.normSq_apply]
-    simp [centered, toComplex, bernoulli]
+    simp [centered, toComplex, bernoulli, pow_two]
   apply (sq_le_sq₀ (norm_nonneg _) (by positivity)).mp
   nlinarith only [hn, hrs, his, sq_nonneg (variance p*x^2)]
 

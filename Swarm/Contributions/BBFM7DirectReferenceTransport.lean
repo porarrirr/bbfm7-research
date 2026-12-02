@@ -29,8 +29,8 @@ lemma centered_list_eq (d m : ℕ) (z w theta : ℝ) (lag : ℕ → ℕ) :
 theorem actual_centered_product (d m : ℕ) (z theta : ℝ) (lag : ℕ → ℕ) :
     ((factors (actualBits d m z lag) theta).map toComplex).prod =
       pathC d m z 1 theta lag := by
-  simpa only [factors, actualBits, List.map_map, Function.comp_apply, centered]
-    using centered_list_eq d m z 1 theta lag
+  rw [factors, actualBits, List.map_map]
+  exact centered_list_eq d m z 1 theta lag
 
 def rotate (h : ℝ) (c : ℂ) : ℝ := Real.cos h*c.re-Real.sin h*c.im
 
@@ -118,7 +118,9 @@ theorem actual_second_marginal_min (d i m : ℕ) (z : ℝ)
   apply le_min
   · have h := (actual_scaled_lag_moments i m 0 z hz hz1).2
     have hs := Real.sqrt_le_sqrt h
-    apply hs.trans (by norm_num : Real.sqrt 3 ≤ 2)
+    apply hs.trans (by
+      calc Real.sqrt 3 ≤ Real.sqrt (2^2) := Real.sqrt_le_sqrt (by norm_num)
+      _ = 2 := Real.sqrt_sq (by norm_num))
   · simpa only [probability, SmallTilt.prob] using (capacity_moments i m 0 z hz hz1).2
 
 theorem joint_mergeWeight_le (d m : ℕ) (z : ℝ) (hz : 0 < z) (hz1 : z ≤ 1) :
