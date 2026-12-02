@@ -91,7 +91,7 @@ theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (_hr1 : r ≤ 1)
       simp only [ite_eq_left hi, ite_eq_left hj, le_refl]
     · by_cases hi : i < K
       · simp only [ite_eq_left hi, ite_eq_right hj]
-        linarith only [hr]
+        linarith only [hr, _hr1]
       · simp only [ite_eq_right hi, ite_eq_right hj, le_refl]
   have hc (i j : ℕ) (hij : i ≤ j) :
       r^j*clipWeight r K i ≤ r^i*clipWeight r K j := by

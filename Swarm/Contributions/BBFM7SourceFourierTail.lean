@@ -15,6 +15,7 @@ open Swarm.BBFM7.LiteralDyadicPaths
 namespace Swarm.BBFM7.SourceFourierTail
 
 noncomputable section
+set_option maxRecDepth 100000
 
 def evalC (t : ℂ) : ℤ[X] →+* ℂ :=
   Polynomial.eval₂RingHom (Int.castRingHom ℂ) t

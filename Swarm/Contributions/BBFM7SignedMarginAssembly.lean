@@ -282,11 +282,17 @@ theorem hlow_margin_from_scalar_certificate (m k : ℕ)
       (signedPathErrorS (depth m) m lam 4 (s/R m lam))) =
     (fun s => errorFourth m lam s+errorPair m lam s+errorCross m lam s) :=
     funext (normalized_error_split m lam)
-  rw [he,intervalIntegral.integral_add
-    (((fourth_cont m lam).add (pair_cont m lam)).intervalIntegrable _ _)
-    ((cross_cont m lam).intervalIntegrable _ _),
-    intervalIntegral.integral_add ((fourth_cont m lam).intervalIntegrable _ _)
-      ((pair_cont m lam).intervalIntegrable _ _)] at hlow
+  have hi45 : IntervalIntegrable (fun s => errorFourth m lam s+errorPair m lam s)
+      volume 0 s0 :=
+    ((fourth_cont m lam).add (pair_cont m lam)).intervalIntegrable _ _
+  have hix : IntervalIntegrable (errorCross m lam) volume 0 s0 :=
+    (cross_cont m lam).intervalIntegrable _ _
+  have hi4 : IntervalIntegrable (errorFourth m lam) volume 0 s0 :=
+    (fourth_cont m lam).intervalIntegrable _ _
+  have hi6 : IntervalIntegrable (errorPair m lam) volume 0 s0 :=
+    (pair_cont m lam).intervalIntegrable _ _
+  rw [he,intervalIntegral.integral_add hi45 hix,
+    intervalIntegral.integral_add hi4 hi6] at hlow
   have hmids := normalized_tail_substitution m k lam (9*lam/32) (2*lam) hv
   have hgs := normalized_weighted_integral m lam 0 (9*lam/32) hv
     (fun theta => mixGaussian (depth m) m (ztilt lam) theta k)
@@ -299,7 +305,7 @@ theorem hlow_margin_from_scalar_certificate (m k : ℕ)
     exact (continuous_const.mul (continuous_const.sub Real.continuous_cos)).mul
       (ExactFourier.phase_continuous (numB (2*m)) (ztilt lam) k).abs
   have hsplit := intervalIntegral.integral_add_adjacent_intervals
-    (hfc.intervalIntegrable (9*lam/32) (2*lam)) (hfc.intervalIntegrable (2*lam) Real.pi)
+    (hfc.intervalIntegrable (μ := volume) (9*lam/32) (2*lam)) (hfc.intervalIntegrable (μ := volume) (2*lam) Real.pi)
   apply (mul_le_mul_iff_of_pos_left hq).mp
   rw [mul_add]
   change q*(∫ theta in (0:ℝ)..(9*lam/32),2*(1-Real.cos theta)*

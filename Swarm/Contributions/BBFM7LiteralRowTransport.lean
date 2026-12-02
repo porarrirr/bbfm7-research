@@ -33,7 +33,7 @@ lemma down_nonneg' (x : ℚ) (hx : 0 ≤ x) : 0 ≤ down x := by
 lemma expLo_nonneg (x : ℚ) : 0 ≤ (expBox x).1 := by
   unfold expBox
   split
-  · norm_num
+  · exact le_rfl
   · change 0 ≤ ((DirectedExp.expBounds grid x.num.toNat x.den 32).1:ℚ)/(grid:ℚ)
     exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
 
@@ -65,7 +65,7 @@ lemma variance_bounds_from_prob (t : ℝ) (l h : ℚ) (ht : 0 ≤ t)
   have hp1 := p_le_half t ht
   have hlR : (0:ℝ) ≤ l := by exact_mod_cast hl
   have hlhalfR : (l:ℝ) ≤ ((1/2:ℚ):ℝ) := by
-    norm_num
+    rw [show ((1/2:ℚ):ℝ) = (1/2:ℝ) by norm_num]
     exact hle.trans hp1
   have hlhalf : l ≤ 1/2 := by exact_mod_cast hlhalfR
   have hl' : 0 ≤ vlow l := down_nonneg' _ (mul_nonneg hl (by linarith))
@@ -84,10 +84,10 @@ lemma variance_bounds_from_prob (t : ℝ) (l h : ℚ) (ht : 0 ≤ t)
   unfold vhigh
   push_cast [Rat.cast_min]
   apply le_min (v_le_quarter t)
-  have hmid : v t ≤ (((min (1/2) h*(1-min (1/2) h)):ℚ):ℝ) := by
+  have hupper : v t ≤ (((min (1/2) h*(1-min (1/2) h)):ℚ):ℝ) := by
     push_cast [Rat.cast_min]
     exact hv2
-  exact hmid.trans (ru _)
+  exact hupper.trans (ru _)
 
 /-- The actual third signed Taylor coefficient, without the 1/6. -/
 def c3 (t : ℝ) : ℝ := v t*(1-2*p t)
@@ -279,15 +279,18 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
   have hv := variance_bounds_from_prob t pl ph ht hpl.1 hpl.2.1 hpl.2.2
   have hv2 := variance_bounds_from_prob (2*t) p2l p2h (by positivity)
     hpl2.1 hpl2.2.1 hpl2.2.2
-  have hquarter (x : ℚ) (hx : x ≤ 1/4) : (x:ℝ) ≤ 1/4 := by
-    have h : (x:ℝ) ≤ ((1/4:ℚ):ℝ) := by exact_mod_cast hx
-    norm_num at h ⊢
-    exact h
+  have hvq : vh ≤ (1/4:ℚ) := hv.2.2.2
+  have hv2q : v2h ≤ (1/4:ℚ) := hv2.2.2.2
+  have hvR : (vh:ℝ) ≤ (1/4:ℝ) := by
+    have h : (vh:ℝ) ≤ ((1/4:ℚ):ℝ) := by exact_mod_cast hvq
+    simpa only [show ((1/4:ℚ):ℝ) = (1/4:ℝ) by norm_num] using h
+  have hv2R : (v2h:ℝ) ≤ (1/4:ℝ) := by
+    have h : (v2h:ℝ) ≤ ((1/4:ℚ):ℝ) := by exact_mod_cast hv2q
+    simpa only [show ((1/4:ℚ):ℝ) = (1/4:ℝ) by norm_num] using h
   have hcv : c3 t ≤ min ((vh:ℝ)*(1-2*(pl:ℝ))) ((vh:ℝ)*(1-2*(vh:ℝ))) :=
-    c3_bound t pl vh ht hpl.2.1 hv.2.2.1 (hquarter (vhigh ph) hv.2.2.2)
+    c3_bound t pl vh ht hpl.2.1 hv.2.2.1 hvR
   have hcv2 : c3 (2*t) ≤ min ((v2h:ℝ)*(1-2*(p2l:ℝ))) ((v2h:ℝ)*(1-2*(v2h:ℝ))) :=
-    c3_bound (2*t) p2l v2h (by positivity) hpl2.2.1 hv2.2.2.1
-      (hquarter (vhigh p2h) hv2.2.2.2)
+    c3_bound (2*t) p2l v2h (by positivity) hpl2.2.1 hv2.2.2.1 hv2R
   have hfv := c4_bound t (vl:ℝ) (vh:ℝ) ht hv.2.1 hv.2.2.1
   have hfv2 := c4_bound (2*t) (v2l:ℝ) (v2h:ℝ) (by positivity) hv2.2.1 hv2.2.2.1
   have htuR : 0 ≤ (tu:ℝ) := ht.trans htu
@@ -301,16 +304,14 @@ theorem row_sound (a b : ℚ) (u : ℝ) (j : ℕ)
     linarith only [h,h1,htu]
   refine ⟨htl,htu,hpl.1,hpl.2.1,hv.1,hv.2.1,hv.2.2.1,
     hv2.1,hv2.2.1,hv2.2.2.1,?_,?_,?_,?_,?_⟩
-  · let q : ℚ := 2*tu*min (min (ph-p2l) (yh*(1-yl)/((1+yl)*(1+yl*yl)))) (tu/4)
-    change 2*t*(p t-p (2*t)) ≤ ((max 0 (up q):ℚ):ℝ)
-    have hq : 2*t*(p t-p (2*t)) ≤ (q:ℝ) := by
-      dsimp [q]
-      push_cast [Rat.cast_min] at hdrop2 ⊢
-      have hh := le_min (le_min hdrop1 hdrop2) hdrop3
-      exact mul_le_mul (by linarith only [htu] : 2*t ≤ 2*(tu:ℝ)) hh hdrop0 (by positivity)
-    have hmax : (up q:ℝ) ≤ ((max 0 (up q):ℚ):ℝ) := by
-      exact_mod_cast (le_max_right (0:ℚ) (up q))
-    exact hq.trans ((ru q).trans hmax)
+  · change 2*t*(p t-p (2*t)) ≤
+      (max 0 (up (2*tu*min (min (ph-p2l) (yh*(1-yl)/((1+yl)*(1+yl*yl)))) (tu/4))):ℚ)
+    rw [Rat.cast_max]
+    apply le_trans _ (le_max_right _ _)
+    apply le_trans _ (ru _)
+    push_cast [Rat.cast_min] at hdrop2 ⊢
+    have hh := le_min (le_min hdrop1 hdrop2) hdrop3
+    exact mul_le_mul (by linarith only [htu] : 2*t ≤ 2*(tu:ℝ)) hh hdrop0 (by positivity)
   · change SourcePathKernel.rho (Real.exp (-t)) ≤ (up (1-2*vl):ℝ)
     rw [rho_formula]
     apply le_trans _ (ru _)

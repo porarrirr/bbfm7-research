@@ -141,19 +141,19 @@ lemma padded_first (m s padn d : ℕ) (l : ℕ → ℕ)
       (windowExcess m s padn d l 0:ℝ) := by
   by_cases hp : 0<padn
   · rw [window_excess_absent m s padn d l 0 hp]
-    simp only [paddedLag, if_pos hp, Nat.cast_zero, add_zero]
+    simp only [paddedLag, ite_eq_left hp, Nat.cast_zero, add_zero]
     linarith only [predecessor_nonneg s l]
   · have hp0 : padn=0 := by omega
     subst padn
     have he := window_excess_present m s 0 d l 0 (by omega) (by omega)
     rw [he]
-    simp only [paddedLag,Nat.lt_irrefl,if_false,Nat.sub_zero,Nat.add_zero]
+    simp only [paddedLag,Nat.lt_irrefl,ite_false,Nat.sub_zero,Nat.add_zero]
     by_cases hs : s=0
     · subst s
       simp [predecessor, actual_root_excess]
     · have h := actual_lag_step m l (s-1)
       rw [show s-1+1=s by omega] at h
-      simp only [predecessor,if_neg hs]
+      simp only [predecessor,ite_eq_right hs]
       linarith only [h]
 
 lemma padded_step (m s padn d : ℕ) (l : ℕ → ℕ)
@@ -172,12 +172,12 @@ lemma padded_step (m s padn d : ℕ) (l : ℕ → ℕ)
     · have he : q+1-padn=0 := by omega
       have hs : s=0 := by omega
       rw [he,hs]
-      simp only [paddedLag,if_pos hb,if_neg ha,he,hs,Nat.zero_add,
+      simp only [paddedLag,ite_eq_left hb,ite_eq_right ha,he,Nat.zero_add,
         actual_root_excess]
       linarith
     · have he : q+1-padn=(q-padn)+1 := by omega
       have hh := actual_lag_step m l (s+(q-padn))
-      simp only [paddedLag,if_neg ha,if_neg hb,he]
+      simp only [paddedLag,ite_eq_right ha,ite_eq_right hb,he]
       rw [show s+(q-padn+1)=s+(q-padn)+1 by omega]
       linarith only [hh]
 
@@ -252,7 +252,7 @@ lemma table_length (a b : ℚ) (cut m : ℕ) (hc : 1≤cut) (hc' : cut≤4) :
 
 lemma table_initial (a b : ℚ) (cut : ℕ) (hc : 1≤cut) (hc' : cut≤4) :
     (uinitial (table a b) cut:ℝ)=∑ j∈range (cut+13),weight a b j := by
-  rw [uinitial,selected_exact a b cut hc hc']
+  rw [uinitial,unboundedInitial,selected_exact a b cut hc hc']
   have h (n : ℕ) :
       (sumQ (((List.range n).map (row a b)).map Row.ac):ℝ)=
         ∑ j∈range n,weight a b j := by
@@ -281,9 +281,27 @@ lemma table_predecessor (a b : ℚ) (cut : ℕ)
     adj (weight a b) 0 (cut+13)/2 =
       (sumQ ((selected (table a b) cut).map
         (fun r => r.ac/(2:ℚ)^(r.j+1))):ℝ) := by
-  interval_cases cut <;>
-    norm_num [table,selected,sumQ,weight,adj,row_index,List.range_succ,
-      List.filter_append,List.map_append,List.foldl_append] <;> ring
+  rw [adj_sum,Finset.sum_div]
+  have hsum : (∑ x∈range (cut+13),weight a b (0+x)/(2:ℝ)^x/2) =
+      ∑ x∈range (cut+13),weight a b x/(2:ℝ)^(x+1) := by
+    apply Finset.sum_congr rfl
+    intro x _
+    rw [zero_add,pow_succ]
+    ring
+  rw [hsum,selected_exact a b cut hc hc']
+  have hlist (n : ℕ) :
+      (sumQ ((((List.range n).map (row a b)).map
+        (fun r => r.ac/(2:ℚ)^(r.j+1)))):ℝ) =
+        ∑ j∈range n,weight a b j/(2:ℝ)^(j+1) := by
+    rw [sumQ_eq_sum]
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [List.range_succ,List.map_append,List.map_append,List.sum_append,
+        Rat.cast_add,Finset.sum_range_succ]
+      simpa [weight,sumQ_eq_sum,row_index] using
+        congrArg (fun x : ℝ => x+weight a b n/(2:ℝ)^(n+1)) ih
+  exact (hlist _).symm
 
 def carryCoeff (a b : ℚ) (cut : ℕ) : ℝ :=
   (sumQ ((selected (table a b) cut).map
@@ -361,7 +379,7 @@ theorem finite_score_eq (m s padn d cut : ℕ) (a b U : ℚ) (l : ℕ → ℕ)
       (uinitial (table a b) cut:ℝ) (windowExcess m s padn d l)+
       (1/10^8:ℝ)+(sumQ ((remainder (table a b) cut).map
         (fun r => up (r.ac*U/r.tl))):ℝ) := by
-  unfold score initial uinitial
+  unfold score initial uinitial unboundedInitial
   push_cast
   have h : (∑ j∈range (padn+d),C (terms (table a b) cut U) j*
       (windowExcess m s padn d l j:ℝ))=
