@@ -26,7 +26,7 @@ theorem cosine_gap (t : ℝ) (ht : 1 ≤ t) (htπ : t ≤ Real.pi) :
 /-- Unit-factor decay for the actual complex evaluation, with a
 directed lower bound v on the logistic variance. -/
 theorem unit_decay (z v : ℝ) (t : ℂ) (hz : 0 ≤ z)
-    (hv : 0 ≤ v) (hvr : v ≤ z/(1+z)^2)
+    (_hv : 0 ≤ v) (hvr : v ≤ z/(1+z)^2)
     (ht : ‖t‖ = z) (hre : t.re ≤ (1-2*(23/48:ℝ)^2)*z) :
     ‖1+t‖ ≤ Real.exp (-2*v*(23/48)^2)*(1+z) := by
   have hsq : ‖1+t‖^2 = 1+2*t.re+z^2 := by
