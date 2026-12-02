@@ -90,9 +90,8 @@ lemma lowTotal_eq (c : Cell) (U : Option ℚ) :
 the (2,2) pair for the moving last endpoint. Closed rational decision
 is only an identity of short lists, not curvature acceptance. -/
 lemma middlePairs :
-    let xs := bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)
-    xs.zip (xs.drop 1++[2]) = (List.range 29).map (fun i => (midBreak i,midEnd i)) := by
-  decide
+    (bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)).zip ((bcut::((List.range 33).map (fun i => (i:ℚ)/16)).filter (fun s => s>bcut)).drop 1++[2]) = (List.range 29).map (fun i => (midBreak i,midEnd i)) := by
+  decide +kernel
 
 lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).e6=min (lowTotal c U).1 (lowReward c bcut 0 (wholeUpper c U) 3 1) ∧
@@ -102,15 +101,21 @@ lemma lowLedger_eq (c : Cell) (U : Option ℚ) :
   unfold L literalLedger lowTotal lowTriple lowReward lowD
     wholeUpper lowLower lowUpper lowAl lowBu smin smax vl vu rows
     VlowerTable VupperTable VlowerTerm bcut
-  exact ⟨rfl,rfl,rfl⟩
+  refine ⟨?_,?_,?_⟩
+  · rfl
+  · rfl
+  · rfl
 
 lemma middleLedger_eq (c : Cell) (U : Option ℚ) :
     (L c U).t2=midTotal c U+highPay c := by
-  unfold L literalLedger midTotal highPay smin vl VlowerTable VlowerTerm
+  unfold L literalLedger marginLedger marginLedgerFromRows midTotal highPay smin vl VlowerTable VlowerTerm
     midPay midLower midUpper smax vu VupperTable rows
-  rw [middlePairs]
-  simp only [List.map_map,Function.comp_apply]
-  ring
+  dsimp only
+  have mp := middlePairs
+  unfold bcut at mp
+  rw [mp]
+  rw [← add_assoc]
+  congr 1
 
 /-- Positivity of a rounded upper integral is not assumed for an
 empty clamped slab. Extract its concrete physical witness and

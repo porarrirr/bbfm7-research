@@ -81,7 +81,7 @@ theorem clip_mono (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
 
 /-- Likelihood-ratio ordering: the last bin absorbs the whole
 remaining geometric tail. In particular the two laws are not identified. -/
-theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (_hr1 : r ≤ 1)
     (f : ℕ → ℝ) (hf : Monotone f) :
     geomExpect r K f ≤ clipExpect r K f := by
   have hfac (i j : ℕ) (hij : i ≤ j) :
@@ -91,7 +91,7 @@ theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
       simp only [ite_eq_left hi, ite_eq_left hj, le_refl]
     · by_cases hi : i < K
       · simp only [ite_eq_left hi, ite_eq_right hj]
-        linarith only [hr, hr1]
+        linarith
       · simp only [ite_eq_right hi, ite_eq_right hj, le_refl]
   have hc (i j : ℕ) (hij : i ≤ j) :
       r^j*clipWeight r K i ≤ r^i*clipWeight r K j := by
@@ -113,13 +113,12 @@ lemma clippedMean_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedMean]
   | succ K ih =>
-    have hK : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
+    have hstep : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
     calc
-      clippedMean r (K+1+1) =
-          clippedMean r (K+1)+r^(K+1+1) := rfl
+      clippedMean r (K+1+1) = clippedMean r (K+1)+r^(K+1+1) := rfl
       _ = r*(1+clippedMean r K)+r^(K+1+1) := by rw [ih]
       _ = r*(1+clippedMean r (K+1)) := by
-        rw [hK, pow_succ r (K+1)]
+        rw [hstep, pow_succ r (K+1)]
         ring
 
 lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
@@ -127,8 +126,8 @@ lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
   induction K with
   | zero => simp [clippedSecond, clippedMean]
   | succ K ih =>
-    have hM : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
-    have hS : clippedSecond r (K+1) =
+    have hm : clippedMean r (K+1) = clippedMean r K+r^(K+1) := rfl
+    have hs : clippedSecond r (K+1) =
         clippedSecond r K+(2*(K:ℝ)+1)*r^(K+1) := rfl
     calc
       clippedSecond r (K+1+1) =
@@ -136,7 +135,7 @@ lemma clippedSecond_shift (r : ℝ) (K : ℕ) :
       _ = r*(1+2*clippedMean r K+clippedSecond r K)+
           (2*((K+1:ℕ):ℝ)+1)*r^(K+1+1) := by rw [ih]
       _ = r*(1+2*clippedMean r (K+1)+clippedSecond r (K+1)) := by
-        rw [hM, hS, pow_succ r (K+1)]
+        rw [hm, hs, pow_succ r (K+1)]
         push_cast
         ring
 

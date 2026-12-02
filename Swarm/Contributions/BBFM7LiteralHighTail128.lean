@@ -580,8 +580,7 @@ theorem exponential_tail2_interval (c a b : ℝ) (hc : 0 < c)
     exact ((h2.mul h3).neg).congr_deriv (by
       simp only [Function.comp_apply,Pi.add_apply,id_eq]
       rw [show -c*s= -(c*s) by ring]
-      field_simp [hc.ne']
-      ring)
+      field_simp [hc.ne']; ring)
   have hi : IntervalIntegrable (fun s : ℝ => s^2*Real.exp (-c*s)) volume a b :=
     Continuous.intervalIntegrable (by fun_prop) _ _
   have he := intervalIntegral.integral_eq_sub_of_hasDerivAt

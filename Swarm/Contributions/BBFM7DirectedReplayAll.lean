@@ -5,15 +5,15 @@ import Swarm.Contributions.BBFM7DirectedReplayBand3
 
 namespace Swarm.BBFM7.DirectedScalarReplay
 
-/-- Every selected box is checked, not an externally supplied margin. -/
-theorem all_adaptive_cells_accepted (b : ℕ) (hb : b<4)
-    (i : Fin (adaptiveSize b)) : adaptiveAccepted b i.val = true := by
-  interval_cases b
-  · exact adaptive_band0_accepted i
-  · exact adaptive_band1_accepted i
-  · exact adaptive_band2_accepted i
-  · exact adaptive_band3_accepted i
+/-- All 512 closed rational margin decisions, not the analytic soundness theorem. -/
+theorem all_cells_accepted (b : Fin 4) (i : Fin 128) :
+    cellAccepted b.val i.val = true := by
+  fin_cases b
+  · exact band0_accepted i
+  · exact band1_accepted i
+  · exact band2_accepted i
+  · exact band3_accepted i
 
-#print axioms all_adaptive_cells_accepted
+#print axioms all_cells_accepted
 
 end Swarm.BBFM7.DirectedScalarReplay

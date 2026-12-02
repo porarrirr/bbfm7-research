@@ -1,5 +1,7 @@
 import Swarm.Contributions.BBFM7DirectedScalarReplay
 
+set_option maxRecDepth 1000000
+
 /-! Adjacent-cell coarsening of the original literal checker. Every endpoint
 is on the original 1/256 grid. This module only changes the cover; neither
 the directed scalar evaluator nor its strict acceptance threshold changes. -/

@@ -1,18 +1,9 @@
-import Swarm.Contributions.BBFM7AdaptiveLiteralCover
+import Swarm.Contributions.BBFM7DirectedReplayPivots
 
 namespace Swarm.BBFM7.DirectedScalarReplay
 
-set_option maxHeartbeats 0
-set_option maxRecDepth 1000000
-set_option cbv.maxSteps 2000000
-
-/-- Replay the identical rational evaluator on the coarsened closed boxes. -/
-theorem adaptive_band3_accepted (i : Fin 55) :
-    adaptiveAccepted 3 i.val = true := by
-  fin_cases i <;> first
-    | decide_cbv
-    | decide +kernel
-
-#print axioms adaptive_band3_accepted
+/-- Original band statement, using the exact shared pivot-row witnesses. -/
+theorem band3_accepted (i : Fin 128) : cellAccepted 3 i.val = true :=
+  pivot_accepted i ⟨3, by decide⟩
 
 end Swarm.BBFM7.DirectedScalarReplay
