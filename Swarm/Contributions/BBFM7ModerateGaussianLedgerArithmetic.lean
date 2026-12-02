@@ -8,35 +8,40 @@ namespace Swarm.BBFM7.SingleGeometricLedger
 noncomputable section
 set_option maxHeartbeats 4000000
 
+private lemma exp_square_step (p : ℚ) : (p:ℝ)^2 ≤ (up (p*p):ℝ) := by
+  have h := le_up (p*p : ℚ)
+  have hr : (↑(p*p : ℚ):ℝ) ≤ (up (p*p):ℝ) := by exact_mod_cast h
+  push_cast at hr
+  simpa only [pow_two] using hr
+
 private lemma exp_fold_bound (xs : List ℕ) (e : ℝ) (p : ℚ)
     (he : 0 ≤ e) (hp : e ≤ (p:ℝ)) :
-    e^(2^xs.length : ℕ) ≤ ((xs.foldl (fun q _ => up (q*q)) p : ℚ):ℝ) := by
+    e^(2^xs.length : ℕ) ≤ (↑(xs.foldl (fun (q : ℚ) (_ : ℕ) => up (q*q)) p):ℝ) := by
   induction xs generalizing e p with
   | nil => simpa using hp
   | cons a xs ih =>
-    have hu : ((p*p:ℚ):ℝ) ≤ (up (p*p):ℝ) := by exact_mod_cast (le_up (p*p : ℚ))
-    have hsq : e^2 ≤ (up (p*p):ℝ) := by
-      calc
-        _ ≤ (p:ℝ)^2 := pow_le_pow_left₀ he hp 2
-        _ = ((p*p:ℚ):ℝ) := by push_cast; ring
-        _ ≤ _ := hu
+    have hsq : e^2 ≤ (up (p*p):ℝ) :=
+      (pow_le_pow_left₀ he hp 2).trans (exp_square_step p)
     have h := ih (e^2) (up (p*p)) (sq_nonneg e) hsq
     simpa only [List.foldl_cons, List.length_cons, pow_succ (2:ℕ), ← pow_mul, Nat.mul_comm] using h
 
 private theorem expUpperN_sound (x : ℚ) (n : ℕ) (hx : 0 ≤ x) :
     Real.exp (-(x:ℝ)) ≤
-      (((List.range n).foldl (fun (p : ℚ) (_ : ℕ) => up (p*p)) (up (1/(1+x/2^n))) : ℚ):ℝ) := by
+      (↑((List.range n).foldl (fun (p : ℚ) (_ : ℕ) => up (p*p)) (up (1/(1+x/2^n)))):ℝ) := by
   let y : ℝ := (x:ℝ)/2^n
+  let a : ℚ := 1/(1+x/2^n)
   have hy : 0 ≤ y := by dsimp [y]; positivity
   have hden : 0 < 1+y := by linarith
-  have hstart : Real.exp (-y) ≤ (up (1/(1+x/2^n)):ℝ) := by
+  have ha : (a:ℝ) = 1/(1+y) := by dsimp [a,y]; push_cast; rfl
+  have hu : (a:ℝ) ≤ (up a:ℝ) := by exact_mod_cast (le_up a)
+  have hstart : Real.exp (-y) ≤ (up a:ℝ) := by
     rw [Real.exp_neg, ← one_div]
     calc
       _ ≤ 1/(1+y) := one_div_le_one_div_of_le hden (by linarith only [Real.add_one_le_exp y])
-      _ = ((1/(1+x/2^n):ℚ):ℝ) := by dsimp [y]; push_cast; ring
-      _ ≤ _ := by exact_mod_cast (le_up (1/(1+x/2^n)))
+      _ = (a:ℝ) := ha.symm
+      _ ≤ _ := hu
   have h := exp_fold_bound (List.range n) (Real.exp (-y))
-    (up (1/(1+x/2^n))) (Real.exp_pos _).le hstart
+    (up a) (Real.exp_pos _).le hstart
   rw [List.length_range, ← Real.exp_nat_mul] at h
   have he : (↑(2^n:ℕ):ℝ)*(-y) = -(x:ℝ) := by
     dsimp [y]
