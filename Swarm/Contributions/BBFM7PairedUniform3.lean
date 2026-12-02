@@ -69,7 +69,7 @@ theorem positive_uniform_three_factor (m : ℕ) : 1 ≤ m →
       (∀ k, k ≤ 2*center (2*m)-2 → 0 < Q.coeff k) ∧
       (∀ k, 2*center (2*m)-2 < k → Q.coeff k = 0) := by
   induction m using Nat.strong_induction_on with
-  | ind m ih =>
+  | h m ih =>
     intro hm
     by_cases hsmall : m = 1
     · subst m
@@ -304,9 +304,9 @@ theorem corrected_of_uniform_three_quotient
   · exact sourceLC_of_uniform_three_quotient (n/2) (by omega) (hquot (n/2) h)
   · have he : n/2=3 ∨ n/2=4 := by omega
     rcases he with h3 | h4
-    · rw [h3, show 2 * 3 = 6 by rfl]
+    · rw [h3]
       exact lc006
-    · rw [h4, show 2 * 4 = 8 by rfl]
+    · rw [h4]
       exact lc008
 
 end

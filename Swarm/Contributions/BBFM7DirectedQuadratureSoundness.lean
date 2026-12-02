@@ -42,10 +42,15 @@ theorem sqrtDown_positive_of_half_grid (d : ℚ)
   have hz : sqrtDown d = 0 := le_antisymm h h0
   have hs := (sqrtRound_sound d hd0).2
   rw [sqrtUp,hz,zero_add] at hs
-  have hsR : Real.sqrt (d:ℝ) ≤ 1/(grid:ℝ) := by exact_mod_cast hs
+  have hsR : Real.sqrt (d:ℝ) ≤ 1/(grid:ℝ) := by
+    push_cast at hs
+    exact hs
   have hq := pow_le_pow_left₀ (Real.sqrt_nonneg (d:ℝ)) hsR 2
   rw [Real.sq_sqrt (by exact_mod_cast hd0 : (0:ℝ) ≤ d)] at hq
-  have hdR : (1:ℝ)/(2*(grid:ℝ)) ≤ (d:ℝ) := by exact_mod_cast hd
+  have hdR : (1:ℝ)/(2*(grid:ℝ)) ≤ (d:ℝ) := by
+    have h' : ((1/(2*(grid:ℚ)):ℚ):ℝ) ≤ (d:ℝ) := by exact_mod_cast hd
+    push_cast at h'
+    exact h'
   norm_num [grid] at hdR hq
   linarith only [hdR,hq]
 
@@ -78,7 +83,8 @@ theorem secant_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
   have hw : (w:ℝ) = secantMass r (a:ℝ) (b:ℝ) := by
     simp [w,secantMass,hv,hv2,pow_two]
   have hEa := (expBox_sound (d*a*a) (by positivity)).2
-  have hEb := (expBox_sound (d*b*b) (by positivity)).2
+  have hb : 0 ≤ b := ha.trans hab
+  have hEb := (expBox_sound (d*b*b) (mul_nonneg (mul_nonneg hd hb) hb)).2
   have hEa' : Real.exp (-(d:ℝ)*(a:ℝ)^2) ≤ ((expBox (d*a*a)).2:ℝ) := by
     convert hEa using 2
     push_cast
@@ -101,9 +107,11 @@ theorem arc_sound (d a b : ℚ) (r : ℕ) (hd : 0 ≤ d)
   have hac : a ≤ c := by dsimp [c]; linarith
   have hcb : c ≤ b := by dsimp [c]; linarith
   have hF : Continuous (fun s : ℝ => s^r*Real.exp (-(d:ℝ)*s^2)) := by fun_prop
-  have h := intervalIntegral.integral_add_adjacent_intervals
-    (hF.intervalIntegrable (a:ℝ) (c:ℝ))
-    (hF.intervalIntegrable (c:ℝ) (b:ℝ))
+  have hAC : IntervalIntegrable (fun s : ℝ => s^r*Real.exp (-(d:ℝ)*s^2))
+      volume (a:ℝ) (c:ℝ) := hF.intervalIntegrable _ _
+  have hCB : IntervalIntegrable (fun s : ℝ => s^r*Real.exp (-(d:ℝ)*s^2))
+      volume (c:ℝ) (b:ℝ) := hF.intervalIntegrable _ _
+  have h := intervalIntegral.integral_add_adjacent_intervals hAC hCB
   rw [← h]
   simpa [arc,c] using add_le_add (secant_sound d a c r hd ha hac)
     (secant_sound d c b r hd (ha.trans hac) hcb)
@@ -201,7 +209,7 @@ theorem tail_sound_even (d a : ℚ) (hd : 1/(2*(grid:ℚ)) ≤ d)
     push_cast
     apply le_min
     · have hm := setIntegral_mono_set (gauss_moment_integrable hdR 0)
-        (ae_of_all _ (fun s : ℝ => by positivity : 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2)))
+        (ae_of_all volume (fun s : ℝ => show 0 ≤ s^0*Real.exp (-(d:ℝ)*s^2) from by positivity))
         (Filter.Eventually.of_forall (fun s (hs : s ∈ Ioi (a:ℝ)) => haR.le.trans_lt hs))
       exact hm.trans (by simpa using gaussianI_sound_even d hd 0)
     · exact (gaussian_tail_zero_upper hdR haR).trans
@@ -237,22 +245,26 @@ theorem moment_interval_sound_even (d a : ℚ) (b : Option ℚ) (n : ℕ)
     rw [moment,intervalIntegral.integral_of_le hlu]
     have hdom := (gauss_moment_integrable hdR (2*n)).mono_set (Ioi_subset_Ioi haR)
     have hm := setIntegral_mono_set hdom
-      (ae_of_all _ (fun s : ℝ => by rw [pow_mul]; positivity))
+      (ae_of_all volume (fun s : ℝ => show 0 ≤ s^(2*n)*Real.exp (-(d:ℝ)*s^2) from
+        mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
+          (Real.exp_pos _).le))
       (Filter.Eventually.of_forall (fun s (hs : s∈Ioc l u) => hal.trans_lt hs.1))
     exact hm.trans (tail_sound_even d a hd ha n)
   | some b =>
     have hu := hub b rfl
     have hab : a ≤ b := by exact_mod_cast hal.trans (hlu.trans hu)
+    have hInt (x y : ℝ) : IntervalIntegrable
+        (fun s : ℝ => s^(2*n)*Real.exp (-(d:ℝ)*s^2)) volume x y :=
+      hF.intervalIntegrable _ _
     have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-      (hF.intervalIntegrable (a:ℝ) l) (hF.intervalIntegrable l u)
+      (hInt (a:ℝ) l) (hInt l u)
     have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-      (hF.intervalIntegrable (a:ℝ) u) (hF.intervalIntegrable u (b:ℝ))
+      (hInt (a:ℝ) u) (hInt u (b:ℝ))
     have hnon (x y : ℝ) (hxy : x ≤ y) :
         0 ≤ ∫ s in x..y,s^(2*n)*Real.exp (-(d:ℝ)*s^2) := by
       apply intervalIntegral.integral_nonneg hxy
       intro s _
-      rw [pow_mul]
-      positivity
+      exact mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n) (Real.exp_pos _).le
     have h1 := hnon (a:ℝ) l hal
     have h2 := hnon u (b:ℝ) hu
     have h3 := arc_sound d a b (2*n) hdq.le ha hab

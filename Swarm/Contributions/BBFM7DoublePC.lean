@@ -461,7 +461,7 @@ theorem correctedBinaryLogConcavity_of_geometric_and_slope
   apply evenDoublePC_suffices
   intro m
   induction m using Nat.strong_induction_on with
-  | ind m ih =>
+  | h m ih =>
     intro hm
     by_cases hsmall : m ≤ 49
     · exact numB_doublePC_even_le98 m hm hsmall
