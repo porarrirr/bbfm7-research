@@ -78,38 +78,52 @@ private theorem gaussian_base_sound (d : ℚ) (hd : 0 < d) :
   rw [he] at hs
   exact hs
 
-private theorem gaussianI_zero_exact (d : ℚ) :
-    gaussianI d 0 = su ((22/7:ℚ)/(4*d)) := by rfl
+private def parametricGaussianI (u s : ℚ → ℚ) (d : ℚ) (r : ℕ) : ℚ :=
+  (List.range (r/2)).foldl (fun v k => u (v*(2*(k:ℚ)+1)/(2*d)))
+    (s ((22/7:ℚ)/(4*d)))
 
-private theorem gaussianI_step_exact (d : ℚ) (n : ℕ) :
-    gaussianI d (2*n+2) = up (gaussianI d (2*n)*(2*(n:ℚ)+1)/(2*d)) := by
-  unfold gaussianI
+private theorem eval_zero (u s : ℚ → ℚ) (d : ℚ) :
+    parametricGaussianI u s d 0 = s ((22/7:ℚ)/(4*d)) := by rfl
+
+private theorem eval_step (u s : ℚ → ℚ) (d : ℚ) (n : ℕ) :
+    parametricGaussianI u s d (2*n+2) =
+      u (parametricGaussianI u s d (2*n)*(2*(n:ℚ)+1)/(2*d)) := by
+  unfold parametricGaussianI
   rw [show (2*n+2)/2=n+1 by omega, show (2*n)/2=n by omega, List.range_succ]
   change (List.flatMap (fun k : ℕ => [(k:ℚ)]) (List.range n ++ [n])).foldl _ _ =
-    up ((List.flatMap (fun k : ℕ => [(k:ℚ)]) (List.range n)).foldl _ _ * (2*(n:ℚ)+1)/(2*d))
+    u ((List.flatMap (fun k : ℕ => [(k:ℚ)]) (List.range n)).foldl _ _ * (2*(n:ℚ)+1)/(2*d))
   rw [List.flatMap_append, List.foldl_append]
   rfl
 
-/-- Each iteration of the original evaluator rounds upward and multiplies
-by exactly the Gaussian integration-by-parts factor. No new evaluator. -/
-theorem gaussianI_even_sound (d : ℚ) (n : ℕ) (hd : 0 < d) :
-    gaussianMoment (d:ℝ) (2*n) ≤ (gaussianI d (2*n):ℝ) := by
+private theorem eval_sound (u s : ℚ → ℚ) (d : ℚ) (n : ℕ) (hd : 0 < d)
+    (hu : ∀ x : ℚ, (x:ℝ) ≤ (u x:ℝ))
+    (F : ℕ → ℝ)
+    (hbase : F 0 ≤ (s ((22/7:ℚ)/(4*d)):ℝ))
+    (hrec : ∀ n, F (n+2) = ((n:ℝ)+1)/(2*(d:ℝ))*F n) :
+    F (2*n) ≤ (parametricGaussianI u s d (2*n):ℝ) := by
   have hdr : 0 < (d:ℝ) := by exact_mod_cast hd
   induction n with
-  | zero => simpa only [Nat.mul_zero,gaussianI_zero_exact] using gaussian_base_sound d hd
+  | zero => simpa only [Nat.mul_zero,eval_zero] using hbase
   | succ n ih =>
-    rw [show 2*(n+1)=2*n+2 by omega, gaussianMoment_recurrence _ _ hdr, gaussianI_step_exact]
-    let q : ℚ := gaussianI d (2*n)
+    rw [show 2*(n+1)=2*n+2 by omega, hrec, eval_step]
+    let q : ℚ := parametricGaussianI u s d (2*n)
     have hcoef : 0 ≤ (((2*n:ℕ):ℝ)+1)/(2*(d:ℝ)) := by positivity
     have h := mul_le_mul_of_nonneg_left ih hcoef
     let x : ℚ := q*(2*(n:ℚ)+1)/(2*d)
-    have hu : (x:ℝ) ≤ (up x:ℝ) := by exact_mod_cast (le_up x)
     have he : (((2*n:ℕ):ℝ)+1)/(2*(d:ℝ))*(q:ℝ) = (x:ℝ) := by
       dsimp [x]
       push_cast
       ring
     change _ ≤ (((2*n:ℕ):ℝ)+1)/(2*(d:ℝ))*(q:ℝ) at h
-    exact h.trans (he.le.trans hu)
+    exact h.trans (he.le.trans (hu x))
+
+/-- Each iteration of the original evaluator rounds upward and multiplies
+by exactly the Gaussian integration-by-parts factor. No new evaluator. -/
+theorem gaussianI_even_sound (d : ℚ) (n : ℕ) (hd : 0 < d) :
+    gaussianMoment (d:ℝ) (2*n) ≤ (gaussianI d (2*n):ℝ) :=
+  eval_sound up su d n hd up_real (gaussianMoment (d:ℝ))
+    (gaussian_base_sound d hd)
+    (fun i => gaussianMoment_recurrence (d:ℝ) i (by exact_mod_cast hd))
 
 /-- All even-order moments, in particular the literal orders 4,6,8. -/
 theorem gaussianI_sound (d : ℚ) (r : ℕ) (hd : 0 < d) (hr : r%2=0) :
