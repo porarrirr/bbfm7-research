@@ -51,5 +51,7 @@ jobs:
           lake exe cache get
       - name: Build and audit contributions
         env:
+          # Run two Lake build workers while keeping each Lean compilation single-threaded.
+          RESEARCH_BUILD_THREADS: '2'
           LEAN_NUM_THREADS: '1'
         run: python3 scripts/check_research.py
