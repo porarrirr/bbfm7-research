@@ -338,11 +338,11 @@ lemma integer_cover (k : ℕ) (hk : 0<k) (x : ℝ) (hx : 0≤x) (hx' : x≤(k:�
     · exact ⟨k,by omega,le_of_not_ge h,by simpa using hx'⟩
 
 theorem pivot_cell (u : ℝ) (hu0 : 1/2≤u) (hu1 : u≤1) :
-    ∃ i<128, (((128+(i:ℚ))/256:ℚ):ℝ)≤u ∧
+    ∃ i : ℕ, i<128 ∧ (((128+(i:ℚ))/256:ℚ):ℝ)≤u ∧
       u≤(((129+(i:ℚ))/256:ℚ):ℝ) := by
   obtain ⟨i,hi,h1,h2⟩ := integer_cover 128 (by decide) (256*u-128)
     (by linarith only [hu0]) (by norm_num; linarith only [hu1])
-  refine ⟨i,by exact_mod_cast hi,?_,?_⟩ <;> push_cast <;> linarith only [h1,h2]
+  refine ⟨i,hi,?_,?_⟩ <;> push_cast <;> linarith only [h1,h2]
 
 #print axioms actual_cell_dominator
 #print axioms pivot_cell
