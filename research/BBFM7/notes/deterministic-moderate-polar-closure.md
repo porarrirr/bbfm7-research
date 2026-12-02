@@ -110,13 +110,15 @@ allAccepted endpoint has no acceptance premise. This is a **scalar**
 endpoint, not the source LC endpoint. BBFM7DeterministicModerateSource
 supplies the all-path modulus and actual clipped-payoff proof
 candidates. The following remain:
-- successful compilation and kernel audit, including the parent;
+- exact-head Research CI review, including the parent (local compilation and kernel audit now pass);
 - directed real moment and row/rate transport for the scalar code;
 - literal signed reference polar bounds and signed integral/detilt;
 - full moderate LC endpoint and other regimes.
 
-Local Lean/Lake/Elan/gh are absent, and direct GitHub DNS failed.
-Mandatory local check_research.py and axiom audit could not run.
-Board claim was recorded via the connector after exploratory
-computation. Do not merge until exact-head Research CI and review
-succeed. Do not close #454, #446, or #1. No terminal proof is claimed.
+The repaired branch was compiled locally with `lake build Swarm` and
+replayed with `python3 scripts/.check_research_isolated.py --base
+origin/main`; all 56 contribution modules were replayed in fresh kernel
+processes and the endpoint/axiom audit reported `BBFM7: open`. The
+isolated replay script is a local memory-bounding harness only and is
+intentionally untracked; it does not skip any contribution module.
+Do not merge until exact-head Research CI and review succeed. Do not close #454, #446, or #1. No terminal proof is claimed.

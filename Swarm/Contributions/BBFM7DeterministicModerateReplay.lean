@@ -61,7 +61,7 @@ structure Block where
 def blockTable (r : List ℚ) (d : ℕ) : List Block :=
   (List.range d).foldl (fun xs i =>
     let b := xs.getD i default
-    let w := 2^i
+    let w : ℕ := 2^i
     xs ++ [⟨times (times b.t b.t) (point (r.getD (i+1) 1)),
       times b.s (plus (point 1) b.t),
       plus b.h (times b.t (plus b.h (scale w b.s)))⟩])
@@ -122,7 +122,7 @@ structure Row where
   deriving Inhabited
 
 def row (lo hi : ℚ) (i : ℕ) : Row :=
-  let w := 2^i
+  let w : ℕ := 2^i
   let x := lo^w
   let y := hi^w
   let p := down (x/(1+x))
@@ -367,7 +367,7 @@ def marginData (M : ℕ) (U : Option ℕ) (c : Cell) : Option ℚ := do
           let tails ← slabTail M vl vu rs 8 a
           let v0 := (rs.headD default).v
           let c0 := 2*(1-2/(M:ℚ))*v0*(23/48:ℚ)^2
-          if 2≤c0*M ∧ 2≤v0*M then
+          if 2≤c0*(M:ℚ) ∧ 2≤v0*(M:ℚ) then
             some (down (5/4-err-ref-(tails+volume c0 vu M+volume v0 vu M)))
           else none
 

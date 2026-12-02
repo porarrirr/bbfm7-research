@@ -230,7 +230,10 @@ lemma rawProd_norm_le_retained (bs : List (ℝ × ℝ)) (theta : ℝ)
   have hs : ‖toComplex (RetainedFourier.fold fs)‖^2 =
       (RetainedFourier.fold fs).re^2+(RetainedFourier.fold fs).im^2 := by
     rw [Complex.sq_norm, Complex.normSq_apply]
-    rfl
+    change (RetainedFourier.fold fs).re*(RetainedFourier.fold fs).re+
+      (RetainedFourier.fold fs).im*(RetainedFourier.fold fs).im=
+        (RetainedFourier.fold fs).re^2+(RetainedFourier.fold fs).im^2
+    ring
   have h := abs_le_of_sq_le_sq (hs.trans_le hv.2.1) hv.1
   simpa only [abs_of_nonneg (norm_nonneg _)] using h
 
