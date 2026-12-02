@@ -174,7 +174,7 @@ lake build +Swarm.Contributions.BBFM7LazyCarryCutResumeStrict
 bash "$out/verify.sh" "$out" 47500
 ```
 
-## Reduced-modulus continuation through row 1440
+## Reduced-modulus continuation through row 1536
 
 The verified full-capacity row-1248 state projects to `N=5148` at the
 same `p=8174`. A 32-row transition reaches 1280. Four subsequent 16-row
@@ -182,11 +182,11 @@ windows cover every strict-cutoff center through 1344.
 `finiteInteriorThrough1344` joins those windows to the previous
 continuous proof and uses #578's definitionally equal cutoff.
 
-The full-capacity row-1344 state also projects to `N=6170`. Six
-successive 16-row windows cover 1345–1440 and provide
-`finiteInteriorThrough1440`. The joined endpoints passed the ordinary
+The full-capacity row-1344 state also projects to `N=6170`. Twelve
+successive 16-row windows cover 1345–1536 and provide
+`finiteInteriorThrough1536`. The joined endpoints passed the ordinary
 build, `leanchecker` and the standard axiom audit. The full
-`FiniteInteriorLC` still requires continuous coverage of 1441–2046 at
+`FiniteInteriorLC` still requires continuous coverage of 1537–2046 at
 this checkpoint.
 
 `BBFM7LazyCarryCutResumeFused.lean` checks each row and then equality of
@@ -198,3 +198,18 @@ apply with their original hypotheses. The fused windows 1409–1424 and
 Their build times were 98.04 s and 100.73 s, with peak RSS of 6,431,024
 KiB and 7,038,160 KiB. Their replay times were 118.67 s and 122.21 s, with
 peak RSS of 8,263,904 KiB and 8,088,592 KiB.
+
+The `finite-through1536-extension-sources-logs.tar.gz` bundle contains
+the ordered modules from 1281 onward, the exact joined endpoint and the
+per-module logs. Build the prior continuous proof through 1280 and the
+upper-row bundle first. Set `deps` to the colon-separated compiled import
+directories for those two proofs and their prerequisites. Use the
+compiled #578 cutoff and current contribution modules in the same
+`Swarm` search root when the two come from separate checkouts.
+
+```sh
+out="$(mktemp -d)"
+tar -xzf /path/to/finite-through1536-extension-sources-logs.tar.gz -C "$out"
+lake build +Swarm.Contributions.BBFM7LazyCarryCutResumeProject
+bash "$out/verify-replay-extension.sh" "$out" "$deps" 15000
+```
