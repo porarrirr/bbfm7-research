@@ -27,11 +27,11 @@ slope inequality or the conjecture. The witness is within the central
 band of the independent #103 approach, so it does not rule out ratio
 ordering on a compressed middle domain.
 
-The new Lean module `BBFM7BulkSlope.lean` proposes a kernel-computable
-proof of the witness via the existing packed-numerator identity and
-digit extraction, and a literal negation of global decreasing ratio
-ordering on m>=50. It is an uncompiled candidate, not a verified theorem.
-The general digit lemma avoids trusting a supplied coefficient list.
+The Lean module `BBFM7BulkSlope.lean` gives a kernel-checked proof of
+the witness via the packed-numerator identity and carry-free digit
+extraction, and proves the literal negation of global decreasing ratio
+ordering on m>=50. The certificate does not trust an externally supplied
+coefficient list.
 
 ## Exact mixed-slope scan
 
