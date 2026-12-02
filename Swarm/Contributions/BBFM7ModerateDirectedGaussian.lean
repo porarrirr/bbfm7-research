@@ -35,12 +35,17 @@ theorem gaussian_slab_mills (d b B : ℝ) (hd : 0 < d) (hb : 0 < b) (hB : b ≤ 
     ring
   have hcont : ContinuousOn f (uIcc b B) := by
     rw [uIcc_of_le hB]
+    have hsne : ∀ s ∈ Icc b B, s^2 ≠ 0 := by
+      intro s hs
+      exact pow_ne_zero 2 (hb.trans_le hs.1).ne'
+    have hinv : ContinuousOn (fun s : ℝ => (1/(4*d^2))*(s^2)⁻¹) (Icc b B) :=
+      continuousOn_const.mul ((continuousOn_pow 2).inv₀ hsne)
+    have hterm : ContinuousOn (fun s : ℝ => 1/(4*d^2*s^2)) (Icc b B) := by
+      apply hinv.congr
+      intro s hs
+      field_simp [hd.ne',hsne s hs]
     apply ContinuousOn.mul (by fun_prop)
-    apply ContinuousOn.add (by fun_prop)
-    apply ContinuousOn.div (by fun_prop) (by fun_prop)
-    intro s hs
-    have hs0 : 0 < s := hb.trans_le hs.1
-    positivity
+    exact ContinuousOn.add (continuousOn_pow 2) hterm
   have hfi : IntervalIntegrable f volume b B := hcont.intervalIntegrable
   have hg : IntervalIntegrable (fun s : ℝ => s^2 * Real.exp (-d*s^2)) volume b B :=
     (by fun_prop : Continuous (fun s : ℝ => s^2 * Real.exp (-d*s^2))).intervalIntegrable _ _
