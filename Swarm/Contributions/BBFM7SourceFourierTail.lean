@@ -16,6 +16,8 @@ namespace Swarm.BBFM7.SourceFourierTail
 
 noncomputable section
 
+set_option maxRecDepth 1000000
+
 def evalC (t : ℂ) : ℤ[X] →+* ℂ :=
   Polynomial.eval₂RingHom (Int.castRingHom ℂ) t
 

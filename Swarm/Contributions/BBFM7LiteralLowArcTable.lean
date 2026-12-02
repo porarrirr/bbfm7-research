@@ -26,7 +26,7 @@ relative levels -3,...,6. This is the vl expression of the checker. -/
 theorem actual_table_reference_lower (a b N0 : ℚ) (p m : ℕ) (lam u : ℝ)
     (ha : 0 ≤ a) (hb : b ≤ 1) (hau : (a:ℝ) ≤ u) (hub : u ≤ (b:ℝ))
     (hl : 0 < lam) (hp : 3 ≤ p) (hpiv : lam*(2:ℝ)^p=u)
-    (hu0 : 1/2 ≤ u) (hu1 : u ≤ 1)
+    (_hu0 : 1/2 ≤ u) (hu1 : u ≤ 1)
     (hN0 : 128 ≤ N0) (hN : (N0:ℝ) ≤ (m:ℝ)*lam) :
     ((m:ℝ)*lam)*(VlowerTable a b N0:ℝ) ≤ lam^2*V m lam := by
   let N := (m:ℝ)*lam
@@ -126,6 +126,7 @@ lemma sumI_cost (bs : List (ℝ×ℝ)) (theta : ℝ) (ht : 0≤theta) :
     unfold cubicCost
     change _ = theta^3/6*(variance a.1 * |1-2*a.1| * |a.2| ^ 3+
       bitSum (fun a => cubicCost a.1*|a.2|^3) bs)
+    dsimp only [cubicCost]
     ring
 
 lemma sumE_cost (bs : List (ℝ×ℝ)) (theta : ℝ) :
@@ -284,7 +285,7 @@ theorem actual_table_signed_error_count (a b N0 : ℚ) (p m : ℕ)
     have he : lam^2*V0*beta^2=s^2 := by
       dsimp [beta,s]
       rw [mul_pow,Real.sq_sqrt hV.le]
-      field_simp [hl.ne'] <;> ring
+      field_simp [hl.ne']
     exact hh.trans_eq he
   have hnorm := normalized_costs N C v0 beta s A3 A4 C3 C4 hC hCN hv0R
     (div_nonneg ht hl.le) hC3non hC4non hcost.1 hcost.2 hs
@@ -292,12 +293,12 @@ theorem actual_table_signed_error_count (a b N0 : ℚ) (p m : ℕ)
     dsimp [fs,C3,sourceMoment]
     rw [sumI_cost _ _ ht]
     dsimp [beta,bs]
-    field_simp [hl.ne'] <;> ring
+    field_simp [hl.ne']
   have hE : sumE fs=beta^4*C4/24 := by
     dsimp [fs,C4,sourceMoment]
     rw [sumE_cost]
     dsimp [beta,bs]
-    field_simp [hl.ne'] <;> ring
+    field_simp [hl.ne']
   have hR : 0≤R := retained_nonneg fs hv 2
   have hR1 : retained 1 fs≤R := retained_mono fs hv 1
   have hX : 0≤X := le_max_left _ _
