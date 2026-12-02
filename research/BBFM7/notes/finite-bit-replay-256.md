@@ -22,8 +22,12 @@ approach follows #557 and #564.
 
 `LazyCarry.BitReplay.accept256` uses eight adjacent sixteen-row
 `decide +kernel` declarations at the original radix, modulus, and cache
-depth. `join_range_checked` composes the original certificate. The
-source endpoint `LazyCarry.BitReplay.source_through513` combines it with
+depth. The first and last decisions pass individually with Lean 4.36.0
+and `-M6144`. Putting all eight in one module exhausted the process limit
+in Research run 46843896700. Each window now has a separate module,
+with serial build dependencies. The final module transports the exported
+Boolean equalities and uses `join_range_checked` to compose the original
+certificate. The source endpoint `LazyCarry.BitReplay.source_through513` combines it with
 `source_through257` and uses `BinaryCertificate.numB_reduce_half` for
 odd indices.
 

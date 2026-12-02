@@ -1,53 +1,22 @@
-import Swarm.Contributions.BBFM7LazyCarryBitReplay
+import Swarm.Contributions.BBFM7LazyCarryBitWindows.M256
 
 namespace Swarm.BBFM7.LazyCarry.BitReplay
 
-set_option maxRecDepth 1000000
-set_option maxHeartbeats 0
-
-private theorem accept144 : rangeCertificate 128 144 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
-
-private theorem accept160 : rangeCertificate 144 160 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
-
-private theorem accept176 : rangeCertificate 160 176 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
-
-private theorem accept192 : rangeCertificate 176 192 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
-
-private theorem accept208 : rangeCertificate 192 208 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
-
-private theorem accept224 : rangeCertificate 208 224 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
-
-private theorem accept240 : rangeCertificate 224 240 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
-
-private theorem accept256Suffix : rangeCertificate 240 256 1024 2306 9 = true := by
-  rw [← rangeBits_eq]
-  decide +kernel
+private theorem auditedWindow {lo hi p N d : ℕ} (h : rangeBits lo hi p N d = true) :
+    rangeCertificate lo hi p N d = true :=
+  (rangeBits_eq lo hi p N d).symm.trans h
 
 /-- The original acceptance for all 128 rows, composed from eight closed
 sixteen-row kernel decisions. -/
 theorem accept256 : rangeCertificate 128 256 1024 2306 9 = true := by
   have h160 := join_range_checked 128 144 160 1024 2306 9
-    (by decide) (by decide) accept144 accept160
+    (by decide) (by decide) (auditedWindow window144) (auditedWindow window160)
   have h192 := join_range_checked 160 176 192 1024 2306 9
-    (by decide) (by decide) accept176 accept192
+    (by decide) (by decide) (auditedWindow window176) (auditedWindow window192)
   have h224 := join_range_checked 192 208 224 1024 2306 9
-    (by decide) (by decide) accept208 accept224
+    (by decide) (by decide) (auditedWindow window208) (auditedWindow window224)
   have h256 := join_range_checked 224 240 256 1024 2306 9
-    (by decide) (by decide) accept240 accept256Suffix
+    (by decide) (by decide) (auditedWindow window240) (auditedWindow window256)
   have hleft := join_range_checked 128 160 192 1024 2306 9
     (by decide) (by decide) h160 h192
   have hright := join_range_checked 192 224 256 1024 2306 9
