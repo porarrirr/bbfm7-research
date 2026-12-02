@@ -44,12 +44,12 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
   have hcross2 := mul_le_mul_of_nonneg_left hcross (by norm_num : (0:ℝ)≤2)
   calc
     _ ≤ S^2+(score xs S+2*sumU xs*sumU ys+score ys S) :=
-      add_le_add_left hsplit _
+      add_le_add_right hsplit _
     _ = (S^2+score xs S)+(2*(sumU xs*sumU ys)+score ys S) := by ring
     _ ≤ ((1+C)^2+score xs 1)+
           (2*((40*T)*(T/10^12))+(T/10^12)*(3*(T/10^12))) :=
       add_le_add (add_le_add hs2 hs) (add_le_add hcross2 (ht.trans htail))
-    _ ≤ _ := add_le_add_left (scalar_tail T) _
+    _ ≤ _ := add_le_add_right (scalar_tail T) _
 
 end
 end Swarm.BBFM7.BellmanSourceCountCore

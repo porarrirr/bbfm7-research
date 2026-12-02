@@ -56,7 +56,6 @@ theorem literal_two_layer_weighted_polar_lower (d m : ℕ) (z theta : ℝ) (k : 
     Real.exp (-R)*(theta^2/2*f l+theta*T*g l+T^2/2*W l)
   have hmain : B ≤ referenceAmp (d+2) m z 1 theta := by
     apply le_trans (Real.exp_le_exp.mpr _) (referenceAmp_lower (d+2) m z theta hz.le hz1 ht)
-    dsimp [B]
     linarith only [actual_reference_quartic_budget (d+2) m z (1/4) theta hz.le hz1 ht ha]
   have h := joint_mono_cap (d+2) m m 0 le_rfl z hz.le
     (fun l => B-U l)
@@ -110,6 +109,7 @@ theorem literal_two_layer_weighted_polar_lower (d m : ℕ) (z theta : ℝ) (k : 
       (theta^2/2*E f+theta*T*E g+T^2/2*E W) := by
     dsimp [U,E]
     rw [joint_scale,joint_add,joint_add,joint_scale,joint_scale,joint_scale]
+    all_goals first | exact le_rfl | exact hz.le
   change E (fun l => B-U l) ≤ jointPhase (d+2) m z k theta at h
   rw [hsub,hsum,jointPhase_eq (d+2) m hm z hz.le] at h
   exact h
@@ -167,7 +167,7 @@ theorem actual_large_shift_low_phase (m k : ℕ) (z : ℝ)
   have hpay := add_le_add
     (add_le_add (mul_le_mul_of_nonneg_left hSquare (by positivity : 0≤theta^2/2))
       (mul_le_mul_of_nonneg_left hAdverse (mul_nonneg ht hT)))
-    (mul_le_mul_of_nonneg_left hMass (by positivity : 0≤T^2/2))
+    (mul_le_mul_of_nonneg_left hMass (div_nonneg (pow_nonneg hT 2) (by norm_num : 0 ≤ (2:ℝ))))
   exact (sub_le_sub_left (mul_le_mul_of_nonneg_left hpay (Real.exp_pos _).le) _).trans hp
 
 /-- Exact normalization into the expression used by #479 lowComparison.
@@ -180,7 +180,13 @@ theorem normalize_signed_payment (V Q C R M2 M1 M0 theta : ℝ) (hV : 0<V) :
     Real.exp (-s^2/2-(Q/V^2)*s^4)-
       Real.exp (-(R/V)*s^2)*
         ((M2/(2*V))*s^2+(C*M1/(6*V^2))*s^4+(C^2*M0/(72*V^3))*s^6) := by
-  intro s
+  let s : ℝ := Real.sqrt V*theta
+  change Real.exp (-(V*theta^2/2+Q*theta^4))-
+    Real.exp (-(R*theta^2))*
+      (theta^2/2*M2+theta*(C*theta^3/6)*M1+(C*theta^3/6)^2/2*M0) =
+    Real.exp (-s^2/2-(Q/V^2)*s^4)-
+      Real.exp (-(R/V)*s^2)*
+        ((M2/(2*V))*s^2+(C*M1/(6*V^2))*s^4+(C^2*M0/(72*V^3))*s^6)
   have hs2 : s^2=V*theta^2 := by
     dsimp [s]
     rw [mul_pow,Real.sq_sqrt hV.le]
@@ -194,14 +200,14 @@ theorem normalize_signed_payment (V Q C R M2 M1 M0 theta : ℝ) (hV : 0<V) :
       _ = _ := by rw [hs2]; ring
   have h1 : -s^2/2-(Q/V^2)*s^4 = -(V*theta^2/2+Q*theta^4) := by
     rw [hs2,hs4]
-    field_simp [hV.ne'] <;> ring
+    field_simp [hV.ne']; ring
   have h2 : -(R/V)*s^2 = -(R*theta^2) := by
     rw [hs2]
-    field_simp [hV.ne'] <;> ring
+    field_simp [hV.ne']
   have h3 : (M2/(2*V))*s^2+(C*M1/(6*V^2))*s^4+(C^2*M0/(72*V^3))*s^6 =
       theta^2/2*M2+theta*(C*theta^3/6)*M1+(C*theta^3/6)^2/2*M0 := by
     rw [hs2,hs4,hs6]
-    field_simp [hV.ne'] <;> ring
+    field_simp [hV.ne']; ring
   rw [h1,h2,h3]
 
 end

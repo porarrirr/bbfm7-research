@@ -50,18 +50,18 @@ theorem reference_mean_eq_coverage (m : ℕ) (z : ℝ) :
 /-- At the literal #397 largeShift coordinate, all three moment
 budgets used by the polar lower bound have only physical hypotheses. -/
 theorem actual_large_shift_moments (m k : ℕ) (z : ℝ)
-    (hm : 2048≤m) (hz : 0<z) (hz1 : z≤1/3)
-    (hN : 49≤(m:ℝ)*z) (hk : (k:ℝ)=OuterEndpoints.largeShift m z) :
-    ∃ j : ℕ, j<10 ∧ (BellmanExactBreakpoints.left j:ℝ)/288≤z ∧
-      z≤(BellmanExactBreakpoints.right j:ℝ)/288 ∧
+    (hm : 2048 ≤ m) (hz : 0<z) (hz1 : z ≤ 1/3)
+    (hN : 49 ≤ (m:ℝ)*z) (hk : (k:ℝ)=OuterEndpoints.largeShift m z) :
+    ∃ j : ℕ, j<10 ∧ (BellmanExactBreakpoints.left j:ℝ)/288 ≤ z ∧
+      z ≤ (BellmanExactBreakpoints.right j:ℝ)/288 ∧
       (let d := Nat.log 2 m+6
        let N := (m:ℝ)*z
        let E := jointExpect d m m 0 z
        let W := fun l : ℕ → ℕ => (1/(1-variance (probability z)/16))^(l 0)
-       E W≤32/31 ∧
-       E (fun l => W l*(refMean d m z-meanLoss d z l-(k:ℝ))^2)≤
+       E W ≤ 32/31 ∧
+       E (fun l => W l*(refMean d m z-meanLoss d z l-(k:ℝ))^2) ≤
          (32/31:ℝ)*(D j)^2*N ∧
-       E (fun l => W l*max 0 ((k:ℝ)+meanLoss d z l-refMean d m z))≤
+       E (fun l => W l*max 0 ((k:ℝ)+meanLoss d z l-refMean d m z)) ≤
          (32/31:ℝ)*D j*Real.sqrt N) := by
   obtain ⟨j,hj,hl,hu⟩ := adaptive_cover z hz hz1
   refine ⟨j,hj,hl,hu,?_⟩

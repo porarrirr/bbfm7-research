@@ -14,10 +14,10 @@ lemma grid_pos : 0<G := by norm_num [BellmanExactBreakpoints.scale]
 lemma grid_ne : G≠0 := ne_of_gt grid_pos
 
 private lemma ratio_of_guard (a b q : ℕ) (hb : 0<b)
-    (h : BellmanExactBreakpoints.scale*a≤q*b) :
-    (a:ℝ)/b≤(q:ℝ)/G := by
+    (h : BellmanExactBreakpoints.scale*a ≤ q*b) :
+    (a:ℝ)/b ≤ (q:ℝ)/G := by
   have hbR : 0<(b:ℝ) := by exact_mod_cast hb
-  have hh : G*(a:ℝ)≤(q:ℝ)*(b:ℝ) := by exact_mod_cast h
+  have hh : G*(a:ℝ) ≤ (q:ℝ)*(b:ℝ) := by exact_mod_cast h
   apply (div_le_div_iff₀ hbR grid_pos).2
   simpa only [mul_comm (a:ℝ) G] using hh
 
@@ -26,8 +26,8 @@ cross-product guards, not equality to a computed ceiling. -/
 theorem cap_coeff_round (Z w : ℕ) (s : BellmanExactBreakpoints.Row)
     (h : BellmanExactBreakpoints.RowOK Z w s) :
     let r := BellmanSourceCountCore.capRow ((Z:ℚ)/288) w
-    (r.s:ℝ)≤(s.s:ℝ)/G ∧ (r.v:ℝ)≤(s.v:ℝ)/G ∧
-    (r.c:ℝ)≤(s.c:ℝ)/G ∧ (r.b:ℝ)≤(s.b:ℝ)/G := by
+    (r.s:ℝ) ≤ (s.s:ℝ)/G ∧ (r.v:ℝ) ≤ (s.v:ℝ)/G ∧
+    (r.c:ℝ) ≤ (s.c:ℝ)/G ∧ (r.b:ℝ) ≤ (s.b:ℝ)/G := by
   intro r
   let f : ℕ := if w=1 then 32 else 1
   let g : ℕ := if w=1 then 31 else 1
@@ -36,14 +36,17 @@ theorem cap_coeff_round (Z w : ℕ) (s : BellmanExactBreakpoints.Row)
   have hg : 0<g := by dsimp [g]; split <;> decide
   have hb : 0<b := Nat.mul_pos hg (pow_pos (by decide : 0<(288:ℕ)) w)
   have hgR : (g:ℝ)≠0 := by exact_mod_cast (ne_of_gt hg)
-  have hf : ((if w=1 then (32/31:ℚ) else 1):ℝ)=(f:ℝ)/g := by
+  have hf : (if w=1 then ((32/31:ℚ):ℝ) else 1)=(f:ℝ)/g := by
     by_cases h : w=1 <;> norm_num [f,g,h]
   have es : (r.s:ℝ)=(a:ℝ)/b := by
-    dsimp only [r,BellmanSourceCountCore.capRow,a,b]
-    push_cast
-    rw [hf,pow_div]
-    field_simp [hgR]
-    all_goals ring
+    by_cases hw : w=1
+    · subst w
+      norm_num [r,BellmanSourceCountCore.capRow,a,b,f,g]
+      ring_nf
+    · simp only [r,BellmanSourceCountCore.capRow,a,b,f,g,hw,ite_false]
+      push_cast
+      rw [div_pow]
+      field_simp
   have ev : (r.v:ℝ)=((2*a:ℕ):ℝ)/b := by
     have h : (r.v:ℝ)=2*(r.s:ℝ) := by
       dsimp only [r,BellmanSourceCountCore.capRow]
@@ -55,21 +58,21 @@ theorem cap_coeff_round (Z w : ℕ) (s : BellmanExactBreakpoints.Row)
   have ec : (r.c:ℝ)=((2*Z^(w-1):ℕ):ℝ)/(288^(w-1):ℕ) := by
     dsimp only [r,BellmanSourceCountCore.capRow]
     push_cast
-    rw [pow_div]
-    ring
+    rw [div_pow]
+    field_simp
   have eb : (r.b:ℝ)=((2*w*Z^(2*w):ℕ):ℝ)/(288^(2*w):ℕ) := by
     dsimp only [r,BellmanSourceCountCore.capRow]
     push_cast
-    rw [pow_div]
-    ring
+    rw [div_pow]
+    field_simp
 
-  have hs : BellmanExactBreakpoints.scale*a≤s.s*b := by
+  have hs : BellmanExactBreakpoints.scale*a ≤ s.s*b := by
     simpa only [BellmanExactBreakpoints.RowOK,a,b,f,g,Nat.mul_assoc] using h.1
-  have hv : BellmanExactBreakpoints.scale*(2*a)≤s.v*b := by
+  have hv : BellmanExactBreakpoints.scale*(2*a) ≤ s.v*b := by
     simpa only [BellmanExactBreakpoints.RowOK,a,b,f,g,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using h.2.1
-  have hc : BellmanExactBreakpoints.scale*(2*Z^(w-1))≤s.c*288^(w-1) := by
+  have hc : BellmanExactBreakpoints.scale*(2*Z^(w-1)) ≤ s.c*288^(w-1) := by
     simpa only [BellmanExactBreakpoints.RowOK,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using h.2.2.1
-  have hB : BellmanExactBreakpoints.scale*(2*w*Z^(2*w))≤s.b*288^(2*w) := by
+  have hB : BellmanExactBreakpoints.scale*(2*w*Z^(2*w)) ≤ s.b*288^(2*w) := by
     simpa only [BellmanExactBreakpoints.RowOK,Nat.mul_assoc,Nat.mul_left_comm,Nat.mul_comm] using h.2.2.2
   rw [es,ev,ec,eb]
   exact ⟨ratio_of_guard a b s.s hb hs,ratio_of_guard (2*a) b s.v hb hv,
@@ -81,14 +84,14 @@ def roundedRow (r : BellmanExactBreakpoints.Row) (N : ℝ) : RRow :=
    min ((r.v:ℝ)/G) (N*((r.c:ℝ)/G))+2*((r.b:ℝ)/G), (r.b:ℝ)/G⟩
 
 theorem cap_round (Z w : ℕ) (r : BellmanExactBreakpoints.Row) (N : ℝ)
-    (hN : 0≤N) (hr : BellmanExactBreakpoints.RowOK Z w r) :
+    (hN : 0 ≤ N) (hr : BellmanExactBreakpoints.RowOK Z w r) :
     rowLE (realRow (capRow ((Z:ℚ)/288) w) N) (roundedRow r N) := by
   obtain ⟨hs,hv,hc,hb⟩ := cap_coeff_round Z w r hr
   have h := mul_le_mul_of_nonneg_left hc hN
   exact ⟨add_le_add (min_le_min hs h) hb,
     add_le_add (min_le_min hv h) (mul_le_mul_of_nonneg_left hb (by norm_num)),hb⟩
 
-theorem rounded_rows (j : ℕ) (hj : j<10) (N : ℝ) (hN : 0≤N) :
+theorem rounded_rows (j : ℕ) (hj : j<10) (N : ℝ) (hN : 0 ≤ N) :
     List.Forall₂ rowLE
       ((rows ((BellmanExactBreakpoints.right j:ℚ)/288)).map (fun r => realRow r N))
       ((BellmanExactBreakpoints.rows j).map (fun r => roundedRow r N)) := by
@@ -121,7 +124,7 @@ private lemma scale_min (a b : ℝ) : G*min a b=min (G*a) (G*b) := by
   · rw [min_eq_right h,min_eq_right (mul_le_mul_of_nonneg_left h grid_pos.le)]
 
 private lemma scale_max (a : ℝ) : G*max 0 a=max 0 (G*a) := by
-  by_cases h : 0≤a
+  by_cases h : 0 ≤ a
   · rw [max_eq_right h,max_eq_right (mul_nonneg grid_pos.le h)]
   · have h' := le_of_not_ge h
     rw [max_eq_left h',max_eq_left (mul_nonpos_of_nonneg_of_nonpos grid_pos.le h'),mul_zero]
@@ -158,7 +161,9 @@ lemma scaled_sumB (rs : List BellmanExactBreakpoints.Row) (N : ℝ) :
   induction rs with
   | nil => simp [sumB]
   | cons r rs ih =>
-    simp only [List.map_cons,List.sum_cons,sumB,Nat.cast_add,mul_add,roundedRow,cancel_scale,ih]
+    simp only [List.map_cons,List.sum_cons,sumB,Nat.cast_add,mul_add,roundedRow,cancel_scale]
+    rw [← ih]
+    rfl
 
 /-- Scaling by G squared identifies the exact same real signed
 Bellman score; no change of distribution or score is hidden here. -/
@@ -189,8 +194,7 @@ lemma scaled_total (rs : List BellmanExactBreakpoints.Row) (N : ℝ) :
       BellmanExactBreakpoints.total rs N/G^2 := by
   unfold BellmanExactBreakpoints.total
   rw [←scaled_score rs N]
-  field_simp [grid_ne]
-  all_goals ring
+  rw [div_pow,add_div,mul_div_cancel_left₀ _ (pow_ne_zero 2 grid_ne)]
 
 lemma base_scaled_eq (rs : List BellmanExactBreakpoints.Row) (N : ℝ) :
     (BellmanExactBreakpoints.baseScaled rs:ℝ)/G=
@@ -199,13 +203,16 @@ lemma base_scaled_eq (rs : List BellmanExactBreakpoints.Row) (N : ℝ) :
   unfold BellmanExactBreakpoints.baseScaled
   push_cast
   apply (div_eq_iff grid_ne).2
-  calc
-    _=G+G*sumB (rs.map (fun r => roundedRow r N))+1 := by rw [h]
-    _=_ := by field_simp [grid_ne]; ring
+  have hcast : (List.map Nat.cast (List.map BellmanExactBreakpoints.Row.b rs)).sum =
+      ((List.map BellmanExactBreakpoints.Row.b rs).sum:ℝ) :=
+    (Nat.cast_list_sum (List.map BellmanExactBreakpoints.Row.b rs)).symm
+  rw [hcast,← h]
+  rw [add_mul,add_mul,div_mul_cancel₀ 1 grid_ne]
+  ring
 
 lemma witness_pos (j : ℕ) (hj : j<10) : 0<BellmanExactBreakpoints.witness j := by
   interval_cases j <;> decide
-lemma right_le (j : ℕ) (hj : j<10) : BellmanExactBreakpoints.right j≤96 := by
+lemma right_le (j : ℕ) (hj : j<10) : BellmanExactBreakpoints.right j ≤ 96 := by
   interval_cases j <;> decide
 
 def D (j : ℕ) : ℝ := (BellmanExactBreakpoints.witness j:ℝ)/1000
@@ -216,8 +223,8 @@ lemma D_pos (j : ℕ) (hj : j<10) : 0<D j := by
 theorem slope_eq (j : ℕ) (hj : j<10) :
     (BellmanExactBreakpoints.slope j:ℝ)/G^2+1/10^9=(D j)^2 := by
   have hw := witness_pos j hj
-  have h1 : 1≤1000*(BellmanExactBreakpoints.witness j)^2 := by
-    have h : 1≤(BellmanExactBreakpoints.witness j)^2 := by
+  have h1 : 1 ≤ 1000*(BellmanExactBreakpoints.witness j)^2 := by
+    have h : 1 ≤ (BellmanExactBreakpoints.witness j)^2 := by
       have h' : 0<(BellmanExactBreakpoints.witness j)^2 := pow_pos hw _
       omega
     omega
@@ -225,7 +232,7 @@ theorem slope_eq (j : ℕ) (hj : j<10) :
   rw [Nat.cast_mul,Nat.cast_sub h1]
   push_cast
   norm_num [BellmanExactBreakpoints.scale]
-  all_goals ring
+  ring
 
 end
 end Swarm.BBFM7.AdaptiveBellmanRounding

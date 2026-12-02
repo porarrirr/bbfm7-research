@@ -116,8 +116,10 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
   have hd : realPart p t^2+imagPart p t^2 = 1-2*angularCost p t := by
     rw [← amplitude_sq, amplitude, Real.sq_sqrt (by positivity)]
   have hR : HasDerivAt (realPart p) (-p*Real.sin t) t := by
-    convert (hasDerivAt_const t (1-p)).add
-      ((Real.hasDerivAt_cos t).const_mul p) using 1 <;> rfl
+    change HasDerivAt (fun x : ℝ => (1-p)+p*Real.cos x) (-p*Real.sin t) t
+    have hc : HasDerivAt (fun x : ℝ => p*Real.cos x) (-p*Real.sin t) t := by
+      simpa using (Real.hasDerivAt_cos t).const_mul p
+    exact hc.const_add (1-p)
   have hI : HasDerivAt (imagPart p) (p*Real.cos t) t :=
     (Real.hasDerivAt_sin t).const_mul p
   have hh := ((hI.div hR hr.ne').arctan).sub ((hasDerivAt_id t).const_mul p)
@@ -135,9 +137,15 @@ theorem phaseError_deriv (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4) :
           p*(realPart p t^2+imagPart p t^2))/
           (realPart p t^2+imagPart p t^2) := by
         field_simp [hr.ne',hden.ne', show 0 < 1+(imagPart p t/realPart p t)^2 by positivity]
-        <;> ring
+        ring
       _ = _ := by rw [hnum,hd]
-  convert hh using 1 <;> first | rfl | simpa using he.symm
+  have hder : 1/(1+(imagPart p t/realPart p t)^2)*
+      ((p*Real.cos t*realPart p t-imagPart p t*(-p*Real.sin t))/
+        realPart p t^2)-p*1 =
+      -(variance p*(1-2*p)*(1-Real.cos t))/(1-2*angularCost p t) := by
+    rw [show p*1=p by ring]
+    exact he
+  exact hh.congr_deriv hder
 
 /-- Integrate the derivative on [0,t] by monotonicity. This bound holds
 at every t>=0, including high-stride bits outside the low-angle arc. -/
@@ -164,14 +172,19 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
   have hfd (s : ℝ) : HasDerivAt f
       (-(variance p*(1-2*p)*(1-Real.cos s))/(1-2*angularCost p s)+K*s^2/2) s := by
     have hpow : HasDerivAt (fun y : ℝ => K*y^3/6) (K*s^2/2) s := by
-      have h3 : HasDerivAt (fun y : ℝ => y^3) (3*s^2) s := by
-        simpa using ((hasDerivAt_id s).pow 3)
-      have hfun : (fun y : ℝ => (K/6)*y^3) = (fun y : ℝ => K*y^3/6) := by
+      have hfun : (fun y : ℝ => K*y^3/6) = (fun y : ℝ => (K/6)*y^3) := by
         funext y
         ring
-      have hder : (K/6)*(3*s^2) = K*s^2/2 := by ring
-      rw [← hfun, ← hder]
-      exact h3.const_mul (K/6)
+      rw [hfun]
+      have hh := ((hasDerivAt_id s).pow 3).const_mul (K/6)
+      have hf : (fun y : ℝ => K/6*(id^3) y) = (fun y : ℝ => (K/6)*y^3) := by
+        funext y
+        rfl
+      rw [hf] at hh
+      have hd : K/6*(↑3*id s^(3-1)*1) = K*s^2/2 := by
+        simp only [id_eq]
+        ring
+      exact hh.congr_deriv hd
     exact (phaseError_deriv p s hp hp1).add hpow
   have hf : Differentiable ℝ f := fun s => (hfd s).differentiableAt
   have hmono : MonotoneOn f (Set.Icc 0 t) := by
@@ -205,7 +218,7 @@ theorem phaseError_bounds (p t : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1/4)
 lemma square_order (a b : ℝ) (_ha : 0 ≤ a) (hb : 0 ≤ b)
     (h : a^2 ≤ b^2) : a ≤ b := by
   by_contra! hn
-  have hh := mul_pos (sub_pos.mpr hn) (show 0 < a+b by linarith only [_ha,hb,hn])
+  have hh := mul_pos (sub_pos.mpr hn) (show 0 < a+b by linarith only [hb,hn])
   nlinarith only [hh,h]
 
 /-- Upper modulus bound directly on the polar amplitude. -/
