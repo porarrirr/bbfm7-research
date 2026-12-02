@@ -198,7 +198,7 @@ lemma geomMean_succ (r : ℝ) (K : ℕ) :
     funext e
     simp
   rw [he, capAvg_add, capAvg_const _ _ (by simp)]
-  simp only [Nat.cast_zero, mul_zero, zero_add] <;> ring
+  simp only [Nat.cast_zero, mul_zero, zero_add]; ring
 
 lemma geomSecond_succ (r : ℝ) (K : ℕ) :
     capSecond (fun h => r^h) (K+1) =
@@ -211,7 +211,7 @@ lemma geomSecond_succ (r : ℝ) (K : ℕ) :
     push_cast
     ring
   rw [he, capAvg_add, capAvg_add, capAvg_scale, capAvg_const _ _ (by simp)]
-  simp only [Nat.cast_zero, zero_pow (by decide : (2:ℕ) ≠ 0), mul_zero, zero_add] <;> ring
+  simp only [Nat.cast_zero, zero_pow (by decide : (2:ℕ) ≠ 0), mul_zero, zero_add]; ring
 
 lemma geomVar_succ (r : ℝ) (K : ℕ) :
     capVar (fun h => r^h) (K+1) =
