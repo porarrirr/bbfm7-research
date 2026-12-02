@@ -133,8 +133,8 @@ The high slice is not omitted; a split certificate cannot hide a
 mismatch outside its checked low block. -/
 theorem split_word_eq (w x y : ℕ)
     (hlo : clip w x=clip w y) (hhi : x>>>w=y>>>w) : x=y := by
-  rw [clip_eq] at hlo
-  rw [Nat.shiftRight_eq_div_pow] at hhi
+  simp only [clip_eq] at hlo
+  simp only [Nat.shiftRight_eq_div_pow] at hhi
   have hx := Nat.mod_add_div x (2^w)
   have hy := Nat.mod_add_div y (2^w)
   rw [hlo,hhi] at hx
