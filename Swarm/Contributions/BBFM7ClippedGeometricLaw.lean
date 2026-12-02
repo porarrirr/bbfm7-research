@@ -81,7 +81,7 @@ theorem clip_mono (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
 
 /-- Likelihood-ratio ordering: the last bin absorbs the whole
 remaining geometric tail. In particular the two laws are not identified. -/
-theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
+theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (_hr1 : r ≤ 1)
     (f : ℕ → ℝ) (hf : Monotone f) :
     geomExpect r K f ≤ clipExpect r K f := by
   have hfac (i j : ℕ) (hij : i ≤ j) :
@@ -91,7 +91,7 @@ theorem truncated_le_clipped (r : ℝ) (K : ℕ) (hr : 0 ≤ r) (hr1 : r ≤ 1)
       simp only [ite_eq_left hi, ite_eq_left hj, le_refl]
     · by_cases hi : i < K
       · simp only [ite_eq_left hi, ite_eq_right hj]
-        linarith only [hr, hr1]
+        linarith only [hr, _hr1]
       · simp only [ite_eq_right hi, ite_eq_right hj, le_refl]
   have hc (i j : ℕ) (hij : i ≤ j) :
       r^j*clipWeight r K i ≤ r^i*clipWeight r K j := by
