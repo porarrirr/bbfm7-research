@@ -82,8 +82,9 @@ theorem signed_high_integral (phase : ℝ → ℝ) (V m M c v vu : ℝ)
     have h2 := mul_le_mul_of_nonneg_left hw1 hB
     dsimp [f,g]
     nlinarith only [h1,h2]
-  have hint := intervalIntegral.integral_mono_on hpi (hf.intervalIntegrable _ _)
-    (hg.intervalIntegrable _ _) hfg
+  have hfi : IntervalIntegrable f volume 1 Real.pi := hf.intervalIntegrable _ _
+  have hgi : IntervalIntegrable g volume 1 Real.pi := hg.intervalIntegrable _ _
+  have hint := intervalIntegral.integral_mono_on hpi hfi hgi hfg
   have hintf : (∫ t in (1:ℝ)..Real.pi,f t) = -B*(Real.pi^3-1)/3 := by
     unfold f
     simp_rw [neg_mul]
