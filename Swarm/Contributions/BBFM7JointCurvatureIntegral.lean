@@ -34,9 +34,10 @@ theorem jointPhase_eq (d m : ℕ) (hm : m < 2^d) (z : ℝ) (hz : 0 ≤ z)
     source_mass_eq]
   unfold centerFactor centeredPoint evalC
   rw [← Complex.div_ofReal_re]
-  congr 1
-  rw [div_eq_mul_inv]
-  ac_rfl
+  apply congrArg Complex.re
+  have hev : (eval₂RingHom (algebraMap ℤ ℂ) (↑z * Complex.exp (↑theta * Complex.I))) (numB (2 * m)) = eval₂ (Int.castRingHom ℂ) (↑z * Complex.exp (↑theta * Complex.I)) (numB (2 * m)) := rfl
+  rw [hev, div_eq_mul_inv]
+  ring
 
 /-- Exact signed lattice second difference, including the first
 internal coefficient. No asymptotic or numerical inversion. -/

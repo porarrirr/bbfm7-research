@@ -397,24 +397,25 @@ lemma exp_point_seven_gt_two : (2:ℝ) < Real.exp (7/10) := by
   norm_num [sum_range_succ, Nat.factorial] at h
   linarith
 
+set_option maxRecDepth 4096 in
 theorem high_tail_scalar (m : ℝ) (hm : 8192 ≤ m) :
     (16/3:ℝ)*m^3*Real.exp (-m/150) < 1/10^11 := by
   have hp : (2:ℝ)^78 ≤ (Real.exp (7/10))^78 :=
     pow_le_pow_left₀ (by norm_num) exp_point_seven_gt_two.le _
   rw [← Real.exp_nat_mul] at hp
   have hE : Real.exp (-(8192:ℝ)/150) < 1/(2:ℝ)^78 := by
-    have he : Real.exp ((78:ℝ)*(7/10)) < Real.exp (8192/150) :=
+    have he : Real.exp (((78:ℕ):ℝ)*(7/10)) < Real.exp (8192/150) :=
       Real.exp_lt_exp.mpr (by norm_num)
     have hb := hp.trans_lt he
     rw [show -(8192:ℝ)/150 = -(8192/150) by ring, Real.exp_neg, ← one_div]
-    exact one_div_lt_one_div_of_lt (by positivity) hb
+    exact one_div_lt_one_div_of_lt (pow_pos (by norm_num) 78) hb
   have h := high_volume m hm
   calc
     _ = (16/3:ℝ)*(m^3*Real.exp (-m/150)) := by ring
     _ ≤ (16/3:ℝ)*((8192:ℝ)^3*Real.exp (-8192/150)) :=
       mul_le_mul_of_nonneg_left h (by norm_num)
     _ < (16/3:ℝ)*((8192:ℝ)^3*(1/(2:ℝ)^78)) :=
-      mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hE (by norm_num)) (by norm_num)
+      mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_left hE (pow_pos (by norm_num) 3)) (by norm_num)
     _ < _ := by norm_num
 
 /-- The exponential complex circle is exactly the tilt and angle
