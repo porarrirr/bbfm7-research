@@ -201,7 +201,7 @@ theorem accepted_variance_guards (M : ℕ) (U : Option ℕ) (c : Cell)
       unfold marginData
       change (if ¬ (2048≤M ∧ c.l<c.u ∧ c.u≤4096 ∧ 0<a ∧ a≤1-hi ∧
         (4/(1-hi))*a≤3/2) then none else _) = none
-      rw [if_pos h]
+      rw [ite_eq_left h]
     simp [accept,hn] at ha
   have hvar : 0<lower M lo hi ∧ lower M lo hi≤upper lo hi := by
     by_contra h
@@ -312,7 +312,7 @@ theorem reserve_sound (M : ℕ) (lo hi a : ℚ)
   · have hR : (a:ℝ)*(r.w:ℝ)≤2 := by exact_mod_cast h
     rw [hrw] at hR
     have hR' : w*(a:ℝ)≤2 := by linarith
-    rw [if_pos h,if_pos hR']
+    rw [ite_eq_left h,ite_eq_left hR']
     push_cast
     rw [hrw,max_eq_right hfloor]
     have h1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hv (by norm_num : (0:ℝ)≤2))
@@ -325,7 +325,7 @@ theorem reserve_sound (M : ℕ) (lo hi a : ℚ)
   · have hR : 2 < (a:ℝ)*(r.w:ℝ) := by exact_mod_cast (lt_of_not_ge h)
     rw [hrw] at hR
     have hR' : ¬ w*(a:ℝ)≤2 := by linarith
-    rw [if_neg h,if_neg hR']
+    rw [ite_eq_right h,ite_eq_right hR']
     norm_num
 
 /-- The normalized ledger rate is safe in the negative error term.
