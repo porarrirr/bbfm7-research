@@ -15,6 +15,7 @@ open RetainedFourier RetainedFourier.GoodPath
 
 noncomputable section
 set_option maxHeartbeats 2000000
+set_option exponentiation.threshold 3000
 
 def weight (z : ℝ) (i : ℕ) : ℝ :=
   2*(2:ℝ)^i*(probability (levelTilt i z)-probability ((levelTilt i z)^2))
@@ -315,7 +316,7 @@ theorem normalized_high_suffix (d n m : ℕ) (z : ℝ)
       (by have := mem_range.mp hj; omega) hm hz hz1)
   rw [← Finset.sum_mul] at hsum
   have hb := AllTiltDisplacement.finite_decay_sum b n
-    (fun j => by dsimp [b]; positivity) (by intro j; dsimp [b]; rw [pow_succ]; ring_nf)
+    (fun j => by dsimp [b]; positivity) (by intro j; dsimp [b]; rw [pow_succ]; ring_nf; exact le_rfl)
   have hb' : ∑ j ∈ range n,b j ≤ (1/10^9:ℝ) := by
     calc
       _ ≤ 2*b 0 := hb
@@ -344,10 +345,10 @@ theorem cellC_bounds (i : ℕ) (z B pLo : ℝ)
   have hB0 := h.1.trans hB
   have hP : 0 ≤ SmallTilt.prob (levelTilt i z) := hlo.trans hp
   by_cases h0 : pLo=0
-  · rw [cellC,if_pos h0]
+  · rw [cellC,ite_eq_left h0]
     exact ⟨by positivity,h.2⟩
   · have hpos : 0 < pLo := lt_of_le_of_ne hlo (Ne.symm h0)
-    rw [cellC,if_neg h0]
+    rw [cellC,ite_eq_right h0]
     have hb : weight z i ≤ (B/pLo)*SmallTilt.prob (levelTilt i z) := by
       calc
         _ ≤ B := hB
