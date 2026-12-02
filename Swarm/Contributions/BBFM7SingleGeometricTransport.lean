@@ -26,7 +26,7 @@ theorem cap_mean_upper (finite : Bool) (r : ℝ) (K : ℕ)
   · simpa [meanCapUpper] using geomMean_le_ratio r K hr (hs rfl)
   · by_cases h : r = 1
     · subst r
-      simp [meanCapUpper, (geom_one K).1]
+      rw [(geom_one K).1]; simp [meanCapUpper]
     · have hh : r < 1 := lt_of_le_of_ne hr1 h
       simpa [meanCapUpper, h] using
         le_min (geomMean_le_cap r K hr hr1) (geomMean_le_ratio r K hr hh)
@@ -38,7 +38,7 @@ theorem cap_var_upper (finite : Bool) (r : ℝ) (K : ℕ)
   · simpa [varCapUpper] using geomVar_le_ratio r K hr (hs rfl)
   · by_cases h : r = 1
     · subst r
-      simp [varCapUpper, (geom_one K).2]
+      rw [(geom_one K).2]; simp [varCapUpper]
     · have hh : r < 1 := lt_of_le_of_ne hr1 h
       simpa [varCapUpper, h] using
         le_min (geomVar_le_cap r K hr hr1) (geomVar_le_ratio r K hr hh)
@@ -78,7 +78,7 @@ theorem reward_mean_upper (finite : Bool) (d U : ℕ) (R C : ℕ → ℝ)
     have hh := mul_le_mul_of_nonneg_left (cap_mean_upper finite (R 0) U h0.1 h0.2.1 h0.2.2)
       (slope_nonneg (d+1) C hC)
     simp only [rewardMean, meanUpper]
-    exact add_le_add (add_le_add_right ht _) hh
+    exact add_le_add (add_le_add ht le_rfl) hh
 
 theorem reward_var_upper (finite : Bool) (d U : ℕ) (R C : ℕ → ℝ)
     (hR : ∀ i < d, 0 ≤ R i ∧ R i ≤ 1 ∧ (finite = false → R i < 1)) :

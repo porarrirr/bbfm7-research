@@ -43,7 +43,7 @@ theorem row_prob_real (lo hi : ℚ) (z : ℝ) (i : ℕ)
   let x : ℚ := lo^(2^i:ℕ)
   let y : ℚ := hi^(2^i:ℕ)
   have hz : 0 ≤ z := hl.trans hzl
-  have hX : 0 ≤ (x:ℝ) := by dsimp [x]; positivity
+  have hX : 0 ≤ (x:ℝ) := by dsimp [x]; push_cast; positivity
   have hxl : (x:ℝ) ≤ levelTilt i z := by
     rw [levelTilt_pow]
     push_cast [x]
@@ -86,7 +86,7 @@ theorem row_prob_real (lo hi : ℚ) (z : ℝ) (i : ℕ)
 rho, not assumed for the dependent path law. -/
 theorem row_rho_real (lo hi : ℚ) (z : ℝ) (i : ℕ)
     (hl : 0 ≤ (lo:ℝ)) (hzl : (lo:ℝ) ≤ z) (hzh : z ≤ (hi:ℝ))
-    (hz : 0 < z) (hz1 : z ≤ 1) (hg : rowGood (row lo hi i) = true) :
+    (hz : 0 < z) (hz1 : z ≤ 1) (_hg : rowGood (row lo hi i) = true) :
     rho (levelTilt i z) ≤ ((row lo hi i).rho:ℝ) := by
   let r := row lo hi i
   have hp := (row_prob_real lo hi z i hl hzl hzh).1
@@ -125,7 +125,8 @@ theorem row_weight_real (lo hi : ℚ) (z : ℝ) (i : ℕ)
   let s : ℚ := y*(1-x)/((1+x)*(1+x*x))
   let t := levelTilt i z
   have hT := levelTilt_range i z hz hz1
-  have hx0 : 0 ≤ (x:ℝ) := by dsimp [x]; positivity
+  have ht0 : 0 < t := hT.1
+  have hx0 : 0 ≤ (x:ℝ) := by dsimp [x]; push_cast; positivity
   have hx : (x:ℝ) ≤ t := by
     dsimp [t]
     rw [levelTilt_pow]
@@ -172,8 +173,8 @@ theorem row_weight_real (lo hi : ℚ) (z : ℝ) (i : ℕ)
     change _ ≤ (up (2*(w:ℚ)*min (r.P-r.q) s):ℝ)
     exact up_real _
   have hB' : 2*(2:ℝ)^i*((min (r.P-r.q) s:ℚ):ℝ) ≤ (r.B:ℝ) := by
-    push_cast [w] at hB
-    exact hB
+    rw [Rat.cast_mul, Rat.cast_mul, Rat.cast_ofNat, Rat.cast_natCast] at hB
+    simpa [w] using hB
   change 2*(2:ℝ)^i*(prob t-prob (t^2)) ≤ (r.B:ℝ)
   exact (mul_le_mul_of_nonneg_left hmin (by positivity)).trans hB'
 
@@ -203,7 +204,7 @@ theorem meanLoss_prefix_cell (lo hi : ℚ) (z : ℝ) (d : ℕ) (l : ℕ → ℕ)
   apply sum_le_sum
   intro i hi'
   have hi9 : i < 9 := lt_of_lt_of_le (mem_range.mp hi') hd
-  rw [cellWeight, if_pos hi9]
+  simp only [cellWeight, hi9, ↓reduceIte]
   exact mul_le_mul_of_nonneg_right (row_weight_real lo hi z i hl hzl hzh hz hz1)
     (Nat.cast_nonneg _)
 
@@ -229,22 +230,22 @@ theorem actual_cell_prefix_square (finite : Bool) (d m U : ℕ) (lo hi : ℚ) (z
   have hRng : ∀ i, 0 ≤ cellRatio lo hi i ∧ cellRatio lo hi i ≤ 1 := by
     intro i
     by_cases hi' : i < 9
-    · rw [cellRatio, if_pos hi']
+    · simp only [cellRatio, hi', ↓reduceIte]
       have h := (row_good_fields _ (hg i hi')).2
       exact ⟨by exact_mod_cast h.1, by exact_mod_cast h.2⟩
     · simp [cellRatio, hi']
   have hC : ∀ i, 0 ≤ cellWeight lo hi i := by
     intro i
     by_cases hi' : i < 9
-    · rw [cellWeight, if_pos hi']
+    · simp only [cellWeight, hi', ↓reduceIte]
       exact_mod_cast (row_good_fields _ (hg i hi')).1
     · simp [cellWeight, hi']
   have hR : ∀ i, rho (levelTilt i z) ≤ cellRatio lo hi i := by
     intro i
     by_cases hi' : i < 9
-    · rw [cellRatio, if_pos hi']
+    · simp only [cellRatio, hi', ↓reduceIte]
       exact row_rho_real lo hi z i hl hzl hzh hz hz1 (hg i hi')
-    · rw [cellRatio, if_neg hi']
+    · simp only [cellRatio, hi', ↓reduceIte]
       exact (rho_lt_one _ (levelTilt_range i z hz hz1).1).le
   have h := actual_geom_positive_sq_budget finite d m U z S
     (cellRatio lo hi) (cellWeight lo hi) hm hz hRng hstrict hR hC
