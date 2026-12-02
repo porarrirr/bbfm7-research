@@ -214,7 +214,7 @@ theorem large_switch (m : ℕ) (hm : 8192 ≤ m)
     (show 65538/(m:ℝ) ≤ 1 by linarith)
   have he : (m:ℝ)*(65538/(m:ℝ)-65536/(m:ℝ))/2 = 1 := by
     field_simp [ne_of_gt hm0]
-    all_goals ring
+    ring
   unfold largeShift
   linarith only [hg,he]
 
@@ -265,7 +265,10 @@ private lemma continuous_meanL (m : ℕ) : Continuous (meanL m) := by
   have hf : Continuous (fun l : ℝ => (Real.exp (-l))^(2^i : ℕ)) :=
     (Real.continuous_exp.comp continuous_id.neg).pow _
   exact continuous_const.mul
-    (hf.div (continuous_const.add hf) (fun l => by positivity))
+    (hf.div (continuous_const.add hf) (fun l => by
+      have hbase : 0 < (Real.exp (-l))^(2^i : ℕ) := pow_pos (Real.exp_pos _) _
+      have hpos : 0 < (1:ℝ)+(Real.exp (-l))^(2^i : ℕ) := add_pos zero_lt_one hbase
+      exact ne_of_gt hpos))
 
 private lemma continuousOn_large (m : ℕ) (a b : ℝ) (ha : 0 ≤ a) :
     ContinuousOn (largeShift m) (Set.Icc a b) :=
