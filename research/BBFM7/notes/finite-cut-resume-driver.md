@@ -210,14 +210,24 @@ theorem {ofs}Source{hi} (m k : ℕ) (hlo : {lo} < m) (hhi : m ≤ {hi})
         f"  · exact {ofs}Source{hi} m k (by omega) h{hi} hk hcut\n"
         for _, hi, _ in intervals[:-1]
     )
+    source_name = f"source{first}To{last}"
+    audit_name = source_name
+    specialization = ""
+    if first == last:
+        audit_name = f"sourceAt{last}"
+        specialization = f"""
+theorem {audit_name} (k : ℕ) (hk : 1 ≤ k) (hcut : k < finiteCut {last}) :
+    Swarm.BBFM7Structural.CoefficientLC (numB (2*{last})) k :=
+  {source_name} {last} k (by decide) (by decide) hk hcut
+"""
     body = f"""{imports}
 {opts}
-theorem source{first}To{last} (m k : ℕ) (hlo : {first} ≤ m) (hhi : m ≤ {last})
+theorem {source_name} (m k : ℕ) (hlo : {first} ≤ m) (hhi : m ≤ {last})
     (hk : 1 ≤ k) (hcut : k < finiteCut m) :
     Swarm.BBFM7Structural.CoefficientLC (numB (2*m)) k := by
 {split}  exact {ofs}Source{last} m k (by omega) hhi hk hcut
 
-#print axioms source{first}To{last}
+{specialization}#print axioms {audit_name}
 {close}"""
     (out / f"{name}.lean").write_text(body)
     (out / "build-order.txt").write_text("\n".join(modules + checks + [name]) + "\n")

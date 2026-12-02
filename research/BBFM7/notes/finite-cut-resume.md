@@ -43,3 +43,32 @@ all rows through 2047 are joined, these two statements imply #578's
 the final source theorem. Its verifier builds and replays each generated
 module and audits the final theorem. The generated files are kept outside
 the repository because the checkpoint data are large.
+
+## Validated row 1152
+
+The closed generated theorem is
+`Swarm.BBFM7.LazyCarry.BitReplay.Resume.sourceAt1152`. For every
+`1 ≤ k < finiteCut 1152`, it supplies
+`CoefficientLC (numB (2*1152)) k`.
+
+The macOS arm64 run used Lean/Mathlib 4.36.0, `p=4607`, `N=4167`,
+`d=11`, stride 144, and `-M12000`. Its checkpoints were
+0, 144, 288, 432, 576, 720, 864, 1008 and 1151. All eight transitions,
+the final comparison module and the closed source module passed
+`leanchecker`. The source module reports only `propext`,
+`Classical.choice` and `Quot.sound`.
+
+| 1152 run | Build seconds | Build peak RSS (KiB) | Replay seconds | Replay peak RSS (KiB) |
+|---|---:|---:|---:|---:|
+| Original `rangeBelow`, Linux Colab, `-M47500` | 86.85, memory failure | 48,653,044 | | |
+| All generated modules, macOS arm64, `-M12000` | 314.65 | 8,625,504 | 273.54 | 8,491,856 |
+| Resumed row comparison alone, macOS arm64 | 8.67 | 4,360,384 | 11.41 | 3,977,840 |
+
+The totals exclude checkpoint generation and prerequisite compilation. The
+platforms differ. The original result is in the high-RAM expanded snapshot
+`middle-1536/bbfm7-middle-results/1152/results.tsv`.
+
+The new contribution builds and replays independently. The full-repository
+verification with the default `-M6144` reaches inherited memory failures
+in `BBFM7LazyCarryCutWindows/M527.lean` and
+`BBFM7LazyCarryBitWindows/M336.lean`. The source and scope checks pass.
