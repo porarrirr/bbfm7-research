@@ -243,7 +243,114 @@ theorem accepted_reference_variance (n m M : ℕ) (U : Option ℕ) (c : Cell) (z
     (ModerateLiteralPolarBudget.accepted_polar_guards M U c ha).1
   exact ⟨by exact_mod_cast hguard.2.2.2.2.2.2.1,h.1,h.2⟩
 
+/-- The exact expression used by DeterministicModerateSource.localReserve
+in #542, with the lower tilt endpoint and the slab's upper frequency. -/
+def analyticReserveRow (M : ℕ) (z t : ℝ) (i : ℕ) : ℝ :=
+  let w := (2:ℝ)^i
+  let x := z^(2^i:ℕ)
+  if w*t ≤ 2 then
+    w/2*(1-w/(M:ℝ)) *
+      min (2*(x/(1+x)^2)*(1-(t*w/2)^2/6)^2)
+          (4*(x^2/(1+x^2)^2)*(1-(t*w)^2/6)^2)
+  else 0
+
+def analyticReserve (M : ℕ) (z t : ℝ) : ℝ :=
+  ∑ i ∈ range 9, analyticReserveRow M z t i
+
+private lemma logistic_variance_eq (x : ℝ) (hx : 0≤x) :
+    ModerateLedgerPolarRows.var (ModerateLedgerPolarRows.prob x) = x/(1+x)^2 := by
+  unfold ModerateLedgerPolarRows.var ModerateLedgerPolarRows.prob
+  have h : 1+x ≠ 0 := by linarith
+  field_simp [h]
+  ring
+
+/-- Every rounded reserve row is bounded by the literal analytic
+all-path reserve; the zeroed rows and max floor guard are preserved. -/
+theorem reserve_sound (M : ℕ) (lo hi a : ℚ)
+    (hM : 2048≤M) (hl : 0≤(lo:ℝ)) (hh : (lo:ℝ)≤(hi:ℝ))
+    (hg : ∀ i < 9, rowGood (row lo hi i) = true) :
+    (rawReserve M a (rows lo hi):ℝ) ≤ analyticReserve M (lo:ℝ) (a:ℝ) := by
+  unfold rawReserve analyticReserve
+  rw [row_sum_cast]
+  apply Finset.sum_le_sum
+  intro i hi'
+  let r := row lo hi i
+  let w : ℝ := (2:ℝ)^i
+  let x : ℝ := (lo:ℝ)^(2^i:ℕ)
+  have hw0 : 0≤w := by dsimp [w]; positivity
+  have hw : w≤256 := by
+    dsimp [w]
+    calc
+      (2:ℝ)^i ≤ 2^8 := pow_le_pow_right₀ (by norm_num) (by have := mem_range.mp hi'; omega)
+      _ = 256 := by norm_num
+  have hM' : (2048:ℝ)≤(M:ℝ) := by exact_mod_cast hM
+  have hM0 : 0 < (M:ℝ) := by linarith
+  have hfloor : 0≤1-w/(M:ℝ) := by
+    have h := (div_le_iff₀ hM0).2 (by linarith : w≤1*(M:ℝ))
+    linarith
+  have hrw : (r.w:ℝ)=w := by dsimp [r,row,w]; push_cast; rfl
+  have hbox := ModerateLedgerPolarRows.row_enclosures lo hi (lo:ℝ) i hl le_rfl hh
+    (hg i (mem_range.mp hi'))
+  have hv : (r.v:ℝ)≤x/(1+x)^2 := by
+    have h := hbox.2.2.2.2.1
+    change (r.v:ℝ) ≤ ModerateLedgerPolarRows.var (ModerateLedgerPolarRows.prob x) at h
+    rwa [logistic_variance_eq x (by dsimp [x]; positivity)] at h
+  have hu : (r.u:ℝ)≤x^2/(1+x^2)^2 := by
+    have h := hbox.2.2.2.2.2.2.1
+    change (r.u:ℝ) ≤ ModerateLedgerPolarRows.var (ModerateLedgerPolarRows.prob (x^2)) at h
+    rwa [logistic_variance_eq (x^2) (sq_nonneg x)] at h
+  change ((if a*(r.w:ℚ)≤2 then
+    (r.w:ℚ)*max 0 (1-(r.w:ℚ)/M)*
+      min (2*r.v*(1-(a*(r.w:ℚ)/2)^2/6)^2)
+        (4*r.u*(1-(a*(r.w:ℚ))^2/6)^2)/2 else 0:ℚ):ℝ) ≤ _
+  unfold analyticReserveRow
+  change _ ≤ if w*(a:ℝ)≤2 then
+    w/2*(1-w/(M:ℝ))*
+      min (2*(x/(1+x)^2)*(1-((a:ℝ)*w/2)^2/6)^2)
+        (4*(x^2/(1+x^2)^2)*(1-((a:ℝ)*w)^2/6)^2) else 0
+  by_cases h : a*(r.w:ℚ)≤2
+  · have hR : (a:ℝ)*(r.w:ℝ)≤2 := by exact_mod_cast h
+    rw [hrw] at hR
+    have hR' : w*(a:ℝ)≤2 := by linarith
+    rw [if_pos h,if_pos hR']
+    push_cast
+    rw [hrw,max_eq_right hfloor]
+    have h1 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hv (by norm_num : (0:ℝ)≤2))
+      (sq_nonneg (1-((a:ℝ)*w/2)^2/6))
+    have h2 := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hu (by norm_num : (0:ℝ)≤4))
+      (sq_nonneg (1-((a:ℝ)*w)^2/6))
+    have hm := min_le_min h1 h2
+    have hp := mul_le_mul_of_nonneg_left hm (show 0≤w/2*(1-w/(M:ℝ)) by positivity)
+    nlinarith only [hp]
+  · have hR : 2 < (a:ℝ)*(r.w:ℝ) := by exact_mod_cast (lt_of_not_ge h)
+    rw [hrw] at hR
+    have hR' : ¬ w*(a:ℝ)≤2 := by linarith
+    rw [if_neg h,if_neg hR']
+    norm_num
+
+/-- The normalized ledger rate is safe in the negative error term.
+It is no larger than the analytic rate, even for exterior slab endpoints. -/
+theorem normalized_damping (M m : ℕ) (lo hi a : ℚ) (V : ℝ)
+    (hM : 2048≤M) (hl : 0≤(lo:ℝ)) (hh : (lo:ℝ)≤(hi:ℝ))
+    (hg : ∀ i < 9, rowGood (row lo hi i) = true)
+    (hvu : 0<(upper lo hi:ℝ)) (hV : V≤(m:ℝ)*(upper lo hi:ℝ))
+    (hd : 0≤(damp M a (upper lo hi) (rows lo hi):ℝ)) :
+    (damp M a (upper lo hi) (rows lo hi):ℝ)*V ≤
+      (m:ℝ)*analyticReserve M (lo:ℝ) (a:ℝ) := by
+  have h := down_le (rawReserve M a (rows lo hi)/upper lo hi)
+  have h' : (damp M a (upper lo hi) (rows lo hi):ℝ)≤
+      (rawReserve M a (rows lo hi):ℝ)/(upper lo hi:ℝ) := by
+    unfold damp
+    exact_mod_cast h
+  have hb := (le_div_iff₀ hvu).1 h'
+  have hc := mul_le_mul_of_nonneg_left hV hd
+  have he := mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg m)
+  have hf := mul_le_mul_of_nonneg_left (reserve_sound M lo hi a hM hl hh hg) (Nat.cast_nonneg m)
+  nlinarith only [hc,he,hf]
+
 end
+#print axioms reserve_sound
+#print axioms normalized_damping
 #print axioms accepted_variance_guards
 #print axioms accepted_reference_variance
 #print axioms floor_bounds
