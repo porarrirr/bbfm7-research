@@ -138,7 +138,7 @@ theorem weighted_reward_chord (m : ℕ) (lam : ℝ) (q : ℕ) (w : AngularCell)
   have h1 := mul_le_mul_of_nonneg_left h (show 0 ≤ H w n s by
     unfold H; rw [pow_mul]; positivity)
   unfold chord at *
-  unfold H E at *
+  unfold H E W at *
   rw [show -(w.damp+w.extra)*s^2 = -w.damp*s^2 + -(w.extra*s^2) by ring,
     Real.exp_add]
   nlinarith only [h1]
@@ -160,7 +160,7 @@ theorem weighted_cross_young (m : ℕ) (lam : ℝ) (q : ℕ) (w : AngularCell)
     (fun l => by
       -- direct divided square, avoiding any product-measure assumption
       have he : (1/(2*T))*(X l)^2+(T/2)*(Z l)^2+0-X l*Z l =
-        (X l-T*Z l)^2/(2*T) := by field_simp [hT.ne'] <;> ring
+        (X l-T*Z l)^2/(2*T) := by field_simp [hT.ne']; ring
       linarith only [he,div_nonneg (sq_nonneg (X l-T*Z l)) (by linarith : (0:ℝ) ≤ 2*T)])
   rw [joint_linear (depth m) m m 0 le_rfl (ztilt lam) hz,add_zero] at h
   have he : (fun l => (Z l)^2) = reward m w.j (2*w.extra) s := by
@@ -175,10 +175,9 @@ theorem weighted_cross_young (m : ℕ) (lam : ℝ) (q : ℕ) (w : AngularCell)
     (2*w.extra) s w.frac hz (mul_nonneg (by norm_num) hw.extraNonneg) hmean
   rw [he] at h
   have h1 := mul_le_mul_of_nonneg_left hAp (div_nonneg zero_le_one (by linarith : (0:ℝ) ≤ 2*T))
-  have h2 := mul_le_mul_of_nonneg_left hsq (div_nonneg hT.le (by norm_num))
+  have h2 := mul_le_mul_of_nonneg_left hsq (div_nonneg hT.le (by norm_num : (0:ℝ) ≤ 2))
   have h3 : E m lam (fun l => X l*Z l) ≤
       Ap^2/(2*T)+(T/2)*(w.frac+(1-w.frac)*Real.exp (-(2*w.extra*s^2))) := by
-    change E m lam (fun l => X l*Z l) ≤ _
     dsimp only [E, X, Z] at *
     have e1 : 1/(2*T)*Ap^2 = Ap^2/(2*T) := by ring
     linarith only [h,h1,h2,e1]
@@ -465,14 +464,15 @@ theorem fourth_pointwise (m : ℕ) (lam s b4 : ℝ) (w : AngularCell)
     have hnn := mul_nonneg (retained_nonneg (F p) hvalid 1) (raw_nonneg (F p) hvalid).2.1
     have hh := mul_le_mul hm.2 hprod hnn (sq_nonneg s)
     unfold H
-    nlinarith only [hh]
+    dsimp only [F] at *
+    exact hh.trans (le_of_eq (by ring))
   unfold errorFourth
   change multiplier m lam s*E m lam (fun p => retained 1 (F p)*sumE (F p)) ≤ _
   rw [← joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz]
   have he := joint_mono_cap (depth m) m m 0 le_rfl (ztilt lam) hz _ _ hpath
-  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz] at he
+  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz (b4*H w 3 s) (W m w s)] at he
   have hh := mul_le_mul_of_nonneg_left (weighted_reward_chord m lam 2 w hl hw 3 s) hb4
-  nlinarith only [he,hh]
+  exact he.trans (le_trans (le_of_eq (by ring)) hh)
 
 /-- One slab's pair-of-cubics term, with a separately selected layer. -/
 theorem pair_pointwise (m : ℕ) (lam s b3 : ℝ) (w : AngularCell)
@@ -499,15 +499,16 @@ theorem pair_pointwise (m : ℕ) (lam s b3 : ℝ) (w : AngularCell)
     have hnn := mul_nonneg (retained_nonneg (F p) hvalid 2) (raw_nonneg (F p) hvalid).2.2
     have hh := mul_le_mul hm.2 hprod hnn (sq_nonneg s)
     unfold H
-    nlinarith only [hh]
+    dsimp only [F] at *
+    exact hh.trans (le_of_eq (by ring))
   unfold errorPair
   change multiplier m lam s*E m lam (fun p => retained 2 (F p)*pairI (F p)) ≤ _
   rw [← joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz]
   have he := joint_mono_cap (depth m) m m 0 le_rfl (ztilt lam) hz _ _ hpath
-  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz] at he
+  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz (b3^2/2*H w 4 s) (W m w s)] at he
   have hh := mul_le_mul_of_nonneg_left (weighted_reward_chord m lam 2 w hl hw 4 s)
     (show 0 ≤ b3^2/2 by positivity)
-  nlinarith only [he,hh]
+  exact he.trans (le_trans (le_of_eq (by ring)) hh)
 
 /-- The actual adverse mixed term retains its correlation with the
 single-layer reward. Scale=1 in bounded N bands and sqrt(N) in the
@@ -549,7 +550,8 @@ theorem cross_pointwise (m : ℕ) (lam s scale bx : ℝ) (w : AngularCell)
       nlinarith only [hprod']
     have hh := mul_le_mul hm.2 hprod'' hnn (sq_nonneg s)
     unfold H
-    nlinarith only [hh]
+    dsimp only [F] at *
+    exact hh.trans (le_of_eq (by ring))
   unfold errorCross
   have hf : (fun p => ((s/R m lam)/lam)*max 0
       (lam*meanLoss (depth m) (ztilt lam) p-4)*
@@ -559,8 +561,8 @@ theorem cross_pointwise (m : ℕ) (lam s scale bx : ℝ) (w : AngularCell)
     rw [he p]
   rw [hf,← joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz]
   have hh := joint_mono_cap (depth m) m m 0 le_rfl (ztilt lam) hz _ _ hpath
-  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz] at hh
-  nlinarith only [hh]
+  rw [joint_scale (depth m) m m 0 le_rfl (ztilt lam) hz (bx*H w 3 s) (fun p => X p*W m w s p)] at hh
+  exact hh.trans (le_of_eq (by ring))
 
 private lemma rotated_abs_retained (bs : List (ℝ × ℝ)) (theta k : ℝ)
     (hp : ∀ a ∈ bs, 0 ≤ a.1 ∧ a.1 ≤ 1) :
@@ -608,6 +610,7 @@ theorem middle_pointwise (m k : ℕ) (lam s : ℝ) (w : AngularCell)
       jointPhase_rotated (d+1) m z theta k hz.le]
     rw [← joint_scale (depth m) m m 0 le_rfl z hz.le]
     apply joint_abs_cap
+    · exact hz.le
     intro p hp
     have hlag : ∀ i ≤ d, p i ≤ m/2^i := fun i hi =>
       hp i (Nat.lt_succ_of_le hi)
@@ -667,8 +670,8 @@ private theorem pay_chord (F : ℝ → ℝ) (hF : Continuous F)
     (h : ∀ s ∈ Icc l u, F s ≤ p*chord w n s) :
     (∫ s in l..u,F s) ≤ p*rewardPayment w a b n := by
   have hh := intervalIntegral.integral_mono_on hlu
-    (hF.intervalIntegrable _ _) (Continuous.intervalIntegrable (by unfold chord H; fun_prop) _ _)
-    (fun s hs => h s (by rwa [uIcc_of_le hlu] at hs))
+    (hF.intervalIntegrable (μ := MeasureTheory.volume) _ _) (Continuous.intervalIntegrable (by unfold chord H; fun_prop) _ _)
+    (fun s hs => h s hs)
   rw [intervalIntegral.integral_const_mul] at hh
   exact hh.trans (mul_le_mul_of_nonneg_left
     (rewardPayment_sound w a l u b n hd hc hf hf1 ha hal hlu hb) hp)
@@ -684,7 +687,7 @@ theorem fourth_integral_payment (m : ℕ) (lam b4 : ℝ) (w : AngularCell)
   apply pay_chord _ (fourth_cont m lam) w 3 b4 a l u b hb4 hw.dampPos
     hw.extraNonneg hw.fracNonneg hw.fracLe ha hal hlu hb
   intro s hs
-  have hle := div_le_div_of_nonneg_right hs.2 (Real.sqrt_nonneg _)
+  have hle := div_le_div_of_nonneg_right (c := R m lam) hs.2 (by unfold R; exact Real.sqrt_nonneg _)
   exact fourth_pointwise m lam s b4 w hl hv hw (ha.trans (hal.trans hs.1))
     (hle.trans hc) (hle.trans hsmall) hb4 h4
 
@@ -698,7 +701,7 @@ theorem pair_integral_payment (m : ℕ) (lam b3 : ℝ) (w : AngularCell)
   apply pay_chord _ (pair_cont m lam) w 4 (b3^2/2) a l u b (by positivity)
     hw.dampPos hw.extraNonneg hw.fracNonneg hw.fracLe ha hal hlu hb
   intro s hs
-  have hle := div_le_div_of_nonneg_right hs.2 (Real.sqrt_nonneg _)
+  have hle := div_le_div_of_nonneg_right (c := R m lam) hs.2 (by unfold R; exact Real.sqrt_nonneg _)
   exact pair_pointwise m lam s b3 w hl hv hw (ha.trans (hal.trans hs.1))
     (hle.trans hc) (hle.trans hsmall) h3
 
@@ -723,10 +726,9 @@ theorem actual_cross_integral_payment (m : ℕ) (lam scale bx An Ap T : ℝ) (w 
       E m lam (fun p => adverse m lam scale p*W m w s p))) :=
     continuous_const.mul ((show Continuous (H w 3) by unfold H; fun_prop).mul hcont)
   have hi := intervalIntegral.integral_mono_on hlu
-    ((cross_cont m lam).intervalIntegrable _ _) (hG.intervalIntegrable _ _)
+    ((cross_cont m lam).intervalIntegrable (μ := MeasureTheory.volume) _ _) (hG.intervalIntegrable (μ := MeasureTheory.volume) _ _)
     (fun s hs => by
-      rw [uIcc_of_le hlu] at hs
-      have hle := div_le_div_of_nonneg_right hs.2 (Real.sqrt_nonneg _)
+      have hle := div_le_div_of_nonneg_right (c := R m lam) hs.2 (by unfold R; exact Real.sqrt_nonneg _)
       exact cross_pointwise m lam s scale bx w hl hv hw (ha.trans (hal.trans hs.1))
         (hle.trans hc) (hle.trans hsmall) hscale hx)
   rw [intervalIntegral.integral_const_mul] at hi
@@ -760,7 +762,8 @@ theorem slab_sum_le (F : ℝ → ℝ) (hF : Continuous F)
     have hi := ih (fun i hi => h i (Nat.lt_succ_of_lt hi))
     have hj := h n (Nat.lt_succ_self n)
     have he := intervalIntegral.integral_add_adjacent_intervals
-      (hF.intervalIntegrable (x 0) (x n)) (hF.intervalIntegrable (x n) (x (n+1)))
+      (hF.intervalIntegrable (μ := MeasureTheory.volume) (x 0) (x n))
+      (hF.intervalIntegrable (μ := MeasureTheory.volume) (x n) (x (n+1)))
     rw [Finset.sum_range_succ]
     linarith only [hi,hj,he]
 
