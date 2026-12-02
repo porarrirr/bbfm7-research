@@ -123,7 +123,7 @@ def endpoints (j : ℕ) : List (ℕ × ℕ) :=
   (baseNum j,288)::(rows j).flatMap (fun r => [(r.s,r.c),(r.v,r.c)])
 def pointCheck (j : ℕ) (x : ℕ × ℕ) : Bool :=
   decide (0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
-    totalNum (rows j) x.1 x.2≤slope j*x.1*x.2))
+    totalNum (rows j) x.1 x.2≤ slope j*x.1*x.2))
 def check (j : ℕ) : Bool := (endpoints j).all (pointCheck j)
 
 
@@ -568,7 +568,7 @@ theorem row_guards (j : ℕ) (hj : j<10) :
 
 private theorem endpoint_0_0 :
     0<(288:ℕ) ∧ ((baseNum 0)*288<baseNum 0*288 ∨
-      totalNum (rows 0) (baseNum 0) 288≤slope 0*(baseNum 0)*288) := by
+      totalNum (rows 0) (baseNum 0) 288≤ slope 0*(baseNum 0)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (327648062483417088:ℕ) ≤ 327806627871744000
@@ -576,7 +576,7 @@ private theorem endpoint_0_0 :
 
 private theorem endpoint_0_1 :
     0<(2000000:ℕ) ∧ (1046595*288<baseNum 0*2000000 ∨
-      totalNum (rows 0) 1046595 2000000≤slope 0*1046595*2000000) := by
+      totalNum (rows 0) 1046595 2000000≤ slope 0*1046595*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (301419360:ℕ) < 28224000000
@@ -584,7 +584,7 @@ private theorem endpoint_0_1 :
 
 private theorem endpoint_0_2 :
     0<(2000000:ℕ) ∧ (2093190*288<baseNum 0*2000000 ∨
-      totalNum (rows 0) 2093190 2000000≤slope 0*2093190*2000000) := by
+      totalNum (rows 0) 2093190 2000000≤ slope 0*2093190*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (602838720:ℕ) < 28224000000
@@ -592,7 +592,7 @@ private theorem endpoint_0_2 :
 
 private theorem endpoint_0_3 :
     0<(27778:ℕ) ∧ (2000386*288<baseNum 0*27778 ∨
-      totalNum (rows 0) 2000386 27778≤slope 0*2000386*27778) := by
+      totalNum (rows 0) 2000386 27778≤ slope 0*2000386*27778) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4083896818678507233712:ℕ) ≤ 4481789498907325692000
@@ -600,7 +600,7 @@ private theorem endpoint_0_3 :
 
 private theorem endpoint_0_4 :
     0<(27778:ℕ) ∧ (4000772*288<baseNum 0*27778 ∨
-      totalNum (rows 0) 4000772 27778≤slope 0*4000772*27778) := by
+      totalNum (rows 0) 4000772 27778≤ slope 0*4000772*27778) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (7174606970790977488392:ℕ) ≤ 8963578997814651384000
@@ -608,7 +608,7 @@ private theorem endpoint_0_4 :
 
 private theorem endpoint_0_5 :
     0<(6:ℕ) ∧ (4000001*288<baseNum 0*6 ∨
-      totalNum (rows 0) 4000001 6≤slope 0*4000001*6) := by
+      totalNum (rows 0) 4000001 6≤ slope 0*4000001*6) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2546914203586772:ℕ) ≤ 1935744459935994000
@@ -616,7 +616,7 @@ private theorem endpoint_0_5 :
 
 private theorem endpoint_0_6 :
     0<(6:ℕ) ∧ (8000001*288<baseNum 0*6 ∨
-      totalNum (rows 0) 8000001 6≤slope 0*8000001*6) := by
+      totalNum (rows 0) 8000001 6≤ slope 0*8000001*6) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4425736267586772:ℕ) ≤ 3871488435935994000
@@ -624,7 +624,7 @@ private theorem endpoint_0_6 :
 
 private theorem endpoint_0_7 :
     0<(1:ℕ) ∧ (8000001*288<baseNum 0*1 ∨
-      totalNum (rows 0) 8000001 1≤slope 0*8000001*1) := by
+      totalNum (rows 0) 8000001 1≤ slope 0*8000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (923943342003178:ℕ) ≤ 645248072655999000
@@ -632,7 +632,7 @@ private theorem endpoint_0_7 :
 
 private theorem endpoint_0_8 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 0*1 ∨
-      totalNum (rows 0) 16000001 1≤slope 0*16000001*1) := by
+      totalNum (rows 0) 16000001 1≤ slope 0*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2205459406003178:ℕ) ≤ 1290496064655999000
@@ -640,7 +640,7 @@ private theorem endpoint_0_8 :
 
 private theorem endpoint_0_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 0*1 ∨
-      totalNum (rows 0) 16000001 1≤slope 0*16000001*1) := by
+      totalNum (rows 0) 16000001 1≤ slope 0*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2205459406003178:ℕ) ≤ 1290496064655999000
@@ -648,7 +648,7 @@ private theorem endpoint_0_9 :
 
 private theorem endpoint_0_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 0*1 ∨
-      totalNum (rows 0) 32000001 1≤slope 0*32000001*1) := by
+      totalNum (rows 0) 32000001 1≤ slope 0*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4190975486003178:ℕ) ≤ 2580992048655999000
@@ -656,7 +656,7 @@ private theorem endpoint_0_10 :
 
 private theorem endpoint_0_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 0*1 ∨
-      totalNum (rows 0) 32000001 1≤slope 0*32000001*1) := by
+      totalNum (rows 0) 32000001 1≤ slope 0*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4190975486003178:ℕ) ≤ 2580992048655999000
@@ -664,7 +664,7 @@ private theorem endpoint_0_11 :
 
 private theorem endpoint_0_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 0*1 ∨
-      totalNum (rows 0) 64000001 1≤slope 0*64000001*1) := by
+      totalNum (rows 0) 64000001 1≤ slope 0*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5214975550003178:ℕ) ≤ 5161984016655999000
@@ -672,7 +672,7 @@ private theorem endpoint_0_12 :
 
 private theorem points0 (x : ℕ × ℕ) (hx : x∈endpoints 0) :
     0<x.2 ∧ (x.1*288<baseNum 0*x.2 ∨
-      totalNum (rows 0) x.1 x.2≤slope 0*x.1*x.2) := by
+      totalNum (rows 0) x.1 x.2≤ slope 0*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -692,7 +692,7 @@ private theorem points0 (x : ℕ × ℕ) (hx : x∈endpoints 0) :
 
 private theorem endpoint_1_0 :
     0<(288:ℕ) ∧ ((baseNum 1)*288<baseNum 1*288 ∨
-      totalNum (rows 1) (baseNum 1) 288≤slope 1*(baseNum 1)*288) := by
+      totalNum (rows 1) (baseNum 1) 288≤ slope 1*(baseNum 1)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (627258584241358848:ℕ) ≤ 627720270879744000
@@ -700,7 +700,7 @@ private theorem endpoint_1_0 :
 
 private theorem endpoint_1_1 :
     0<(2000000:ℕ) ∧ (1064517*288<baseNum 1*2000000 ∨
-      totalNum (rows 1) 1064517 2000000≤slope 1*1064517*2000000) := by
+      totalNum (rows 1) 1064517 2000000≤ slope 1*1064517*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (306580896:ℕ) < 28224000000
@@ -708,7 +708,7 @@ private theorem endpoint_1_1 :
 
 private theorem endpoint_1_2 :
     0<(2000000:ℕ) ∧ (2129033*288<baseNum 1*2000000 ∨
-      totalNum (rows 1) 2129033 2000000≤slope 1*2129033*2000000) := by
+      totalNum (rows 1) 2129033 2000000≤ slope 1*2129033*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (613161504:ℕ) < 28224000000
@@ -716,7 +716,7 @@ private theorem endpoint_1_2 :
 
 private theorem endpoint_1_3 :
     0<(62500:ℕ) ∧ (2001954*288<baseNum 1*62500 ∨
-      totalNum (rows 1) 2001954 62500≤slope 1*2001954*62500) := by
+      totalNum (rows 1) 2001954 62500≤ slope 1*2001954*62500) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (576562752:ℕ) < 882000000
@@ -724,7 +724,7 @@ private theorem endpoint_1_3 :
 
 private theorem endpoint_1_4 :
     0<(62500:ℕ) ∧ (4003907*288<baseNum 1*62500 ∨
-      totalNum (rows 1) 4003907 62500≤slope 1*4003907*62500) := by
+      totalNum (rows 1) 4003907 62500≤ slope 1*4003907*62500) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (36926173254181149375000:ℕ) ≤ 38649964264943312500000
@@ -732,7 +732,7 @@ private theorem endpoint_1_4 :
 
 private theorem endpoint_1_5 :
     0<(62:ℕ) ∧ (4000004*288<baseNum 1*62 ∨
-      totalNum (rows 1) 4000004 62≤slope 1*4000004*62) := by
+      totalNum (rows 1) 4000004 62≤ slope 1*4000004*62) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (171869973392730232:ℕ) ≤ 38303390055351752000
@@ -740,7 +740,7 @@ private theorem endpoint_1_5 :
 
 private theorem endpoint_1_6 :
     0<(62:ℕ) ∧ (8000008*288<baseNum 1*62 ∨
-      totalNum (rows 1) 8000008 62≤slope 1*8000008*62) := by
+      totalNum (rows 1) 8000008 62≤ slope 1*8000008*62) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (243891952086636904:ℕ) ≤ 76606780110703504000
@@ -748,7 +748,7 @@ private theorem endpoint_1_6 :
 
 private theorem endpoint_1_7 :
     0<(1:ℕ) ∧ (8000001*288<baseNum 1*1 ∨
-      totalNum (rows 1) 8000001 1≤slope 1*8000001*1) := by
+      totalNum (rows 1) 8000001 1≤ slope 1*8000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (925260271046176:ℕ) ≤ 1235592146448999000
@@ -756,7 +756,7 @@ private theorem endpoint_1_7 :
 
 private theorem endpoint_1_8 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 1*1 ∨
-      totalNum (rows 1) 16000001 1≤slope 1*16000001*1) := by
+      totalNum (rows 1) 16000001 1≤ slope 1*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2207450383046176:ℕ) ≤ 2471184138448999000
@@ -764,7 +764,7 @@ private theorem endpoint_1_8 :
 
 private theorem endpoint_1_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 1*1 ∨
-      totalNum (rows 1) 16000001 1≤slope 1*16000001*1) := by
+      totalNum (rows 1) 16000001 1≤ slope 1*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2207450383046176:ℕ) ≤ 2471184138448999000
@@ -772,7 +772,7 @@ private theorem endpoint_1_9 :
 
 private theorem endpoint_1_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 1*1 ∨
-      totalNum (rows 1) 32000001 1≤slope 1*32000001*1) := by
+      totalNum (rows 1) 32000001 1≤ slope 1*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4193640511046176:ℕ) ≤ 4942368122448999000
@@ -780,7 +780,7 @@ private theorem endpoint_1_10 :
 
 private theorem endpoint_1_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 1*1 ∨
-      totalNum (rows 1) 32000001 1≤slope 1*32000001*1) := by
+      totalNum (rows 1) 32000001 1≤ slope 1*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4193640511046176:ℕ) ≤ 4942368122448999000
@@ -788,7 +788,7 @@ private theorem endpoint_1_11 :
 
 private theorem endpoint_1_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 1*1 ∨
-      totalNum (rows 1) 64000001 1≤slope 1*64000001*1) := by
+      totalNum (rows 1) 64000001 1≤ slope 1*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5217640575046176:ℕ) ≤ 9884736090448999000
@@ -796,7 +796,7 @@ private theorem endpoint_1_12 :
 
 private theorem points1 (x : ℕ × ℕ) (hx : x∈endpoints 1) :
     0<x.2 ∧ (x.1*288<baseNum 1*x.2 ∨
-      totalNum (rows 1) x.1 x.2≤slope 1*x.1*x.2) := by
+      totalNum (rows 1) x.1 x.2≤ slope 1*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -816,7 +816,7 @@ private theorem points1 (x : ℕ × ℕ) (hx : x∈endpoints 1) :
 
 private theorem endpoint_2_0 :
     0<(288:ℕ) ∧ ((baseNum 2)*288<baseNum 2*288 ∨
-      totalNum (rows 2) (baseNum 2) 288≤slope 2*(baseNum 2)*288) := by
+      totalNum (rows 2) (baseNum 2) 288≤ slope 2*(baseNum 2)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (829343385008510976:ℕ) ≤ 832444558147584000
@@ -824,7 +824,7 @@ private theorem endpoint_2_0 :
 
 private theorem endpoint_2_1 :
     0<(2000000:ℕ) ∧ (1100359*288<baseNum 2*2000000 ∨
-      totalNum (rows 2) 1100359 2000000≤slope 2*1100359*2000000) := by
+      totalNum (rows 2) 1100359 2000000≤ slope 2*1100359*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (316903392:ℕ) < 36864000000
@@ -832,7 +832,7 @@ private theorem endpoint_2_1 :
 
 private theorem endpoint_2_2 :
     0<(2000000:ℕ) ∧ (2200717*288<baseNum 2*2000000 ∨
-      totalNum (rows 2) 2200717 2000000≤slope 2*2200717*2000000) := by
+      totalNum (rows 2) 2200717 2000000≤ slope 2*2200717*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (633806496:ℕ) < 36864000000
@@ -840,7 +840,7 @@ private theorem endpoint_2_2 :
 
 private theorem endpoint_2_3 :
     0<(131945:ℕ) ∧ (2008705*288<baseNum 2*131945 ∨
-      totalNum (rows 2) 2008705 131945≤slope 2*2008705*131945) := by
+      totalNum (rows 2) 2008705 131945≤ slope 2*2008705*131945) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (578507040:ℕ) < 2432010240
@@ -848,7 +848,7 @@ private theorem endpoint_2_3 :
 
 private theorem endpoint_2_4 :
     0<(131945:ℕ) ∧ (4017410*288<baseNum 2*131945 ∨
-      totalNum (rows 2) 4017410 131945≤slope 2*4017410*131945) := by
+      totalNum (rows 2) 4017410 131945≤ slope 2*4017410*131945) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1157014080:ℕ) < 2432010240
@@ -856,7 +856,7 @@ private theorem endpoint_2_4 :
 
 private theorem endpoint_2_5 :
     0<(575:ℕ) ∧ (4000076*288<baseNum 2*575 ∨
-      totalNum (rows 2) 4000076 575≤slope 2*4000076*575) := by
+      totalNum (rows 2) 4000076 575≤ slope 2*4000076*575) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (14219847309521009650:ℕ) ≤ 360683650559156300000
@@ -864,7 +864,7 @@ private theorem endpoint_2_5 :
 
 private theorem endpoint_2_6 :
     0<(575:ℕ) ∧ (8000152*288<baseNum 2*575 ∨
-      totalNum (rows 2) 8000152 575≤slope 2*8000152*575) := by
+      totalNum (rows 2) 8000152 575≤ slope 2*8000152*575) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (19608278843874975550:ℕ) ≤ 721367301118312600000
@@ -872,7 +872,7 @@ private theorem endpoint_2_6 :
 
 private theorem endpoint_2_7 :
     0<(1:ℕ) ∧ (8000001*288<baseNum 2*1 ∨
-      totalNum (rows 2) 8000001 1≤slope 2*8000001*1) := by
+      totalNum (rows 2) 8000001 1≤ slope 2*8000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (928373099165908:ℕ) ≤ 1254528148815999000
@@ -880,7 +880,7 @@ private theorem endpoint_2_7 :
 
 private theorem endpoint_2_8 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 2*1 ∨
-      totalNum (rows 2) 16000001 1≤slope 2*16000001*1) := by
+      totalNum (rows 2) 16000001 1≤ slope 2*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2212146827165908:ℕ) ≤ 2509056140815999000
@@ -888,7 +888,7 @@ private theorem endpoint_2_8 :
 
 private theorem endpoint_2_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 2*1 ∨
-      totalNum (rows 2) 16000001 1≤slope 2*16000001*1) := by
+      totalNum (rows 2) 16000001 1≤ slope 2*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2212146827165908:ℕ) ≤ 2509056140815999000
@@ -896,7 +896,7 @@ private theorem endpoint_2_9 :
 
 private theorem endpoint_2_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 2*1 ∨
-      totalNum (rows 2) 32000001 1≤slope 2*32000001*1) := by
+      totalNum (rows 2) 32000001 1≤ slope 2*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4199920571165908:ℕ) ≤ 5018112124815999000
@@ -904,7 +904,7 @@ private theorem endpoint_2_10 :
 
 private theorem endpoint_2_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 2*1 ∨
-      totalNum (rows 2) 32000001 1≤slope 2*32000001*1) := by
+      totalNum (rows 2) 32000001 1≤ slope 2*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4199920571165908:ℕ) ≤ 5018112124815999000
@@ -912,7 +912,7 @@ private theorem endpoint_2_11 :
 
 private theorem endpoint_2_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 2*1 ∨
-      totalNum (rows 2) 64000001 1≤slope 2*64000001*1) := by
+      totalNum (rows 2) 64000001 1≤ slope 2*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5223920635165908:ℕ) ≤ 10036224092815999000
@@ -920,7 +920,7 @@ private theorem endpoint_2_12 :
 
 private theorem points2 (x : ℕ × ℕ) (hx : x∈endpoints 2) :
     0<x.2 ∧ (x.1*288<baseNum 2*x.2 ∨
-      totalNum (rows 2) x.1 x.2≤slope 2*x.1*x.2) := by
+      totalNum (rows 2) x.1 x.2≤ slope 2*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -940,7 +940,7 @@ private theorem points2 (x : ℕ × ℕ) (hx : x∈endpoints 2) :
 
 private theorem endpoint_3_0 :
     0<(288:ℕ) ∧ ((baseNum 3)*288<baseNum 3*288 ∨
-      totalNum (rows 3) (baseNum 3) 288≤slope 3*(baseNum 3)*288) := by
+      totalNum (rows 3) (baseNum 3) 288≤ slope 3*(baseNum 3)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (1323119257512339456:ℕ) ≤ 1326150833209344000
@@ -948,7 +948,7 @@ private theorem endpoint_3_0 :
 
 private theorem endpoint_3_1 :
     0<(2000000:ℕ) ∧ (1179212*288<baseNum 3*2000000 ∨
-      totalNum (rows 3) 1179212 2000000≤slope 3*1179212*2000000) := by
+      totalNum (rows 3) 1179212 2000000≤ slope 3*1179212*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (339613056:ℕ) < 77824000000
@@ -956,7 +956,7 @@ private theorem endpoint_3_1 :
 
 private theorem endpoint_3_2 :
     0<(2000000:ℕ) ∧ (2358423*288<baseNum 3*2000000 ∨
-      totalNum (rows 3) 2358423 2000000≤slope 3*2358423*2000000) := by
+      totalNum (rows 3) 2358423 2000000≤ slope 3*2358423*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (679225824:ℕ) < 77824000000
@@ -964,7 +964,7 @@ private theorem endpoint_3_2 :
 
 private theorem endpoint_3_3 :
     0<(284723:ℕ) ∧ (2040534*288<baseNum 3*284723 ∨
-      totalNum (rows 3) 2040534 284723≤slope 3*2040534*284723) := by
+      totalNum (rows 3) 2040534 284723≤ slope 3*2040534*284723) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (587673792:ℕ) < 11079141376
@@ -972,7 +972,7 @@ private theorem endpoint_3_3 :
 
 private theorem endpoint_3_4 :
     0<(284723:ℕ) ∧ (4081067*288<baseNum 3*284723 ∨
-      totalNum (rows 3) 4081067 284723≤slope 3*4081067*284723) := by
+      totalNum (rows 3) 4081067 284723≤ slope 3*4081067*284723) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1175347296:ℕ) < 11079141376
@@ -980,7 +980,7 @@ private theorem endpoint_3_4 :
 
 private theorem endpoint_3_5 :
     0<(5771:ℕ) ∧ (4001643*288<baseNum 3*5771 ∨
-      totalNum (rows 3) 4001643 5771≤slope 3*4001643*5771) := by
+      totalNum (rows 3) 4001643 5771≤ slope 3*4001643*5771) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (1499602761732351604293:ℕ) ≤ 2732790233629526247000
@@ -988,7 +988,7 @@ private theorem endpoint_3_5 :
 
 private theorem endpoint_3_6 :
     0<(5771:ℕ) ∧ (8003286*288<baseNum 3*5771 ∨
-      totalNum (rows 3) 8003286 5771≤slope 3*8003286*5771) := by
+      totalNum (rows 3) 8003286 5771≤ slope 3*8003286*5771) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2034589338504158697468:ℕ) ≤ 5465580467259052494000
@@ -996,7 +996,7 @@ private theorem endpoint_3_6 :
 
 private theorem endpoint_3_7 :
     0<(3:ℕ) ∧ (8000002*288<baseNum 3*3 ∨
-      totalNum (rows 3) 8000002 3≤slope 3*8000002*3) := by
+      totalNum (rows 3) 8000002 3≤ slope 3*8000002*3) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (3652167379343710:ℕ) ≤ 2840064686015994000
@@ -1004,7 +1004,7 @@ private theorem endpoint_3_7 :
 
 private theorem endpoint_3_8 :
     0<(3:ℕ) ∧ (16000003*288<baseNum 3*3 ∨
-      totalNum (rows 3) 16000003 3≤slope 3*16000003*3) := by
+      totalNum (rows 3) 16000003 3≤ slope 3*16000003*3) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (6365471150506639:ℕ) ≤ 5680129017023991000
@@ -1012,7 +1012,7 @@ private theorem endpoint_3_8 :
 
 private theorem endpoint_3_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 3*1 ∨
-      totalNum (rows 3) 16000001 1≤slope 3*16000001*1) := by
+      totalNum (rows 3) 16000001 1≤ slope 3*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2226076015834071:ℕ) ≤ 1893376102335999000
@@ -1020,7 +1020,7 @@ private theorem endpoint_3_9 :
 
 private theorem endpoint_3_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 3*1 ∨
-      totalNum (rows 3) 32000001 1≤slope 3*32000001*1) := by
+      totalNum (rows 3) 32000001 1≤ slope 3*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4218510463834071:ℕ) ≤ 3786752086335999000
@@ -1028,7 +1028,7 @@ private theorem endpoint_3_10 :
 
 private theorem endpoint_3_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 3*1 ∨
-      totalNum (rows 3) 32000001 1≤slope 3*32000001*1) := by
+      totalNum (rows 3) 32000001 1≤ slope 3*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4218510463834071:ℕ) ≤ 3786752086335999000
@@ -1036,7 +1036,7 @@ private theorem endpoint_3_11 :
 
 private theorem endpoint_3_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 3*1 ∨
-      totalNum (rows 3) 64000001 1≤slope 3*64000001*1) := by
+      totalNum (rows 3) 64000001 1≤ slope 3*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5242510527834071:ℕ) ≤ 7573504054335999000
@@ -1044,7 +1044,7 @@ private theorem endpoint_3_12 :
 
 private theorem points3 (x : ℕ × ℕ) (hx : x∈endpoints 3) :
     0<x.2 ∧ (x.1*288<baseNum 3*x.2 ∨
-      totalNum (rows 3) x.1 x.2≤slope 3*x.1*x.2) := by
+      totalNum (rows 3) x.1 x.2≤ slope 3*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1064,7 +1064,7 @@ private theorem points3 (x : ℕ × ℕ) (hx : x∈endpoints 3) :
 
 private theorem endpoint_4_0 :
     0<(288:ℕ) ∧ ((baseNum 4)*288<baseNum 4*288 ∨
-      totalNum (rows 4) (baseNum 4) 288≤slope 4*(baseNum 4)*288) := by
+      totalNum (rows 4) (baseNum 4) 288≤ slope 4*(baseNum 4)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4010235343012592640:ℕ) ≤ 4025562931593216000
@@ -1072,7 +1072,7 @@ private theorem endpoint_4_0 :
 
 private theorem endpoint_4_1 :
     0<(2000000:ℕ) ∧ (1232975*288<baseNum 4*2000000 ∨
-      totalNum (rows 4) 1232975 2000000≤slope 4*1232975*2000000) := by
+      totalNum (rows 4) 1232975 2000000≤ slope 4*1232975*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (355096800:ℕ) < 167936000000
@@ -1080,7 +1080,7 @@ private theorem endpoint_4_1 :
 
 private theorem endpoint_4_2 :
     0<(2000000:ℕ) ∧ (2465950*288<baseNum 4*2000000 ∨
-      totalNum (rows 4) 2465950 2000000≤slope 4*2465950*2000000) := by
+      totalNum (rows 4) 2465950 2000000≤ slope 4*2465950*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (710193600:ℕ) < 167936000000
@@ -1088,7 +1088,7 @@ private theorem endpoint_4_2 :
 
 private theorem endpoint_4_3 :
     0<(388889:ℕ) ∧ (2075618*288<baseNum 4*388889 ∨
-      totalNum (rows 4) 2075618 388889≤slope 4*2075618*388889) := by
+      totalNum (rows 4) 2075618 388889≤ slope 4*2075618*388889) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (597777984:ℕ) < 32654231552
@@ -1096,7 +1096,7 @@ private theorem endpoint_4_3 :
 
 private theorem endpoint_4_4 :
     0<(388889:ℕ) ∧ (4151235*288<baseNum 4*388889 ∨
-      totalNum (rows 4) 4151235 388889≤slope 4*4151235*388889) := by
+      totalNum (rows 4) 4151235 388889≤ slope 4*4151235*388889) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1195555680:ℕ) < 32654231552
@@ -1104,7 +1104,7 @@ private theorem endpoint_4_4 :
 
 private theorem endpoint_4_5 :
     0<(14704:ℕ) ∧ (4005718*288<baseNum 4*14704 ∨
-      totalNum (rows 4) 4005718 14704≤slope 4*4005718*14704) := by
+      totalNum (rows 4) 4005718 14704≤ slope 4*4005718*14704) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1153646784:ℕ) < 1234665472
@@ -1112,7 +1112,7 @@ private theorem endpoint_4_5 :
 
 private theorem endpoint_4_6 :
     0<(14704:ℕ) ∧ (8011436*288<baseNum 4*14704 ∨
-      totalNum (rows 4) 8011436 14704≤slope 4*8011436*14704) := by
+      totalNum (rows 4) 8011436 14704≤ slope 4*8011436*14704) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (13698395159425228690176:ℕ) ≤ 19609484874797861056000
@@ -1120,7 +1120,7 @@ private theorem endpoint_4_6 :
 
 private theorem endpoint_4_7 :
     0<(22:ℕ) ∧ (8000017*288<baseNum 4*22 ∨
-      totalNum (rows 4) 8000017 22≤slope 4*8000017*22) := by
+      totalNum (rows 4) 8000017 22≤ slope 4*8000017*22) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (121914331970792724:ℕ) ≤ 29297726081535626000
@@ -1128,7 +1128,7 @@ private theorem endpoint_4_7 :
 
 private theorem endpoint_4_8 :
     0<(22:ℕ) ∧ (16000033*288<baseNum 4*22 ∨
-      totalNum (rows 4) 16000033 22≤slope 4*16000033*22) := by
+      totalNum (rows 4) 16000033 22≤ slope 4*16000033*22) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (163793048636062657:ℕ) ≤ 58595448500863274000
@@ -1136,7 +1136,7 @@ private theorem endpoint_4_8 :
 
 private theorem endpoint_4_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 4*1 ∨
-      totalNum (rows 4) 16000001 1≤slope 4*16000001*1) := by
+      totalNum (rows 4) 16000001 1≤ slope 4*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2238819610365789:ℕ) ≤ 2663424150463999000
@@ -1144,7 +1144,7 @@ private theorem endpoint_4_9 :
 
 private theorem endpoint_4_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 4*1 ∨
-      totalNum (rows 4) 32000001 1≤slope 4*32000001*1) := by
+      totalNum (rows 4) 32000001 1≤ slope 4*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4235481610365789:ℕ) ≤ 5326848134463999000
@@ -1152,7 +1152,7 @@ private theorem endpoint_4_10 :
 
 private theorem endpoint_4_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 4*1 ∨
-      totalNum (rows 4) 32000001 1≤slope 4*32000001*1) := by
+      totalNum (rows 4) 32000001 1≤ slope 4*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4235481610365789:ℕ) ≤ 5326848134463999000
@@ -1160,7 +1160,7 @@ private theorem endpoint_4_11 :
 
 private theorem endpoint_4_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 4*1 ∨
-      totalNum (rows 4) 64000001 1≤slope 4*64000001*1) := by
+      totalNum (rows 4) 64000001 1≤ slope 4*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5259481674365789:ℕ) ≤ 10653696102463999000
@@ -1168,7 +1168,7 @@ private theorem endpoint_4_12 :
 
 private theorem points4 (x : ℕ × ℕ) (hx : x∈endpoints 4) :
     0<x.2 ∧ (x.1*288<baseNum 4*x.2 ∨
-      totalNum (rows 4) x.1 x.2≤slope 4*x.1*x.2) := by
+      totalNum (rows 4) x.1 x.2≤ slope 4*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1188,7 +1188,7 @@ private theorem points4 (x : ℕ × ℕ) (hx : x∈endpoints 4) :
 
 private theorem endpoint_5_0 :
     0<(288:ℕ) ∧ ((baseNum 5)*288<baseNum 5*288 ∨
-      totalNum (rows 5) (baseNum 5) 288≤slope 5*(baseNum 5)*288) := by
+      totalNum (rows 5) (baseNum 5) 288≤ slope 5*(baseNum 5)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5422488487317633024:ℕ) ≤ 5444556783353856000
@@ -1196,7 +1196,7 @@ private theorem endpoint_5_0 :
 
 private theorem endpoint_5_1 :
     0<(2000000:ℕ) ∧ (1268818*288<baseNum 5*2000000 ∨
-      totalNum (rows 5) 1268818 2000000≤slope 5*1268818*2000000) := by
+      totalNum (rows 5) 1268818 2000000≤ slope 5*1268818*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (365419584:ℕ) < 229376000000
@@ -1204,7 +1204,7 @@ private theorem endpoint_5_1 :
 
 private theorem endpoint_5_2 :
     0<(2000000:ℕ) ∧ (2537635*288<baseNum 5*2000000 ∨
-      totalNum (rows 5) 2537635 2000000≤slope 5*2537635*2000000) := by
+      totalNum (rows 5) 2537635 2000000≤ slope 5*2537635*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (730838880:ℕ) < 229376000000
@@ -1212,7 +1212,7 @@ private theorem endpoint_5_2 :
 
 private theorem endpoint_5_3 :
     0<(458334:ℕ) ∧ (2105035*288<baseNum 5*458334 ∨
-      totalNum (rows 5) 2105035 458334≤slope 5*2105035*458334) := by
+      totalNum (rows 5) 2105035 458334≤ slope 5*2105035*458334) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (606250080:ℕ) < 52565409792
@@ -1220,7 +1220,7 @@ private theorem endpoint_5_3 :
 
 private theorem endpoint_5_4 :
     0<(458334:ℕ) ∧ (4210070*288<baseNum 5*458334 ∨
-      totalNum (rows 5) 4210070 458334≤slope 5*4210070*458334) := by
+      totalNum (rows 5) 4210070 458334≤ slope 5*4210070*458334) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1212500160:ℕ) < 52565409792
@@ -1228,7 +1228,7 @@ private theorem endpoint_5_4 :
 
 private theorem endpoint_5_5 :
     0<(24071:ℕ) ∧ (4011033*288<baseNum 5*24071 ∨
-      totalNum (rows 5) 4011033 24071≤slope 5*4011033*24071) := by
+      totalNum (rows 5) 4011033 24071≤ slope 5*4011033*24071) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1155177504:ℕ) < 2760654848
@@ -1236,7 +1236,7 @@ private theorem endpoint_5_5 :
 
 private theorem endpoint_5_6 :
     0<(24071:ℕ) ∧ (8022065*288<baseNum 5*24071 ∨
-      totalNum (rows 5) 8022065 24071≤slope 5*8022065*24071) := by
+      totalNum (rows 5) 8022065 24071≤ slope 5*8022065*24071) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (2310354720:ℕ) < 2760654848
@@ -1244,7 +1244,7 @@ private theorem endpoint_5_6 :
 
 private theorem endpoint_5_7 :
     0<(67:ℕ) ∧ (8000061*288<baseNum 5*67 ∨
-      totalNum (rows 5) 8000061 67≤slope 5*8000061*67) := by
+      totalNum (rows 5) 8000061 67≤ slope 5*8000061*67) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (1079086911523764586:ℕ) ≤ 88352769148727913000
@@ -1252,7 +1252,7 @@ private theorem endpoint_5_7 :
 
 private theorem endpoint_5_8 :
     0<(67:ℕ) ∧ (16000122*288<baseNum 5*67 ∨
-      totalNum (rows 5) 16000122 67≤slope 5*16000122*67) := by
+      totalNum (rows 5) 16000122 67≤ slope 5*16000122*67) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (1399621891216348780:ℕ) ≤ 176705538297455826000
@@ -1260,7 +1260,7 @@ private theorem endpoint_5_8 :
 
 private theorem endpoint_5_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 5*1 ∨
-      totalNum (rows 5) 16000001 1≤slope 5*16000001*1) := by
+      totalNum (rows 5) 16000001 1≤ slope 5*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2249051396584220:ℕ) ≤ 2637376148835999000
@@ -1268,7 +1268,7 @@ private theorem endpoint_5_9 :
 
 private theorem endpoint_5_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 5*1 ∨
-      totalNum (rows 5) 32000001 1≤slope 5*32000001*1) := by
+      totalNum (rows 5) 32000001 1≤ slope 5*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4249086036584220:ℕ) ≤ 5274752132835999000
@@ -1276,7 +1276,7 @@ private theorem endpoint_5_10 :
 
 private theorem endpoint_5_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 5*1 ∨
-      totalNum (rows 5) 32000001 1≤slope 5*32000001*1) := by
+      totalNum (rows 5) 32000001 1≤ slope 5*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4249086036584220:ℕ) ≤ 5274752132835999000
@@ -1284,7 +1284,7 @@ private theorem endpoint_5_11 :
 
 private theorem endpoint_5_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 5*1 ∨
-      totalNum (rows 5) 64000001 1≤slope 5*64000001*1) := by
+      totalNum (rows 5) 64000001 1≤ slope 5*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5273086100584220:ℕ) ≤ 10549504100835999000
@@ -1292,7 +1292,7 @@ private theorem endpoint_5_12 :
 
 private theorem points5 (x : ℕ × ℕ) (hx : x∈endpoints 5) :
     0<x.2 ∧ (x.1*288<baseNum 5*x.2 ∨
-      totalNum (rows 5) x.1 x.2≤slope 5*x.1*x.2) := by
+      totalNum (rows 5) x.1 x.2≤ slope 5*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1312,7 +1312,7 @@ private theorem points5 (x : ℕ × ℕ) (hx : x∈endpoints 5) :
 
 private theorem endpoint_6_0 :
     0<(288:ℕ) ∧ ((baseNum 6)*288<baseNum 6*288 ∨
-      totalNum (rows 6) (baseNum 6) 288≤slope 6*(baseNum 6)*288) := by
+      totalNum (rows 6) (baseNum 6) 288≤ slope 6*(baseNum 6)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5644055295216691200:ℕ) ≤ 5650883110895616000
@@ -1320,7 +1320,7 @@ private theorem endpoint_6_0 :
 
 private theorem endpoint_6_1 :
     0<(2000000:ℕ) ∧ (1301076*288<baseNum 6*2000000 ∨
-      totalNum (rows 6) 1301076 2000000≤slope 6*1301076*2000000) := by
+      totalNum (rows 6) 1301076 2000000≤ slope 6*1301076*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (374709888:ℕ) < 270336000000
@@ -1328,7 +1328,7 @@ private theorem endpoint_6_1 :
 
 private theorem endpoint_6_2 :
     0<(2000000:ℕ) ∧ (2602151*288<baseNum 6*2000000 ∨
-      totalNum (rows 6) 2602151 2000000≤slope 6*2602151*2000000) := by
+      totalNum (rows 6) 2602151 2000000≤ slope 6*2602151*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (749419488:ℕ) < 270336000000
@@ -1336,7 +1336,7 @@ private theorem endpoint_6_2 :
 
 private theorem endpoint_6_3 :
     0<(520834:ℕ) ∧ (2135634*288<baseNum 6*520834 ∨
-      totalNum (rows 6) 2135634 520834≤slope 6*2135634*520834) := by
+      totalNum (rows 6) 2135634 520834≤ slope 6*2135634*520834) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (615062592:ℕ) < 70400090112
@@ -1344,7 +1344,7 @@ private theorem endpoint_6_3 :
 
 private theorem endpoint_6_4 :
     0<(520834:ℕ) ∧ (4271268*288<baseNum 6*520834 ∨
-      totalNum (rows 6) 4271268 520834≤slope 6*4271268*520834) := by
+      totalNum (rows 6) 4271268 520834≤ slope 6*4271268*520834) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1230125184:ℕ) < 70400090112
@@ -1352,7 +1352,7 @@ private theorem endpoint_6_4 :
 
 private theorem endpoint_6_5 :
     0<(35322:ℕ) ∧ (4018397*288<baseNum 6*35322 ∨
-      totalNum (rows 6) 4018397 35322≤slope 6*4018397*35322) := by
+      totalNum (rows 6) 4018397 35322≤ slope 6*4018397*35322) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1157298336:ℕ) < 4774404096
@@ -1360,7 +1360,7 @@ private theorem endpoint_6_5 :
 
 private theorem endpoint_6_6 :
     0<(35322:ℕ) ∧ (8036793*288<baseNum 6*35322 ∨
-      totalNum (rows 6) 8036793 35322≤slope 6*8036793*35322) := by
+      totalNum (rows 6) 8036793 35322≤ slope 6*8036793*35322) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (2314596384:ℕ) < 4774404096
@@ -1368,7 +1368,7 @@ private theorem endpoint_6_6 :
 
 private theorem endpoint_6_7 :
     0<(163:ℕ) ∧ (8000170*288<baseNum 6*163 ∨
-      totalNum (rows 6) 8000170 163≤slope 6*8000170*163) := by
+      totalNum (rows 6) 8000170 163≤ slope 6*8000170*163) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (6368230603547416354:ℕ) ≤ 189293965107282290000
@@ -1376,7 +1376,7 @@ private theorem endpoint_6_7 :
 
 private theorem endpoint_6_8 :
     0<(163:ℕ) ∧ (16000339*288<baseNum 6*163 ∨
-      totalNum (rows 6) 16000339 163≤slope 6*16000339*163) := by
+      totalNum (rows 6) 16000339 163≤ slope 6*16000339*163) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (8150139634436505937:ℕ) ≤ 378587906553321743000
@@ -1384,7 +1384,7 @@ private theorem endpoint_6_8 :
 
 private theorem endpoint_6_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 6*1 ∨
-      totalNum (rows 6) 16000001 1≤slope 6*16000001*1) := by
+      totalNum (rows 6) 16000001 1≤ slope 6*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2259631715189661:ℕ) ≤ 2322576129160999000
@@ -1392,7 +1392,7 @@ private theorem endpoint_6_9 :
 
 private theorem endpoint_6_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 6*1 ∨
-      totalNum (rows 6) 32000001 1≤slope 6*32000001*1) := by
+      totalNum (rows 6) 32000001 1≤ slope 6*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4263135219189661:ℕ) ≤ 4645152113160999000
@@ -1400,7 +1400,7 @@ private theorem endpoint_6_10 :
 
 private theorem endpoint_6_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 6*1 ∨
-      totalNum (rows 6) 32000001 1≤slope 6*32000001*1) := by
+      totalNum (rows 6) 32000001 1≤ slope 6*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4263135219189661:ℕ) ≤ 4645152113160999000
@@ -1408,7 +1408,7 @@ private theorem endpoint_6_11 :
 
 private theorem endpoint_6_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 6*1 ∨
-      totalNum (rows 6) 64000001 1≤slope 6*64000001*1) := by
+      totalNum (rows 6) 64000001 1≤ slope 6*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5287135283189661:ℕ) ≤ 9290304081160999000
@@ -1416,7 +1416,7 @@ private theorem endpoint_6_12 :
 
 private theorem points6 (x : ℕ × ℕ) (hx : x∈endpoints 6) :
     0<x.2 ∧ (x.1*288<baseNum 6*x.2 ∨
-      totalNum (rows 6) x.1 x.2≤slope 6*x.1*x.2) := by
+      totalNum (rows 6) x.1 x.2≤ slope 6*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1436,7 +1436,7 @@ private theorem points6 (x : ℕ × ℕ) (hx : x∈endpoints 6) :
 
 private theorem endpoint_7_0 :
     0<(288:ℕ) ∧ ((baseNum 7)*288<baseNum 7*288 ∨
-      totalNum (rows 7) (baseNum 7) 288≤slope 7*(baseNum 7)*288) := by
+      totalNum (rows 7) (baseNum 7) 288≤ slope 7*(baseNum 7)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5936062887789585408:ℕ) ≤ 5958210310963200000
@@ -1444,7 +1444,7 @@ private theorem endpoint_7_0 :
 
 private theorem endpoint_7_1 :
     0<(2000000:ℕ) ∧ (1329750*288<baseNum 7*2000000 ∨
-      totalNum (rows 7) 1329750 2000000≤slope 7*1329750*2000000) := by
+      totalNum (rows 7) 1329750 2000000≤ slope 7*1329750*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (382968000:ℕ) < 307200000000
@@ -1452,7 +1452,7 @@ private theorem endpoint_7_1 :
 
 private theorem endpoint_7_2 :
     0<(2000000:ℕ) ∧ (2659499*288<baseNum 7*2000000 ∨
-      totalNum (rows 7) 2659499 2000000≤slope 7*2659499*2000000) := by
+      totalNum (rows 7) 2659499 2000000≤ slope 7*2659499*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (765935712:ℕ) < 307200000000
@@ -1460,7 +1460,7 @@ private theorem endpoint_7_2 :
 
 private theorem endpoint_7_3 :
     0<(576389:ℕ) ∧ (2166113*288<baseNum 7*576389 ∨
-      totalNum (rows 7) 2166113 576389≤slope 7*2166113*576389) := by
+      totalNum (rows 7) 2166113 576389≤ slope 7*2166113*576389) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (623840544:ℕ) < 88533350400
@@ -1468,7 +1468,7 @@ private theorem endpoint_7_3 :
 
 private theorem endpoint_7_4 :
     0<(576389:ℕ) ∧ (4332225*288<baseNum 7*576389 ∨
-      totalNum (rows 7) 4332225 576389≤slope 7*4332225*576389) := by
+      totalNum (rows 7) 4332225 576389≤ slope 7*4332225*576389) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1247680800:ℕ) < 88533350400
@@ -1476,7 +1476,7 @@ private theorem endpoint_7_4 :
 
 private theorem endpoint_7_5 :
     0<(47873:ℕ) ∧ (4027594*288<baseNum 7*47873 ∨
-      totalNum (rows 7) 4027594 47873≤slope 7*4027594*47873) := by
+      totalNum (rows 7) 4027594 47873≤ slope 7*4027594*47873) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1159947072:ℕ) < 7353292800
@@ -1484,7 +1484,7 @@ private theorem endpoint_7_5 :
 
 private theorem endpoint_7_6 :
     0<(47873:ℕ) ∧ (8055187*288<baseNum 7*47873 ∨
-      totalNum (rows 7) 8055187 47873≤slope 7*8055187*47873) := by
+      totalNum (rows 7) 8055187 47873≤ slope 7*8055187*47873) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (2319893856:ℕ) < 7353292800
@@ -1492,7 +1492,7 @@ private theorem endpoint_7_6 :
 
 private theorem endpoint_7_7 :
     0<(331:ℕ) ∧ (8000381*288<baseNum 7*331 ∨
-      totalNum (rows 7) 8000381 331≤slope 7*8000381*331) := by
+      totalNum (rows 7) 8000381 331≤ slope 7*8000381*331) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (26495954329737455529:ℕ) ≤ 356673455116352889000
@@ -1500,7 +1500,7 @@ private theorem endpoint_7_7 :
 
 private theorem endpoint_7_8 :
     0<(331:ℕ) ∧ (16000762*288<baseNum 7*331 ∨
-      totalNum (rows 7) 16000762 331≤slope 7*16000762*331) := by
+      totalNum (rows 7) 16000762 331≤ slope 7*16000762*331) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (33675019317625150179:ℕ) ≤ 713346910232705778000
@@ -1508,7 +1508,7 @@ private theorem endpoint_7_8 :
 
 private theorem endpoint_7_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 7*1 ∨
-      totalNum (rows 7) 16000001 1≤slope 7*16000001*1) := by
+      totalNum (rows 7) 16000001 1≤ slope 7*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2270271608170851:ℕ) ≤ 2155024118688999000
@@ -1516,7 +1516,7 @@ private theorem endpoint_7_9 :
 
 private theorem endpoint_7_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 7*1 ∨
-      totalNum (rows 7) 32000001 1≤slope 7*32000001*1) := by
+      totalNum (rows 7) 32000001 1≤ slope 7*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4277245448170851:ℕ) ≤ 4310048102688999000
@@ -1524,7 +1524,7 @@ private theorem endpoint_7_10 :
 
 private theorem endpoint_7_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 7*1 ∨
-      totalNum (rows 7) 32000001 1≤slope 7*32000001*1) := by
+      totalNum (rows 7) 32000001 1≤ slope 7*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4277245448170851:ℕ) ≤ 4310048102688999000
@@ -1532,7 +1532,7 @@ private theorem endpoint_7_11 :
 
 private theorem endpoint_7_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 7*1 ∨
-      totalNum (rows 7) 64000001 1≤slope 7*64000001*1) := by
+      totalNum (rows 7) 64000001 1≤ slope 7*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5301245512170851:ℕ) ≤ 8620096070688999000
@@ -1540,7 +1540,7 @@ private theorem endpoint_7_12 :
 
 private theorem points7 (x : ℕ × ℕ) (hx : x∈endpoints 7) :
     0<x.2 ∧ (x.1*288<baseNum 7*x.2 ∨
-      totalNum (rows 7) x.1 x.2≤slope 7*x.1*x.2) := by
+      totalNum (rows 7) x.1 x.2≤ slope 7*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1560,7 +1560,7 @@ private theorem points7 (x : ℕ × ℕ) (hx : x∈endpoints 7) :
 
 private theorem endpoint_8_0 :
     0<(288:ℕ) ∧ ((baseNum 8)*288<baseNum 8*288 ∨
-      totalNum (rows 8) (baseNum 8) 288≤slope 8*(baseNum 8)*288) := by
+      totalNum (rows 8) (baseNum 8) 288≤ slope 8*(baseNum 8)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (6318286251567169536:ℕ) ≤ 6344618754244608000
@@ -1568,7 +1568,7 @@ private theorem endpoint_8_0 :
 
 private theorem endpoint_8_1 :
     0<(2000000:ℕ) ∧ (1354839*288<baseNum 8*2000000 ∨
-      totalNum (rows 8) 1354839 2000000≤slope 8*1354839*2000000) := by
+      totalNum (rows 8) 1354839 2000000≤ slope 8*1354839*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (390193632:ℕ) < 339968000000
@@ -1576,7 +1576,7 @@ private theorem endpoint_8_1 :
 
 private theorem endpoint_8_2 :
     0<(2000000:ℕ) ∧ (2709678*288<baseNum 8*2000000 ∨
-      totalNum (rows 8) 2709678 2000000≤slope 8*2709678*2000000) := by
+      totalNum (rows 8) 2709678 2000000≤ slope 8*2709678*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (780387264:ℕ) < 339968000000
@@ -1584,7 +1584,7 @@ private theorem endpoint_8_2 :
 
 private theorem endpoint_8_3 :
     0<(625000:ℕ) ∧ (2195313*288<baseNum 8*625000 ∨
-      totalNum (rows 8) 2195313 625000≤slope 8*2195313*625000) := by
+      totalNum (rows 8) 2195313 625000≤ slope 8*2195313*625000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (632250144:ℕ) < 106240000000
@@ -1592,7 +1592,7 @@ private theorem endpoint_8_3 :
 
 private theorem endpoint_8_4 :
     0<(625000:ℕ) ∧ (4390625*288<baseNum 8*625000 ∨
-      totalNum (rows 8) 4390625 625000≤slope 8*4390625*625000) := by
+      totalNum (rows 8) 4390625 625000≤ slope 8*4390625*625000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1264500000:ℕ) < 106240000000
@@ -1600,7 +1600,7 @@ private theorem endpoint_8_4 :
 
 private theorem endpoint_8_5 :
     0<(61036:ℕ) ∧ (4038147*288<baseNum 8*61036 ∨
-      totalNum (rows 8) 4038147 61036≤slope 8*4038147*61036) := by
+      totalNum (rows 8) 4038147 61036≤ slope 8*4038147*61036) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1162986336:ℕ) < 10375143424
@@ -1608,7 +1608,7 @@ private theorem endpoint_8_5 :
 
 private theorem endpoint_8_6 :
     0<(61036:ℕ) ∧ (8076294*288<baseNum 8*61036 ∨
-      totalNum (rows 8) 8076294 61036≤slope 8*8076294*61036) := by
+      totalNum (rows 8) 8076294 61036≤ slope 8*8076294*61036) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (2325972672:ℕ) < 10375143424
@@ -1616,7 +1616,7 @@ private theorem endpoint_8_6 :
 
 private theorem endpoint_8_7 :
     0<(583:ℕ) ∧ (8000728*288<baseNum 8*583 ∨
-      totalNum (rows 8) 8000728 583≤slope 8*8000728*583) := by
+      totalNum (rows 8) 8000728 583≤ slope 8*8000728*583) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (83212797374147236334:ℕ) ≤ 604509400685975576000
@@ -1624,7 +1624,7 @@ private theorem endpoint_8_7 :
 
 private theorem endpoint_8_8 :
     0<(583:ℕ) ∧ (16001456*288<baseNum 8*583 ∨
-      totalNum (rows 8) 16001456 583≤slope 8*16001456*583) := by
+      totalNum (rows 8) 16001456 583≤ slope 8*16001456*583) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (105264880081420917638:ℕ) ≤ 1209018801371951152000
@@ -1632,7 +1632,7 @@ private theorem endpoint_8_8 :
 
 private theorem endpoint_8_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 8*1 ∨
-      totalNum (rows 8) 16000001 1≤slope 8*16000001*1) := by
+      totalNum (rows 8) 16000001 1≤ slope 8*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2280652681419578:ℕ) ≤ 2073600113599999000
@@ -1640,7 +1640,7 @@ private theorem endpoint_8_9 :
 
 private theorem endpoint_8_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 8*1 ∨
-      totalNum (rows 8) 32000001 1≤slope 8*32000001*1) := by
+      totalNum (rows 8) 32000001 1≤ slope 8*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4290995769419578:ℕ) ≤ 4147200097599999000
@@ -1648,7 +1648,7 @@ private theorem endpoint_8_10 :
 
 private theorem endpoint_8_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 8*1 ∨
-      totalNum (rows 8) 32000001 1≤slope 8*32000001*1) := by
+      totalNum (rows 8) 32000001 1≤ slope 8*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4290995769419578:ℕ) ≤ 4147200097599999000
@@ -1656,7 +1656,7 @@ private theorem endpoint_8_11 :
 
 private theorem endpoint_8_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 8*1 ∨
-      totalNum (rows 8) 64000001 1≤slope 8*64000001*1) := by
+      totalNum (rows 8) 64000001 1≤ slope 8*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5314995833419578:ℕ) ≤ 8294400065599999000
@@ -1664,7 +1664,7 @@ private theorem endpoint_8_12 :
 
 private theorem points8 (x : ℕ × ℕ) (hx : x∈endpoints 8) :
     0<x.2 ∧ (x.1*288<baseNum 8*x.2 ∨
-      totalNum (rows 8) x.1 x.2≤slope 8*x.1*x.2) := by
+      totalNum (rows 8) x.1 x.2≤ slope 8*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1684,7 +1684,7 @@ private theorem points8 (x : ℕ × ℕ) (hx : x∈endpoints 8) :
 
 private theorem endpoint_9_0 :
     0<(288:ℕ) ∧ ((baseNum 9)*288<baseNum 9*288 ∨
-      totalNum (rows 9) (baseNum 9) 288≤slope 9*(baseNum 9)*288) := by
+      totalNum (rows 9) (baseNum 9) 288≤ slope 9*(baseNum 9)*288) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (6796214336369240064:ℕ) ≤ 6803478229155840000
@@ -1692,7 +1692,7 @@ private theorem endpoint_9_0 :
 
 private theorem endpoint_9_1 :
     0<(2000000:ℕ) ∧ (1376345*288<baseNum 9*2000000 ∨
-      totalNum (rows 9) 1376345 2000000≤slope 9*1376345*2000000) := by
+      totalNum (rows 9) 1376345 2000000≤ slope 9*1376345*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (396387360:ℕ) < 368640000000
@@ -1700,7 +1700,7 @@ private theorem endpoint_9_1 :
 
 private theorem endpoint_9_2 :
     0<(2000000:ℕ) ∧ (2752689*288<baseNum 9*2000000 ∨
-      totalNum (rows 9) 2752689 2000000≤slope 9*2752689*2000000) := by
+      totalNum (rows 9) 2752689 2000000≤ slope 9*2752689*2000000) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (792774432:ℕ) < 368640000000
@@ -1708,7 +1708,7 @@ private theorem endpoint_9_2 :
 
 private theorem endpoint_9_3 :
     0<(666667:ℕ) ∧ (2222223*288<baseNum 9*666667 ∨
-      totalNum (rows 9) 2222223 666667≤slope 9*2222223*666667) := by
+      totalNum (rows 9) 2222223 666667≤ slope 9*2222223*666667) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (640000224:ℕ) < 122880061440
@@ -1716,7 +1716,7 @@ private theorem endpoint_9_3 :
 
 private theorem endpoint_9_4 :
     0<(666667:ℕ) ∧ (4444445*288<baseNum 9*666667 ∨
-      totalNum (rows 9) 4444445 666667≤slope 9*4444445*666667) := by
+      totalNum (rows 9) 4444445 666667≤ slope 9*4444445*666667) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1280000160:ℕ) < 122880061440
@@ -1724,7 +1724,7 @@ private theorem endpoint_9_4 :
 
 private theorem endpoint_9_5 :
     0<(74075:ℕ) ∧ (4049383*288<baseNum 9*74075 ∨
-      totalNum (rows 9) 4049383 74075≤slope 9*4049383*74075) := by
+      totalNum (rows 9) 4049383 74075≤ slope 9*4049383*74075) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (1166222304:ℕ) < 13653504000
@@ -1732,7 +1732,7 @@ private theorem endpoint_9_5 :
 
 private theorem endpoint_9_6 :
     0<(74075:ℕ) ∧ (8098766*288<baseNum 9*74075 ∨
-      totalNum (rows 9) 8098766 74075≤slope 9*8098766*74075) := by
+      totalNum (rows 9) 8098766 74075≤ slope 9*8098766*74075) := by
   refine ⟨by decide, ?_⟩
   apply Or.inl
   change (2332444608:ℕ) < 13653504000
@@ -1740,7 +1740,7 @@ private theorem endpoint_9_6 :
 
 private theorem endpoint_9_7 :
     0<(915:ℕ) ∧ (8001220*288<baseNum 9*915 ∨
-      totalNum (rows 9) 8001220 915≤slope 9*8001220*915) := by
+      totalNum (rows 9) 8001220 915≤ slope 9*8001220*915) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (207603423341547831300:ℕ) ≤ 938303542152083700000
@@ -1748,7 +1748,7 @@ private theorem endpoint_9_7 :
 
 private theorem endpoint_9_8 :
     0<(915:ℕ) ∧ (16002439*288<baseNum 9*915 ∨
-      totalNum (rows 9) 16002439 915≤slope 9*16002439*915) := by
+      totalNum (rows 9) 16002439 915≤ slope 9*16002439*915) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (261668434357743640995:ℕ) ≤ 1876606967034108315000
@@ -1756,7 +1756,7 @@ private theorem endpoint_9_8 :
 
 private theorem endpoint_9_9 :
     0<(1:ℕ) ∧ (16000001*288<baseNum 9*1 ∨
-      totalNum (rows 9) 16000001 1≤slope 9*16000001*1) := by
+      totalNum (rows 9) 16000001 1≤ slope 9*16000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (2290436923649823:ℕ) ≤ 2050624112163999000
@@ -1764,7 +1764,7 @@ private theorem endpoint_9_9 :
 
 private theorem endpoint_9_10 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 9*1 ∨
-      totalNum (rows 9) 32000001 1≤slope 9*32000001*1) := by
+      totalNum (rows 9) 32000001 1≤ slope 9*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4303941035649823:ℕ) ≤ 4101248096163999000
@@ -1772,7 +1772,7 @@ private theorem endpoint_9_10 :
 
 private theorem endpoint_9_11 :
     0<(1:ℕ) ∧ (32000001*288<baseNum 9*1 ∨
-      totalNum (rows 9) 32000001 1≤slope 9*32000001*1) := by
+      totalNum (rows 9) 32000001 1≤ slope 9*32000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (4303941035649823:ℕ) ≤ 4101248096163999000
@@ -1780,7 +1780,7 @@ private theorem endpoint_9_11 :
 
 private theorem endpoint_9_12 :
     0<(1:ℕ) ∧ (64000001*288<baseNum 9*1 ∨
-      totalNum (rows 9) 64000001 1≤slope 9*64000001*1) := by
+      totalNum (rows 9) 64000001 1≤ slope 9*64000001*1) := by
   refine ⟨by decide, ?_⟩
   apply Or.inr
   change (5327941099649823:ℕ) ≤ 8202496064163999000
@@ -1788,7 +1788,7 @@ private theorem endpoint_9_12 :
 
 private theorem points9 (x : ℕ × ℕ) (hx : x∈endpoints 9) :
     0<x.2 ∧ (x.1*288<baseNum 9*x.2 ∨
-      totalNum (rows 9) x.1 x.2≤slope 9*x.1*x.2) := by
+      totalNum (rows 9) x.1 x.2≤ slope 9*x.1*x.2) := by
   simp only [endpoints,rows,List.flatMap_cons,List.flatMap_nil,
     List.cons_append,List.nil_append,List.mem_cons,List.not_mem_nil,or_false] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
@@ -1808,7 +1808,7 @@ private theorem points9 (x : ℕ × ℕ) (hx : x∈endpoints 9) :
 
 theorem points_checked (j : ℕ) (hj : j<10) (x : ℕ × ℕ) (hx : x∈endpoints j) :
     0<x.2 ∧ (x.1*288<baseNum j*x.2 ∨
-      totalNum (rows j) x.1 x.2≤slope j*x.1*x.2) := by
+      totalNum (rows j) x.1 x.2≤ slope j*x.1*x.2) := by
   interval_cases j <;> first
     | exact points0 x hx
     | exact points1 x hx

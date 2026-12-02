@@ -184,7 +184,7 @@ theorem tail_payment (xs ys : List RRow) (S C T : ℝ)
     _ ≤ (1+C)^2+(score xs 1+(80/10^12:ℝ)*T^2+(3/10^24:ℝ)*T^2) :=
       add_le_add le_rfl (add_le_add (add_le_add hs hcross') htail')
     _ = (1+C)^2+score xs 1+((80/10^12:ℝ)*T^2+(3/10^24:ℝ)*T^2) := by ring
-    _ ≤ _ := add_le_add_left hsum _
+    _ ≤ _ := by linarith [hsum]
 
 end
 
