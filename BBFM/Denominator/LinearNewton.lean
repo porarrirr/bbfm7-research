@@ -78,7 +78,7 @@ theorem normRatio_lipschitz (a b : ℕ → ℝ) (r : ℝ) (K : ℕ)
     ∀ j ≤ K, |normRatio a j-normRatio a (j-1)| ≤ 16 := by
   intro j
   induction j using Nat.strong_induction_on with
-  | h j ih =>
+  | ind j ih =>
     intro hjK
     by_cases hj0 : j=0
     · subst j; simp
