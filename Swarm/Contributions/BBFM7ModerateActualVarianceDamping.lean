@@ -36,6 +36,13 @@ theorem literal_variance (n m M : ℕ) (lo hi : ℚ) (z : ℝ)
   rw [levelTilt_pow] at h
   exact h
 
+
+private lemma probability_eq_prob (x : ℝ) :
+    probability x = ModerateLedgerPolarRows.prob x := rfl
+
+private lemma variance_eq_var (p : ℝ) :
+    variance p = ModerateLedgerPolarRows.var p := rfl
+
 private lemma unclipped (t p w : ℝ) (hp : 0 ≤ p) (hp1 : p ≤ 1) :
     clipped t 1 (p,w) = angular t (p,w) := by
   unfold clipped
@@ -65,7 +72,9 @@ theorem group_total_eq (m d : ℕ) (z t : ℝ) (lag : ℕ → ℕ) (hz : 0 ≤ z
     (2*clipped t 1 (probability x,(2:ℝ)^i))
     (clipped t 1 (probability (x^2),2*(2:ℝ)^i)) = _
   rw [unclipped _ _ _ hp.1 hp.2,unclipped _ _ _ hq.1 hq.2]
-  rfl
+  simp only [groupRow,angular,probability_eq_prob,variance_eq_var,x]
+  rw [← pow_mul z (2^i) 2]
+  ring_nf
 
 private lemma raw_norm (bs : List (ℝ × ℝ)) (t : ℝ)
     (hbs : ∀ a ∈ bs, 0 ≤ a.1 ∧ a.1 ≤ 1) :
@@ -85,7 +94,8 @@ private lemma raw_norm (bs : List (ℝ × ℝ)) (t : ℝ)
   have hs : ‖toComplex (RetainedFourier.fold fs)‖^2 =
       (RetainedFourier.fold fs).re^2+(RetainedFourier.fold fs).im^2 := by
     rw [Complex.sq_norm,Complex.normSq_apply]
-    rfl
+    simp [toComplex]
+    ring
   have h := abs_le_of_sq_le_sq (hs.trans_le hv.2.1) hv.1
   simpa only [abs_of_nonneg (norm_nonneg _)] using h
 
