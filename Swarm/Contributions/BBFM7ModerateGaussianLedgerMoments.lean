@@ -78,30 +78,36 @@ private theorem gaussian_base_sound (d : ℚ) (hd : 0 < d) :
   rw [he] at hs
   exact hs
 
+private theorem gaussianI_zero_exact (d : ℚ) :
+    gaussianI d 0 = su ((22/7:ℚ)/(4*d)) := by rfl
+
+private theorem gaussianI_step_exact (d : ℚ) (n : ℕ) :
+    gaussianI d (2*n+2) = up (gaussianI d (2*n)*(2*(n:ℚ)+1)/(2*d)) := by
+  unfold gaussianI
+  rw [show (2*n+2)/2=n+1 by omega, show (2*n)/2=n by omega, List.range_succ]
+  change (List.flatMap (fun k : ℕ => [(k:ℚ)]) (List.range n ++ [n])).foldl _ _ =
+    up ((List.flatMap (fun k : ℕ => [(k:ℚ)]) (List.range n)).foldl _ _ * (2*(n:ℚ)+1)/(2*d))
+  rw [List.flatMap_append, List.foldl_append]
+  rfl
+
 /-- Each iteration of the original evaluator rounds upward and multiplies
 by exactly the Gaussian integration-by-parts factor. No new evaluator. -/
 theorem gaussianI_even_sound (d : ℚ) (n : ℕ) (hd : 0 < d) :
     gaussianMoment (d:ℝ) (2*n) ≤ (gaussianI d (2*n):ℝ) := by
   have hdr : 0 < (d:ℝ) := by exact_mod_cast hd
   induction n with
-  | zero => simpa [gaussianI] using gaussian_base_sound d hd
+  | zero => simpa only [Nat.mul_zero,gaussianI_zero_exact] using gaussian_base_sound d hd
   | succ n ih =>
-    have hn : (2*n)/2=n := by omega
-    have hs : (2*(n+1))/2=n+1 := by omega
-    rw [show 2*(n+1)=2*n+2 by omega, gaussianMoment_recurrence _ _ hdr]
+    rw [show 2*(n+1)=2*n+2 by omega, gaussianMoment_recurrence _ _ hdr, gaussianI_step_exact]
     let q : ℚ := gaussianI d (2*n)
     have hcoef : 0 ≤ (((2*n:ℕ):ℝ)+1)/(2*(d:ℝ)) := by positivity
     have h := mul_le_mul_of_nonneg_left ih hcoef
-    have hnext : gaussianI d (2*n+2) = up (q*(2*(n:ℚ)+1)/(2*d)) := by
-      unfold q gaussianI
-      rw [show (2*n+2)/2=n+1 by omega, hn, List.range_succ, List.foldl_append]
-      rfl
-    rw [hnext]
-    have hu : ((q*(2*(n:ℚ)+1)/(2*d):ℚ):ℝ) ≤
-        (up (q*(2*(n:ℚ)+1)/(2*d)):ℝ) := by
-      exact_mod_cast (le_up (q*(2*(n:ℚ)+1)/(2*d)))
-    have he : (((2*n:ℕ):ℝ)+1)/(2*(d:ℝ))*(q:ℝ) =
-        ((q*(2*(n:ℚ)+1)/(2*d):ℚ):ℝ) := by push_cast; ring
+    let x : ℚ := q*(2*(n:ℚ)+1)/(2*d)
+    have hu : (x:ℝ) ≤ (up x:ℝ) := by exact_mod_cast (le_up x)
+    have he : (((2*n:ℕ):ℝ)+1)/(2*(d:ℝ))*(q:ℝ) = (x:ℝ) := by
+      dsimp [x]
+      push_cast
+      ring
     change _ ≤ (((2*n:ℕ):ℝ)+1)/(2*(d:ℝ))*(q:ℝ) at h
     exact h.trans (he.le.trans hu)
 
