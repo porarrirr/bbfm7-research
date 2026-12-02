@@ -291,7 +291,6 @@ lemma lc008 : CoeffLogConcave (numB 8) := by
     rw [numB_support 8 (k+1) (by omega), mul_zero]
     positivity
 
-set_option maxRecDepth 8192 in
 /-- A new sufficient condition for the unchanged registered conjecture.
 The quotient LC for all m≥5 is still a mathematical hypothesis. -/
 theorem corrected_of_uniform_three_quotient
@@ -305,9 +304,9 @@ theorem corrected_of_uniform_three_quotient
   · exact sourceLC_of_uniform_three_quotient (n/2) (by omega) (hquot (n/2) h)
   · have he : n/2=3 ∨ n/2=4 := by omega
     rcases he with h3 | h4
-    · rw [h3]
+    · rw [h3, show 2 * 3 = 6 by rfl]
       exact lc006
-    · rw [h4]
+    · rw [h4, show 2 * 4 = 8 by rfl]
       exact lc008
 
 end
