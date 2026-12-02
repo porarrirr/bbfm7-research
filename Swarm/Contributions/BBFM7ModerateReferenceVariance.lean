@@ -146,7 +146,7 @@ theorem reference_variance_bounds (n m M : ℕ) (lo hi : ℚ) (z : ℝ)
       _ ≤ _ := by
         apply mul_le_mul_of_nonneg_left _ (by positivity)
         have h := AllTiltDisplacement.finite_decay_sum g n (fun j => by dsimp [g]; positivity)
-          (fun j => by dsimp [g]; rw [pow_succ]; nlinarith only [show 0 ≤ (1/4:ℝ)^j by positivity])
+          (fun j => by dsimp [g]; rw [pow_succ (1/4:ℝ) j]; nlinarith only [show 0 ≤ (1/4:ℝ)^j by positivity])
         exact h.trans (by norm_num [g,pad])
   have htail0 : 0 ≤ ∑ j ∈ range n,F (9+j) := Finset.sum_nonneg (fun j _ => hF (9+j))
   have hL : (lower M lo hi:ℝ) ≤ ∑ i ∈ range 9,
