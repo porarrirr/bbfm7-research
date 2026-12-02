@@ -46,6 +46,7 @@ the repository because the checkpoint data are large.
 
 ## Validated row 1152
 
+Lean computes `finiteCut 1152 = 4166` and `finiteCut 2047 = 9013`.
 The closed generated theorem is
 `Swarm.BBFM7.LazyCarry.BitReplay.Resume.sourceAt1152`. For every
 `1 ≤ k < finiteCut 1152`, it supplies
@@ -61,14 +62,37 @@ the final comparison module and the closed source module passed
 | 1152 run | Build seconds | Build peak RSS (KiB) | Replay seconds | Replay peak RSS (KiB) |
 |---|---:|---:|---:|---:|
 | Original `rangeBelow`, Linux Colab, `-M47500` | 86.85, memory failure | 48,653,044 | | |
-| All generated modules, macOS arm64, `-M12000` | 314.65 | 8,625,504 | 273.54 | 8,491,856 |
+| All generated modules, Colab CPU High-RAM, `-M47500`, stride 288 | 252.41 | 21,513,600 | 185.20 | 20,993,748 |
+| Resumed row comparison alone, Colab CPU High-RAM | 8.10 | 4,820,364 | 9.90 | 4,473,648 |
+| All generated modules, macOS arm64, `-M12000`, stride 144 | 314.65 | 8,625,504 | 273.54 | 8,491,856 |
 | Resumed row comparison alone, macOS arm64 | 8.67 | 4,360,384 | 11.41 | 3,977,840 |
 
-The totals exclude checkpoint generation and prerequisite compilation. The
-platforms differ. The original result is in the high-RAM expanded snapshot
+The totals exclude checkpoint generation and prerequisite compilation.
+The Colab checkpoint rows were 0, 288, 576, 864 and 1151. The Colab
+source theorem passed the build, replay and the same axiom audit.
+The original result is in the high-RAM expanded snapshot
 `middle-1536/bbfm7-middle-results/1152/results.tsv`.
 
 The new contribution builds and replays independently. The full-repository
 verification with the default `-M6144` reaches inherited memory failures
 in `BBFM7LazyCarryCutWindows/M527.lean` and
 `BBFM7LazyCarryBitWindows/M336.lean`. The source and scope checks pass.
+
+## Continuous range through row 1152
+
+`sourceFiniteThrough1152` joins the archived lower interval with resumed
+comparison windows. It proves all `k ≥ 1` for `3 ≤ m < 512` and all
+`1 ≤ k < finiteCut m` for `512 ≤ m ≤ 1152`. Its build, `leanchecker`
+replay and standard axiom audit pass.
+
+The earlier independent Colab run finished with continuous coverage through
+947. We used its retained proof objects through 915. Its final artifacts
+contain source and logs for 916–947, so those 32 rows were replayed from the
+verified checkpoint at 864 to recover importable proofs for the assembly.
+The new interval 948–1023 uses windows ending at 979, 1008 and 1023.
+The row-1024 comparison was also re-emitted from checkpoint 1008 to link
+the earlier isolated result. Windows ending at 1072, 1120 and 1151 close
+1025–1151, with the pilot supplying row 1152.
+
+[The reuse driver](finite-cut-resume-reuse.md) reproduces the adjacent
+comparison windows without building new checkpoint candidates.
