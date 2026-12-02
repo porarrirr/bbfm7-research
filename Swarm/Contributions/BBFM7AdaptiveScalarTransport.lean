@@ -18,7 +18,7 @@ theorem real_count_le (j : Fin 10) (m : ℕ) (z : ℝ)
   have hb : (baseNum j.val:ℝ) = max (49*288:ℝ) (2048*(left j.val:ℝ)) := by
     unfold baseNum
     push_cast
-    rfl
+    norm_num
   unfold realCount count
   push_cast
   rw [hb]
@@ -119,7 +119,7 @@ theorem transport (j : Fin 10) (N V C Q R root : ℝ)
       _ = (c.dh*c.U)*N := by ring
       _ ≤ ((9/10)*(c.root-2/n))*N := mul_le_mul_of_nonneg_right h.high hNp.le
       _ = (9/10)*(c.root*N-2*(N/n)) := by ring
-      _ ≤ _ := linarith only [hr,hns]
+      _ ≤ _ := by linarith only [hr,hns]
   · apply (div_le_iff₀ (show 0<V^2 by positivity)).2
     calc
       Q ≤ c.Q4*N := hQ

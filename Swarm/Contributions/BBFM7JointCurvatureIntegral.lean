@@ -34,9 +34,10 @@ theorem jointPhase_eq (d m : ℕ) (hm : m < 2^d) (z : ℝ) (hz : 0 ≤ z)
     source_mass_eq]
   unfold centerFactor centeredPoint evalC
   rw [← Complex.div_ofReal_re]
-  congr 1
-  rw [div_eq_mul_inv]
-  ac_rfl
+  apply congrArg Complex.re
+  have hring : algebraMap ℤ ℂ = Int.castRingHom ℂ := by ext x; simp
+  rw [div_eq_mul_inv, Polynomial.coe_eval₂RingHom, hring]
+  ring
 
 /-- Exact signed lattice second difference, including the first
 internal coefficient. No asymptotic or numerical inversion. -/

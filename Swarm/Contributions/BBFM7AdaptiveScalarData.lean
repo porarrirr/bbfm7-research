@@ -144,9 +144,9 @@ def fourthRow (j : Fin 10) (w : ℕ) : ℚ :=
   up ((w:ℚ)^3*2*rhi j w*(hi j*rhi j w)/(4*den j w))
 def strides : List ℕ := [1,2,4,8,16,32]
 def lowerSum (j : Fin 10) : ℚ :=
-  (strides.map (fun w => 2*(w:ℚ)*rlo j w*(1-(w:ℚ)/2048))).sum
+  (strides.map (fun (w : ℕ) => 2*(w:ℚ)*rlo j w*(1-(w:ℚ)/2048))).sum
 def upperSum (j : Fin 10) : ℚ :=
-  (strides.map (fun w => 2*(w:ℚ)*rhi j w)).sum+pad
+  (strides.map (fun (w : ℕ) => 2*(w:ℚ)*rhi j w)).sum+pad
 def cubicSum (j : Fin 10) : ℚ := (strides.map (cubicRow j)).sum+pad
 def quarticSum (j : Fin 10) : ℚ := 2*((strides.map (fourthRow j)).sum+pad)
 

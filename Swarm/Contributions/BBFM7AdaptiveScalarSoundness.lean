@@ -63,17 +63,17 @@ theorem base_upper (d b : ℝ) (hd : 0<d) (hb : 0≤b)
 private theorem even_two (d : ℝ) (hd : 0<d) :
     closedEven d 2=(3/(4*d^2))*closedEven d 0 := by
   norm_num [closedEven]
-  field_simp [hd.ne'] <;> ring
+  field_simp [hd.ne']; ring
 
 private theorem even_three (d : ℝ) (hd : 0<d) :
     closedEven d 3=(15/(8*d^3))*closedEven d 0 := by
   norm_num [closedEven]
-  field_simp [hd.ne'] <;> ring
+  field_simp [hd.ne']; ring
 
 private theorem even_four (d : ℝ) (hd : 0<d) :
     closedEven d 4=(105/(16*d^4))*closedEven d 0 := by
   norm_num [closedEven]
-  field_simp [hd.ne'] <;> ring
+  field_simp [hd.ne']; ring
 
 theorem moment_two_upper (d b M : ℝ) (hd : 0<d) (hb : 0≤b)
     (hs : 22/7≤4*d*b^2) (hM : (3/(4*d^2))*b≤M) : closedEven d 2≤M := by

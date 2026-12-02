@@ -98,17 +98,27 @@ theorem physical_real (j : Fin 10) : PhysicalCert (realData j) (realCount j) (re
   · have hh := h.reserve
     unfold reserveRate at hh ⊢
     change ((data j).d:ℝ)*((data j).U:ℝ) ≤ (191/192)*((data j).root:ℝ)+(11/3)*(1-2/2048)*((data j).child:ℝ)
-    exact_mod_cast hh
+    have hr := (Rat.cast_le (K := ℝ)).mpr hh
+    push_cast at hr
+    exact hr
   · change ((data j).dh:ℝ)*((data j).U:ℝ) ≤ (9/10)*(((data j).root:ℝ)-2/(count j:ℝ))
-    exact_mod_cast h.high
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.high
+    push_cast at hr
+    exact hr
   · change ((data j).Q4:ℝ) ≤ ((data j).qq:ℝ)*((data j).L:ℝ)^2*(count j:ℝ)
     exact_mod_cast h.quartic
   · change (32/31)*(normWitness j:ℝ)^2 ≤ ((data j).c2:ℝ)*2*((data j).L:ℝ)
-    exact_mod_cast h.second
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.second
+    push_cast at hr
+    exact hr
   · change (32/31)*(normWitness j:ℝ)*((data j).J:ℝ) ≤ ((data j).c4:ℝ)*6*((data j).L:ℝ)^2*((data j).sn:ℝ)
-    exact_mod_cast h.fourth
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.fourth
+    push_cast at hr
+    exact hr
   · change (32/31)*((data j).J:ℝ)^2 ≤ ((data j).c6:ℝ)*72*((data j).L:ℝ)^3*(count j:ℝ)
-    exact_mod_cast h.sixth
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.sixth
+    push_cast at hr
+    exact hr
 
 theorem scalar_real (j : Fin 10) : ScalarCert (realData j) := by
   have h := scalar_checked j
@@ -118,9 +128,13 @@ theorem scalar_real (j : Fin 10) : ScalarCert (realData j) := by
   · change 0 ≤ ((data j).bd:ℝ)
     exact_mod_cast h.bd_nonneg
   · change 22/7 ≤ 4*(1/2)*((data j).b0:ℝ)^2
-    exact_mod_cast h.b0_sq
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.b0_sq
+    push_cast at hr
+    exact hr
   · change 22/7 ≤ 4*((data j).d:ℝ)*((data j).bd:ℝ)^2
-    exact_mod_cast h.bd_sq
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.bd_sq
+    push_cast at hr
+    exact hr
   · change 0 ≤ ((data j).e0:ℝ)
     exact_mod_cast h.e0_nonneg
   · change 0 ≤ ((data j).eh:ℝ)
@@ -128,19 +142,27 @@ theorem scalar_real (j : Fin 10) : ScalarCert (realData j) := by
   · have hh := h.e0_guard
     change 1 ≤ ((data j).e0:ℝ)*taylor6 ((1/2)*((data j).s0:ℝ)^2)
     unfold taylor6 at hh ⊢
-    exact_mod_cast hh
+    have hr := (Rat.cast_le (K := ℝ)).mpr hh
+    push_cast at hr
+    exact hr
   · have hh := h.eh_guard
     change 1 ≤ ((data j).eh:ℝ)*taylor6 (((data j).dh:ℝ)*((data j).s0:ℝ)^2)
     unfold taylor6 at hh ⊢
     exact_mod_cast hh
   · change ((data j).e0:ℝ)*(((data j).s0:ℝ)/(2*(1/2))+1/(4*(1/2)^2*((data j).s0:ℝ))) ≤ ((data j).t0:ℝ)
-    exact_mod_cast h.t0_guard
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.t0_guard
+    push_cast at hr
+    exact hr
   · change ((data j).eh:ℝ)*(((data j).s0:ℝ)/(2*((data j).dh:ℝ))+1/(4*((data j).dh:ℝ)^2*((data j).s0:ℝ))) ≤ ((data j).th:ℝ)
     exact_mod_cast h.th_guard
   · change (3/(4*(1/2)^2))*((data j).b0:ℝ) ≤ ((data j).i04:ℝ)
-    exact_mod_cast h.i04_guard
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.i04_guard
+    push_cast at hr
+    exact hr
   · change (15/(8*(1/2)^3))*((data j).b0:ℝ) ≤ ((data j).i06:ℝ)
-    exact_mod_cast h.i06_guard
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.i06_guard
+    push_cast at hr
+    exact hr
   · change (3/(4*((data j).d:ℝ)^2))*((data j).bd:ℝ) ≤ ((data j).id4:ℝ)
     exact_mod_cast h.id4_guard
   · change (15/(8*((data j).d:ℝ)^3))*((data j).bd:ℝ) ≤ ((data j).id6:ℝ)
@@ -150,7 +172,9 @@ theorem scalar_real (j : Fin 10) : ScalarCert (realData j) := by
   · change 0 ≤ ((data j).i04:ℝ)
     exact_mod_cast h.i04_nonneg
   · change ((data j).th:ℝ)+1/50000+1/5+((data j).t0:ℝ)+((data j).i04:ℝ)/(12*((data j).v0:ℝ))+((data j).qq:ℝ)*((data j).i06:ℝ)+((data j).c2:ℝ)*((data j).id4:ℝ)+((data j).c4:ℝ)*((data j).id6:ℝ)+((data j).c6:ℝ)*((data j).id8:ℝ) ≤ 5/4
-    exact_mod_cast h.margin
+    have hr := (Rat.cast_le (K := ℝ)).mpr h.margin
+    push_cast at hr
+    exact hr
 
 end Swarm.BBFM7.AdaptiveScalar
 
