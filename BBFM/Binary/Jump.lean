@@ -20,7 +20,9 @@ lemma jump_carry_product (m : ℕ) :
   rw [Finset.prod_range_succ']
   simp only [ite_true, pow_zero, mul_one]
   have hval : padicValNat 2 (m + 1) ≤ m := by
-    have hd : 2 ^ padicValNat 2 (m + 1) ∣ m + 1 := pow_padicValNat_dvd
+    have hd : 2 ^ padicValNat 2 (m + 1) ∣ m + 1 := by
+      rw [Nat.padicValNat_def]
+      exact pow_multiplicity_dvd 2 (m + 1)
     have hp := Nat.le_of_dvd (by omega : 0 < m + 1) hd
     have hl := (padicValNat 2 (m + 1)).lt_two_pow_self
     omega
@@ -29,7 +31,9 @@ lemma jump_carry_product (m : ℕ) :
         (if j + 1 = 0 then 0 else (2 * m + 2) / 2 ^ (j + 1) - (2 * m) / 2 ^ (j + 1)) =
       if j ≤ padicValNat 2 (m + 1) then 1 + X ^ (2 ^ (j + 1)) else 1 := by
     rw [ite_eq_right (by omega), binary_floor_step]
-    have hd := padicValNat_dvd_iff_le_of_ne_one (n := j) (by norm_num : 2 ≠ 1) (by omega : m + 1 ≠ 0)
+    have hd : 2 ^ j ∣ m + 1 ↔ j ≤ padicValNat 2 (m + 1) := by
+      rw [Nat.padicValNat_def]
+      exact Nat.pow_dvd_iff_le_multiplicity (by norm_num) (by omega)
     by_cases hj : j ≤ padicValNat 2 (m + 1)
     · simp [hj, hd.mpr hj]
     · have hn : ¬ 2 ^ j ∣ m + 1 := fun h => hj (hd.mp h)
@@ -89,7 +93,9 @@ lemma jumpLength_even (m : ℕ) : Even (jumpLength m) := by
   rw [pow_succ']
   exact even_two_mul _
 lemma jumpLength_le (m : ℕ) : jumpLength m ≤ 2 * m + 2 := by
-  have hd : 2 ^ padicValNat 2 (m + 1) ∣ m + 1 := pow_padicValNat_dvd
+  have hd : 2 ^ padicValNat 2 (m + 1) ∣ m + 1 := by
+    rw [Nat.padicValNat_def]
+    exact pow_multiplicity_dvd 2 (m + 1)
   have hp := Nat.le_of_dvd (by omega : 0 < m + 1) hd
   unfold jumpLength
   rw [pow_succ']
