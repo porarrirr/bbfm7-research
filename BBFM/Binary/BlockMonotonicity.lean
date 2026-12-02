@@ -11,8 +11,9 @@ lemma jump_odd_index (m : ℕ) :
     jump (2 * m + 1) = (1 + X ^ 2) * (jump m).comp (X ^ 2) := by
   let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have hv : padicValNat 2 (2 * m + 1 + 1) = padicValNat 2 (m + 1) + 1 := by
+    simp only [Nat.padicValNat_def]
     rw [show 2 * m + 1 + 1 = 2 * (m + 1) by omega,
-      padicValNat.mul (by decide) (by omega), padicValNat_self]
+      Nat.multiplicity_mul (by decide) (by omega), Nat.Prime.multiplicity_self]
     omega
   rw [jump_carry_product, hv, prod_range_succ', jump_carry_product]
   simp only [Nat.zero_add, pow_one, Polynomial.prod_comp, add_comp, one_comp, pow_comp, X_comp]

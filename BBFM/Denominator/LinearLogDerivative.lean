@@ -49,7 +49,7 @@ lemma binomial_inverse_coeff_abs (i : ℕ) (hi : 1 ≤ i) (j : ℕ) :
   have hc := one_add_X_constant i hi
   have he := PowerSeries.mul_inv_cancel (1+X^i : ℝ⟦X⟧) (by rw [hc]; norm_num)
   induction j using Nat.strong_induction_on with
-  | h j ih =>
+  | ind j ih =>
     have hh := congrArg (coeff j) he
     rw [add_mul,one_mul,map_add,coeff_X_pow_mul',coeff_one] at hh
     by_cases hj : j=0
