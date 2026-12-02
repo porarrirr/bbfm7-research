@@ -10,11 +10,13 @@ theorem moderateInteriorLC : ModerateInteriorLC := by
   exact ModerateUnconditionalLC.moderate_unconditional_lc m k z hm hzl hzu
     (by omega) hcoordinate
 
-theorem revisedConjecture7_of_finite_small_central
-    (hfinite : FiniteInteriorLC) (hsmall : SmallInteriorLC)
-    (hcentral : CentralConcreteBand.fullReplay = true) : BBFM.RevisedConjecture7 :=
-  revisedConjecture7_of_regions hfinite moderateInteriorLC hsmall hcentral
+/-- The registered conjecture follows from the reduced finite base and the
+small-tilt comparisons with effective count below 20,000. -/
+theorem revisedConjecture7_of_finite_small
+    (hfinite : FiniteInteriorLC) (hsmall : SmallInteriorLC) :
+    BBFM.RevisedConjecture7 :=
+  revisedConjecture7_of_regions hfinite moderateInteriorLC hsmall
 
 end Swarm.BBFM7.FinalCoverageAssembly
 
-#print axioms Swarm.BBFM7.FinalCoverageAssembly.revisedConjecture7_of_finite_small_central
+#print axioms Swarm.BBFM7.FinalCoverageAssembly.revisedConjecture7_of_finite_small

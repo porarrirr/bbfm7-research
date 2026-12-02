@@ -3,10 +3,10 @@ import Swarm.Contributions.BBFM7TerminalRegionContract
 import Swarm.Contributions.BBFM7CompositionActualEdge
 import Swarm.Contributions.BBFM7LiteralLargeShiftLC
 import Swarm.Contributions.BBFM7GlobalQuarticCurvature
-import Swarm.Contributions.BBFM7CentralConcreteBand
+import Swarm.Contributions.BBFM7CentralSharedFullReplay
 
 /-! Assemble the strict even lower interior from the original source endpoints,
-the reduced finite base, and the remaining moderate, small and central inputs. -/
+the reduced finite base, and the moderate and small saddle comparisons. -/
 
 namespace Swarm.BBFM7.FinalCoverageAssembly
 
@@ -72,13 +72,13 @@ def SmallInteriorLC : Prop :=
     (k : ℝ) = refMean (Nat.log 2 m + 1) m (Real.exp (-lam)) - 4 / lam →
     CoefficientLC (numB (2 * m)) k
 
-theorem central_lc_of_replay (h : CentralConcreteBand.fullReplay = true)
+theorem central_lc
     (m k : ℕ) (hm : 512 ≤ m) (hk : 1 ≤ k)
     (hlo : CentralIntervalChain.fineMean m (Nat.log 2 m + 1)
       (Real.exp (-(128 / (m : ℝ)))) - 5 * (m : ℝ) / 128 ≤ (k : ℝ))
     (hhi : (k : ℝ) ≤ (BinaryResearch.center (2 * m) : ℝ)) :
     CoefficientLC (numB (2 * m)) k :=
-  (CentralConcreteBand.actual_numB_central_lc_concrete h m (Nat.log 2 m + 1) k hm
+  (CentralSharedReplay.actual_numB_central_lc m (Nat.log 2 m + 1) k hm
     (Nat.lt_pow_succ_log_self (by decide) m) hk (by simpa only [neg_div] using hlo) hhi).le
 
 private theorem small_lc_of_count (hsmall : SmallInteriorLC)
@@ -102,12 +102,10 @@ the verified geometric partition joins the edge through 99, the large and
 moderate tilts, the shift-four domain, and the central band. -/
 theorem interiorEvenLowerHalfLC_of_regions
     (hfinite : FiniteInteriorLC) (hmoderate : ModerateInteriorLC)
-    (hsmall : SmallInteriorLC) (hcentral : CentralConcreteBand.fullReplay = true) :
-    InteriorEvenLowerHalfLC := by
+    (hsmall : SmallInteriorLC) : InteriorEvenLowerHalfLC := by
   intro m hm k hk hki
   by_cases hrow : m < 2048
-  · exact TerminalCutAudit.finite_interior_of_cut hfinite (central_lc_of_replay hcentral)
-      m k hm hrow hk hki
+  · exact TerminalCutAudit.finite_interior_of_cut hfinite central_lc m k hm hrow hk hki
   have hm' : 2048 ≤ m := by omega
   by_cases hedge : k ≤ 99
   · exact CompositionActualEdge.source_edge m k hm' (by omega) hedge
@@ -121,16 +119,15 @@ theorem interiorEvenLowerHalfLC_of_regions
     · exact hmoderate m k z hm' hk' hki hz hzu
         (hshift.symm.trans (by simpa only [Nat.add_zero] using moderateShift_eq_refMean m 0 z))
     · exact small_lc_of_count hsmall m k hm' hk' hki N hN hNu hshift
-  · exact central_lc_of_replay hcentral m k (by omega) (by omega)
+  · exact central_lc m k (by omega) (by omega)
       ((ShiftFourCoverage.central_join m (by omega)).le.trans (le_of_not_ge houter))
       (by exact_mod_cast (show k ≤ BinaryResearch.center (2 * m) by omega))
 
 theorem revisedConjecture7_of_regions
     (hfinite : FiniteInteriorLC) (hmoderate : ModerateInteriorLC)
-    (hsmall : SmallInteriorLC) (hcentral : CentralConcreteBand.fullReplay = true) :
-    BBFM.RevisedConjecture7 :=
+    (hsmall : SmallInteriorLC) : BBFM.RevisedConjecture7 :=
   revisedConjecture7_of_interiorEvenLowerHalfLC
-    (interiorEvenLowerHalfLC_of_regions hfinite hmoderate hsmall hcentral)
+    (interiorEvenLowerHalfLC_of_regions hfinite hmoderate hsmall)
 
 end Swarm.BBFM7.FinalCoverageAssembly
 
