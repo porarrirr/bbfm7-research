@@ -84,3 +84,11 @@ serial Lean and independent kernel replay with only the standard
 axioms. The latter reaches the literal `numB` inequality for
 `m ≥ 512` and complete reference depth, conditional on the concrete
 column decisions.
+
+## Additional accepted columns
+
+| Tilt numerator | Coarse rows | Timeline starts | Guards | Build (max RSS) | Replay (max RSS) |
+| ---: | --- | --- | ---: | --- | --- |
+| 2928 | 256–415 | 224–415 | 5280 | 80.13 s (4,269,228,032 bytes) | 117.28 s (3,485,319,168 bytes) |
+| 3005 | 256–450 | 224–450 | 6435 | 108.21 s (4,325,851,136 bytes) | 129.66 s (4,669,030,400 bytes) |
+| 3080 | 256–491 | 224–491 | 7788 | 149.25 s (5,579,194,368 bytes) | 152.07 s (5,557,501,952 bytes) |
