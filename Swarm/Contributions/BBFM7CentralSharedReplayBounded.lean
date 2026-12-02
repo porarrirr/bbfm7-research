@@ -35,14 +35,14 @@ theorem degree9_eq_center (M : ℕ) (hlo : 256 ≤ M) (hhi : M < 512) :
   intro j _
   ac_rfl
 
-def boundedTimeline (fmask : ℕ) (fs : List (Factor × Factor × Factor))
-    (gt : GuardTable) (n a : ℕ) (ws : Array Witness) : ℕ → ℕ → WState → Bool
+def boundedTimelineUsing (fmask : ℕ) (fs : List (Factor × Factor × Factor))
+    (gt : GuardTable) (n a : ℕ) (lookup : ℕ → Option Witness) : ℕ → ℕ → WState → Bool
   | _, 0, _ => true
   | M, rem + 1, cur =>
     let okM :=
       if M < 256 then true
       else
-        let w := ws[M - 256]?.getD defaultWitness
+        let w := (lookup (M - 256)).getD defaultWitness
         let d := M - a
         decide (a ≤ M ∧ d ≤ 32 ∧ 32 ≤ M ∧
           w.n = n ∧ 0 < w.B ∧ w.modeAt (32 - d) ≤ degree9 M) &&
@@ -51,13 +51,18 @@ def boundedTimeline (fmask : ℕ) (fs : List (Factor × Factor × Factor))
     else
       match rem with
       | 0 => true
-      | rem' + 1 => boundedTimeline fmask fs gt n a ws (M + 1) (rem' + 1)
+      | rem' + 1 => boundedTimelineUsing fmask fs gt n a lookup (M + 1) (rem' + 1)
           (jumpPassL fmask fs M cur)
+
+def boundedTimeline (fmask : ℕ) (fs : List (Factor × Factor × Factor))
+    (gt : GuardTable) (n a : ℕ) (ws : Array Witness) : ℕ → ℕ → WState → Bool :=
+  boundedTimelineUsing fmask fs gt n a (fun i => ws[i]?)
 
 theorem boundedTimeline_eq (fmask : ℕ) (fs : List (Factor × Factor × Factor))
     (gt : GuardTable) (n a : ℕ) (ws : Array Witness) (M count : ℕ) (cur : WState)
     (hbound : M + count ≤ 512) :
     boundedTimeline fmask fs gt n a ws M count cur = checkTimeline fmask fs gt n a ws M count cur := by
+  unfold boundedTimeline
   induction count generalizing M cur with
   | zero => rfl
   | succ count ih =>
@@ -76,7 +81,7 @@ theorem boundedTimeline_eq (fmask : ℕ) (fs : List (Factor × Factor × Factor)
       split_ifs with h
       · rfl
       · simp only [degree9_eq_center M (by omega) (by omega), true_and]
-    rw [boundedTimeline.eq_def, checkTimeline.eq_def]
+    rw [boundedTimelineUsing.eq_def, checkTimeline.eq_def]
     dsimp only
     rw [hcheck]
     cases count with
@@ -85,30 +90,47 @@ theorem boundedTimeline_eq (fmask : ℕ) (fs : List (Factor × Factor × Factor)
       dsimp only
       rw [ih (M + 1) (jumpPassL fmask fs M cur) (by omega)]
 
-def boundedRange (W n top lo hi : ℕ) (ws : Array Witness) : Bool :=
+/-- Validate the unchanged range guards through a proved witness lookup.
+The size condition is checked separately so that each shard can read
+only the witness chunks that it uses. -/
+def boundedRangeUsing (W n top lo hi : ℕ) (lookup : ℕ → Option Witness) : Bool :=
   let fmask := floorMask W
   let fs := buildFactorList n 4096 1 9
   let gt := mkGuardTable W
   let T := sparseRowsSlice W n lo hi
-  decide (top < 512 ∧ lo ≤ hi ∧ hi ≤ top ∧ ws.size = top - 255) &&
+  decide (top < 512 ∧ lo ≤ hi ∧ hi ≤ top) &&
     (List.range (hi + 1 - lo)).all (fun i =>
       let a := lo + i
       let stop := min top (a + 32)
-      boundedTimeline fmask fs gt n a ws a (stop + 1 - a) (T[i]?.getD wInit))
+      boundedTimelineUsing fmask fs gt n a lookup a (stop + 1 - a) (T[i]?.getD wInit))
 
-theorem checkTiltRange_of_boundedRange (W n top lo hi : ℕ) (ws : Array Witness)
-    (hc : boundedRange W n top lo hi ws = true) :
+theorem checkTiltRange_of_boundedRangeUsing (W n top lo hi : ℕ) (ws : Array Witness)
+    (lookup : ℕ → Option Witness) (hsize : ws.size = top - 255)
+    (hlookup : ∀ i, lookup i = ws[i]?)
+    (hc : boundedRangeUsing W n top lo hi lookup = true) :
     checkTiltRange W n top lo hi ws = true := by
   obtain ⟨hmeta, hall⟩ := Bool.and_eq_true_iff.mp hc
-  obtain ⟨htop, _, hhi, _⟩ :=
-    (of_decide_eq_true hmeta : top < 512 ∧ lo ≤ hi ∧ hi ≤ top ∧ ws.size = top - 255)
-  refine Bool.and_eq_true_iff.mpr ⟨hmeta, List.all_eq_true.mpr ?_⟩
+  obtain ⟨htop, hlo, hhi⟩ := (of_decide_eq_true hmeta : top < 512 ∧ lo ≤ hi ∧ hi ≤ top)
+  refine Bool.and_eq_true_iff.mpr ⟨decide_eq_true ⟨htop, hlo, hhi, hsize⟩, List.all_eq_true.mpr ?_⟩
   intro i hi'
   have hindex := List.mem_range.mp hi'
   have hb : lo + i + (min top (lo + i + 32) + 1 - (lo + i)) ≤ 512 := by omega
   rw [← boundedTimeline_eq _ _ _ _ _ _ _ _ _ hb]
+  have hlookups : lookup = (fun j => ws[j]?) := funext hlookup
+  rw [hlookups] at hall
   exact List.all_eq_true.mp hall i hi'
 
+def boundedRange (W n top lo hi : ℕ) (ws : Array Witness) : Bool :=
+  decide (ws.size = top - 255) && boundedRangeUsing W n top lo hi (fun i => ws[i]?)
+
+theorem checkTiltRange_of_boundedRange (W n top lo hi : ℕ) (ws : Array Witness)
+    (hc : boundedRange W n top lo hi ws = true) :
+    checkTiltRange W n top lo hi ws = true := by
+  obtain ⟨hsize, hcheck⟩ := Bool.and_eq_true_iff.mp hc
+  exact checkTiltRange_of_boundedRangeUsing W n top lo hi ws _ (of_decide_eq_true hsize)
+    (fun _ => rfl) hcheck
+
+#print axioms checkTiltRange_of_boundedRangeUsing
 #print axioms checkTiltRange_of_boundedRange
 
 end Swarm.BBFM7.CentralSharedReplay

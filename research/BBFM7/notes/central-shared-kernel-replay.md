@@ -93,3 +93,13 @@ column decisions.
 | 3005 | 256–450 | 224–450 | 6435 | 108.21 s (4,325,851,136 bytes) | 129.66 s (4,669,030,400 bytes) |
 | 3080 | 256–491 | 224–491 | 7788 | 149.25 s (5,579,194,368 bytes) | 152.07 s (5,557,501,952 bytes) |
 | 4096 | 256–511 | 224–511 | 8448 | 349.98 s (5,687,607,296 bytes) | 339.79 s (6,107,758,592 bytes) |
+
+## Checked lookup in guard replay
+
+The first replay of tilt `3153/4096` reached the memory cap on starts
+`470..479` and `480..491`. The revised replay uses the geometry's
+checked witness lookup and proves `ws.size = top - 255` once for the
+column. The soundness theorem `checkTiltRange_of_boundedRangeUsing`
+recovers the complete original checker, including that size condition.
+The late shards also use a smaller guard budget. The rerun accepted all
+8,448 guards for `M = 256..511` and `a = 224..511`.
