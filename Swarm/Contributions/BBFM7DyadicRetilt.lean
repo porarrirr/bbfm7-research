@@ -37,9 +37,9 @@ theorem division_bounds (x b : ℕ) (hb : 0 < b) :
   · omega
   · unfold ceilDiv
     by_cases h : x%b = 0
-    · rw [if_pos h, Nat.add_zero]
+    · rw [ite_eq_left h, Nat.add_zero]
       omega
-    · rw [if_neg h, Nat.add_mul, Nat.one_mul]
+    · rw [ite_eq_right h, Nat.add_mul, Nat.one_mul]
       omega
 
 def trim (x : ℕ) : Box :=
@@ -209,8 +209,8 @@ theorem aligned_bounds (D : ℕ) (cs : Array Box) (c : ℕ → ℕ) (n : ℕ)
     have hv : read (aligned D ps E) j.toNat = align (read ps j.toNat) E :=
       read_tabulate _ _ _ hnat
     unfold lower upper tiltWeight
-    rw [if_pos hj, if_pos hj, if_pos hj, hv]
-    have hpow : (4096:ℤ)^(D-j.toNat) = 2^(12*(D-j.toNat)) := by
+    rw [ite_eq_left hj, ite_eq_left hj, ite_eq_left hj, hv]
+    have hpow : ((4096:ℕ):ℤ)^(D-j.toNat) = (2:ℤ)^(12*(D-j.toNat)) := by
       rw [pow_mul]
       norm_num
     rw [hpow]
@@ -220,13 +220,14 @@ theorem aligned_bounds (D : ℕ) (cs : Array Box) (c : ℕ → ℕ) (n : ℕ)
     change c j.toNat*n^j.toNat*2^(12*(D-j.toNat)) ≤
       ceilDiv (read ps j.toNat).hi (2^(E-(read ps j.toNat).e))*2^E at hu
     constructor
-    · simpa only [align, mul_comm ((2:ℤ)^E)] using (show
-        (( (read ps j.toNat).lo / 2^(E-(read ps j.toNat).e) : ℕ):ℤ)*2^E ≤
-          (c j.toNat:ℤ)*(n:ℤ)^j.toNat*2^(12*(D-j.toNat)) by exact_mod_cast hl)
-    · simpa only [align, mul_comm ((2:ℤ)^E)] using (show
-        (c j.toNat:ℤ)*(n:ℤ)^j.toNat*2^(12*(D-j.toNat)) ≤
-          (ceilDiv (read ps j.toNat).hi (2^(E-(read ps j.toNat).e)):ℤ)*2^E
-        by exact_mod_cast hu)
+    · have hlZ : (( (read ps j.toNat).lo / 2^(E-(read ps j.toNat).e) : ℕ):ℤ)*2^E ≤
+          (c j.toNat:ℤ)*(n:ℤ)^j.toNat*2^(12*(D-j.toNat)) := by exact_mod_cast hl
+      simp only [align]
+      nlinarith only [hlZ]
+    · have huZ : (c j.toNat:ℤ)*(n:ℤ)^j.toNat*2^(12*(D-j.toNat)) ≤
+          (ceilDiv (read ps j.toNat).hi (2^(E-(read ps j.toNat).e)):ℤ)*2^E := by exact_mod_cast hu
+      simp only [align]
+      nlinarith only [huZ]
   · simp [lower, upper, tiltWeight, hj]
 
 /-- The signed mass term must choose the upper endpoint for positive
@@ -239,11 +240,11 @@ theorem signed_payment (s t K L U T a b c l u v : ℤ)
     t*T ≤ s*(2*l-u-v) := by
   have hmass : t*T ≤ K*(t*(if 0 ≤ t then U else L)) := by
     by_cases ht : 0 ≤ t
-    · rw [if_pos ht]
+    · rw [ite_eq_left ht]
       calc
         t*T ≤ t*(K*U) := mul_le_mul_of_nonneg_left hU ht
         _ = _ := by ring
-    · rw [if_neg ht]
+    · rw [ite_eq_right ht]
       calc
         t*T ≤ t*(K*L) := mul_le_mul_of_nonpos_left hL (by omega)
         _ = _ := by ring

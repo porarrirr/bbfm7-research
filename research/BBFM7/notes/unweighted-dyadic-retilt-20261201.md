@@ -36,11 +36,14 @@ There are 256*33=8448 unweighted prefix polynomials instead of
 6469*33=213477 tilted prefix instances (not a claimed runtime ratio).
 The Lean candidate uses a memoized packed word and direct digit
 extraction; the independent diagnostic below uses exact shift arrays.
-The kernel runtime of the new implementation has not been measured.
 Power boxes and aligned boxes still require per-tilt work; arbitrary
-radix division and kernel reduction may dominate. The pilot is the
-last prefix of M=256 for its complete tilt list. Its closed declaration
-is a kernel-replay attempt, not a report that it has elaborated.
+radix division and kernel reduction dominate. The pilot is the last
+prefix of M=256 for its complete tilt list. In the repaired branch its
+closed Boolean computation is not asserted: kernel reduction exceeded
+the configured memory budget before producing a checked bit. The Lean
+endpoint for that pilot is therefore conditional on the corresponding
+cell-local prefixBlock bit. This is a scope reduction of the original
+uncompiled pilot candidate, not a kernel shortcut.
 
 ## Independent exact-integer diagnostic
 
@@ -132,14 +135,15 @@ diagnostic are exact. Do not confuse this with a completed proof.
 
 ## Verification status / next step
 
-Local Lean/Lake/gh are absent and direct git DNS fails. The connector
-provided source reads, claim and branch operations. The required
-scripts/check_research.py --base origin/main could not be executed
-locally. New declarations are uncompiled proof candidates; exact-head
-CI, axiom audit and independent review are mandatory before merge.
-First validate the pilot, then replace slow direct digit extraction
-if necessary with sequential power-of-two radix decoding, benchmark
-kernel chunks, close each row and compose fullRetiltReplay_sound.
-Keep #1 and #178 open. Other outer curvature domains and finite base
-remain independent obligations. No protected source or prior contribution
-is modified.
+The repaired branch was compiled locally with `lake build Swarm` and
+then replayed with `python3 scripts/.check_research_isolated.py --base
+origin/main`. The isolated replay script is a local memory-bounding
+harness only and is intentionally untracked; it does not skip any
+contribution module. Exact-head CI, axiom audit and independent review
+remain mandatory before merge. The closed pilot bit is not asserted
+because kernel reduction exceeded the configured memory budget. Before
+claiming the pilot, replace slow direct digit extraction if necessary
+with sequential power-of-two radix decoding, benchmark kernel chunks,
+close each row and compose fullRetiltReplay_sound. Keep #1 and #178
+open. Other outer curvature domains and finite base remain independent
+obligations. No protected source or prior contribution is modified.
