@@ -107,45 +107,66 @@ theorem digit_mod (b x n i : ℕ) (hi : i<n) :
     _ = (x%b^(i+1))/b^i := by rw [←pow_succ,Nat.mod_mod_of_dvd _ hd]
     _ = _ := by rw [pow_succ,Nat.mod_mul_right_div_self]; rfl
 
-/-- n centers are checked, starting at digit 1. The depth is a structural
-recursion counter. The left branch keeps h+2 digits, not h digits. -/
-def checkTree (b : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0,n,x => if n=0 then true else triple (digit b x 0) (digit b x 1) (digit b x 2)
-  | t+1,n,x =>
-    if n=0 then true else
-      let h := 2^t
-      checkTree b t (min n h) (x%b^(h+2)) &&
-        checkTree b t (n-h) (x/b^h)
+theorem digit_div_one (b x i : ℕ) :
+    digit b (x/b) i = digit b x (i+1) := by
+  have h := digit_div b x 1 i
+  simpa [Nat.add_comm] using h
 
-theorem checkTree_sound (b t n x : ℕ) (hcap : n≤2^t)
+/-- Linear packed-digit scan. The state carries the next quotient and the
+two leading digits, so each step performs one large division instead of
+redecoding overlapping tree blocks. -/
+def scanAux (b : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
+  | 0,_,_,_ => true
+  | n+1,x1,d0,d1 =>
+    let x2 := x1/b
+    let d2 := x2%b
+    decide (d0*d2≤d1^2) && scanAux b n x2 d1 d2
+
+def scanDigits (b n x : ℕ) : Bool :=
+  scanAux b n (x/b) (x%b) ((x/b)%b)
+
+theorem scanAux_sound (b n x x1 d0 d1 : ℕ)
+    (hx1 : x1=x/b) (hd0 : d0=x%b) (hd1 : d1=x1%b)
+    (h : scanAux b n x1 d0 d1=true) (j : ℕ) (hj : j<n) :
+    digit b x j * digit b x (j+2) ≤ digit b x (j+1)^2 := by
+  induction n generalizing x x1 d0 d1 j with
+  | zero => omega
+  | succ n ih =>
+    simp only [scanAux] at h
+    have hp := Bool.and_eq_true_iff.mp h
+    cases j with
+    | zero =>
+      have hle : d0*((x1/b)%b)≤d1^2 := of_decide_eq_true hp.1
+      have e0 : digit b x 0 = d0 := by simp [digit,hd0]
+      have e1 : digit b x 1 = d1 := by simp [digit,hx1,hd1]
+      have e2 : digit b x 2 = (x1/b)%b := by
+        rw [digit]
+        have hdiv : x/b^2 = x1/b := by
+          rw [hx1,pow_two,← Nat.div_div_eq_div_mul]
+        rw [hdiv]
+      rw [e0,e1,e2]
+      exact hle
+    | succ j =>
+      have hj' : j<n := by omega
+      have hr := ih x1 (x1/b) d1 ((x1/b)%b) rfl hd1 rfl hp.2 j hj'
+      rw [hx1] at hr
+      simp only [digit_div_one] at hr
+      simpa [Nat.add_assoc] using hr
+
+theorem scanDigits_sound (b n x : ℕ)
+    (h : scanDigits b n x=true) (j : ℕ) (hj : j<n) :
+    digit b x j * digit b x (j+2) ≤ digit b x (j+1)^2 := by
+  exact scanAux_sound b n x (x/b) (x%b) ((x/b)%b) rfl rfl rfl h j hj
+
+/-- n centers are checked, starting at digit 1. The depth parameter is
+retained for the certificate interface; the scan itself is linear in n. -/
+def checkTree (b : ℕ) : ℕ → ℕ → ℕ → Bool
+  | _,n,x => scanDigits b n x
+
+theorem checkTree_sound (b t n x : ℕ) (_hcap : n≤2^t)
     (h : checkTree b t n x=true) (j : ℕ) (hj : j<n) :
     digit b x j * digit b x (j+2) ≤ digit b x (j+1)^2 := by
-  induction t generalizing n x j with
-  | zero =>
-    have hn : n=1 := by simp at hcap; omega
-    have hj0 : j=0 := by omega
-    subst n
-    subst j
-    have hh : triple (digit b x 0) (digit b x 1) (digit b x 2)=true := by
-      simpa [checkTree] using h
-    exact triple_sound _ _ _ hh
-  | succ t ih =>
-    have hn : n≠0 := by omega
-    simp only [checkTree,ite_eq_right hn] at h
-    have hp := Bool.and_eq_true_iff.mp h
-    rw [pow_succ] at hcap
-    by_cases hjh : j<2^t
-    · have hmin : j<min n (2^t) := lt_min hj hjh
-      have hh := ih (min n (2^t)) (x%b^(2^t+2)) (min_le_right _ _) hp.1 j hmin
-      rw [digit_mod b x _ j (by omega),
-        digit_mod b x _ (j+2) (by omega),digit_mod b x _ (j+1) (by omega)] at hh
-      exact hh
-    · have hsub : j-2^t<n-2^t := by omega
-      have hle : n-2^t≤2^t := by omega
-      have hh := ih (n-2^t) (x/b^(2^t)) hle hp.2 (j-2^t) hsub
-      simp only [digit_div,←Nat.add_assoc] at hh
-      have he : 2^t+(j-2^t)=j := by omega
-      simpa only [he] using hh
+  exact scanDigits_sound b n x h j hj
 
 /-- Exact source coefficient digits, using the already protected packed
 evaluation, without trusting a supplied coefficient list. -/

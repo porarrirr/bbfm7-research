@@ -2,6 +2,7 @@ import Swarm.Contributions.BBFM7LiteralCheckpointState256
 
 namespace Swarm.BBFM7.LazyCarry.LiteralCheckpoint
 set_option maxHeartbeats 0
+set_option exponentiation.threshold 3000
 
 /-- Same first failing range and parameters as the original accept256.
 Every segment is closed, with its complete starting state reachable by

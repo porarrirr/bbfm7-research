@@ -72,9 +72,7 @@ theorem checked_range (lo len p N d : ℕ) (ms vs : Stream)
     (h : replay (2^p) N len lo ms vs=true) :
     rangeCertificate lo (lo+len) p N d=true := by
   have he : lo+len-lo=len := by omega
-  unfold rangeCertificate
-  rw [he, hm, hv]
-  exact h
+  simpa [rangeCertificate, he, hm, hv] using h
 
 /-- Sparse decoding by bit slices instead of exponentiation and division by
 large powers. The complete decoded state is checked by run equality; this

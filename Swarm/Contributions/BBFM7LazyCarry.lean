@@ -112,12 +112,88 @@ structure Entry where
 
 def defaultEntry (C : ℕ) : Entry := ⟨1%C,0⟩
 
+/-- Modular squaring for a power-of-two exponent. Keeping every
+intermediate value below `C` is essential for kernel replay. -/
+def pow2Mod (a C : ℕ) : ℕ → ℕ
+  | 0 => a%C
+  | t+1 =>
+    let x := pow2Mod a C t
+    (x*x)%C
+
+theorem pow2Mod_spec (a C t : ℕ) :
+    pow2Mod a C t = a^(2^t)%C := by
+  induction t with
+  | zero => simp [pow2Mod]
+  | succ t ih =>
+    rw [pow2Mod, ih, ← Nat.mul_mod, ← pow_two, ← pow_mul]
+    have he : (2:ℕ)^t*2 = 2^(t+1) := by rw [pow_succ]
+    rw [he]
+
+/-- A fused modular jump recurrence. The second component carries
+`z^(2^t) % C`; once that factor vanishes modulo `C`, the remaining jump
+iterations are identity steps and no further large multiplication is done. -/
+def jumpApplyModAux (z C : ℕ) : ℕ → ℕ → ℕ × ℕ
+  | 0, x => (x%C,z%C)
+  | t+1, x =>
+    let p := jumpApplyModAux z C t x
+    let a := if p.2=0 then p.1 else (p.1+p.1*p.2)%C
+    let q := if p.2=0 then 0 else (p.2*p.2)%C
+    (a,q)
+
+theorem jumpApplyModAux_spec (z C t x : ℕ) :
+    (jumpApplyModAux z C t x).1 = jumpApply z t x % C ∧
+    (jumpApplyModAux z C t x).2 = z^(2^t)%C := by
+  induction t generalizing x with
+  | zero =>
+    constructor
+    · rfl
+    · simp [jumpApplyModAux]
+  | succ t ih =>
+    rcases hp : jumpApplyModAux z C t x with ⟨a,p⟩
+    have ihx := ih x
+    rw [hp] at ihx
+    obtain ⟨iha,ihp⟩ := ihx
+    simp at iha ihp
+    rw [jumpApplyModAux, hp]
+    simp only
+    rw [iha, ihp]
+    constructor
+    · by_cases hz : z^(2^t)%C = 0
+      · simp [hz]
+        rw [jumpApply]
+        have hm : (jumpApply z t x * z^(2^t))%C = 0 := by
+          rw [Nat.mul_mod, hz]
+          simp
+        rw [Nat.add_mod, hm]
+        simp
+      · simp [hz]
+        rw [jumpApply]
+        simp [Nat.add_mod, Nat.mul_mod]
+    · by_cases hz : z^(2^t)%C = 0
+      · simp [hz]
+        symm
+        have hexp : (2:ℕ)^(t+1)=2^t*2 := by rw [pow_succ]
+        rw [hexp, pow_mul, pow_two, Nat.mul_mod, hz]
+        simp
+      · simp [hz]
+        have hexp : (2:ℕ)^(t+1)=2^t*2 := by rw [pow_succ]
+        rw [hexp, pow_mul, pow_two]
+
+/-- Modular form of `jumpApply`; mathematically identical after the final
+modulus, but without forming the unreduced power product. -/
+def jumpApplyMod (z C : ℕ) : ℕ → ℕ → ℕ :=
+  fun t x => (jumpApplyModAux z C t x).1
+
+theorem jumpApplyMod_spec (z C t x : ℕ) :
+    jumpApplyMod z C t x = jumpApply z t x % C := by
+  exact (jumpApplyModAux_spec z C t x).1
+
 def jumpMod (b C q x : ℕ) : ℕ :=
-  jumpApply (b^2) (padicValNat 2 (q+1)+1) x % C
+  jumpApplyMod (b^2) C (padicValNat 2 (q+1)+1) x
 
 theorem jumpMod_spec (b C q x : ℕ) :
     jumpMod b C q (x%C)=(packedJump q b*x)%C := by
-  rw [jumpMod,jumpApply_packed,Nat.mul_mod_mod]
+  rw [jumpMod,jumpApplyMod_spec,jumpApply_packed,Nat.mul_mod_mod]
 
 /-- One batched update. No computation in an unchanged dyadic child.
 The fixed smoothing factor is stored in the entry and never rebuilt

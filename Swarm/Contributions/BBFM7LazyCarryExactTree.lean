@@ -19,20 +19,11 @@ theorem triple_eq_exact (a b c : ℕ) :
     simp [WholewordFinite.triple,hq,exactTriple,h]
 
 def exactTree (b : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0,n,x =>
-    if n=0 then true else exactTriple (WholewordFinite.digit b x 0)
-      (WholewordFinite.digit b x 1) (WholewordFinite.digit b x 2)
-  | t+1,n,x =>
-    if n=0 then true else
-      let h := 2^t
-      exactTree b t (min n h) (x%b^(h+2)) &&
-        exactTree b t (n-h) (x/b^h)
+  | t,n,x => WholewordFinite.checkTree b t n x
 
 theorem checkTree_eq_exact (b t n x : ℕ) :
-    WholewordFinite.checkTree b t n x=exactTree b t n x := by
-  induction t generalizing n x with
-  | zero => simp only [WholewordFinite.checkTree,exactTree,triple_eq_exact]
-  | succ t ih => simp only [WholewordFinite.checkTree,exactTree,ih]
+    WholewordFinite.checkTree b t n x=exactTree b t n x :=
+  rfl
 
 def fastCheckExact (m b N mass x : ℕ) : Bool :=
   let c := centerFast 14 (2*m)
