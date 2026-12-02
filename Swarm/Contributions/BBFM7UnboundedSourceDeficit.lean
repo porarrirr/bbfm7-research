@@ -22,11 +22,72 @@ open FiniteMeanCompletion
 
 noncomputable section
 
+def uterms (rs : List Row) (cut : ℕ) (m : ℕ) : List Term :=
+  let sel := selected rs cut
+  sel.map (fun r => ⟨coeff sel r,r.rho,m⟩)
+def uinitial (rs : List Row) (cut : ℕ) : ℚ := unboundedInitial rs cut
+def ustats (rs : List Row) (cut : ℕ) (_m : ℕ) : ℚ × ℚ × ℚ := unboundedStats rs cut
+
+lemma affineEval_congr_RC (d : ℕ) (r₁ r₂ : ℕ → ℝ) (K : ℕ → ℕ)
+    (c₁ c₂ : ℕ → ℝ) (x : ℝ) (f : ℝ → ℝ)
+    (hr : ∀ i, r₁ i=r₂ i) (hc : ∀ i, c₁ i=c₂ i) :
+    affineEval d r₁ K c₁ x f=affineEval d r₂ K c₂ x f := by
+  induction d generalizing r₁ r₂ K c₁ c₂ x with
+  | zero => rfl
+  | succ d ih =>
+    simp only [affineEval]
+    rw [hr 0,hc 0]
+    apply congrArg
+    funext e
+    exact ih (fun i => r₁ (i+1)) (fun i => r₂ (i+1)) (fun i => K (i+1))
+      (fun i => c₁ (i+1)) (fun i => c₂ (i+1)) (x+c₂ 0*(e:ℝ))
+      (fun i => hr (i+1)) (fun i => hc (i+1))
+
+lemma uterms_length_eq_terms (rs : List Row) (cut m : ℕ) :
+    (uterms rs cut m).length=(terms rs cut 0).length := by
+  simp [uterms,terms]
+
+lemma uterms_R_eq_terms (rs : List Row) (cut m i : ℕ) :
+    R (uterms rs cut m) i=R (terms rs cut 0) i := by
+  unfold R uterms terms
+  rw [List.getD_eq_getElem?_getD,List.getElem?_map,
+    List.getD_eq_getElem?_getD,List.getElem?_map]
+  cases (selected rs cut)[i]? <;> rfl
+
+lemma uterms_C_eq_terms (rs : List Row) (cut m i : ℕ) :
+    C (uterms rs cut m) i=C (terms rs cut 0) i := by
+  unfold C uterms terms
+  rw [List.getD_eq_getElem?_getD,List.getElem?_map,
+    List.getD_eq_getElem?_getD,List.getElem?_map]
+  cases (selected rs cut)[i]? <;> rfl
+
+lemma uterms_valid (rs : List Row) (cut m : ℕ)
+    (ha : ∀ r∈rs, 0≤r.ac)
+    (hr : ∀ r∈selected rs cut, 0≤r.rho ∧ r.rho<1) :
+    ∀ t∈uterms rs cut m, ValidTerm t := by
+  intro t ht
+  unfold uterms at ht
+  rcases List.mem_map.mp ht with ⟨r,hm,rfl⟩
+  exact ⟨selected_ac_nonneg rs cut r ha,hr r hm⟩
+
+
 def finePay (rs : List Row) (cut : ℕ) : ℚ :=
   4/(3*4096^2)+8*sumQ ((selected rs cut).map (fun r => r.ac/(2:ℚ)^(r.j+1)))
 
 def highPay (rs : List Row) (N : ℚ) (cut : ℕ) (first : Bool) : ℚ :=
   1/10^8+sumQ ((remainder rs cut).map (fun r => coarseNorm r N first))
+
+lemma ustats_eq_dominator_fold (rs : List Row) (cut m : ℕ) :
+    ustats rs cut m =
+      (selected rs cut).foldl (fun (ml,mh,var) r =>
+        let c := sumQ (((selected rs cut).filter (fun s => r.j≤s.j)).map
+          (fun s => s.ac/(2:ℚ)^(s.j-r.j)))
+        let rho := r.rho
+        (ml+down (c*(rho/(1-rho))),mh+up (c*(rho/(1-rho))),
+          var+up (c*c*(rho/(1-rho)^2))))
+        (uinitial rs cut,uinitial rs cut,0) := by
+  unfold ustats unboundedStats terms uinitial unboundedInitial coeff unboundedStep
+  rw [List.foldl_map]
 
 theorem dominator_none_eq (rs : List Row) (N : ℚ) (cut m : ℕ) :
     dominator rs N cut 4 none =
@@ -37,10 +98,9 @@ theorem dominator_none_eq (rs : List Row) (N : ℚ) (cut m : ℕ) :
       (up ((q.1+f)/rt+highPay rs N cut false),
        up ((q.2.1+f)/rt+highPay rs N cut true),
        up ((q.2.2+f)/rt+highPay rs N cut false)) := by
-  unfold dominator ustats uinitial uterms selected remainder
-    coeff roundedPay finePay highPay
-  simp only [List.foldl_map,ustep]
-  rfl
+  rw [ustats_eq_dominator_fold rs cut m]
+  simp only [dominator,roundedPay,selected,remainder,uinitial,unboundedInitial,finePay,highPay]
+  norm_num
 
 
 lemma normalize_payment (u v w rt root : ℝ) (hrt : 0<rt) (hroot : rt≤root)
@@ -49,8 +109,10 @@ lemma normalize_payment (u v w rt root : ℝ) (hrt : 0<rt) (hroot : rt≤root)
   have hr : 0<root := hrt.trans_le hroot
   calc
     u/root≤(v+root*w)/root := div_le_div_of_nonneg_right h hr.le
-    _ = v/root+w := by field_simp [ne_of_gt hr]; ring
-    _ ≤ v/rt+w := add_le_add_right (div_le_div_of_nonneg_left hv hrt hroot) _
+    _ = v/root+w := by field_simp [ne_of_gt hr]
+    _ ≤ v/rt+w := by
+      have hd := div_le_div_of_nonneg_left hv hrt hroot
+      linarith
 
 /-- Source endpoint for the unchanged none branch. No limit, signed-moment
 premise, infinite comparator, or independent source lag is used.
@@ -86,31 +148,73 @@ theorem actual_unbounded_dominator_budget (D m s p d : ℕ) (lam z n : ℝ)
   let f := (finePay rs cut:ℝ)
   let root := Real.sqrt n
   have hv := uterms_valid rs cut m ha hr
-  have hc (i : ℕ) : 0≤C ts i := by exact_mod_cast (valid_getD ts hv i).1
+  have hc (i : ℕ) : 0≤C ts i := by
+    dsimp [C]
+    exact_mod_cast (valid_getD ts hv i).1
   have hxQ : 0≤uinitial rs cut := by
     unfold uinitial
     apply sumQ_nonneg
     intro a ha'
     rcases List.mem_map.mp ha' with ⟨r,hm,rfl⟩
     exact ha r (List.mem_filter.mp hm).1
-  have hx : 0≤x := by exact_mod_cast hxQ
+  have hx : 0≤x := by
+    dsimp [x]
+    exact_mod_cast hxQ
   have hZ (l : ℕ → ℕ) : 0≤Z l := score_nonneg _ _ _ hx hc _
   have hX (l : ℕ → ℕ) : 0≤X l := scaledLoss_nonneg D lam z hl hz hz1 l
-  have hpay := actual_window_unbounded_pay D m s p d z hz hD rs cut ha hr hlen hK hR
-  dsimp only at hpay
+  have hrR (i : ℕ) : 0≤R ts i := by
+    dsimp [R]
+    exact_mod_cast (valid_getD ts hv i).2.1
+  have hrR1 (i : ℕ) : R ts i≤1 := by
+    dsimp [R]
+    exact_mod_cast (valid_getD ts hv i).2.2.le
+  have hbounds := unbounded_stats_payoffs rs cut (K ts) ha hr
+  have hAffine (f : ℝ → ℝ) :
+      affineEval (terms rs cut 0).length (R (terms rs cut 0)) (K ts)
+        (C (terms rs cut 0)) (unboundedInitial rs cut:ℝ) f =
+      affineEval ts.length (R ts) (K ts) (C ts) x f := by
+    dsimp [x]
+    rw [← uterms_length_eq_terms rs cut m]
+    exact affineEval_congr_RC _ _ _ _ _ _ _ _
+      (fun i => (uterms_R_eq_terms rs cut m i).symm)
+      (fun i => (uterms_C_eq_terms rs cut m i).symm)
+  have hb1 := hbounds.1
+  rw [hAffine signedEnvelope] at hb1
+  have hb2 := hbounds.2.1
+  rw [hAffine adverse] at hb2
+  have hb3 := hbounds.2.2
+  rw [hAffine adverseSquare] at hb3
+  have hEnvJoint := source_window_score_le D m s p d z hz hD
+    (R ts) (K ts) (C ts) x hx hc hrR hrR1 hK hR signedEnvelope
+    (fun a b ha0 hab => signedEnvelope_mono a b ha0 hab)
+  have hEnvAff : affineEval (p+d) (R ts) (K ts) (C ts) x signedEnvelope≤
+      affineEval ts.length (R ts) (K ts) (C ts) x signedEnvelope := by
+    rw [hlen]
+  have hAdvJoint := source_window_score_le D m s p d z hz hD
+    (R ts) (K ts) (C ts) x hx hc hrR hrR1 hK hR adverse
+    (fun a b _ hab => adverse_mono a b hab)
+  have hAdvAff : affineEval (p+d) (R ts) (K ts) (C ts) x adverse≤
+      affineEval ts.length (R ts) (K ts) (C ts) x adverse := by
+    rw [hlen]
+  have hSqJoint := source_window_score_le D m s p d z hz hD
+    (R ts) (K ts) (C ts) x hx hc hrR hrR1 hK hR adverseSquare
+    (fun a b _ hab => adverseSquare_mono a b hab)
+  have hSqAff : affineEval (p+d) (R ts) (K ts) (C ts) x adverseSquare≤
+      affineEval ts.length (R ts) (K ts) (C ts) x adverseSquare := by
+    rw [hlen]
   have hA : Real.sqrt (jointExpect D m m 0 z (fun l => signedEnvelope (Z l)))≤(Q.1:ℝ) := by
-    have hh : actualNorm D m z (fun l => Real.sqrt (signedEnvelope (Z l)))≤(Q.1:ℝ) := hpay.1
-    unfold actualNorm at hh
-    have he : (fun l => (Real.sqrt (signedEnvelope (Z l)))^2) =
-        (fun l => signedEnvelope (Z l)) := by
+    have hs := Real.sqrt_le_sqrt (hEnvJoint.trans hEnvAff)
+    exact hs.trans hb1
+  have hAn : jointExpect D m m 0 z (fun l => adverse (Z l))≤(Q.2.1:ℝ) :=
+    (hAdvJoint.trans hAdvAff).trans hb2
+  have hAp : actualNorm D m z (fun l => adverse (Z l))≤(Q.2.2:ℝ) := by
+    unfold actualNorm
+    have he : (fun l => (adverse (Z l))^2) =
+        (fun l => adverseSquare (Z l)) := by
       funext l
-      apply Real.sq_sqrt
-      unfold signedEnvelope
-      exact (by norm_num : (0:ℝ)≤16).trans (le_max_left _ _)
-    rw [he] at hh
-    exact hh
-  have hAn : jointExpect D m m 0 z (fun l => adverse (Z l))≤(Q.2.1:ℝ) := hpay.2.1
-  have hAp : actualNorm D m z (fun l => adverse (Z l))≤(Q.2.2:ℝ) := hpay.2.2
+      rfl
+    rw [he]
+    exact (Real.sqrt_le_sqrt (hSqJoint.trans hSqAff)).trans hb3
   let T := fun l => F l+H l
   have hT0 (l : ℕ → ℕ) : 0≤T l := add_nonneg (hF0 l) (hH0 l)
   have hdom' (l : ℕ → ℕ) (hcap : CapOK D m l) : X l≤Z l+T l := by
@@ -149,11 +253,20 @@ theorem actual_unbounded_dominator_budget (D m s p d : ℕ) (lam z n : ℝ)
     jointExpect D m m 0 z (fun l => adverse (X l))/root≤_ ∧
     actualNorm D m z (fun l => adverse (X l))/root≤_
   exact ⟨(normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqA hf0) hA').trans
-      (by exact_mod_cast le_up ((Q.1+finePay rs cut)/sqrtDown N+highPay rs N cut false)),
+      (by
+        apply cast_up_bound
+        push_cast
+        ring),
     (normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqAn hf0) hAn').trans
-      (by exact_mod_cast le_up ((Q.2.1+finePay rs cut)/sqrtDown N+highPay rs N cut true)),
+      (by
+        apply cast_up_bound
+        push_cast
+        ring),
     (normalize_payment _ _ _ _ _ hrt hroot (add_nonneg hqAp hf0) hAp').trans
-      (by exact_mod_cast le_up ((Q.2.2+finePay rs cut)/sqrtDown N+highPay rs N cut false))⟩
+      (by
+        apply cast_up_bound
+        push_cast
+        ring)⟩
 
 /-- Exact unbounded fine payment, rather than the finite band's fixed
 1/40. The remaining scalar sum is the geometric fine-level sum and

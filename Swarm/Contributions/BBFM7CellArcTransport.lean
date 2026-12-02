@@ -60,6 +60,13 @@ lemma midBreak_le (i : ℕ) (hi : i<29) : midBreak i≤midEnd i := by
 lemma midEnd_nonneg (i : ℕ) (hi : i<29) : 0≤midEnd i := by
   interval_cases i <;> norm_num [midBreak,midEnd,bcut]
 
+lemma midBreak_lt_two (i : ℕ) (hi : i<28) : midBreak i<2 := by
+  interval_cases i <;> norm_num [midBreak,bcut]
+
+lemma midEnd_eq_midGrid_succ (i : ℕ) (hi : i<28) :
+    (midEnd i:ℝ)=midGrid (i+1) := by
+  interval_cases i <;> norm_num [midEnd,midBreak,midGrid,bcut,DirectedSlabGeometry.B]
+
 lemma midBreak_nonneg (i : ℕ) (hi : i<29) : 0≤midBreak i := by
   interval_cases i <;> norm_num [midBreak,bcut]
 
@@ -97,7 +104,9 @@ theorem low_envelope (c : Cell) (U : Option ℚ) (hg : ArcGeometry c U)
   let u := lowEdge (smin c:ℝ) (S c) (i+1)
   have p := (low_partition (smin c:ℝ) (S c) (by exact_mod_cast hg.smin0)
     hg.smin_le ((smax c U).map (fun x => (x:ℝ))) (upper_map_real c U hg)).2.2 i hi
-  have ha : 0≤lowLower c i := by unfold lowLower lowAl bcut; positivity
+  have ha : 0≤lowLower c i := by
+    unfold lowLower lowAl bcut
+    exact mul_nonneg (by positivity) hg.smin0
   have hal : (lowLower c i:ℝ)≤l := by
     unfold lowLower
     push_cast
@@ -114,12 +123,12 @@ theorem low_envelope (c : Cell) (U : Option ℚ) (hg : ArcGeometry c U)
     by_cases hi8 : i<8
     · have hv : lowBu i*smin c=v := by simpa [hi8] using h
       simp [hi8,←hv,lowBu_cast,low_grid_le _ (show i+1≤8 by omega),Rat.cast_mul]
-    · simp only [if_neg hi8] at h ⊢
+    · simp only [ite_eq_right hi8] at h ⊢
       cases hs : smax c U with
       | none => simp [hs] at h
       | some x =>
         have hx : bcut*x=v := by simpa [hs] using h
-        simp [hs,←hx,bcut,DirectedSlabGeometry.B,Rat.cast_mul]
+        simp [←hx,bcut,DirectedSlabGeometry.B,Rat.cast_mul]
   have hab : ∀ v,lowUpper c U i=some v→lowLower c i≤v := by
     intro v h
     exact_mod_cast hal.trans (p.1.trans (hub v h))
@@ -146,7 +155,9 @@ lemma whole_envelope (c : Cell) (U : Option ℚ) (hg : ArcGeometry c U) :
     | some x =>
       have hx : bcut*x=v := by simpa [hs] using h
       rw [←hx,Rat.cast_mul,hright]
-      exact mul_le_mul_of_nonneg_left (hg.smax_ge x hs) (by norm_num)
+      rw [show bcut=(9/32:ℚ) by rfl]
+      norm_num
+      exact hg.smax_ge x hs
   exact ⟨by norm_num,fun v h => by exact_mod_cast hlu.trans (hub v h),
     by norm_num,hlu,hub,cutoff_of_upper c U hg _ _ (by rw [hright]; norm_num [bcut])⟩
 
@@ -201,7 +212,10 @@ theorem actual_low_fold (c : Cell) (hc : CellOK c) (U : Option ℚ)
   rw [h0,h9,←Finset.mul_sum] at hsum4 hsum6 hsumx
   have e := whole_envelope c U hg
   have hsm : R c.m c.lam*(9*c.lam/32)/R c.m c.lam≤9*c.lam/32 := by
-    simpa [bcut] using e.hcut
+    have hh : R c.m c.lam*(9*c.lam/32)/R c.m c.lam≤(9/32:ℝ)*c.lam := by
+      simpa [bcut] using e.hcut
+    convert hh using 1
+    ring
   have hwhole4 := literal_fourth_arc c hc bcut 0 (wholeUpper c U) 0
     (R c.m c.lam*(9*c.lam/32)) b4 (by norm_num [bcut]) hg.hvu hg.hv
     hg.wholeDpos e.ha e.hab e.hal e.hlu e.hub e.hcut hsm hb4 h4
@@ -258,8 +272,9 @@ theorem actual_middle_fold (c : Cell) (hc : CellOK c) (U : Option ℚ)
         · have he : midEnd i*smin c=v := by simpa [hh] using h
           rw [←he]
           exact mul_le_mul_of_nonneg_right (midBreak_le i hi) hg.smin0
-        · simp only [if_neg hh] at h
-          have hi' : i=28 := by interval_cases i <;> norm_num [midBreak,bcut] at hh ⊢
+        · simp only [ite_eq_right hh] at h
+          have hi' : i=28 := by
+            interval_cases i <;> first | rfl | (exfalso; norm_num [midBreak,bcut] at hh)
           subst i
           cases hs : smax c U with
           | none => simp [hs] at h
@@ -267,11 +282,13 @@ theorem actual_middle_fold (c : Cell) (hc : CellOK c) (U : Option ℚ)
             have he : 2*y=v := by simpa [hs] using h
             have hsmy : smin c≤y := by exact_mod_cast hg.smin_le.trans (hg.smax_ge y hs)
             rw [←he]
-            exact mul_le_mul_of_nonneg_left hsmy (by norm_num)
+            rw [show midLower c 28=2*smin c by norm_num [midLower,midBreak,bcut] ]
+            exact mul_le_mul_of_nonneg_left hsmy (show (0:ℚ)≤2 by norm_num)
       have p := hgeom.2.2 i hi
       rcases p.2 with hzero | ⟨hal,hub,hcut⟩
-      · rw [hzero,intervalIntegral.integral_same]
-        exact actual_reward_nonneg c hc (midEnd i) 0 hB hg.hvu (hg.midDpos i hi)
+      · dsimp [x]
+        rw [hzero,intervalIntegral.integral_same]
+        simpa [midPay] using actual_reward_nonneg c hc (midEnd i) 0 hB hg.hvu (hg.midDpos i hi)
           (midLower c i) (midUpper c U i) ha hab 1
       · have hlower : (midLower c i:ℝ)≤x i := by
           unfold midLower
@@ -281,9 +298,25 @@ theorem actual_middle_fold (c : Cell) (hc : CellOK c) (U : Option ℚ)
         have hupper : ∀ v,midUpper c U i=some v→x (i+1)≤(v:ℝ) := by
           intro v hv
           apply hub
-          interval_cases i <;>
-            simp [midUpper,midBreak,midEnd,midGrid,bcut,DirectedSlabGeometry.B] at hv ⊢ <;>
-            try exact_mod_cast hv.symm
+          unfold midUpper at hv
+          by_cases hi28 : i=28
+          · subst i
+            have hfalse : ¬midBreak 28<2 := by norm_num [midBreak,bcut]
+            simp only [ite_eq_right hfalse] at hv
+            cases hs : smax c U with
+            | none => simp [hs] at hv
+            | some y =>
+              have hy : 2*y=v := by simpa [hs] using hv
+              have hyR : (2:ℝ)*(y:ℝ)=(v:ℝ) := by exact_mod_cast hy
+              simp [hyR]
+          · have hi28' : i<28 := by omega
+            have hlt := midBreak_lt_two i hi28'
+            have hv0 : midEnd i*smin c=v := by simpa [hlt] using hv
+            simp only [show i<28 from hi28',ite_true]
+            congr 1
+            rw [← hv0]
+            push_cast
+            rw [midEnd_eq_midGrid_succ i hi28']
         have hsmall : x (i+1)/R c.m c.lam≤(midEnd i:ℝ)*c.lam := by
           apply cutoff_of_upper c U hg
           rw [midEnd_cast i hi]

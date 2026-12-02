@@ -203,7 +203,7 @@ theorem gaussian_tail_step {d a : ℝ} (hd : 0 < d) (ha : 0 ≤ a) (n : ℕ) :
   have hn := (gauss_moment_integrable hd n).mono_set (Ioi_subset_Ioi ha)
   rw [integral_sub h2 (hn.const_mul _),integral_const_mul] at hftc
   dsimp [F] at hftc
-  linarith only [hftc]
+  linear_combination hftc
 
 theorem gaussian_tail_one {d : ℝ} (hd : 0 < d) (a : ℝ) (ha : 0 ≤ a) :
     (∫ s in Ioi a,s^1*Real.exp (-d*s^2)) =
@@ -213,7 +213,7 @@ theorem gaussian_tail_one {d : ℝ} (hd : 0 < d) (a : ℝ) (ha : 0 ≤ a) :
     have hsq : HasDerivAt (fun x : ℝ => -d*x^2) (-d*(2*s)) s :=
       ((hasDerivAt_pow 2 s).const_mul (-d)).congr_deriv (by ring)
     have h := (((Real.hasDerivAt_exp (-d*s^2)).comp s hsq).neg).div_const (2*d)
-    exact h.congr_deriv (by field_simp [hd.ne']; ring)
+    exact h.congr_deriv (by field_simp [hd.ne'])
   have hint := (gauss_moment_integrable hd 1).mono_set (Ioi_subset_Ioi ha)
   have hlim : Tendsto (fun s : ℝ => Real.exp (-d*s^2)) atTop (nhds 0) :=
     Real.tendsto_exp_atBot.comp
@@ -226,7 +226,9 @@ theorem gaussian_tail_one {d : ℝ} (hd : 0 < d) (a : ℝ) (ha : 0 ≤ a) :
   have h := integral_Ioi_of_hasDerivAt_of_tendsto'
     (fun s _ => hderiv s) hint hzero
   dsimp [F] at h
-  linarith only [h]
+  calc
+    _ = 0 - -Real.exp (-d*a^2)/(2*d) := h
+    _ = _ := by ring
 
 /-- Upper Mills payment only. The lower Mills inequality is absent from
 the new finite-arc certificate and is deliberately not formalized. -/
@@ -264,7 +266,8 @@ theorem evenTail_sound (d a : ℝ) (hd : 0 < d) (ha : 0 ≤ a) (n : ℕ) :
   | zero =>
     simp only [Nat.mul_zero,evenTail]
     by_cases h : a=0
-    · rw [h,ite_true,gauss_moment_0]
+    · subst a
+      rw [ite_eq_left rfl, gauss_moment_0]
     · rw [ite_eq_right h]
       apply le_min
       · rw [← gauss_moment_0 (d := d)]
@@ -320,22 +323,26 @@ theorem evenMoment_sound (d a l u : ℝ) (b : Option ℝ) (n : ℕ)
   | none =>
     rw [evenMoment,intervalIntegral.integral_of_le hlu]
     have hdom := (gauss_moment_integrable hd (2*n)).mono_set (Ioi_subset_Ioi ha)
-    exact (setIntegral_mono_set hdom (ae_of_all _ (fun s => by
-      rw [pow_mul]
-      positivity))
-      (Filter.Eventually.of_forall (fun s hs => hal.trans_lt hs.1))).trans
+    exact (setIntegral_mono_set hdom (ae_restrict_of_ae (ae_of_all volume (fun s : ℝ =>
+      show 0 ≤ s^(2*n)*Real.exp (-d*s^2) from
+        mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
+          (Real.exp_pos _).le)))
+      (Filter.Eventually.of_forall (fun s hs => hal.trans_lt (Set.mem_Ioc.mp hs).1))).trans
         (evenTail_sound d a hd ha n)
   | some b =>
     have hub := hb b rfl
     have hab := hal.trans (hlu.trans hub)
+    have hInt (x y : ℝ) : IntervalIntegrable
+        (fun s : ℝ => s^(2*n)*Real.exp (-d*s^2)) volume x y :=
+      hc.intervalIntegrable _ _
     have hsplit1 := intervalIntegral.integral_add_adjacent_intervals
-      (hc.intervalIntegrable a l) (hc.intervalIntegrable l u)
+      (hInt a l) (hInt l u)
     have hsplit2 := intervalIntegral.integral_add_adjacent_intervals
-      (hc.intervalIntegrable a u) (hc.intervalIntegrable u b)
+      (hInt a u) (hInt u b)
     have hm1 : a ≤ (a+b)/2 := by linarith
     have hm2 : (a+b)/2 ≤ b := by linarith
     have hsplit3 := intervalIntegral.integral_add_adjacent_intervals
-      (hc.intervalIntegrable a ((a+b)/2)) (hc.intervalIntegrable ((a+b)/2) b)
+      (hInt a ((a+b)/2)) (hInt ((a+b)/2) b)
     have h1 := secantReal_sound d a ((a+b)/2) (2*n) ha hm1
     have h2 := secantReal_sound d ((a+b)/2) b (2*n) (ha.trans hm1) hm2
     have h3 := hnon a l hal ha
@@ -349,9 +356,10 @@ theorem evenMoment_tail_sound (d a l : ℝ) (n : ℕ)
     (hd : 0 < d) (ha : 0 ≤ a) (hal : a ≤ l) :
     (∫ s in Ioi l,s^(2*n)*Real.exp (-d*s^2)) ≤ evenMoment d a none n := by
   have hdom := (gauss_moment_integrable hd (2*n)).mono_set (Ioi_subset_Ioi ha)
-  exact (setIntegral_mono_set hdom (ae_of_all _ (fun s => by
-    rw [pow_mul]
-    positivity)) (Filter.Eventually.of_forall (fun s hs => hal.trans_lt hs))).trans
+  exact (setIntegral_mono_set hdom (ae_restrict_of_ae (ae_of_all volume (fun s : ℝ =>
+    show 0 ≤ s^(2*n)*Real.exp (-d*s^2) from
+      mul_nonneg (by rw [pow_mul]; exact pow_nonneg (sq_nonneg s) n)
+        (Real.exp_pos _).le))) (Filter.Eventually.of_forall (fun s hs => hal.trans_lt hs))).trans
       (evenTail_sound d a hd ha n)
 
 end
