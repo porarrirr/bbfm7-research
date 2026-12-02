@@ -2,11 +2,14 @@
 """Verify research contributions and report registered theorem endpoints."""
 
 import argparse
+import concurrent.futures
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRIBUTIONS = Path("Swarm/Contributions")
@@ -21,8 +24,13 @@ FORBIDDEN = re.compile(
 )
 
 
-def run(*args):
-    subprocess.run(args, cwd=ROOT, check=True)
+def run(stage, *args, env=None):
+    print(f"{stage} started", flush=True)
+    start = time.monotonic()
+    try:
+        subprocess.run(args, cwd=ROOT, check=True, env=env)
+    finally:
+        print(f"{stage} took {time.monotonic() - start:.1f} s", flush=True)
 
 
 def check_scope(base):
@@ -78,18 +86,42 @@ def main():
         print("Research source checks passed.")
         return
     audit = (ROOT / "Swarm/Audit.lean.in").read_text()
-    run("lake", "build", "Swarm", *("+" + module for module in sorted(
-        {problem["module"] for problem in problems.values()}
-    )))
+    build_env = os.environ.copy()
+    if build_threads := build_env.get("RESEARCH_BUILD_THREADS"):
+        if not re.fullmatch(r"[1-9][0-9]*", build_threads):
+            raise SystemExit("RESEARCH_BUILD_THREADS must be a positive integer")
+        build_env["LEAN_NUM_THREADS"] = build_threads
+    registered_modules = sorted({problem["module"] for problem in problems.values()})
+    run(
+        "Lean build", "lake", "build", "Swarm",
+        *("+" + module for module in registered_modules), env=build_env,
+    )
     if contributions:
-        run("lake", "env", "leanchecker", *contributions)
+        replay_workers = int(build_env.get("RESEARCH_BUILD_THREADS", "1"))
+        print("Kernel replay started", flush=True)
+        replay_start = time.monotonic()
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=replay_workers) as executor:
+                futures = [
+                    executor.submit(
+                        subprocess.run,
+                        ["lake", "env", "leanchecker", module],
+                        cwd=ROOT,
+                        check=True,
+                    )
+                    for module in contributions
+                ]
+                for future in futures:
+                    future.result()
+        finally:
+            print(f"Kernel replay took {time.monotonic() - replay_start:.1f} s", flush=True)
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "Audit.lean"
         path.write_text(
             "".join(f"import {module}\n" for module in sorted(imports))
             + "\n" + audit + "\n" + "\n".join(endpoints) + "\n"
         )
-        run("lake", "env", "lean", str(path))
+        run("Theorem and axiom audit", "lake", "env", "lean", str(path))
 
 
 if __name__ == "__main__":
