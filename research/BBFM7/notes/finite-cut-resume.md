@@ -122,7 +122,7 @@ stream and cache-length bounds carry over. The original checker still
 enforces the mass guard and the digit capacity for both adjacent coefficients
 at every row.
 
-## Upper-row experiment
+## Closed upper row
 
 For `m=2047`, the replay uses `p=8174`, `N=9014` and `d=11`. The
 original row-from-zero check failed at `-M47500` after 98.30 seconds and
@@ -138,7 +138,52 @@ For the local transition 384 to 576, forcing increased the build time
 from 422.14 to 500.73 seconds and peak RSS from 11,002,176 to 12,471,200
 KiB. The shorter retries use the original transition evaluator.
 
-The closed Boolean comparison of all 9,012 centers for row 2047 passed
-from the generated row-2046 candidate. The comparison alone does not prove
-a source inequality. The eventual source theorem must also consume the
-row-2046 representation proof derived by composing all validated edges.
+The verified checkpoint chain is
+
+```text
+0 → 192 → 384 → 576 → 672 → 768 → 864 → 960 → 1152
+  → 1248 → 1344 → 1536 → 1632 → 1728 → 1920 → 2046
+```
+
+The 672-to-768 edge decodes the input once with `withStream`. The
+1920-to-2046 edge uses the strict evaluator. Each variant is proved equal
+to the original transition under the same representation and capacity
+conditions. Every edge passed a normal Lean build and independent
+`leanchecker` replay. The final comparison from the proved row-2046 state
+checks all 9,012 centers and closes `sourceAt2047`. The separate
+`sourceAt2047AssemblyCutoff` module checks the same claim using #578's
+cutoff directly and establishes that the cutoff is 9,013. These endpoint
+audits report only `propext`, `Classical.choice` and `Quot.sound`.
+
+The longest accepted Colab build was the 768-to-864 edge at 768.46 s
+with 28,214,464 KiB peak RSS. Its independent replay took 758.36 s and
+27,821,540 KiB. The highest accepted Colab peak RSS was at the
+1248-to-1344 edge, with 30,055,444 KiB in the build and 29,784,340 KiB
+in the replay. The original expression failed at 48,706,420 KiB at the
+same `-M47500` cap. These are per-module measurements from a run split
+between macOS arm64 and Colab CPU High-RAM.
+
+The `m2047-sources-logs.tar.gz` bundle contains the exact ordered Lean
+sources and per-module logs. Rebuild from a checkout of this branch with
+the pinned toolchain and already compiled Mathlib prerequisites.
+
+```sh
+out="$(mktemp -d)"
+tar -xzf /path/to/m2047-sources-logs.tar.gz -C "$out"
+lake build +Swarm.Contributions.BBFM7LazyCarryCutResumeStrict
+bash "$out/verify.sh" "$out" 47500
+```
+
+## Reduced-modulus continuation through row 1376
+
+The verified full-capacity row-1248 state projects to `N=5148` at the
+same `p=8174`. A 32-row transition reaches 1280. Four subsequent 16-row
+windows cover every strict-cutoff center through 1344.
+`finiteInteriorThrough1344` joins those windows to the previous
+continuous proof and uses #578's definitionally equal cutoff.
+
+The full-capacity row-1344 state also projects to `N=6170`. The first two
+16-row windows cover 1345–1376 and provide `finiteInteriorThrough1376`.
+The two joined endpoints passed the ordinary build, `leanchecker` and
+standard axiom audit. The full `FiniteInteriorLC` still requires
+continuous coverage of 1377–2046 at this checkpoint.
