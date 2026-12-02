@@ -37,7 +37,7 @@ private lemma moderate_cont (m : ℕ) :
   unfold OuterEndpoints.moderateShift
   apply (mean_cont m _ _ (by norm_num)).sub
   exact continuousOn_const.div (continuousOn_const.sub continuousOn_id)
-    (fun z hz => ne_of_gt (sub_pos.mpr (hz.2.trans_lt (by norm_num))))
+    (fun z hz => ne_of_gt (sub_pos.mpr (hz.2.trans_lt (by norm_num : (8 / 9 : ℝ) < 1))))
 
 /-- Every admissible real point is covered by one of exactly three
 original-source saddle domains. No analytic hypotheses enter. -/
