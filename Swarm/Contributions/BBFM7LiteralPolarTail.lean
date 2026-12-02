@@ -77,7 +77,6 @@ private lemma square_decay (N : ℝ) (hN : 49 ≤ N) :
   rw [← Real.exp_nat_mul] at h2
   have h3 : Real.exp ((2:ℝ)*((N-49)/49)) ≤ Real.exp ((N-49)/2) := by
     apply Real.exp_le_exp.mpr
-    norm_num
     linarith only [hd]
   have hp := mul_le_mul_of_nonneg_right (h2.trans h3) (Real.exp_pos (-N/2)).le
   rw [← Real.exp_add,show (N-49)/2+ -N/2= -49/2 by ring] at hp
@@ -90,9 +89,7 @@ private lemma exp_neg_24 :
     Real.exp (-49/2 : ℝ) ≤ (3/8:ℝ)^24 := by
   have h := pow_le_pow_left₀ (Real.exp_pos (-1)).le
     ReferenceVariance.exp_neg_one_upper 24
-  rw [← Real.exp_nat_mul] at h
-  have he : (24:ℝ)*(-1) = -24 := by norm_num
-  rw [he] at h
+  rw [← Real.exp_nat_mul, show ((24:ℕ):ℝ)*(-1) = -24 by norm_num] at h
   exact (Real.exp_le_exp.mpr (by norm_num : (-49/2:ℝ) ≤ -24)).trans h
 
 def absCurve (m k : ℕ) (z theta : ℝ) : ℝ :=
@@ -260,8 +257,10 @@ theorem cell_outside_arc_payment (m k : ℕ) (z V N0 vl vu root d s0 : ℝ)
     have h2 := mul_le_mul_of_nonneg_right hdcell hN0'
     have heq : ((9/10)*(root-1/N0))*N = (9/10)*(root*N-N/N0) := by ring
     rw [heq] at h2
-    change root*N ≤ (m:ℝ)*unitVar z at hroot
-    nlinarith only [h1,h2,hroot,hratio]
+    have hroot' : root*N ≤ (m:ℝ)*unitVar z := by
+      have : root*N = (m:ℝ)*(root*z) := by dsimp [N]; ring
+      linarith only [hroot, this]
+    nlinarith only [h1,h2,hroot',hratio]
   exact outside_arc_payment m k z V d s0 hz hz1 hN hV hv5 hd hs0 hcut hdec
 
 end
