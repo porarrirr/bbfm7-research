@@ -13,6 +13,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTRIBUTIONS = Path("Swarm/Contributions")
+BBFM7_CERTIFICATES = Path("research/BBFM7/certificates")
 IDENTIFIER = r"[A-Za-z][A-Za-z0-9_]*"
 DOTTED = rf"{IDENTIFIER}(\.{IDENTIFIER})*"
 FORBIDDEN = re.compile(
@@ -73,15 +74,17 @@ def main():
             raise SystemExit(f"Invalid registration: {key}")
         imports.add(module)
         endpoints.append(f'  auditEndpoint env `{key} ``{target}')
-    for path in sorted((ROOT / CONTRIBUTIONS).rglob("*.lean")):
-        module = ".".join(path.relative_to(ROOT).with_suffix("").parts)
-        if path.is_symlink() or not re.fullmatch(DOTTED, module):
-            raise SystemExit(f"Invalid module: {path}")
-        match = FORBIDDEN.search(path.read_text())
-        if match:
-            raise SystemExit(f"Forbidden token {match[0]!r}: {path.relative_to(ROOT)}")
-        imports.add(module)
-        contributions.append(module)
+    for directory, module_root in ((CONTRIBUTIONS, ROOT),
+                                   (BBFM7_CERTIFICATES, ROOT / BBFM7_CERTIFICATES)):
+        for path in sorted((ROOT / directory).rglob("*.lean")):
+            module = ".".join(path.relative_to(module_root).with_suffix("").parts)
+            if path.is_symlink() or not re.fullmatch(DOTTED, module):
+                raise SystemExit(f"Invalid module: {path}")
+            match = FORBIDDEN.search(path.read_text())
+            if match:
+                raise SystemExit(f"Forbidden token {match[0]!r}: {path.relative_to(ROOT)}")
+            imports.add(module)
+            contributions.append(module)
     if args.source_only:
         print("Research source checks passed.")
         return
@@ -94,6 +97,7 @@ def main():
     registered_modules = sorted({problem["module"] for problem in problems.values()})
     run(
         "Lean build", "lake", "build", "Swarm",
+        *(["BBFM7Certificates"] if (ROOT / BBFM7_CERTIFICATES).is_dir() else []),
         *("+" + module for module in registered_modules), env=build_env,
     )
     if contributions:

@@ -49,28 +49,22 @@ closed finite input and the endpoint.
 The integrated run reused 654 compiled project and generated modules.
 A full build and replay from an empty project cache and repository-wide
 CI remain unverified. The sources, command logs and compiled overlay are
-retained in this worktree. The branch is local.
+retained in this worktree.
+## Reproduce from the published sources
 
-## Reproduce
-
-With the integrated repository as the working directory and the pinned
-Lake packages available, rerun the integration checks using the saved
-compiled imports.
-
-```sh
-bash .lake/bbfm7-final/verify-current.sh
-```
-
-For a cold build of the full proof import closure, keep the four files
-in `.lake/bbfm7-final/deliverable/` together and run the following. The
-driver checks the generated archive and all source digests and uses a
-fresh build directory. Its `--stage-only` mode passed in this worktree.
-The large finite replay modules are sized for CPU High-RAM.
+The generated certificate modules are tracked under
+`research/BBFM7/certificates/` with their original Lean module names.
+The [source manifest](../source-manifest.tsv) pins the dependency order and
+source digests. Use a CPU High-RAM machine with sufficient memory for a
+single Lean process at the 47,500 MB limit. Install the pinned Lean
+toolchain and run from the repository root.
 
 ```sh
-BBFM7_MEMORY_MB=47500 bash .lake/bbfm7-final/deliverable/reproduce.sh
+lake exe cache get
+BBFM7_MEMORY_MB=47500 bash scripts/reproduce_bbfm7.sh
 ```
 
-The individual build, replay, and audit logs are in
-`.lake/bbfm7-final/logs/`. The source manifest and archive checksum
-are in `.lake/bbfm7-final/deliverable/`.
+The script checks the source digests, rebuilds the project modules in a
+fresh directory, independently replays each module, and checks the
+endpoint's type and axioms. Use `--stage-only` to verify and stage the
+sources without running Lean over the full dependency list.
