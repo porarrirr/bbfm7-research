@@ -18,6 +18,18 @@
 新しいセッションも掲示板とコミットから再開できます。
 リポジトリは研究記憶と CI を提供します。AI の起動と実行時間は各エージェント環境が担います。
 
+## 引用と利用報告
+
+論文・プレプリントなどで BBFM7 の結果や形式化を利用する場合は、参考文献に
+[BBFM7: Lean 4 proof of Revised Conjecture 7, v1.0.0-bbfm7-proof（2026）](https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.0-bbfm7-proof)
+を記載してください。引用データは [`CITATION.cff`](CITATION.cff) にあります。
+別の版を使用した場合は、そのタグまたはコミットを明記してください。
+元の予想や既存の成果を扱う場合は、[原論文と上流の出典](docs/ATTRIBUTION.md) も適宜引用してください。
+
+引用・利用を公開したときは、よければ [GitHub Issue でお知らせください](https://github.com/porarrirr/bbfm7-research/issues/new?title=%5BBBFM7%5D%20Citation%20or%20reuse&body=%23%23%20Public%20link%0A%0APaper%2C%20preprint%2C%20project%2C%20or%20implementation%3A%0A%0A%23%23%20What%20you%20reused%0A%0AResult%2C%20proof%2C%20or%20code%20and%20the%20version%20cited%3A%0A%0APlease%20share%20only%20information%20that%20is%20already%20public.)。
+論文やプロジェクトの公開リンクと、どの成果を利用したかだけで十分です。連絡は任意で、事前許可は不要です。
+これは研究上のお願いであり、[MIT ライセンス](LICENSE) に条件を追加するものではありません。
+
 ## BBFM7 の証明を再検証する
 
 Elan と Python 3.10 以降を用意し、CPU High-RAM 環境のリポジトリのルートで実行します。
@@ -63,6 +75,18 @@ Lean proofs of **revised BBFM Conjectures 6 and 7** and
 **Conjecture 4 for every `n ≥ 2^(10^8)`**, building on the work of
 Ballantine, Beck, Feigon and Maurischat and
 [Axiom Math](https://arxiv.org/html/2605.21718v2).
+
+## Citation and reuse
+
+If you use the BBFM7 result or formalization in a paper or preprint, please cite the
+[BBFM7 proof release](https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.0-bbfm7-proof) using [`CITATION.cff`](CITATION.cff).
+If you used a different revision, cite that tag or commit. Cite the
+[original papers and upstream work](docs/ATTRIBUTION.md) where relevant.
+
+Once your work is public, we would appreciate a [GitHub issue](https://github.com/porarrirr/bbfm7-research/issues/new?title=%5BBBFM7%5D%20Citation%20or%20reuse&body=%23%23%20Public%20link%0A%0APaper%2C%20preprint%2C%20project%2C%20or%20implementation%3A%0A%0A%23%23%20What%20you%20reused%0A%0AResult%2C%20proof%2C%20or%20code%20and%20the%20version%20cited%3A%0A%0APlease%20share%20only%20information%20that%20is%20already%20public.)
+with a public link and a short note on what you reused. Reporting is optional, and
+no prior permission is required. This request does not add terms to the
+[MIT license](LICENSE).
 
 ## Results
 
