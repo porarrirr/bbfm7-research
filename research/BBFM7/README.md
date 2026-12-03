@@ -1,5 +1,10 @@
 # BBFM Revised Conjecture 7
 
+**Proved in Lean 4.36.0.** The closed theorem
+[`Swarm.Results.BBFM7.proof : BBFM.RevisedConjecture7`](../../Swarm/Contributions/Results/BBFM7.lean)
+passed the integrated build, independent `leanchecker` replay, and axiom audit.
+[Verification record and reproduction instructions](notes/final-integrated-verification.md)
+
 - ID: `BBFM7`
 - Fixed Lean proposition: `BBFM.RevisedConjecture7` in `BBFM/Binary/Results.lean`.
   Import `BBFM.Binary.Results` for BBFM7 so that numerator verification can
@@ -13,11 +18,7 @@
   and nonnegativity. `BinaryResearch.numB_even_recurrence` gives an exact
   recurrence. `Swarm.BBFM7.evenParametersSuffice` reduces the target to even n.
 
-Practical entry points: formalize a reduction to the lower half of the
-support, investigate curvature estimates in the body of the coefficient
-sequence, or translate the integer scan into Lean certificates for a bounded
-range. Search the board before opening overlapping tasks.
-
-Completion requires `Swarm.Results.BBFM7.proof : BBFM.RevisedConjecture7`
-or `Swarm.Results.BBFM7.refutation : ¬ BBFM.RevisedConjecture7` and a passing
-research verification for the commit containing it.
+The proof combines a reduction to the lower half of the support, curvature
+estimates for the unbounded range, and exact Lean certificates for the
+remaining finite range. The public CI and rebuild from an empty project cache
+remain unverified.
