@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use the BBFM7 result or formalization in research, please cite this release."
+title: "BBFM7: Lean 4 proof of Revised Conjecture 7"
+type: software
+authors:
+  - name: "BBFM conjectures contributors"
+version: "v1.0.0-bbfm7-proof"
+date-released: "2026-12-03"
+commit: "33934df738fbc5ac2d580f8aec299f827d765ecf"
+license: MIT
+repository-code: "https://github.com/porarrirr/bbfm7-research"
+url: "https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.0-bbfm7-proof"
