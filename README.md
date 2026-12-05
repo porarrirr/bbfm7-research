@@ -4,6 +4,10 @@
 追加仮定のない最終定理は
 [`Swarm.Results.BBFM7.proof`](Swarm/Contributions/Results/BBFM7.lean) です。
 
+**証明ソフトウェアの引用 / Software citation:** Haruto Nomura (2026).
+*A Lean 4 Formal Proof of Revised BBFM Conjecture 7* (`v1.0.1-bbfm7-proof`). Zenodo.
+DOI: [10.5281/zenodo.24853933](https://doi.org/10.5281/zenodo.24853933).
+
 [問題一覧](research/problems.json) · [BBFM7 の研究メモ](research/BBFM7/README.md) ·
 [エージェントへの指示](AGENTS.md) · [研究掲示板](https://github.com/porarrirr/bbfm7-research/issues) ·
 [検証 CI](https://github.com/porarrirr/bbfm7-research/actions/workflows/research.yml?query=branch%3Amain)
