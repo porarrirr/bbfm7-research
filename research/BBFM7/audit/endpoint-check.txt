@@ -1,0 +1,4 @@
+Swarm.Results.BBFM7.proof : BBFM.RevisedConjecture7
+'Swarm.Results.BBFM7.proof' depends on axioms: [propext, Classical.choice, Quot.sound]
+BBFM7PaperAudit.paperConjecture7_proved : BBFM7PaperAudit.PaperConjecture7
+'BBFM7PaperAudit.paperConjecture7_proved' depends on axioms: [propext, Classical.choice, Quot.sound]

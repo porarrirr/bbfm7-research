@@ -1,0 +1,6 @@
+{
+  "challenge_module": "Swarm.Contributions.Results.BBFM7AuditChallenge",
+  "solution_module": "Swarm.Contributions.Results.BBFM7AuditSolution",
+  "theorem_names": ["BBFM7PaperAudit.paperConjecture7_proved"],
+  "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

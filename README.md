@@ -27,9 +27,11 @@ lake exe cache get
 BBFM7_MEMORY_MB=47500 bash scripts/reproduce_bbfm7.sh
 ```
 
-最終定理の統合ビルド、独立した `leanchecker`、公理監査は通過済みです。
-空のプロジェクトキャッシュからの全再構築とリポジトリ全体の公開 CI は未確認です。
-[検証記録](research/BBFM7/notes/final-integrated-verification.md)
+チェックポイントの記録では673モジュールのビルドと、比較用 `Challenge` を除く672モジュールの
+Leanカーネル再検査が成功しています。論文の命題に対する最終定理は
+[`BBFM7PaperAudit.paperConjecture7_proved`](Swarm/Contributions/Results/BBFM7AuditSolution.lean) です。
+成果物と復元手順は[チェックポイント673](research/BBFM7/audit/README.md)を参照してください。
+NDJSONに対する外部チェッカー一式の合格や、リポジトリ全体の公開CIの合格を示すものではありません。
 
 ## 研究 PR を検証する
 
