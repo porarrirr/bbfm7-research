@@ -1,0 +1,553 @@
+\documentclass[11pt]{amsart}
+\usepackage[T1]{fontenc}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{mathtools,booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\allowdisplaybreaks[2]
+
+\setlength{\emergencystretch}{1.5em}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\num}{\operatorname{num}_{\mathcal B}}
+\newcommand{\LC}{\operatorname{LC}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\dd}{\,d}
+\newcommand{\abs}[1]{\lvert#1\rvert}
+\newcommand{\floor}[1]{\left\lfloor#1\right\rfloor}
+\newcommand{\pospart}[1]{\left[#1\right]_+}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\release}{https://github.com/porarrirr/bbfm7-research}
+\newcommand{\rev}{bd8c89dbe61758cda31264ac5b97f730e87f9abf}
+\newcommand{\src}[2]{\href{\release/blob/\rev/#1}{#2}}
+\newcommand{\leansrc}[2]{\src{Swarm/Contributions/#1.lean}{#2}}
+\title[Log-concavity of binary-partition numerators]{Log-concavity of binary-partition numerators}
+\author{Haruto Nomura}
+\date{5 December 2026}
+\thanks{Unsubmitted draft.}
+\subjclass[2020]{05A17, 05A20}
+\keywords{Binary partitions, log-concavity, Fourier inversion, Lean}
+
+\begin{document}
+\begin{abstract}
+We prove that the numerator of the sum of reciprocals of subsum polynomials over binary partitions of $n$ has log-concave coefficients for every integer $n\ge6$, as conjectured by Ballantine, Beck, Feigon and Maurischat. A recurrence for even $n$ serves two purposes: it gives exact integer coefficient comparisons on bounded rows, and it represents the tilted coefficients on arbitrary rows by a mixture of Bernoulli sums. A centered second difference is then a signed Fourier integral with multiplier $2(1-\cos\theta)$. We show how a bound for that integral implies log-concavity, how a positive curvature estimate on coarse rows transfers to the central coefficients of larger rows, and why these regions cover every required index. The quantitative bounds and finite certificates used in this computer-assisted proof have been verified in Lean.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+Let $\mathcal B(n)$ denote the partitions of $n$ into powers of two. Write $w_i=2^i$ and let $m_i(\lambda)$ be the multiplicity of $w_i$ in $\lambda$. For $n>0$, set
+\begin{equation}\label{eq:numerator}
+ h_\lambda(x)=\prod_{i\ge0}(1+x^{w_i})^{\floor{n/w_i}-m_i(\lambda)},
+ \qquad
+ P_n(x)=\sum_{\lambda\in\mathcal B(n)}h_\lambda(x),
+\end{equation}
+with $P_0=1$. The product may be stopped at $i=\floor{\log_2 n}$. Put $D_n(x)=\prod_{i\ge0}(1+x^{w_i})^{\floor{n/w_i}}$. The subsum polynomial of $\lambda$ is $\prod_i(1+x^{w_i})^{m_i(\lambda)}=D_n/h_\lambda$. Summing its reciprocal over $\mathcal B(n)$ therefore gives $P_n/D_n$.
+
+The factors $1+x^{w_i}=\Phi_{2^{i+1}}(x)$ are distinct cyclotomic polynomials. For each $i$ with $w_i\le n$, a partition with $\floor{n/w_i}$ copies of $w_i$ and the remainder in ones attains exponent zero at that factor. Hence $\gcd_{\lambda} h_\lambda=1$. This is the common-summand gcd used in \cite[\S4, Remark~6]{bbfm}, so $P_n=\num(n,x)$ with their normalization. The identification uses only this gcd. In particular the definition of $P_n$ is independent of any subsequent cancellation between the two polynomials of the quotient $P_n/D_n$.
+
+\begin{theorem}[Ballantine--Beck--Feigon--Maurischat, Conjecture 7]\label{thm:main}
+For every integer $n\ge6$, if $a_j=[x^j]P_n(x)$ and $d(n)=\deg P_n$, then
+\begin{equation}\label{eq:main}
+ a_{k-1}a_{k+1}\le a_k^2\qquad(1\le k<d(n)).
+\end{equation}
+\end{theorem}
+
+Here log-concavity is weak. The first row in the theorem, at $n=6$, has the coefficients
+\[
+ (6,22,54,80,100,100,100,80,54,22,6).
+\]
+There is equality at the center.
+\par
+\begin{samepage}
+At $n=5$ the row is
+\[
+ (4,10,18,18,20,18,18,10,4),
+\]
+and $18^2<18\cdot20$ at $k=3$. Both rows follow by binomial expansion of \eqref{eq:numerator}.\par
+\end{samepage}
+Chen, Ono and Zhang exhibited the failure of the earlier log-concavity statement at $n=4$ \cite[\S1.2.2]{coz}. Their own Conjecture~7 is a nondivisibility assertion about $P_n$, not the coefficient inequality considered here. We use the numbering of the revised BBFM paper \cite[\S4, Conjecture~7]{bbfm}.
+
+The direct predecessor is the \emph{BBFM conjectures} development and its accompanying manuscript \cite{previous}. Its Theorems~1.1 and~5.2 give unimodality for $n\ge2$ and log-concavity at the two indices beside the center for $n\ge6$, respectively. We use these results together with that project's Lean formalization of BBFM's even-row recurrence. They leave open the interior away from the center. The contribution of the present proof is to cover that interior on \emph{every} row, not just an initial segment of values of $n$.
+
+The proof uses a reduction to the lower half of the even rows, then a division by row size and distance from the center. The recurrence provides a common polynomial identity for exact evaluation and Fourier analysis. Near the center, one can lift exact certificates on a bounded range of coarser rows to all larger rows by dyadic smoothing. Farther from the center, three shifted reference means assign a tilt at which the signed curvature integral can be bounded uniformly. We give an explicit proof of the coverage and of the conversion from tilted curvature to \eqref{eq:main}. The quantitative coefficient, moment and integral estimates stated as verified inputs are proved in the fixed Lean release \cite{release}. The source references identify the proof of each input, and \S\ref{sec:artifact} specifies the verification record.
+
+\section{Recurrence and reduction}\label{sec:structure}
+
+For any $n$, the weighted multiplicity sum is $\sum_i w_i m_i(\lambda)=n$. Each summand of \eqref{eq:numerator} is monic and reciprocal of the same degree, and thus
+\begin{equation}\label{eq:degree}
+ d(n)=\sum_{i\ge1}2^i\floor{n/2^i},\qquad
+ c(n)=d(n)/2=\sum_{i\ge0}2^i\floor{n/2^{i+1}}.
+\end{equation}
+In particular, $P_n$ has nonnegative coefficients and $[x^j]P_n=[x^{2c(n)-j}]P_n$ for $0\le j\le 2c(n)$. Adding a part of size one is a bijection $\mathcal B(2m)\to\mathcal B(2m+1)$, since every partition of $2m+1$ has an odd number of ones. In \eqref{eq:numerator}, the increase in the capacity at size one cancels the increase in multiplicity there. All other capacities are unchanged. It follows that $P_{2m+1}=P_{2m}$.
+
+Write $F_m=P_{2m}$ and $C_m=c(2m)$. For integers $0\le j\le m$ define
+\begin{equation}\label{eq:tail}
+ T_{m,j}(x)=\prod_{i\ge1}(1+x^{2^i})^{\floor{2m/2^i}-\floor{2j/2^i}}.
+\end{equation}
+In a partition of $2m$ with $2j$ units of weight in parts larger than one, there are $2m-2j$ ones. The larger parts halve to a partition of $j$. The one-factor in \eqref{eq:numerator} has exponent $2j$, and the excess capacities at larger powers of two give $T_{m,j}$. Thus
+\begin{equation}\label{eq:block}
+ F_m(x)=\sum_{j=0}^m (1+x)^{2j} T_{m,j}(x)P_j(x^2).
+\end{equation}
+Equivalently, splitting the partitions of $2m+2$ according to whether they have at least two ones or zero ones gives
+\begin{equation}\label{eq:rec}
+ F_{m+1}(x)=T_{m+1,m}(x)F_m(x)+(1+x)^{2m+2}F_{\floor{(m+1)/2}}(x^2).
+\end{equation}
+Equation~\eqref{eq:rec} is BBFM's recurrence \cite[Theorem~4.7]{bbfm} at $n=m+1$: parity gives $P_{m+1}=F_{\floor{(m+1)/2}}$ in the second term. The parity, degree and reciprocity identities above are \cite[Proposition~4.1(a,b,e)]{bbfm}. The starting value is $F_0=1$. The floor differences in $T_{m+1,m}$ are $1$ for $1\le i\le 1+v_2(m+1)$ and zero otherwise, where $v_2$ is the exponent of two in a positive integer. It follows from binary expansion that
+\begin{equation}\label{eq:jump}
+ T_{m+1,m}(x)=\sum_{r=0}^{2^{1+v_2(m+1)}-1}x^{2r}.
+\end{equation}
+These identities correspond to the release's parity, recurrence and symmetry lemmas, and to its prefix expansion.\footnote{See \src{BBFM/Binary/Parity.lean}{the parity lemma}, \src{BBFM/Binary/Recurrence.lean}{the even recurrence}, \src{BBFM/Binary/Symmetry.lean}{coefficient symmetry}, and \leansrc{BBFM7SourcePathKernel}{the two-level block identity}.}
+
+For a polynomial $F$ with coefficients $f_j$, write $\LC(F,k)$ for $f_{k-1}f_{k+1}\le f_k^2$. For $n\ge2$, the coefficients of $P_n$ are nondecreasing up to the \emph{specified} index $c(n)$: this is the monotonicity field of \src{BBFM/Binary/AllUnimodal.lean\#L28-L51}{\code{BinaryResearch.numB\_shape}}, not merely the existence of a mode. We also use the \src{BBFM/Binary/SourceEdge.lean\#L163-L168}{first-edge inequality} at $k=1$ for all $n$ and the \src{BBFM/Binary/SourceCentralLCFinite.lean\#L84-L101}{adjacent-to-center inequality} at $k=c(n)-1$ for $n\ge6$; see \cite[Theorems~1.1 and~5.2]{previous} for the shape and adjacent-center results.
+
+\begin{lemma}\label{lem:reduction}
+It suffices to establish $\LC(F_m,k)$ for the integer pairs
+\begin{equation}\label{eq:strict}
+ m\ge3,\qquad 2\le k,\qquad k+1<C_m.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Parity reduces the parameter to $n=2m$ with $m\ge3$. Reflection around $C_m$ interchanges the two neighbors in each upper-half comparison. At $k=C_m$ the neighbors coincide and their common value is at most the central value by lower-half monotonicity. The first and adjacent-to-center inequalities fill the remaining places on the lower half outside \eqref{eq:strict}. If coefficients are continued by zeros, then all inequalities for $k\ge 2C_m$ follow from the vanishing of the right neighbor. This is also the extension to all $k\ge1$ used in the registered Lean statement.\footnote{\leansrc{BBFM7StructuralReduction}{the structural reduction}.}
+\end{proof}
+
+\section{The exact tilted law and the curvature integral}\label{sec:fourier}
+
+Let $F$ be a polynomial with nonnegative coefficients $f_j$ and $F(0)>0$. For $z>0$ write $b_j=f_jz^j/F(z)$ and let
+\[
+ \phi_{F,z,k}(\theta)=\operatorname{Re}\left(e^{-ik\theta}\frac{F(ze^{i\theta})}{F(z)}\right),
+ \qquad \kappa(\theta)=2(1-\cos\theta).
+\]
+
+\begin{lemma}\label{lem:inversion}
+For every integer $k\ge1$,
+\begin{equation}\label{eq:inversion}
+ \int_0^\pi \kappa(\theta)\phi_{F,z,k}(\theta)\dd\theta
+   =\pi(2b_k-b_{k-1}-b_{k+1}).
+\end{equation}
+Nonnegativity of the integral implies $\LC(F,k)$.
+\end{lemma}
+\begin{proof}
+The phase is the finite sum $\sum_j b_j\cos((j-k)\theta)$, so its integral over $[0,\pi]$ is $\pi b_k$. Multiplication by $2\cos\theta$ shifts the cosine indices to $k-1$ and $k+1$ by the cosine addition formula. This proves \eqref{eq:inversion}. If $2b_k\ge b_{k-1}+b_{k+1}$, the arithmetic--geometric mean inequality gives $b_k^2\ge b_{k-1}b_{k+1}$. Both sides carry the same positive factor $z^{2k}/F(z)^2$, which cancels.\footnote{The corresponding equalities and implication are in \leansrc{BBFM7ExactFourierInversion}{exact cosine inversion} and \leansrc{BBFM7JointCurvatureIntegral}{detilting from the joint integral}.}
+\end{proof}
+
+The identity asks for the sign of a single signed integral. An estimate for each tilted coefficient with an error at the scale of the coefficient can be too coarse for a second difference. The multiplier $0\le\kappa(\theta)\le\theta^2$ gives access to the smaller scale directly. For example, on the scale $\theta=t/\sqrt V$ of a Gaussian with variance $V$, the curvature contribution has scale $V^{-3/2}$, from the two powers of $\theta$ and the integration measure.
+
+\subsection{Dyadic paths}
+
+For $0\le a\le m$, let $Q_{m,a}$ be the sum of blocks in \eqref{eq:block} with $0\le j\le a$. Iterating the even recurrence gives $Q_{m,a}=T_{m,a}F_a$, since $T_{m,a}T_{a,j}=T_{m,j}$. Splitting \eqref{eq:tail} at $i=1$ gives
+\[
+ T_{m,j}(x)=(1+x^2)^{m-j}T_{\floor{m/2},\floor{j/2}}(x^2).
+\]
+Together with parity this proves the exact recursion
+\begin{equation}\label{eq:path}
+ Q_{m,a}(x)=\sum_{j=0}^a (1+x)^{2j}(1+x^2)^{m-j}
+                Q_{\floor{m/2},\floor{j/2}}(x^2),\qquad Q_{0,0}=1.
+\end{equation}
+One starts with $a=m$, and $d_m=\floor{\log_2 m}+1$ steps exhaust any positive $m$. At level $i$ the row is $M_i=\floor{m/2^i}$, the current tilt is $z_i=z^{w_i}$, and the block choice $j_i$ determines the next upper summation limit $\floor{j_i/2}$. Set $l_i=M_i-j_i$. In the original variable the path produces $2(M_i-l_i)$ factors at stride $w_i$ and $l_i$ factors at stride $2w_i$ from level $i$.
+
+For fixed $z>0$, select a path with probability equal to its polynomial's value at $z$ divided by $F_m(z)$. These probabilities sum to one by \eqref{eq:path}. Equivalently, each conditional branch probability is its block mass, including the child value, divided by the current prefix mass. The child normalizers cancel along the path. Conditional on the chosen path, the tilted coefficient law is that of a sum of independent Bernoulli jumps. At level $i$ the two types of jump have sizes $w_i$ and $2w_i$ and success probabilities
+\[
+ p_i(z)=\frac{z^{w_i}}{1+z^{w_i}},\qquad p_{i+1}(z)=\frac{z^{2w_i}}{1+z^{2w_i}}.
+\]
+The path variables themselves are dependent through the successive limits of summation. Taking the conditional characteristic functions and averaging therefore gives
+\begin{equation}\label{eq:phase}
+ \phi_{F_m,z,k}(\theta)=\E_z\operatorname{Re}\left[
+ e^{-ik\theta}\prod_{i=0}^{d_m-1}
+ (1-p_i+p_i e^{iw_i\theta})^{2(M_i-l_i)}
+ (1-p_{i+1}+p_{i+1} e^{2iw_i\theta})^{l_i}\right].
+\end{equation}
+This calculation explains the use of the same conditional path law for the moment estimates and the signed phase in Lean. The equality with normalized complex evaluation is \leansrc{BBFM7JointSourceFourier}{the joint phase evaluation theorem}. Its curvature version uses the exhausting depth $m<2^d$, nonnegative tilt in the phase identity, and $k\ge1$ for the second difference. The subsequent detilting implication uses $z>0$.
+
+The all-zero-lag path gives a reference mean and variance
+\begin{equation}\label{eq:reference}
+ \mu_m(z)=\sum_{i=0}^{d_m-1}2M_iw_ip_i(z),\qquad
+ V_m(z)=\sum_{i=0}^{d_m-1}2M_iw_i^2p_i(z)(1-p_i(z)).
+\end{equation}
+The means used in the central and outer estimates are the same finite sum at the exhausting depth. For $0<z\le1$, a path has mean $\mu_l=\mu_m(z)-\sum_i2w_i l_i(p_i-p_{i+1})$, and its conditional variance $V_l$ is the sum of the individual Bernoulli variances times the squared strides. In particular, the shift is measured from $\mu_m(z)$ and the actual mean on a path can differ from it. The conditional Gaussian comparison in the small-tilt estimates uses the real phase
+\begin{equation}\label{eq:gaussian}
+ G(\theta)=\E_z\bigl[e^{-V_l\theta^2/2}\cos((\mu_l-k)\theta)\bigr].
+\end{equation}
+The exact Bernoulli product \eqref{eq:phase} is retained as the object whose integral must be bounded.
+
+\section{Coverage of the lower half}\label{sec:cover}
+
+Define the central lower boundary $B_m$ and three shifted means by
+\begin{align}
+ B_m&=\mu_m(e^{-128/m})-5m/128,\label{eq:centralstart}\\
+ L_m(z)&=\mu_m(z)-1,&
+ \sigma_m(z)&=\mu_m(z)-4/(1-z),\label{eq:shifts}\\
+ S_m(N)&=\mu_m(e^{-N/m})-4m/N.\label{eq:shiftfour}
+\end{align}
+For the last shift, $\lambda=N/m$, so $z=e^{-\lambda}$ and $4m/N=4/\lambda$. The three functions parametrize coefficient indices, not row sizes.
+
+\subsection{An integer cutoff for the finite rows}
+
+For $m>0$ put $u_i=128w_i$ and define the natural number
+\begin{equation}\label{eq:cut}
+ \begin{split}
+ A_m&=\sum_{i=0}^{d_m-1}\left(
+   1+\floor{\frac{12M_iw_i m^3}{12m^3+6m^2u_i+3mu_i^2+u_i^3}}
+ \right),\\
+ K_m&=\max\{0,A_m-\floor{5m/128}\}.
+ \end{split}
+\end{equation}
+
+\begin{lemma}\label{lem:cut}
+For every $m>0$, $B_m\le K_m$.
+\end{lemma}
+\begin{proof}
+The term of $\mu_m(e^{-128/m})$ at $i$ is $2M_iw_i/(1+e^{u_i/m})$. For $t\ge0$, $e^t\ge1+t+t^2/2+t^3/6$, so this term is bounded above by the rational number inside the floor in \eqref{eq:cut}. Rounding each such bound up by using $1+\lfloor\cdot\rfloor$ gives $\mu_m(e^{-128/m})\le A_m$. Rounding the amount subtracted down and truncating the difference at zero gives $B_m\le K_m$.
+\end{proof}
+
+The direction of the rounding is essential. If $512\le m\le2047$, all integers $k\ge K_m$ in the lower half are in the central region, including $k=K_m$. The finite check is required only at $k<K_m$ in these rows. An overlap is allowed, since some integers $k<K_m$ can already lie above $B_m$. Below $m=512$ we use the finite proof for the entire range \eqref{eq:strict}. The implementation uses the same cutoff in the exact replay and in the terminal assembly.\footnote{\leansrc{BBFM7TerminalCutAudit}{central boundary rounding}, \leansrc{BBFM7TerminalCutAudit}{finite-to-central assembly}, and \src{research/BBFM7/certificates/FinalFiniteInterior.lean}{\code{finiteInteriorLC}}.}
+
+\subsection{Joins on unbounded rows}
+
+\begin{lemma}\label{lem:joins}
+Let $m\ge2048$. Every real $k$ with $100\le k\le S_m(128)$ lies in at least one of the following images.
+\begin{align*}
+ & k=L_m(z),& 49/m\le z\le1/3,\\
+ & k=\sigma_m(z),& 1/3\le z\le8/9,\\
+ & k=S_m(N),& 128\le N\le m/8.
+\end{align*}
+Also $B_m<S_m(128)$.
+\end{lemma}
+\begin{proof}
+We verify the consecutive endpoint comparisons. For $0\le z<1$, $M_i w_i\le m$ and the dyadic powers are among the positive integers. Consequently
+\[
+ \mu_m(z)\le 2m\sum_{i\ge0}z^{w_i}\le\frac{2mz}{1-z}.
+\]
+At $z=49/m$, this gives $L_m(49/m)\le100$, since $98/(1-49/2048)<101$. At $z=1/3$, the shifts are $1$ and $6$, so $\sigma_m(1/3)\le L_m(1/3)$.
+
+For $0\le x\le y\le1$, all terms of the mean are nondecreasing and the unit term gives
+\[
+ \mu_m(y)-\mu_m(x)\ge \frac{2m(y-x)}{(1+x)(1+y)}\ge \frac{m}{2}(y-x).
+\]
+The inequality $e^{1/24}\ge1+1/24$ yields $e^{-1/8}\le(24/25)^3=13824/15625$. Thus
+\[
+ \mu_m(8/9)-\mu_m(e^{-1/8})\ge
+     \frac{2048}{2}\left(\frac89-\frac{13824}{15625}\right)>4.
+\]
+As $S_m(m/8)=\mu_m(e^{-1/8})-32$ and $\sigma_m(8/9)=\mu_m(8/9)-36$, we have $S_m(m/8)\le \sigma_m(8/9)$. Finally $S_m(128)-B_m=m/128>0$.
+
+The intervals $[49/m,1/3]$, $[1/3,8/9]$, and $[128,m/8]$ are nonempty and the respective functions are continuous there. If $k\le L_m(1/3)$, the first image contains $k$ by the intermediate value theorem. If $k>L_m(1/3)$ and $k\le \sigma_m(8/9)$, the second image contains it. In the remaining case $S_m(m/8)\le k\le S_m(128)$, so the third image contains it. Continuity and the endpoint inequalities suffice.
+\end{proof}
+
+The large-row assembly first uses the direct estimate at integer $k\le99$. The next integer index is $100$. It then uses Lemma~\ref{lem:joins} through $S_m(128)$, with equality included, and the central theorem above $S_m(128)$. On the part from $B_m$ to $S_m(128)$ the central theorem is also available whenever the index lies in the lower half. The verified comparisons appear in \leansrc{BBFM7ThreeDomainCoverage}{the three-domain coverage theorem} and \leansrc{BBFM7ShiftFourCoverage}{the shift endpoint inequalities}. The analytic estimates are independent inputs to the coverage argument.
+
+\begin{table}[htbp]
+\caption{Coverage after the reduction \eqref{eq:strict}. In the last three rows
+$100\le k\le S_m(128)$; it suffices that one of the three equalities holds.}\label{tab:cover}
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Row $m$ & Index $k$ & Parameter or test & Proposition\\
+\midrule
+$3$--$511$ & all & exact digits & \ref{prop:finite}\\
+$512$--$2047$ & $k<K_m$ & exact digits & \ref{prop:finite}\\
+$512$--$2047$ & $k\ge K_m$ & $k\ge B_m$ & \ref{prop:central}\\
+$m\ge2048$ & $k\le99$ & direct edge & \ref{prop:edge}\\
+$m\ge2048$ & $k\ge100,\ k>S_m(128)$ & $k>B_m$ & \ref{prop:central}\\
+$m\ge2048$ & $k=L_m(z)$ & $49/m\le z\le1/3$ & \ref{prop:outer}(1)\\
+$m\ge2048$ & $k=\sigma_m(z)$ & $1/3\le z\le8/9$ & \ref{prop:outer}(2)\\
+$m\ge2048$ & $k=S_m(N)$ & $128\le N\le m/8$ & \ref{prop:outer}(3)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact coefficient estimates}\label{sec:coeff}
+
+\subsection{Finite replay}
+
+\begin{proposition}[Verified finite input]\label{prop:finite}
+Suppose \eqref{eq:strict} holds, $m<2048$, and either $m<512$ or $k<K_m$. Then $\LC(F_m,k)$ holds.\footnote{\src{research/BBFM7/certificates/FinalFiniteInterior.lean\#L11-L29}{\code{finiteInteriorLC}, including the final row $2047$}.}
+\end{proposition}
+
+The proof of this input uses only integer arithmetic. Here is the decoding argument. Choose a radix $b=2^p$ and keep the two evaluations $F_m(1)$ and $F_m(b)$ from \eqref{eq:rec}, the latter modulo $b^A$ for a chosen digit count $A$. If the mass check proves $F_m(1)<b$, every coefficient is a radix digit, by nonnegativity. For an index $k<K_m$, the digits through $k+1$ then give the three coefficients for $\LC(F_m,k)$. In particular, the last tested index $K_m-1$ needs the digit at $K_m$, so $A\ge K_m+1$. For example, \eqref{eq:cut} gives $K_{512}=1293$: the last finite comparison is at $1292$, and the central bound applies at $1293$. A Boolean tree of comparisons operates on exact digits. Multiplication and addition preserve congruences, and truncation preserves the retained digits.
+
+The mass and modular evaluation have separate recurrence states, each with a cache of dyadic levels. The representation invariant records both evaluations and the cache lengths. A checkpoint equality transports this invariant from the previous check, including the cached values. It is an exact equality of decoded states. Projection to fewer digits is justified by divisibility of radix moduli. The block soundness theorem returns $\LC(F_j,k)$ for $m<j\le m+n$ after an $n$-step replay from row $m$, for $1\le k$ below the row's prescribed cutoff. For rows below $512$ the certificate chain supplies all positions required by \eqref{eq:strict}. The final assembly first handles through $1344$, then covers $1345$--$1536$, $1537$--$1728$, $1729$--$1920$, $1921$--$2046$, and row $2047$.\footnote{See \leansrc{BBFM7LazyCarryCutReplay}{cutoff check soundness}, \leansrc{BBFM7LazyCarryCutResume}{checkpoint and block soundness}, \leansrc{BBFM7LazyCarryCutResumeProject}{modulus projection}, and \src{research/BBFM7/certificates/FinalFiniteInterior.lean}{FinalFiniteInterior.lean}. The radix digit identification is \leansrc{BBFM7WholewordFinite}{source digit decoding}.} The accepted block computations and the exact radix and row parameters are part of the release's proof of Proposition~\ref{prop:finite}.
+
+\subsection{Uniform direct estimate at the first coefficients}
+
+\begin{proposition}[Verified direct edge input]\label{prop:edge}
+For $m\ge2048$ and $1\le k\le99$, $\LC(F_m,k)$ holds. For $4\le k\le99$ the coefficients $f_j=[x^j]F_m$ satisfy the stronger inequality
+\begin{equation}\label{eq:edgemargin}
+ (k+1) f_{k-1}f_{k+1}\le(k+1/2) f_k^2.
+\end{equation}
+\end{proposition}
+
+To see how the fixed range of indices can handle every row $m\ge2048$, write $T_{m,s}(x)=U_{m,s}(x^2)$ and $H_{s,l}=[y^l](U_{m,s}(y)P_s(y))$. By \eqref{eq:block}, $f_r$ is the sum of $H_{s,l}\binom{2s}{r-2l}$ over $0\le s\le m$, $0\le l\le\lfloor r/2\rfloor$. For a slice with $2l\le k-1$, put $r=k-1-2l$ and define
+\[
+ u_{s,l}=\frac{k}{k-2l}\left(\frac{s}{m}-\frac{r}{2m}\right),\qquad
+ c=1-\frac{k-1}{2m},\qquad T=\frac{2m}{k}.
+\]
+The one-step binomial identity multiplies the slice weight at $k-1$ by $Tu_{s,l}$. The two-step upper bound multiplies it by at most $T^2k u_{s,l}^2/(k+1)$. These follow from the binomial ratios, including vanishing tails by the coefficient identities. The higher slices that appear for the first time in the next coefficients require boundary bounds.
+
+Let $A=f_{k-1}$ and let $J,J_2$ be the first and second unnormalized moments of $u_{s,l}$ with weights $H_{s,l}\binom{2s}{r}$. The checked bounds have the form
+\[
+ TJ\le f_k,\qquad
+ f_{k+1}\le T^2\frac{k}{k+1}J_2+T^2 A Q,\qquad
+ J_2-2cJ+c^2A\le A W,
+\]
+where $Q,W\ge0$ depend on $k$ through rational comparisons at the lower row bound $2048$. With $d=k+1/2$ they satisfy $d(kW+(k+1)Q)\le k(d-k)c^2$ at every $m\ge2048$. Indeed, the fixed-row certificate bounds the expression by the corresponding value at $2048$, and $c$ is nonnegative and increases with $m$. The square completion
+\begin{align*}
+ d\bigl(dJ^2-kAJ_2-(k+1)A^2Q\bigr)
+ &= (dJ-kcA)^2
+   + A^2\bigl(k(d-k)c^2-d(kW+(k+1)Q)\bigr)\\
+ &\quad+dkA\bigl(AW-(J_2-2cJ+c^2A)\bigr)
+\end{align*}
+makes the left side nonnegative. To square $TJ\le f_k$, observe that any slice of nonzero weight has $r\le2s$, hence $u_{s,l}\ge0$; slices with $r>2s$ contribute zero. Thus $0\le TJ\le f_k$. Multiplying the bound on $f_{k+1}$ by $(k+1)A$ now gives $(k+1)Af_{k+1}\le d(TJ)^2\le d f_k^2$, as required. The uniform slice bounds and their rational comparisons, together with a separate direct proof for $k\le3$, are the remaining inputs.\footnote{\src{Swarm/Contributions/BBFM7CompositionActualEdge.lean\#L70-L125}{Sign, square completion and \code{source\_edge}}; see also \leansrc{BBFM7CompositionJointTransport}{moment and boundary transport}.}
+
+\section{The central estimate}\label{sec:central}
+
+\begin{proposition}[Verified central input]\label{prop:central}
+If $m\ge512$, $k\ge1$ is an integer and $B_m\le k\le C_m$, then, with $f_j=[x^j]F_m$,
+\begin{equation}\label{eq:centralmargin}
+ f_k>0,\qquad f_k^2<2^{28}m^2(f_k^2-f_{k-1}f_{k+1}).
+\end{equation}
+In particular $\LC(F_m,k)$ is strict in this range.
+\end{proposition}
+
+The uniform estimate uses coarse rows with bounded size and exact local curvature checks on tilted prefix polynomials. Given $m\ge512$, take $s\ge1$ with $M=\lfloor m/2^s\rfloor\in[256,511]$ and set $W=2^s$. The first $s$ levels of \eqref{eq:path} lead to the coarse row $M$ and its path-dependent prefix limit. With $y=z^W$, the tilted coefficients of that prefix live on the lattice of stride $W$. The first $s$ levels supply the additional smoothing between lattice points.
+
+The integer-coefficient identity underlying the smoothing may be seen by putting $U_W(t)=1+t+\cdots+t^{W-1}$. It satisfies $(1-t)^2U_W(t)^3=(1-t^W)^2U_W(t)$. For the centered difference $\Delta a(k)=2a_k-a_{k-1}-a_{k+1}$ with coefficients extended by zero, this gives, for real polynomials $G,Q$,
+\begin{align}
+ &W^3\Delta\bigl([t^{\bullet}](U_W(t)/W)^3G(t)Q(t^W)\bigr)(k)\notag\\
+ &\hspace{22mm}=\sum_r [t^r]G(t)\,\Delta\bigl([t^{\bullet}]Q\bigr)
+               \left(\left\lfloor\frac{k+1-r}{W}\right\rfloor-1\right).\label{eq:smooth}
+\end{align}
+Indeed, the centered difference is minus the coefficient at $k+1$ after multiplication by $(1-t)^2$. After cancellation, $U_W$ selects the unique remainder of $k+1-r$ modulo $W$. This formula transfers an envelope for coarse curvature to the fine lattice. The verified proof extracts the three uniform factors from the fine polynomial on a class of paths, using a decomposition with nonnegative coefficients. The remaining component is bounded in mass. The proof bounds the paths outside that class and the squared displacement of the coarse index in \eqref{eq:smooth}. These bounds are needed because a curvature lower bound restricted to the center of the coarse prefix alone would leave the other terms in \eqref{eq:smooth} uncontrolled.\footnote{See \leansrc{BBFM7CentralUnconditionalCurvature}{the three-uniform identity and central curvature bound} and \leansrc{BBFM7CentralMomentPayment}{the relative Turán bound}.}
+
+For clarity, the finite checks entering this lifting argument have two roles. At a coarse row $M$, a witness has rational tilt $y=n/4096$, width $h$, and a shift $\eta$ determined by its reference index and a rational offset. It certifies a window in the original indices centered at
+\begin{equation}\label{eq:window}
+ \mu_{m,<s}(z)+W\eta,\qquad
+ \mu_{m,<s}(z)=\sum_{i<s}2M_i w_i p_i(z),
+\end{equation}
+with half-width $Wh$. The exact coefficient replay for each witness checks $33$ coarse prefixes, at upper limits $M-32,\ldots,M$. For a prefix limit $a$, the envelope for $b_j^{(a)}=[x^j]Q_{M,a}(x)\,y^j/Q_{M,a}(y)$ has the form
+\begin{equation}\label{eq:envelope}
+ \Delta b^{(a)}(j)\ge B\bigl(R^2-(j-\xi_a)^2\bigr)\qquad (j\in\Z),
+\end{equation}
+with $B\ge 2^{-44}$ and witness parameters $R^2,\xi_a$. The center shift in \eqref{eq:window} is $\eta=\xi_M-\gamma$ for a witness offset $\gamma$. The right side of \eqref{eq:envelope} may be negative. We explain why averaging it nevertheless gives \emph{positive} fine curvature.
+
+Fix a witness and an index in its window. A fine path is good if $l_i\le\lfloor M_i/2\rfloor$ for every $i<s$ and its remaining prefix index $a$ lies in $[M-32,M]$. On good paths retain the nonnegative component with the three uniform factors in \eqref{eq:smooth}. Let $g$ be the total retained mass divided by the mass of the entire tilted polynomial; it is not the probability of all good paths. Let $H$ be the sum, with these same weights, of the squared offsets $(\lfloor(k+1-r)/W\rfloor-1-\xi_a)^2$; do not divide by $g$. Let $L$ bound the adverse curvature of discarded components and rejected paths in the same normalized curvature units as $\delta=W^3(2b_k-b_{k-1}-b_{k+1})$, where $b_j=([x^j]F_m)z^j/F_m(z)$. Summing \eqref{eq:envelope} via \eqref{eq:smooth} and charging the remainder gives the first bound below. The window's radius condition and the path-displacement estimate give the second; bounds on the missing mass and its curvature cost give the last two:
+\[
+ \delta\ge B(R^2g-H)-L,\qquad H\le R^2-9,\qquad
+ R^2(1-g)<\tfrac12,\qquad L<B/2.
+\]
+In particular $R^2g-H\ge9-R^2(1-g)>9-\tfrac12$, so $\delta>8B\ge8/2^{44}$. This is why the portions where the coarse envelope is negative cannot reverse the sign.\footnote{\src{Swarm/Contributions/BBFM7CentralUnconditionalCurvature.lean\#L1620-L1651}{Per-path sum, missing mass, loss, and second moment}; \src{Swarm/Contributions/BBFM7CentralMomentPayment.lean\#L279-L291}{\code{strict\_curvature\_budget}}.}
+
+It remains to see that these local windows cover the band. In coarse units the sufficient overlap condition for successive witnesses $(y_a,\eta_a,h_a)$ and $(y_b,\eta_b,h_b)$ is
+\begin{equation}\label{eq:centraloverlap}
+ |\eta_b-\eta_a|+\frac{M+1}{2}\frac{|y_b-y_a|}{\min(y_b,y_a)}
+ \le h_a+h_b.
+\end{equation}
+The second term bounds the displacement of the fine reference mean divided by $W$. To see this, for $0<v\le u$ use
+\[
+ \frac{u}{1+u}-\frac{v}{1+v}\le\frac{u/v-1}{4},\qquad
+ (u/v)^2-1\ge2(u/v-1).
+\]
+Apply the first inequality at each dyadic stride and use $M_iw_i\le m$. Iterating the second inequality bounds the sum of relative gaps at the first $s$ strides by the gap at stride $W$. Dividing the resulting $m/2$ bound by $W$ gives \eqref{eq:centraloverlap}, since $m/W<M+1$.
+
+The first witness has $y=1$. Its endpoint guard gives $|C_M-\eta|+1\le h$, with $C_m=\mu_{m,<s}(1)+W C_M$ by the mean decomposition. The window therefore contains $C_m$. For the last witness, $y=n/4096$. Its integer certificate checks $nM^{32}\le4096(M-4)^{32}$, hence $y\le(1-4/M)^{32}$. The next step is analytic: $1-x\le e^{-x}$ at $x=4/M$, and $M\ge256$ makes $1-4/M$ nonnegative, so raising to the power $32$ gives $(1-4/M)^{32}\le e^{-128/M}$. Since $MW\le m$, the lifted tilt satisfies $z=y^{1/W}\le e^{-128/(MW)}\le e^{-128/m}$. The last left endpoint is bounded using the coarse mean at $y$ minus $5(M+1)/128$ in coarse units. In fact $\mu_m(z)=\mu_{m,<s}(z)+W\mu_M(y)$, so the endpoint is at most $\mu_m(z)-5W(M+1)/128\le B_m$. Thus the lifted windows reach the required band. The strict bound \eqref{eq:centralmargin} comes from the verified local curvature and density inequalities in each window. In the notation of Lemma~\ref{lem:inversion}, these give $W b_k\le3$ and $W^3(2b_k-b_{k-1}-b_{k+1})>8/2^{44}$. In particular, for $D=2b_k-b_{k-1}-b_{k+1}>0$,
+\[
+ b_k^2-b_{k-1}b_{k+1}\ge b_k D/2,
+ \qquad 2^{28}m^2 D>8/W>2b_k,
+\]
+where the second bound uses $m\ge256W$. Detilting gives the stated relative margin. The geometry and exact prefix guards are both discharged by the checked witness tables.\footnote{\leansrc{BBFM7CentralConcreteAssembly}{Witness geometry, replay, and lifting}; Proposition~\ref{prop:central} uses $q=0$ in \src{Swarm/Contributions/BBFM7CentralSharedFullReplay.lean\#L77-L90}{\code{actual\_central\_band}}.}
+
+\begin{samepage}
+\section{Uniform Fourier estimates below the central band}\label{sec:outer}
+
+The following estimates are about $F_m$ itself. Parts (1)--(3) use soundness theorems for finite cell checks. Part (3), with shift four, covers the entire effective-count range needed in Table~\ref{tab:cover}. Part (4) is a separate analytic bound without a cell certificate: it admits a family of shifts, but only at large count. We include it to identify the route actually used by the released formal proof; it is not a further assumption needed in our paper proof.
+
+\begin{proposition}[Verified outer inputs]\label{prop:outer}
+Let $k\ge1$ be an integer.
+\begin{enumerate}
+\item If $m\ge2048$, $0<z\le1/3$, $mz\ge49$ and $k=L_m(z)$, then $\LC(F_m,k)$.
+\item If $m\ge2048$, $1/3\le z\le8/9$ and $k=\sigma_m(z)$, then $\LC(F_m,k)$.
+\item If $0<\lambda\le1/8$, $m\lambda\ge128$ and $k=\mu_m(e^{-\lambda})-4/\lambda$, then $\LC(F_m,k)$.
+\item If $0<\lambda\le1/8$, $m\lambda\ge20000$, $0\le S\le5$ and $k=\mu_m(e^{-\lambda})-S/\lambda$, then $\LC(F_m,k)$.
+\end{enumerate}
+\end{proposition}
+\end{samepage}
+
+Write $I$ for the signed integral in \eqref{eq:inversion} with $F=F_m$. A lower bound for the real phase on a low arc supplies its main term. Bounds for the absolute phase on the exterior arcs control their possible negative contributions. The normalization by $V^{3/2}$, for the reference variance $V=V_m(z)>0$, permits scalar bounds uniform in the row. Lemma~\ref{lem:inversion} then applies on the exact polynomial, including the indices at domain boundaries.
+
+\subsection{Small radius, unit shift}\label{subsec:large}
+
+At $k=L_m(z)$ the shift from the reference mean is one. The useful count is $N=mz$. On $0\le\theta\le1/4$ the signed two-layer bound takes the form below with $t=\sqrt V\,\theta$.
+\begin{equation}\label{eq:polar}
+ \phi_{F_m,z,k}(\theta)\ge
+     e^{-t^2/2-q t^4}-e^{-d t^2}(c_2t^2+c_4t^4+c_6t^6).
+\end{equation}
+For each of ten tilt cells the constants on the right are deduced uniformly from the actual path law. The quartic term bounds the reference modulus correction. The other terms bound squared displacement, its cross term with the third-order phase, and the squared third-order phase, respectively. The positive damping $d$ comes from retained factors of the path. For example, before normalization the proof bounds the reference variance $V$, cubic budget $J$ and quartic budget $Q$ by constant multiples of $N$, and the quartic coefficient in \eqref{eq:polar} majorizes $Q/V^2$. The displacement, variance and damping estimates are matched at the same cell index before applying the scalar criterion.
+
+The scalar integration theorem combines \eqref{eq:polar}, a cutoff verified to lie within the low arc, and exterior damping including the unit-stride root bound. Its low budget covers the closed-tail allowance plus $1/50000$ in normalized units. Cell acceptance, parameter matching and the conversion to $I\ge0$ are proved by \src{Swarm/Contributions/BBFM7LiteralLargeShiftLC.lean\#L110-L129}{\code{actual\_large\_shift\_lc}}, using \src{Swarm/Contributions/BBFM7LiteralPolarIntegral.lean\#L277-L290}{the scalar integral criterion}. This proves part (1).
+
+\subsection{Moderate shift}\label{subsec:moderate}
+
+Here $k=\sigma_m(z)$. On a closed tilt cell $[z_-,z_+]$, the low arc ends at a rational $a>0$ with $a\le1-z_+$ and $4a/(1-z_+)\le3/2$. The conditional block law of \eqref{eq:path} gives bounds on the moments of the lag. After multiplication by $\kappa(\theta)$ the three error integrals involve Gaussian moments of orders $4,6,8$. For example, the quadratic phase error has coefficient $mq/2$, where $q$ is the cell's upper moment bound. If $V\ge m v_-$ and $d>0$ is the cell damping rate, then $\kappa(\theta)\le\theta^2$ and $t=\sqrt V\,\theta$ give
+\[
+ V^{3/2}\int_0^a \kappa(\theta)\,\frac{mq}{2}\theta^2e^{-dV\theta^2}\dd\theta
+ \ \le\ \frac{mq}{2V}\int_0^{a\sqrt V}t^4 e^{-dt^2}\dd t
+ \ \le\ \frac{q}{2v_-}\int_0^\infty t^4 e^{-dt^2}\dd t .
+\]
+The $1/V$ cancels the row growth of the moment coefficient. The other two moments and the exterior tail are estimated on the same cell.
+
+The 115 checked tilt cells have endpoints of the form $1/3+5j/(9\cdot4096)$. Their contiguous cover and the row bands
+\[
+ [2048,2560],\quad [2560,4096],\quad [4096,6144],\quad [6144,\infty)
+\]
+include both endpoints of each bounded band. The last band needs no upper endpoint. Here is one of the $115\cdot4$ exact comparisons.
+
+\emph{First cell, first row band.} The entry $(0,128,39)$ gives $z\in[1/3,101/288]$, $a=39/256$ and $2048\le m\le2560$. The evaluator starts with the lower main score $5/4$ and subtracts three charges: the signed moment error $e$, the reference correction $r$ (including truncation of the Gaussian integral), and the exterior charge $t$ (dyadic slabs plus two volume bounds). It rounds lower endpoints down and upper bounds up on a grid of spacing $1/D$, $D=10^{20}$. The final score is rounded down: $v=\lfloor D(5/4-e-r-t)\rfloor/D$. Evaluation with the release's rational arithmetic gives the following \emph{integers}:
+\[
+\begin{aligned}
+ De&=55786401266100223570, & Dr&=4440504744035794166,\\
+ Dt&=96086875249709367,    & Dv&=64677007114614272897 .
+\end{aligned}
+\]
+Thus $0.6467<v<0.6468$, well above the required $79/1000$. To reproduce the last entry, evaluate \code{marginData} with lower row $2048$, upper row \code{some 2560}, and cell $(0,128,39)$.\footnote{\src{Swarm/Contributions/BBFM7SingleGeometricLedger.lean\#L294-L329}{\code{marginData} and its acceptance test}; \src{Swarm/Contributions/BBFM7SingleGeometricLedgerCover.lean\#L47-L77}{cover and \code{accept\_spec}}.}
+The significance of the number is not positivity at a sampled $z$. The integral soundness lemma takes $v\ge0$, the two inequalities locating $z$ in this closed cell, the bounds on $m$, and $k=\sigma_m(z)$. It gives $I\ge0$ for \emph{every} such triple; Lemma~\ref{lem:inversion} then gives $\LC(F_m,k)$. The same implication applies to every accepted cell.\footnote{\src{Swarm/Contributions/BBFM7ModerateCurvatureIntegral.lean\#L154-L165}{Integral soundness}, \src{Swarm/Contributions/BBFM7ModerateCurvatureIntegral.lean\#L925-L948}{\code{moderate\_cell\_lc}}, and \src{Swarm/Contributions/BBFM7ModerateUnconditionalLC.lean\#L25-L50}{assembly of part (2)}.}
+
+\subsection{Small tilt, fixed shift four}\label{subsec:small}
+
+Put $z=e^{-\lambda}$ and $N=m\lambda$. On $[0,a]$, $a=9\lambda/32$, first condition on a path $l$ in \eqref{eq:phase}. For its $j$th Bernoulli jump with probability $p$, stride $w$, and $u=w\theta$, remove the mean phase:
+\[
+ \psi_p(u)=e^{-ipu}(1-p+pe^{iu}).
+\]
+Thus the product on this path, including the factor $e^{-ik\theta}$ in \eqref{eq:phase}, is $e^{i(\mu_l-k)\theta}\prod_j\psi_{p_j}(w_j\theta)$. For each jump let $\nu=p(1-p)$ and put
+\[
+ d_j=e^{-\nu(1-\cos u)},\qquad
+ i_j=\nu|1-2p|\,|u|^3/6,\qquad
+ e_j=\max\{\nu(1-3\nu),3\nu^2\}\,u^4/24.
+\]
+The bounds are $|\psi_p(u)|\le d_j$, $|\operatorname{Im}\psi_p(u)|\le i_j$ and $|\operatorname{Re}\psi_p(u)-e^{-\nu u^2/2}|\le e_j$. Centering matters: the uncentered factor has imaginary part $p\sin u$, with linear term $pu$. Let $D_h$ be the maximum remaining product of $d_j$ after omitting at most $h$ jumps. For shift $S$ and $[x]_+=\max(x,0)$, the path error is
+\[
+ \varepsilon_{S,l}(\theta)=
+ D_1\sum_j e_j+D_2\sum_{j<j'}i_j i_{j'}
+ +\frac{\theta}{\lambda}[\lambda(\mu_m(z)-\mu_l)-S]_+\,D_1\sum_j i_j
+ .
+\]
+For $k=\mu_m(z)-S/\lambda$ the remaining phase is $(\mu_l-k)\theta=(S-\lambda(\mu_m(z)-\mu_l))\theta/\lambda$. The positive part charges only its adverse sign. On the low arc the real part of the path product is bounded below by $e^{-V_l\theta^2/2}\cos((\mu_l-k)\theta)-\varepsilon_{S,l}(\theta)$ for the shifts used here. Averaging this inequality over $l$ gives $\phi_{F_m,z,k}\ge G-E_S$, with $G$ as in \eqref{eq:gaussian} and $E_S(\theta)=\E_z[\varepsilon_{S,l}(\theta)]$. In particular, $E=E_4$ below is an averaged \emph{upper bound} on the error, not the difference $G-\phi_{F_m,z,k}$.\footnote{\src{Swarm/Contributions/BBFM7SignedBernoulliError.lean\#L145-L153}{Single-jump bounds}; \src{Swarm/Contributions/BBFM7OuterUnconditionalCurvature.lean\#L31-L46}{pathwise comparison} and \src{Swarm/Contributions/BBFM7OuterUnconditionalCurvature.lean\#L89-L107}{its path average}.}
+
+The certified quantity is a lower bound on the physical integral in the following units.
+\begin{equation}\label{eq:gap}
+ V^{3/2}\left(\int_0^a\kappa G\dd\theta
+              -\int_0^a\kappa E\dd\theta
+              -\int_a^\pi \kappa\abs{\phi_{F_m,z,k}}\dd\theta\right)>\frac9{500}.
+\end{equation}
+The code covers the pivot coordinate $\lambda 2^p\in[1/2,1]$ on a $1/256$ grid. The count bands start at $128$, $144$, $208$, and $400$, with no upper bound in the last band. On each selected cell, the rational checks certify a lower bound $g-r-e-t>9/500$. Here $g$ is the main reference score, $r$ corrects for the reference tail and the lattice multiplier, $e$ bounds the integrated signed error and $t$ bounds the absolute tail. The soundness proofs compare $g-r$, $e$ and $t$ to the corresponding three normalized integrals in \eqref{eq:gap} in their required directions. For the low error they transport separate bounds for the fourth-order, paired and cross terms. For the tail they split at $2\lambda$ and use bounds on the intermediate and high arcs. Analytic enclosures and directed rounding certify the margin throughout each cell.\footnote{\leansrc{BBFM7ActualCellMargin}{the cell margin and small-tilt theorems}, \leansrc{BBFM7AdaptiveLiteralCover}{the adaptive cell cover}, and \leansrc{BBFM7IntegratedChordSource}{the integral-to-coefficient bridge}.}
+
+Inequality \eqref{eq:gap} and the low-arc comparison imply $I\ge0$. This proves part (3) for \emph{all} $N\ge128$ by \src{Swarm/Contributions/BBFM7ActualCellMargin.lean\#L284-L289}{\code{actual\_small\_tilt\_log\_concavity}}. No upper count cutoff is needed for the shift $S=4$.
+
+\subsection{A stronger shift-family estimate at large count}\label{subsec:quartic}
+
+For $N\ge20000$ apply the preceding comparison on each path and then average, now for any $0\le S\le5$ and shift $S/\lambda$. The release bounds the resulting averaged error on $0\le\theta\le 9\lambda/32$ by
+\begin{equation}\label{eq:quartic}
+ E_S(\theta)\le
+   (A_N V^2\theta^4+B_N V^3\theta^6)e^{-4V\theta^2/15},
+\end{equation}
+where
+\[
+ A_N=\frac65\left(\frac{9}{24N}+\frac{11\log N}{2}\frac4{6N}\right),
+ \qquad B_N=\frac65\frac{16}{72N}.
+\]
+The logarithmic term controls the adverse displacement averaged over paths. The reference variance satisfies $V\ge(23/20)m/\lambda$. Table~\ref{tab:quartic} gives the four estimates needed to combine the arcs.
+
+\begin{table}[htbp]
+\caption{Component bounds for $N\ge20000$, with weight $\kappa(\theta)$ and normalization $V^{3/2}$.}\label{tab:quartic}
+\centering
+\begin{tabular}{@{}llr@{}}
+\toprule
+Interval & Quantity & Bound\\
+\midrule
+$[0,9\lambda/32]$ & Gaussian mixture integral & $\ge 27/50-2/1000$\\
+$[0,9\lambda/32]$ & Integrated upper bound in \eqref{eq:quartic} & $\le 12/25$\\
+$[9\lambda/32,1/4]$ & Signed source integral & $\ge -1/1000$\\
+$[1/4,\pi]$ & Signed source integral & $\ge -1/1000$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the second line of Table~\ref{tab:quartic}, substitute $t=\sqrt V\theta$ and use $\kappa(\theta)\le\theta^2$; the coefficients $A_N,B_N$ of the Gaussian moments decrease for $N\ge20000$. The last two lines use $\exp(-m\theta/180+1/360)$ and $2\exp(-m/200)$, respectively. The component lemmas therefore imply $V^{3/2}I\ge(538-480-1-1)/1000=56/1000$. This is a deduction from the four entries, not the statement of the released endpoint. Its proof weakens the low-arc bound to $26/50-482/1000$ and concludes only $I\ge0$, which suffices by Lemma~\ref{lem:inversion}.\footnote{\src{Swarm/Contributions/BBFM7GlobalQuarticCurvature.lean\#L839-L849}{Low-arc weakening}; \src{Swarm/Contributions/BBFM7GlobalQuarticCurvature.lean\#L937-L958}{conclusion and \code{unconditional\_outer\_lc\_20k}}.}
+
+\section{Completion of the proof}\label{sec:proof}
+
+Take an arbitrary integer pair in \eqref{eq:strict}.
+\begin{enumerate}
+\item If $m<512$, apply Proposition~\ref{prop:finite}. If $512\le m<2048$, apply that proposition for $k<K_m$. For $k\ge K_m$, Lemma~\ref{lem:cut} gives $B_m\le k$ and Proposition~\ref{prop:central} applies because $k\le C_m$.
+\item Suppose $m\ge2048$. If $k\le99$, apply Proposition~\ref{prop:edge}. Otherwise $k\ge100$. For $k>S_m(128)$, Lemma~\ref{lem:joins} puts $k$ above $B_m$ and Proposition~\ref{prop:central} applies.
+\item For $m\ge2048$ and $100\le k\le S_m(128)$, take a parameter furnished by Lemma~\ref{lem:joins}. In the $L_m$ and $\sigma_m$ images, use parts (1) and (2) of Proposition~\ref{prop:outer}, respectively. In the $S_m$ image, put $\lambda=N/m$. Then $0<\lambda\le1/8$, $m\lambda=N\ge128$ and $k=\mu_m(e^{-\lambda})-4/\lambda$. Apply part (3) directly, with no split at $20000$.
+\end{enumerate}
+This proves $\LC(F_m,k)$ for every pair in \eqref{eq:strict}. Lemma~\ref{lem:reduction} completes the proof. \qed
+
+\section{Formal statement and verification record}\label{sec:artifact}
+
+The pinned source for all verified inputs is release \code{v1.0.1-bbfm7-proof} of \cite{release}, commit
+\begin{center}
+\nolinkurl{bd8c89dbe61758cda31264ac5b97f730e87f9abf}.
+\end{center}
+The registered endpoint \src{Swarm/Contributions/Results/BBFM7.lean}{\code{Swarm.Results.BBFM7.proof}} has type \code{BBFM.RevisedConjecture7}. It supplies the finite and small-tilt inputs to the coverage theorem; the \src{Swarm/Contributions/BBFM7FinalCoverageWithModerate.lean}{moderate input} is already closed. The printed proof and the released proof use the same regions but make a different last step: the \src{Swarm/Contributions/BBFM7FinalCoverageAssembly.lean\#L84-L97}{released assembly} invokes part (3) below $20000$ and part (4) with $S=4$ for $N\ge20000$, including equality. Section~\ref{sec:proof} uses the unrestricted part (3) throughout.
+
+The base hash \code{33934df7} in the checkpoint identifies the starting source, not a conflicting final revision. The build also used the certificate changes through \code{8addb7fe} and the paper-audit inputs. The release commit above collects those sources; its \src{research/BBFM7/source-manifest.tsv}{manifest} covers the first 669 modules and its \src{research/BBFM7/audit/README.md\#L12-L19}{inventory} identifies the remaining four.
+
+The statement audit defines the finite sum over partitions all of whose parts are powers of two and uses precisely the product cutoff in \eqref{eq:numerator}. It proves that this polynomial equals \code{numB}. In one direction of the equality of partition predicates, a power of two occurring as a part is at most $n$, so its exponent lies within the source's finite search bound. In the polynomial equality, the extra factors in that search range have zero exponent. The audit then proves equivalence of the paper's interior-index property with the registered all-$k\ge1$ version using the zero coefficient at $k+1$ once $k$ reaches the degree. It concludes with a theorem whose type is the paper statement.
+\begin{center}
+\nolinkurl{BBFM7PaperAudit.paperConjecture7_proved}\\
+\nolinkurl{BBFM7PaperAudit.PaperConjecture7} \quad (\text{theorem type})
+\end{center}
+See the release's \src{Swarm/Contributions/Results/BBFM7AuditPaperStatement.lean}{statement audit} and \src{Swarm/Contributions/Results/BBFM7AuditSolution.lean}{Solution}.
+
+The release records a build of $673$ modules with Lean $4.36.0$ and kernel replay of $672$ with \code{leanchecker}, using the Mathlib revision pinned in the release.\footnote{\href{https://github.com/leanprover-community/mathlib4/tree/fc4f59e577feb1a4956671bc04ac18aaaf8cd842}{\code{fc4f59e577feb1a4956671bc04ac18aaaf8cd842}}.} The one build-only module is the reference Challenge, which declares the audited target as an axiom for comparison. The Solution imports the paper statement and registered endpoint. Its dependency closure excludes the Challenge. The endpoint report lists precisely \code{propext}, \code{Classical.choice} and \code{Quot.sound} for both final theorems. These results concern the recorded proof build, replay and endpoint audit. This manuscript uses those release records.\footnote{\src{research/BBFM7/audit/checkpoint-673-progress.tsv}{Build and kernel replay log}, \src{research/BBFM7/audit/endpoint-check.txt}{endpoint axiom report}, and \src{research/BBFM7/audit/README.md}{reproduction instructions}.}
+
+Checking the release's SHA-256 digests tests the identity of downloaded files; it does not type-check a proof. The kernel replay above concerns compiled Lean declarations. The separate NDJSON exports are for an external comparator: the Challenge was written by stock \code{leanexport}, the Solution by the release's optimized writer. The release reports byte agreement on the complete Challenge, a separate State2016 test and the first $128$ MiB of Solution, not a full stock comparison for Solution. We claim no successful run of the external command
+\begin{verbatim}
+lake comparator --paranoid
+\end{verbatim}
+on these exports. The \src{research/BBFM7/audit/verify-exports-linux.sh\#L26-L32}{Linux verification script} supplies the required configuration and input arguments. Neither serialization speed nor matching hashes are premises of the proof.
+
+\subsection*{Acknowledgments}
+I thank Ballantine, Beck, Feigon and Maurischat for the conjecture and the even-row recurrence \cite{bbfm}. This proof uses the Lean formalization of their recurrence and the shape and adjacent-center results from Anish Lakkapragada's preceding project \cite{previous}. The binary partition definitions from the Conjecture~5 solution and the weighted multiplicity identity adapted in the symmetry module derive from Axiom Math's \emph{PartitionPolynomial} \cite{upstream}. The \src{docs/ATTRIBUTION.md}{release attribution} and \src{LICENSES/AxiomMath-MIT.txt}{upstream license notice} record those origins.
+
+\subsection*{Contributions and use of AI}
+Haruto Nomura directed the BBFM7 project and the preparation of this manuscript. The proof development used AI-assisted research and integration in the BBFM7 repository; the inherited results are identified separately above. A Codex agent produced the initial English draft from the public sources. AI assistance was also used in reviewing and revising the exposition, comparing claims with declarations, and evaluating the worked cell. The evidence for proof acceptance is the recorded Lean kernel check, not the judgment of a language model. No independent manual rederivation of every certificate by the author is claimed. Responsibility for the manuscript rests with its named author.
+
+\begin{thebibliography}{9}\raggedright
+\bibitem{bbfm}
+C. Ballantine, G. Beck, B. Feigon, and K. Maurischat,
+\emph{Reciprocals of subsum polynomials}, The Ramanujan Journal \textbf{70}
+(2026), article 46. \url{https://doi.org/10.1007/s11139-026-01419-0}.
+Version used for numbering: \href{https://arxiv.org/html/2605.10512v2\#Thmconjecture7}{arXiv:2605.10512v2, \S4, Conjecture~7}.
+
+\bibitem{coz}
+E. Chen, K. Ono, and J. Zhang,
+\emph{Reciprocals of partition polynomials}, arXiv:2605.21718v2 (2026).
+\url{https://arxiv.org/abs/2605.21718v2}
+
+\bibitem{previous}
+\emph{Unimodality and eventual log-concavity of subsum polynomials},
+17 September 2026, Theorems~1.1 and~5.2 and Appendix~A.
+\url{https://anishlk.com/notes/bbfm-conjectures.pdf}.
+Accompanying project: \emph{BBFM conjectures on subsum polynomials},
+\url{https://github.com/anish-lakkapragada/bbfm-conjectures}.
+
+\bibitem{release}
+\emph{BBFM7: Lean-verified checkpoint 673 and proof exports},
+\code{bbfm7-research}, release \code{v1.0.1-bbfm7-proof} (2026).
+\url{https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.1-bbfm7-proof}.
+Source commit \href{\release/tree/\rev}{\code{bd8c89db}}.
+Archived software (version DOI): \url{https://doi.org/10.5281/zenodo.24853933}.
+
+\bibitem{upstream}
+Axiom Math, \emph{PartitionPolynomial}, Lean source repository (2026).
+\url{https://github.com/AxiomMath/PartitionPolynomial},
+revision \href{https://github.com/AxiomMath/PartitionPolynomial/tree/b2a9e8d75cc76e5c432f15f668c18826a9abab80}{\code{b2a9e8d75cc76e5c432f15f668c18826a9abab80}}.
+\end{thebibliography}
+\end{document}
