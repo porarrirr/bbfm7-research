@@ -22,6 +22,20 @@ Haruto Nomura, *Log-concavity of binary-partition numerators*. GitHubで公開�
 - **何を検証したか：** [検証ログ](research/BBFM7/audit/checkpoint-673-progress.tsv)には、Lean 4.36.0 で673モジュールをビルドし、比較専用の `Challenge` を除く672モジュールをカーネルで再検査した記録があります。673は調べた整数の個数ではありません。証明は `Challenge` を使っていません。
 - **手元で再現するには：** [復元・再検証の手順](research/BBFM7/audit/README.md)と[検証済みの版をダウンロードできるリリース](https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.1-bbfm7-proof)を参照してください。Leanの検証と、エクスポートを読む外部チェッカーやリポジトリ全体のCIの合格とは別です。
 
+## 検証に使った Lean ソースを一か所に集める
+
+macOS または Linux のターミナルで、以下の3行を実行してください。検証記録に対応するリリース版を取得して、対象の Lean ソースを一つのフォルダにコピーします。Git と Python 3 があれば実行でき、Lean のインストールやビルドは不要です。
+
+```sh
+git clone --depth 1 --branch v1.0.1-bbfm7-proof https://github.com/porarrirr/bbfm7-research.git
+cd bbfm7-research
+bash scripts/reproduce_bbfm7.sh --stage-only
+```
+
+最後の行が表示するパスに `/src` を足した場所を、エディタで開いてください。たとえば `Verification directory /tmp/bbfm7-final.ABC12345` と表示された場合は、`/tmp/bbfm7-final.ABC12345/src` です。
+
+その中の `Swarm/Contributions/Results/BBFM7AuditSolution.lean` に、論文の命題を証明する最終定理があります。同じフォルダにある `BBFM7AuditChallenge.lean` は比較用で、最終証明の依存関係には含まれません。
+
 ## 引用する
 
 以下は**証明ソフトウェア**の引用情報です。論文そのもののDOIではありません。
