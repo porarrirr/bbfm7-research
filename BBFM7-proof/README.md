@@ -4,7 +4,9 @@
 
 証明の流れを読むなら、[証明本体の組み立て](../Swarm/Contributions/BBFM7FinalCoverageAssembly.lean#L103)から始めてください。範囲ごとに得た不等式をつなぎ、[予想7全体を導く定理](../Swarm/Contributions/BBFM7FinalCoverageAssembly.lean#L126)にまとめています。
 
-手元でソースをまとめて読みたい場合は、[取得手順](#検証に使った-lean-ソースを一か所に集める)へ進んでください。
+**[Lean の証明ソース一式をダウンロード（ZIP、約515 MB）](https://github.com/porarrirr/bbfm7-research/releases/download/v1.0.1-bbfm7-proof/bbfm7-lean-proof-sources.zip)**
+
+解凍すると最終定理と依存するリポジトリ内の Lean ファイル672個をまとめて読めます。最初に開くファイルは `Swarm/Contributions/Results/BBFM7AuditSolution.lean` です。同じソースは下の[コマンド](#検証に使った-lean-ソースを一か所に集める)でも取得できます。
 
 | 読みたいもの | GitHub 上のソース |
 | --- | --- |

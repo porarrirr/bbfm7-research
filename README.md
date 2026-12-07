@@ -2,7 +2,7 @@
 
 `6 = 4 + 2` や `6 = 2 + 2 + 2` のように、整数を2の累乗の和に分けることを**二進分割**といいます。このリポジトリでは、二進分割から作る分子多項式の係数が、**6以上のどの整数でも対数凹になる**ことを証明しました。証明は Lean 4 で機械検証されています。
 
-**[論文を読む（英語PDF・14ページ）](docs/paper/bbfm7.pdf)** · **[Lean の証明コードを読む](BBFM7-proof/)**
+**[論文を読む（英語PDF・14ページ）](docs/paper/bbfm7.pdf)** · **[Lean の証明コードを読む](BBFM7-proof/)** · **[Lean の証明ソース一式をダウンロード（ZIP、約515 MB）](https://github.com/porarrirr/bbfm7-research/releases/download/v1.0.1-bbfm7-proof/bbfm7-lean-proof-sources.zip)**
 
 Haruto Nomura, *Log-concavity of binary-partition numerators*. GitHubで公開中の原稿です。学術誌にはまだ投稿していません。
 
@@ -23,6 +23,8 @@ Haruto Nomura, *Log-concavity of binary-partition numerators*. GitHubで公開�
 - **手元で再現するには：** [復元・再検証の手順](research/BBFM7/audit/README.md)と[検証済みの版をダウンロードできるリリース](https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.1-bbfm7-proof)を参照してください。Leanの検証と、エクスポートを読む外部チェッカーやリポジトリ全体のCIの合格とは別です。
 
 ## 検証に使った Lean ソースを一か所に集める
+
+ZIP を解凍すると、最終証明が依存するリポジトリ内の Lean ファイル672個がまとまっています。以下はコマンドで取得する手順です。
 
 macOS または Linux のターミナルで、以下の3行を実行してください。検証記録に対応するリリース版を取得して、対象の Lean ソースを一つのフォルダにコピーします。Git と Python 3 があれば実行でき、Lean のインストールやビルドは不要です。
 
@@ -83,7 +85,7 @@ Issue 番号と命題を `research/problems.json` に登録します。管理者
 
 ## English overview
 
-[Read the paper (PDF, 14 pages)](docs/paper/bbfm7.pdf) or [view its LaTeX source](docs/paper/bbfm7.tex).
+[Read the paper (PDF, 14 pages)](docs/paper/bbfm7.pdf) or [view its LaTeX source](docs/paper/bbfm7.tex). [Download the Lean proof sources (ZIP, 515 MB)](https://github.com/porarrirr/bbfm7-research/releases/download/v1.0.1-bbfm7-proof/bbfm7-lean-proof-sources.zip).
 
 Lean proofs of **revised BBFM Conjectures 6 and 7** and
 **Conjecture 4 for every `n ≥ 2^(10^8)`**, building on the work of
