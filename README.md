@@ -25,6 +25,9 @@ Haruto Nomura, *Log-concavity of binary-partition numerators*. GitHubで公開�
 > [!CAUTION]
 > **Lean の証明を最初から再ビルド・再検査する場合は、RAM 64 GiB 以上の Linux VM を目安にしてください。**
 > 公開版 `v1.0.1` の[検証ログ](research/BBFM7/audit/checkpoint-673-progress.tsv)では、単一プロセスのピークメモリ使用量が約 47.4 GiB でした。RAM が足りないと検証が途中で停止することがあります。
+>
+> 開発中の分割版では、高負荷だった計算を小分けにし、既存の依存モジュールを再利用した Colab 環境で、変更部分と最終定理のビルド・再検査が通りました。少ない RAM で全体を最初から再ビルドできるかは未確認です。
+>
 > [初回ビルドと再検査の手順](research/BBFM7/audit/README.md)を参照してください。論文やソースの閲覧、ZIP の解凍、`--stage-only` でのソース収集には、この大容量 RAM は不要です。
 
 ## 検証に使った Lean ソースを一か所に集める
