@@ -1,6 +1,6 @@
 # 改訂BBFM予想7の Lean 証明
 
-改訂BBFM予想7の Lean 証明は、ここからすべてたどれます。
+改訂BBFM予想7の Lean 証明の本体は [`Swarm/Contributions/`](../Swarm/Contributions/) にあります。有限範囲の計算証明は [`research/BBFM7/certificates/`](../research/BBFM7/certificates/) にあります。
 
 証明の流れを読むなら、[証明本体の組み立て](../Swarm/Contributions/BBFM7FinalCoverageAssembly.lean#L103)から始めてください。範囲ごとに得た不等式をつなぎ、[予想7全体を導く定理](../Swarm/Contributions/BBFM7FinalCoverageAssembly.lean#L126)にまとめています。
 
