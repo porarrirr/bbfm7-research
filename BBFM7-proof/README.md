@@ -4,6 +4,8 @@
 
 証明の流れを読むなら、[証明本体の組み立て](../Swarm/Contributions/BBFM7FinalCoverageAssembly.lean#L103)から始めてください。範囲ごとに得た不等式をつなぎ、[予想7全体を導く定理](../Swarm/Contributions/BBFM7FinalCoverageAssembly.lean#L126)にまとめています。
 
+手元でソースをまとめて読みたい場合は、[取得手順](#検証に使った-lean-ソースを一か所に集める)へ進んでください。
+
 | 読みたいもの | GitHub 上のソース |
 | --- | --- |
 | 論文の命題とその証明 | [対数凹性の定義](../Swarm/Contributions/Results/BBFM7AuditPaperStatement.lean#L64-L68) · [論文の命題を証明する定理](../Swarm/Contributions/Results/BBFM7AuditSolution.lean#L6-L8) |
@@ -13,12 +15,16 @@
 
 ## 検証に使った Lean ソースを一か所に集める
 
-リポジトリを取得し、そのルートで次のコマンドを実行してください。
+macOS または Linux のターミナルで、以下の3行を実行してください。検証記録に対応するリリース版を取得して、対象の Lean ソースを一つのフォルダにコピーします。Git と Python 3 があれば実行でき、Lean のインストールやビルドは不要です。
 
 ```sh
+git clone --depth 1 --branch v1.0.1-bbfm7-proof https://github.com/porarrirr/bbfm7-research.git
+cd bbfm7-research
 bash scripts/reproduce_bbfm7.sh --stage-only
 ```
 
-画面に表示される `Verification directory` の下の `src/` に、検証対象の `.lean` ファイルがまとまります。コンパイルは始まりません。比較用の `BBFM7AuditChallenge.lean` も含まれますが、最終証明はこのファイルを読み込みません。
+最後の行が表示するパスに `/src` を足した場所を、エディタで開いてください。たとえば `Verification directory /tmp/bbfm7-final.ABC12345` と表示された場合は、`/tmp/bbfm7-final.ABC12345/src` です。
+
+その中の `Swarm/Contributions/Results/BBFM7AuditSolution.lean` に、論文の命題を証明する最終定理があります。同じフォルダにある `BBFM7AuditChallenge.lean` は比較用で、最終証明の依存関係には含まれません。
 
 [論文 PDF](../docs/paper/bbfm7.pdf) · [検証ログと再現手順](../research/BBFM7/audit/README.md) · [検証済みの固定版（リリース）](https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.1-bbfm7-proof)
