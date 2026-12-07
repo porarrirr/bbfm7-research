@@ -2,6 +2,8 @@
 
 `6 = 4 + 2` や `6 = 2 + 2 + 2` のように、整数を2の累乗の和に分けることを**二進分割**といいます。このリポジトリでは、二進分割から作る分子多項式の係数が、**6以上のどの整数でも対数凹になる**ことを証明しました。証明は Lean 4 で機械検証されています。
 
+この証明は、10ドル分のサブスクリプションを使って得られました。
+
 **[論文を読む（英語PDF・14ページ）](docs/paper/bbfm7.pdf)** · **[Lean の証明コードを読む](BBFM7-proof/)** · **[Lean の証明ソース一式をダウンロード（ZIP、約515 MB）](https://github.com/porarrirr/bbfm7-research/releases/download/v1.0.1-bbfm7-proof/bbfm7-lean-proof-sources.zip)**
 
 Haruto Nomura, *Log-concavity of binary-partition numerators*. GitHubで公開中の原稿です。学術誌にはまだ投稿していません。
