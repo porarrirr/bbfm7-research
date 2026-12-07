@@ -15,6 +15,11 @@
 | 有限範囲の計算証明 | [有限範囲をまとめる定理](../research/BBFM7/certificates/FinalFiniteInterior.lean#L11) · [計算証明のファイル一覧](../research/BBFM7/certificates/) |
 | リポジトリの最終定理 | [`Swarm.Results.BBFM7.proof`](../Swarm/Contributions/Results/BBFM7.lean#L7-L10) |
 
+> [!CAUTION]
+> **Lean の証明を最初から再ビルド・再検査する場合は、RAM 64 GiB 以上の Linux VM を目安にしてください。**
+> 公開版 `v1.0.1` の[検証ログ](../research/BBFM7/audit/checkpoint-673-progress.tsv)では、単一プロセスのピークメモリ使用量が約 47.4 GiB でした。RAM が足りないと検証が途中で停止することがあります。
+> [初回ビルドと再検査の手順](../research/BBFM7/audit/README.md)を参照してください。論文やソースの閲覧、ZIP の解凍、`--stage-only` でのソース収集には、この大容量 RAM は不要です。
+
 ## 検証に使った Lean ソースを一か所に集める
 
 macOS または Linux のターミナルで、以下の3行を実行してください。検証記録に対応するリリース版を取得して、対象の Lean ソースを一つのフォルダにコピーします。Git と Python 3 があれば実行でき、Lean のインストールやビルドは不要です。

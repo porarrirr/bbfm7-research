@@ -22,6 +22,11 @@ Haruto Nomura, *Log-concavity of binary-partition numerators*. GitHubで公開�
 - **何を検証したか：** [検証ログ](research/BBFM7/audit/checkpoint-673-progress.tsv)には、Lean 4.36.0 で673モジュールをビルドし、比較専用の `Challenge` を除く672モジュールをカーネルで再検査した記録があります。673は調べた整数の個数ではありません。証明は `Challenge` を使っていません。
 - **手元で再現するには：** [復元・再検証の手順](research/BBFM7/audit/README.md)と[検証済みの版をダウンロードできるリリース](https://github.com/porarrirr/bbfm7-research/releases/tag/v1.0.1-bbfm7-proof)を参照してください。Leanの検証と、エクスポートを読む外部チェッカーやリポジトリ全体のCIの合格とは別です。
 
+> [!CAUTION]
+> **Lean の証明を最初から再ビルド・再検査する場合は、RAM 64 GiB 以上の Linux VM を目安にしてください。**
+> 公開版 `v1.0.1` の[検証ログ](research/BBFM7/audit/checkpoint-673-progress.tsv)では、単一プロセスのピークメモリ使用量が約 47.4 GiB でした。RAM が足りないと検証が途中で停止することがあります。
+> [初回ビルドと再検査の手順](research/BBFM7/audit/README.md)を参照してください。論文やソースの閲覧、ZIP の解凍、`--stage-only` でのソース収集には、この大容量 RAM は不要です。
+
 ## 検証に使った Lean ソースを一か所に集める
 
 ZIP を解凍すると、最終証明が依存するリポジトリ内の Lean ファイル672個がまとまっています。以下はコマンドで取得する手順です。
